@@ -600,3 +600,328 @@ fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
     view = next
     AUS_OK
 }
+
+//# Planul cincinal
+
+@export("aus_press_init") pub fn aus_press_init(mut state: AusPressState) -> i32 {
+    state = press_new()
+    AUS_OK
+}
+/// A letter key, as ASCII from 65 for A. Anything else is ignored.
+@export("aus_press_type") pub fn aus_press_type(
+    mut state: AusPressState, letter: u32, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPressState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = state
+    press_type(mut next, letter, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_press_step") pub fn aus_press_step(mut state: AusPressState, mut events: AusEvents, dt: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPressState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    press_step(mut next, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// `replay` is 1 when the job is done already: a harder board.
+@export("aus_board_init") pub fn aus_board_init(replay: u32, mut state: AusBoardState) -> i32 {
+    state = board_new(replay == 1)
+    AUS_OK
+}
+/// Turn a tile a quarter clockwise. -1 turns the selected one.
+@export("aus_board_turn") pub fn aus_board_turn(
+    mut state: AusBoardState, tile: i32, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusBoardState>()) { return AUS_ERR_VERSION }
+    if tile > 11 || state.selected > 11 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    board_turn(mut next, tile, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Move the selection by columns and rows. It wraps.
+@export("aus_board_move") pub fn aus_board_move(mut state: AusBoardState, columns: i32, rows: i32) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusBoardState>()) { return AUS_ERR_VERSION }
+    if state.selected > 11 || columns < -1 || columns > 1 || rows < -1 || rows > 1 { return AUS_ERR_ARGUMENT }
+    let at = state.selected.to_i32()
+    state.selected = (4 * ((at / 4 + 3 + rows) % 3) + (at % 4 + 4 + columns) % 4).to_u32()
+    AUS_OK
+}
+/// The video, taxi or rally job. The clock waits for the first press of a pedal.
+@export("aus_run_begin") pub fn aus_run_begin(job: u32, mut state: AusRunState) -> i32 {
+    if job < AUS_JOB_VIDEO || job > AUS_JOB_RALLY { return AUS_ERR_NOT_FOUND }
+    state = run_new(job)
+    AUS_OK
+}
+@export("aus_run_input_init") pub fn aus_run_input_init(mut input: AusRunInput) -> i32 {
+    input = AusRunInput { goal: 1000.0, ..AusRunInput.zero() }
+    AUS_OK
+}
+@export("aus_run_step") pub fn aus_run_step(
+    mut state: AusRunState, input: AusRunInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusRunState>()) { return AUS_ERR_VERSION }
+    if !valid(input.size, input.version, std.mem.size_of<AusRunInput>()) { return AUS_ERR_VERSION }
+    if !finite(input.goal) || state.index > 4 { return AUS_ERR_ARGUMENT }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    run_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// The car lost this much of its 100 points.
+@export("aus_run_damage") pub fn aus_run_damage(mut state: AusRunState, loss: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusRunState>()) { return AUS_ERR_VERSION }
+    if !finite(loss) { return AUS_ERR_ARGUMENT }
+    let next = state
+    run_damage(mut next, loss)
+    state = next
+    AUS_OK
+}
+/// Seconds of the state's car at rally gate 0 to 4, or -1.
+@export("aus_job_split") pub fn aus_job_split(gate: u32) -> f64 { if gate < 5 { SPLITS[gate.to_u64()] } else { -1.0 } }
+/// The state's car at this moment of the rally, until 58.8 s. It is a ghost: no collision.
+@export("aus_job_pace") pub fn aus_job_pace(time: f64, mut pace: AusPace) -> i32 {
+    if !finite(time) { return AUS_ERR_ARGUMENT }
+    pace = pace_at(time)
+    AUS_OK
+}
+@export("aus_jobs_init") pub fn aus_jobs_init(mut state: AusJobsState) -> i32 {
+    state = AusJobsState.zero()
+    AUS_OK
+}
+/// Answer to AUS_EV_JOB: pay and record.
+@export("aus_jobs_file") pub fn aus_jobs_file(
+    mut state: AusJobsState, job: u32, score: f64, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusJobsState>()) { return AUS_ERR_VERSION }
+    if job >= AUS_JOB_COUNT { return AUS_ERR_NOT_FOUND }
+    if !finite(score) || score < 0.0 || score > 1000000.0 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    jobs_file(mut next, job, score, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// A lost tape, 0 to 7, or a secret, AUS_FOUND_*.
+@export("aus_jobs_find") pub fn aus_jobs_find(mut state: AusJobsState, what: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusJobsState>()) { return AUS_ERR_VERSION }
+    if what > AUS_FOUND_ANNEX { return AUS_ERR_NOT_FOUND }
+    let list = AusEvents.zero()
+    let next = state
+    jobs_find(mut next, what, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Call on a loaded file.
+@export("aus_jobs_restore") pub fn aus_jobs_restore(mut state: AusJobsState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusJobsState>()) { return AUS_ERR_VERSION }
+    let next = state
+    jobs_restore(mut next)
+    state = next
+    AUS_OK
+}
+
+//# Duminica pe sosea
+
+/// Join the queue. `odd` is 1 for an odd last digit on the plate. The wrong Sunday gives
+/// AUS_SUNDAY_WRONG_DAY and an idle state.
+@export("aus_sunday_begin") pub fn aus_sunday_begin(
+    route: u32, odd: u32, car_health: f64, mut state: AusSundayState, mut events: AusEvents
+) -> i32 {
+    if route > 1 || odd > 1 || !finite(car_health) || car_health <= 0.0 || car_health > 100.0 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = sunday_begin(route, odd, car_health, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_sunday_input_init") pub fn aus_sunday_input_init(mut input: AusSundayInput) -> i32 {
+    input = AusSundayInput { goal: 1000.0, car_health: 100.0, ..AusSundayInput.zero() }
+    AUS_OK
+}
+/// E: next place in the line, start or stop the pump, hand over the parcel.
+@export("aus_sunday_act") pub fn aus_sunday_act(
+    mut state: AusSundayState, input: AusSundayInput, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusSundayState>()) { return AUS_ERR_VERSION }
+    if !valid(input.size, input.version, std.mem.size_of<AusSundayInput>()) { return AUS_ERR_VERSION }
+    if !(finite(input.moved) && finite(input.speed) && finite(input.slip) && finite(input.load) && finite(input.car_health)
+        && finite(input.goal) && input.moved >= 0.0) || state.route > 1 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    sunday_act(mut next, input, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_sunday_step") pub fn aus_sunday_step(
+    mut state: AusSundayState, input: AusSundayInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusSundayState>()) { return AUS_ERR_VERSION }
+    if !valid(input.size, input.version, std.mem.size_of<AusSundayInput>()) { return AUS_ERR_VERSION }
+    if !(finite(input.moved) && finite(input.speed) && finite(input.slip) && finite(input.load) && finite(input.car_health)
+        && finite(input.goal) && input.moved >= 0.0) || state.route > 1 { return AUS_ERR_ARGUMENT }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    sunday_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_sunday_bill") pub fn aus_sunday_bill(state: AusSundayState, family: u32, mut bill: AusSundayBill) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusSundayState>()) { return AUS_ERR_VERSION }
+    bill = sunday_bill(state, family == 1)
+    AUS_OK
+}
+/// Where the cars in the line stand after `age` seconds, m past the end of the line. `place`:
+/// 0 to 2 the cars ahead, which drive off after the pump at 18, and 3 for Ilie.
+@export("aus_sunday_lane") pub fn aus_sunday_lane(place: u32, age: f64) -> f64 {
+    if place > 3 || !finite(age) { return 0.0 }
+    sunday_lane(place, age) + 18.0
+}
+/// Call on a loaded trip. An impossible one becomes idle, without a charge.
+@export("aus_sunday_restore") pub fn aus_sunday_restore(mut state: AusSundayState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusSundayState>()) { return AUS_ERR_VERSION }
+    let next = state
+    sunday_restore(mut next)
+    state = next
+    AUS_OK
+}
+/// Lei for a day with one of the old cars, by style: Dacia 1100, Estafette, Aro 10, Maluch and
+/// the Papuc at PECO. -1 for a car that is not for hire.
+@export("aus_hire_price") pub fn aus_hire_price(style: i32, savings: i32) -> i32 { hire_price(style, savings) }
+
+//# Night events
+
+/// AUS_EVENT_*. The ring has its own rules: aus_bout_begin.
+@export("aus_night_begin") pub fn aus_night_begin(event: u32, mut state: AusNightState) -> i32 {
+    if event > AUS_EVENT_CIRCUIT { return AUS_ERR_NOT_FOUND }
+    state = AusNightState { event, ..AusNightState.zero() }
+    AUS_OK
+}
+@export("aus_night_input_init") pub fn aus_night_input_init(mut input: AusNightInput) -> i32 {
+    input = AusNightInput { van_runs: 1, ..AusNightInput.zero() }
+    AUS_OK
+}
+@export("aus_night_step") pub fn aus_night_step(
+    mut state: AusNightState, input: AusNightInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusNightState>()) { return AUS_ERR_VERSION }
+    if !valid(input.size, input.version, std.mem.size_of<AusNightInput>()) { return AUS_ERR_VERSION }
+    if !(finite(input.speed) && finite(input.goal) && finite(input.away)) || state.event > AUS_EVENT_CIRCUIT
+        || (state.event == AUS_EVENT_SOUND_CHECK && state.stage > 2) { return AUS_ERR_ARGUMENT }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    night_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Lei for winning, each time.
+@export("aus_night_prize") pub fn aus_night_prize(event: u32) -> i32 { if event > AUS_EVENT_CIRCUIT { 0 } else { night_prize(event) } }
+/// Speaker `index` of bank `stage` at AusNightState.time.
+@export("aus_night_lamp") pub fn aus_night_lamp(stage: u32, index: u32, time: f64, mut lamp: AusLamp) -> i32 {
+    if stage > 2 || index >= BANKS[(stage % 3).to_u64()] || !finite(time) { return AUS_ERR_NOT_FOUND }
+    lamp = night_lamp(stage, index, time)
+    AUS_OK
+}
+
+//# The mountain rally
+
+/// The car stands at `start`, 3.18 m right of the centreline, for the 3.25 s countdown.
+@export("aus_pass_begin") pub fn aus_pass_begin(course: u32, mut state: AusPassState) -> i32 {
+    if course >= AUS_COURSE_COUNT { return AUS_ERR_NOT_FOUND }
+    state = pass_new(course)
+    AUS_OK
+}
+/// `s` and `off`: the nearest point on the centreline, metres along it and away from it. Hold
+/// the car while countdown is above 0.
+@export("aus_pass_step") pub fn aus_pass_step(
+    mut state: AusPassState, s: f64, off: f64, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPassState>()) { return AUS_ERR_VERSION }
+    if !finite(s) || !finite(off) || state.course >= AUS_COURSE_COUNT || state.done > state.sectors
+        || state.sectors > AUS_MAX_SECTORS || state.sectors == 0 { return AUS_ERR_ARGUMENT }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    pass_step(mut next, s, off, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Back on the road for five seconds: put the car at the new `s`, 3.18 m right of the centreline.
+@export("aus_pass_reset") pub fn aus_pass_reset(mut state: AusPassState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPassState>()) { return AUS_ERR_VERSION }
+    let next = state
+    pass_reset(mut next)
+    state = next
+    AUS_OK
+}
+/// 1 if a finished run beats `best`: keep its `tape`.
+@export("aus_pass_better") pub fn aus_pass_better(state: AusPassState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPassState>()) { return AUS_ERR_VERSION }
+    if state.sectors == 0 || state.sectors > AUS_MAX_SECTORS { return AUS_ERR_ARGUMENT }
+    if pass_better(state) { 1 } else { 0 }
+}
+@export("aus_pass_note") pub fn aus_pass_note(state: AusPassState, speed: f64, mut note: AusPaceNote) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPassState>()) { return AUS_ERR_VERSION }
+    if !finite(speed) { return AUS_ERR_ARGUMENT }
+    note = pass_note(state, speed)
+    AUS_OK
+}
+
+//# Hora tramvaielor
+
+@export("aus_concert_init") pub fn aus_concert_init(mut state: AusConcertState) -> i32 {
+    state = concert_new()
+    AUS_OK
+}
+/// Note `index` of the tune, for the strip on screen.
+@export("aus_concert_note") pub fn aus_concert_note(index: u32, mut note: AusNote) -> i32 {
+    if index >= NOTES_IN_ALL { return AUS_ERR_NOT_FOUND }
+    note = concert_note(index)
+    AUS_OK
+}
+/// A key goes down. Read `time` from the music that is playing at that moment, so a slow frame
+/// cannot make a good note late.
+@export("aus_concert_tap") pub fn aus_concert_tap(
+    mut state: AusConcertState, lane: u32, time: f64, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusConcertState>()) { return AUS_ERR_VERSION }
+    if !finite(time) || lane > 3 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    concert_tap(mut next, lane, time, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Every frame, with the time of the music. It never runs backwards.
+@export("aus_concert_step") pub fn aus_concert_step(
+    mut state: AusConcertState, time: f64, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusConcertState>()) { return AUS_ERR_VERSION }
+    if !finite(time) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    concert_step(mut next, time, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
