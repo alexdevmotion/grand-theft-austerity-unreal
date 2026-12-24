@@ -372,7 +372,8 @@ def main():
     start = time.time()
     cast = json.load(open(os.path.join(ROOT, 'Data/people/cast.json')))['people']
     picked = [p for p in cast if (not args or p['id'] in args) and os.path.exists(os.path.join(ART, f"{p['id']}.glb"))]
-    white, flat = library.load_asset('/Engine/EngineResources/WhiteSquareTexture'), library.load_asset('/Engine/EngineMaterials/DefaultNormal')
+    # The registry has not scanned the engine's folders yet, so load these by path.
+    white, flat = (unreal.load_object(None, p) for p in ('/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture', '/Engine/EngineMaterials/DefaultNormal.DefaultNormal'))
     sample = texture(next(s['map'] for p in cast for s in p['slots'] if s['kind'] == 'hair'))
     flag = f'{HOME}/Materials/M_Person_Crowd'
     if fresh(flag, SELF):

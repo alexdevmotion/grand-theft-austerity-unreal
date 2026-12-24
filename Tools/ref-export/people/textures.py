@@ -1,17 +1,19 @@
-"""Finish the cast's textures: python textures.py <studio-out> <SourceArt/People> [ids]
+"""Finish the cast's textures: python textures.py <studio-out> <SourceArt/People> [--mask] [ids]
 
 Skin gets its stubble or make-up layer painted in, its tint applied and a normal map from the painted pores
 and creases. Brows, lashes and beard cards share one atlas per person. Everything else is copied, power of two.
+After finish.py, --mask blanks the skin that no visible triangle uses.
 """
 import json
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 studio, art = Path(sys.argv[1]), Path(sys.argv[2])
-only = sys.argv[3:]
+only = [a for a in sys.argv[3:] if not a.startswith('--')]
+WOMEN = {'mara', 'anica', 'mama', 'vera', 'ana', 'ema', 'veta', 'mioara'}  # their layer is make-up
 source, target = studio / 'textures', art / 'Textures'
 target.mkdir(parents=True, exist_ok=True)
 
@@ -54,6 +56,8 @@ def skin(person, slot, overlay):
     if overlay and overlay.get('map'):
         layer = np.asarray(Image.open(source / overlay['map'].replace('/', '_')).convert('RGBA').resize((2048, 2048), Image.LANCZOS), np.float32) / 255
         a = layer[..., 3:]
+        # Stubble thins out towards the cheek instead of stopping at a line.
+        a = a * np.clip(blur(a, 46) * 1.5 - .42, 0, 1) * .8 if person not in WOMEN else a
         colour = colour * (1 - a) + linear(layer[..., :3]) * a
     # Pores, creases and stubble as relief. The broad shading of the painting stays out of it.
     luma = (srgb(colour) * np.array([.3, .59, .11], np.float32)).sum(2)
@@ -92,6 +96,30 @@ def copy(name, mode='RGB', limit=2048):
         save(np.asarray(image.resize((size, size), Image.LANCZOS), np.float32) / 255, out)
     return out
 
+
+def mask(pid):
+    picture = Image.new('L', (2048, 2048), 0)
+    pen = ImageDraw.Draw(picture)
+    for tri in np.load(studio / f'{pid}.uv.npy'):
+        pen.polygon([(float(u) * 2048, (1 - float(v)) * 2048) for u, v in tri], fill=255)
+    used = np.asarray(picture.filter(ImageFilter.MaxFilter(17))) > 0
+    for name, blank in ((f'{pid}_skin.jpg', None), (f'{pid}_skin_n.png', (.5, .5, 1))):
+        a = np.asarray(Image.open(target / name).convert('RGB'), np.float32) / 255
+        a = a.copy()
+        a[~used] = blank or a[used].mean(0)
+        save(a, name)
+
+
+if '--mask' in sys.argv:
+    for path in sorted(studio.glob('*.uv.npy')):
+        if not only or path.name.split('.')[0] in only:
+            mask(path.name.split('.')[0])
+    sys.exit()
+
+rows = np.zeros((1024, 512, 3), np.float32)
+for i, name in enumerate(('bolt', 'flag', 'order')):
+    rows[i * 256:i * 256 + 256] = np.asarray(Image.open(source / f'patch_{name}.png').convert('RGB').resize((512, 256), Image.LANCZOS), np.float32) / 255
+save(rows, 'patches.jpg')
 
 for path in sorted(studio.glob('*.json')):
     person = json.loads(path.read_text())

@@ -143,6 +143,13 @@ for m, raw in enumerate(names):
         k = slot('Metal' if metal else 'Trim', kind='metal' if metal else 'trim')
         paint(rgb(spec['color']), spec['roughness'])
     target[faces] = k
+    if name == 'Skin':
+        # Hands and forearms get their own slot, so a first-person view can hide the head and keep them.
+        middle = co[loops[start[faces][:, None] + np.arange(3)]].mean(1)
+        away = (np.abs(middle[:, 0]) > .2) | (middle[:, 2] < head[1] - .42)
+        target[np.nonzero(faces)[0][away]] = slot('Limbs', kind='skin', map=tex['skin'], normal=tex['skin_n'])
+        # textures.py --mask blanks the parts of the body that clothes cover.
+        np.save(studio / f'{pid}.uv.npy', uv[start[faces][:, None] + np.arange(3)])
 
 # Cold noses, cheeks, ears and knuckles. The material decides how cold it is.
 B = {k: np.array(v, np.float32) for k, v in info['joints'].items()}

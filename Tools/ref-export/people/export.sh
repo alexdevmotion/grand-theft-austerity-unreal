@@ -1,11 +1,23 @@
 #!/bin/sh
-# Rebuild the cast from its CC0 source. See docs/provenance.md for the one-time studio setup.
-# usage: Tools/ref-export/people/export.sh [ids...]
+# Rebuild the cast and its moves from their CC0 and permissively licensed sources. docs/provenance.md has the one-time
+# studio setup.
+# usage: Tools/ref-export/people/export.sh [ids...]     (--moves bakes Data/people/moves.bin instead)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../../.." && pwd)
 studio=${PEOPLE_STUDIO:-$HOME/pers/toolchains/people-studio}
 reference=${GTA_REFERENCE:-$HOME/pers/toolchains/gta-reference}
-mkdir -p "$studio/src/scripts/people" "$studio/out" "$root/SourceArt/People"
+python="$studio/venv/bin/python"
+art="$root/SourceArt/People"
+mkdir -p "$studio/src/scripts/people" "$studio/out" "$art"
 cp "$reference/scripts/people/kit.ts" "$reference/scripts/people/atlas.ts" "$here"/*.ts "$studio/src/scripts/people/"
+if [ "${1:-}" = --moves ]; then
+  cd "$studio/src" && exec npx tsx scripts/people/clips.ts "$root/Data/people/moves.bin"
+fi
 (cd "$studio/src" && npx tsx scripts/people/build.ts "$studio/out" "$@")
-"$studio/venv/bin/python" "$here/textures.py" "$studio/out" "$root/SourceArt/People" "$@"
+[ $# -gt 0 ] || set -- $(cd "$studio/out" && ls ./*.raw.glb | sed 's|./||; s|.raw.glb||')
+"$python" "$here/textures.py" "$studio/out" "$art" "$@"
+for id in "$@"; do
+  blender -b --python-exit-code 1 --python "$root/Tools/blender/people/finish.py" -- "$studio/out" "$art" "$id" | grep -E "FINISHED|Error|line [0-9]+"
+done
+"$python" "$here/textures.py" "$studio/out" "$art" --mask "$@"
+"$python" "$here/cast.py" "$studio/out" "$root/Data/people/cast.json"
