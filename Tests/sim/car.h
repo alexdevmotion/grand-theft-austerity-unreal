@@ -54,7 +54,7 @@ __attribute__((unused)) static void drive(Car *c, double seconds) {
 }
 
 /* Already rolling, in gear, with the clutch home. */
-static void rolling(Car *c, double kmh, int gear) {
+__attribute__((unused)) static void rolling(Car *c, double kmh, int gear) {
   if (gear > (int)c->p.gear_count) gear = (int)c->p.gear_count;
   c->r.velocity_x = kmh / 3.6;
   for (uint32_t i = 0; i < c->p.wheel_count; i++) c->s.wheel_speed[i] = c->r.velocity_x / c->p.wheel_radius[i / 2];

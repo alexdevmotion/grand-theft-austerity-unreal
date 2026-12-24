@@ -17,6 +17,7 @@ fn AusPursuitState.set(mut s: AusPursuitState, stars: i32, mut e: AusEvents) {
     if count == 0 {
         s.searching = 0
         s.unseen = 0.0
+        s.warned = 0.0
         s.alert = 0.0
         s.roadblock = 0
         s.roadblock_left = 0.0
