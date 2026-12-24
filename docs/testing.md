@@ -1,0 +1,39 @@
+# Testing
+
+`Tools/ue test Austerity` runs everything. `Tools/smoke.sh` runs `Austerity.Core`, which needs no map.
+
+## Scripts
+
+`Tests/functional/*.json` and `Tests/perf/*.json` are played by `UAusterityHarness` with the same key events a keyboard sends. The scripts work in three places:
+
+    Tools/ue test Austerity.Functional.<name>                       in the editor
+    Tools/ue game /Game/Maps/Romania -AusterityPlay=<name>          in a game window
+    <app>/Contents/MacOS/Austerity -AusterityPlay=/full/path.json   in the packaged game
+
+Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
+
+Positions are in the original's metres, as in `Data/world`. `anchor` names a place in `Data/world/anchors.json`, such as `sites.brief`, `story.dacia` or `contacts.mara`.
+
+| Step | What it does |
+| --- | --- |
+| `{"wait": 2}` | Waits |
+| `{"keys": ["W", "LeftShift"], "hold": 3}` | Holds keys. Without `hold` it taps them |
+| `{"press": ["W"]}`, `{"release": ["W"]}` | Holds a key across steps |
+| `{"axes": {"MouseX": 200}, "seconds": 1}` | Moves the mouse (per second) or a pad stick |
+| `{"teleport": {"anchor": "sites.meter", "dx": 1}}` | Moves the player, or the car the player drives |
+| `{"walk": {"to": "contacts.mara", "radius": 2}, "run": true}` | Faces the place and holds W until it is there. `path` takes points to pass on the way |
+| `{"start": "continue"}` | Loads the level again with that session, as the menu does |
+| `{"take": 0}` | Sits in the nearest car of that registration number. `-1` takes any |
+| `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road |
+| `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
+| `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
+| `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
+| `{"panel_result": "{...}"}` | Closes the open panel with that result |
+| `{"shot": "gate"}` | Saves a picture |
+| `{"expect": {...}, "within": 5, "because": "..."}` | Fails unless it becomes true in time |
+
+Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames for [performance.md](performance.md).
+
+Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
+
+`take`, `teleport` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.

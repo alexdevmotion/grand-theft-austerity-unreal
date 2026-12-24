@@ -24,3 +24,4 @@ Source/ThirdParty/AusteritySim/lib/
 .t3/
 Content/Developers/
 Content/Collections/
+Build/Mac/*.PackageVersionCounter

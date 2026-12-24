@@ -1,0 +1,47 @@
+# Building
+
+The game builds from a clone with no hand-made steps. Unreal assets are not in the repository. Scripts make them from `SourceArt/` and `Data/`.
+
+## What you need
+
+- An Apple Silicon Mac with 40 GB of free disk space. The reference machine is a MacBook Pro, M4 Max, 36 GB.
+- Xcode 27 with the Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`).
+- Unreal Engine 5.9. Set `UE_ROOT` if it is not in `/Users/Shared/Epic Games/UE_5.9`.
+- Git LFS (`brew install git-lfs`). Without it the art arrives as small text files.
+- Blood 0.0.22. The build downloads the pinned release and checks its SHA-256. Set `BLOOD_HOME` to use your own copy.
+
+You need no Apple developer account. The app is signed to run locally.
+
+## From a clone to the game
+
+    git clone https://github.com/alexdevmotion/grand-theft-austerity-unreal.git
+    cd grand-theft-austerity-unreal
+    Tools/bootstrap.sh
+
+`Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app.
+
+## The parts
+
+| Command | What it does |
+| --- | --- |
+| `Tools/build-sim.sh` | Builds the Blood gameplay library |
+| `Tools/ue build` | Compiles the editor modules |
+| `Tools/build-content.sh [area]` | Imports the art and builds the map. `--changed` skips areas whose inputs are the same |
+| `Tools/ue run` | Opens the editor |
+| `Tools/ue game /Game/Maps/Romania` | Plays without packaging |
+| `Tools/smoke.sh` | Compiles and runs the quick tests. Every landing on `main` runs it |
+| `Tools/ue test Austerity` | Runs every automated test |
+| `Tools/package.sh` | Makes the app in `Packages/`, checks its contents and launches it once |
+
+`Tools/ue` lets two engine processes run at a time on one Mac. Add `--heavy` to have the machine to yourself.
+
+## The package check
+
+`Tools/package.sh` fails when any of these is true:
+
+- the app is not native arm64, or its signature does not verify
+- the Blood library is not linked in
+- a file from `Data/` is not in the package
+- the game crashes, reports a missing file, or quits with a problem during a short offscreen launch
+
+It leaves a picture of the first view in `Saved/Harness/check/start.png` and the logs in `Saved/Logs/package/`.

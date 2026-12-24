@@ -1,0 +1,137 @@
+{
+ "about": "The standard measurement. Tools/perf/run.sh benchmark",
+ "limit": 900,
+ "steps": [
+  {
+   "note": "camera version: replaced by drives once cars and traffic are in the map"
+  },
+  {
+   "wait": 8
+  },
+  {
+   "segment": "afi_dusk",
+   "seconds": 18,
+   "warmup": 3,
+   "camera": {
+    "from": [
+     -290,
+     234
+    ],
+    "via": [
+     "sites.alex",
+     [
+      -200,
+      -200
+     ]
+    ],
+    "speed": 45,
+    "height": 1.4
+   }
+  },
+  {
+   "segment": "centre_high_speed",
+   "seconds": 18,
+   "warmup": 3,
+   "camera": {
+    "from": [
+     -200,
+     -200
+    ],
+    "via": [
+     [
+      200,
+      -200
+     ],
+     [
+      300,
+      300
+     ],
+     [
+      0,
+      300
+     ],
+     [
+      -300,
+      300
+     ]
+    ],
+    "speed": 130,
+    "height": 1.4
+   }
+  },
+  {
+   "segment": "ring_streaming",
+   "seconds": 18,
+   "warmup": 3,
+   "camera": {
+    "from": [
+     -391,
+     -632
+    ],
+    "via": [
+     [
+      -632,
+      -52
+     ],
+     [
+      -632,
+      391
+     ],
+     [
+      -348,
+      632
+     ],
+     [
+      200,
+      632
+     ]
+    ],
+    "speed": 180,
+    "height": 2
+   }
+  },
+  {
+   "segment": "beach",
+   "seconds": 14,
+   "warmup": 4,
+   "camera": {
+    "path": [
+     [
+      1000,
+      1.6,
+      700
+     ],
+     [
+      1010,
+      1.6,
+      800
+     ],
+     [
+      1030,
+      1.6,
+      900
+     ],
+     [
+      1050,
+      1.6,
+      1000
+     ]
+    ],
+    "speed": 60
+   }
+  },
+  {
+   "segment": "hairpins",
+   "seconds": 18,
+   "warmup": 4,
+   "camera": {
+    "pass": [
+     1848,
+     3348
+    ],
+    "speed": 70,
+    "height": 1.4
+   }
+  }
+ ]
+}
