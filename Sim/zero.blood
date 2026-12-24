@@ -172,7 +172,9 @@ pub fn AusVehicleState.zero() -> AusVehicleState {
         fuel: 0.0
         cargo_x: 0.0
         cargo_y: 0.0
-        reserved: [0.0; 12]
+        cargo_rate_x: 0.0
+        cargo_rate_y: 0.0
+        reserved: [0.0; 10]
     }
 }
 

@@ -368,7 +368,9 @@ typedef struct AusVehicleState {
     /* Cargo shift behind the body, m/s2 equivalent. x forward, y right. */
     double cargo_x;
     double cargo_y;
-    double reserved[12];
+    double cargo_rate_x;
+    double cargo_rate_y;
+    double reserved[10];
 } AusVehicleState;
 AUS_CHECK(sizeof(AusVehicleState) == 504, "AusVehicleState layout");
 

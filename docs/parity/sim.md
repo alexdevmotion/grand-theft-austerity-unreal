@@ -13,5 +13,6 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Stars, search, escape, 7 s arrest, grace | `respond()`, `src/streets/dispatch.ts` | partial test | `story.c` |
 | Roadblock timing, patrol numbers and speeds, sight | `src/streets/{dispatch,intercept,traffic}.ts` | written, untested | |
 | Officers' pistols | `src/combat/patrol-fire.ts` | written, untested | |
-| Vehicles | new model | missing: calls return `AUS_ERR_UNFINISHED` | |
+| Driving model: engine, clutch, gearbox, differentials, combined-slip tyres, load transfer, hills, 12 surfaces, aquaplaning, damage, keyboard ramps | new model, replaces `src/motor.ts` | verified in library on the reference chassis, not yet in the game | `vehicles.c` |
+| Vehicle data | `src/fleet.ts`, `docs/fleet.md` | Scara B Dacia 1300 only, 31 missing | `vehicles.c` |
 | Player combat, money, queue, factory, PECO, rally, passbook | `src/action.ts`, `src/life`, `src/plan` | missing | |

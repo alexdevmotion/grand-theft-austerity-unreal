@@ -1,0 +1,104 @@
+// Combined-slip tyres. Slip is a lagged deflection, so a braked car holds on a hill and a
+// new steering angle takes a moment to bite. Past the peak, grip fades instead of dropping.
+namespace austerity_sim
+
+@derive(Copy)
+struct Ground {
+    /// Friction against dry asphalt, dry and wet.
+    dry: f64
+    wet: f64
+    /// How much more slip the peak needs. Loose ground is vague and forgiving.
+    stretch: f64
+    /// Rolling resistance against asphalt.
+    roll: f64
+    loose: bool
+}
+
+fn ground(surface: u32) -> Ground {
+    match surface {
+        AUS_SURFACE_COBBLE => Ground { dry: 0.86, wet: 0.56, stretch: 1.1, roll: 1.6, loose: false },
+        AUS_SURFACE_CONCRETE => Ground { dry: 0.97, wet: 0.72, stretch: 1.0, roll: 1.0, loose: false },
+        AUS_SURFACE_GRAVEL => Ground { dry: 0.62, wet: 0.57, stretch: 2.2, roll: 2.2, loose: true },
+        AUS_SURFACE_DIRT => Ground { dry: 0.66, wet: 0.45, stretch: 2.0, roll: 2.0, loose: true },
+        AUS_SURFACE_GRASS => Ground { dry: 0.52, wet: 0.34, stretch: 1.9, roll: 3.0, loose: true },
+        AUS_SURFACE_SAND => Ground { dry: 0.48, wet: 0.55, stretch: 2.8, roll: 9.0, loose: true },
+        AUS_SURFACE_MUD => Ground { dry: 0.38, wet: 0.30, stretch: 2.8, roll: 10.0, loose: true },
+        AUS_SURFACE_SNOW => Ground { dry: 0.31, wet: 0.24, stretch: 1.8, roll: 2.6, loose: true },
+        AUS_SURFACE_ICE => Ground { dry: 0.13, wet: 0.07, stretch: 1.2, roll: 1.0, loose: false },
+        AUS_SURFACE_RAIL => Ground { dry: 0.55, wet: 0.26, stretch: 1.0, roll: 0.8, loose: false },
+        AUS_SURFACE_POTHOLE => Ground { dry: 0.80, wet: 0.55, stretch: 1.0, roll: 4.0, loose: false },
+        _ => Ground { dry: 1.0, wet: 0.71, stretch: 1.0, roll: 1.0, loose: false }
+    }
+}
+
+fn mix(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
+
+/// What one tyre can do this step, before slip.
+@derive(Copy)
+struct Grip {
+    /// Peak force along and across, N.
+    along: f64
+    across: f64
+    slip_peak: f64
+    /// Tangent of the peak slip angle.
+    side_peak: f64
+    slide: f64
+    /// Rolling resistance force, N.
+    roll: f64
+    float: f64
+}
+
+fn Grip.of(p: AusVehicleParams, axle: u64, c: AusWheelContact, load: f64, damage: f64, rear_damage: f64, speed: f64) -> Grip {
+    let g = ground(c.surface)
+    let gravel = ground(AUS_SURFACE_GRAVEL)
+    let loose = unit(c.loose)
+    let film = unit(c.water / 0.0004)
+    let mu = mix(mix(g.dry, g.wet, film), gravel.dry, loose)
+    let stretch = mix(g.stretch, gravel.stretch, loose)
+    // Deeper water lifts the tread at a lower speed.
+    let depth = unit((c.water - 0.0015) / 0.0035)
+    let lift_off = p.aquaplane_speed * std.f64.sqrt(0.005 / std.f64.max(c.water, 0.0015))
+    let float = depth * unit((speed - lift_off) / (0.35 * lift_off))
+    let share = load / std.f64.max(1.0, rated_load(p, axle))
+    // The usual load sensitivity: twice the load gives less than twice the grip.
+    let sensitivity = clamp(1.0 - p.grip_load_loss * std.f64.log2(std.f64.max(share, 0.125)), 0.6, 1.25)
+    let claws = if (g.loose || loose > 0.5) && (p.flags & AUS_CAR_OFFROAD) != 0 { 1.3 } else { 1.0 }
+    let worn = (1.0 - 0.5 * unit(damage)) * (1.0 - 0.17 * unit(rear_damage)) * (1.0 - 0.93 * float)
+    let force = load * mu * sensitivity * claws * worn
+    Grip {
+        along: force * p.grip_long[axle],
+        across: force * p.grip_side[axle],
+        slip_peak: p.slip_peak[axle] * stretch,
+        side_peak: std.f64.tan(p.angle_peak[axle]) * stretch,
+        slide: mix(p.slide_grip[axle], 0.95, if g.loose { 1.0 } else { loose }),
+        roll: load * p.rolling * mix(g.roll, gravel.roll, loose) * (1.0 + 12.0 * unit(damage)) + 1500.0 * depth * unit(speed / 20.0),
+        float
+    }
+}
+
+/// Load on one wheel of this axle at rest. Grip is quoted at this load.
+fn rated_load(p: AusVehicleParams, axle: u64) -> f64 {
+    let share = front_share(p)
+    let weight = p.mass * GRAVITY
+    if axle == 0 { 0.5 * weight * share }
+    else { 0.5 * weight * (1.0 - share) / (if p.wheel_count == 6 { 2.0 } else { 1.0 }) }
+}
+
+/// Force against combined slip, as a share of the peak. 1 at the peak, then a slow fade.
+fn grip_curve(slip: f64, slide: f64) -> f64 {
+    if slip <= 1.0 { slip * (1.5 - 0.5 * slip * slip) }
+    else {
+        let over = (slip - 1.0) / 2.2
+        slide + (1.0 - slide) / (1.0 + over * over)
+    }
+}
+
+/// Deflection of the tread by `sliding` metres per second while rolling at `rolling`.
+fn lag(slip: f64, sliding: f64, rolling: f64, length: f64, peak: f64, dt: f64) -> f64 {
+    let next = (slip + dt * sliding / length) / (1.0 + dt * rolling / length)
+    // Moving, a sliding tyre may go far past the peak. Near rest it holds a few centimetres
+    // of stretch, or a car would spring back from every stop.
+    let moving = unit((std.f64.max(rolling, std.f64.abs(sliding)) - 0.5) / 3.0)
+    let limit = std.f64.max(1.1 * peak, moving * std.f64.max(2.0 * peak, std.f64.min(3.0, std.f64.abs(sliding) / std.f64.max(rolling, 1.0))))
+    clamp(next, -limit, limit)
+}

@@ -1,0 +1,81 @@
+// A sprung chassis on a tilted plane, driven only by vehicle_step.
+namespace austerity_sim
+
+fn rig_new(p: AusVehicleParams) -> AusRig { AusRig { z: p.com_z, ..AusRig.zero() } }
+
+fn rig_contact(p: AusVehicleParams, r: AusRig) -> AusVehicleContact {
+    let c = AusVehicleContact.zero()
+    let cos = std.f64.cos(r.yaw)
+    let sin = std.f64.sin(r.yaw)
+    c.velocity_x = r.velocity_x
+    c.velocity_y = r.velocity_y
+    c.velocity_z = r.velocity_z
+    c.yaw_rate = r.yaw_rate
+    c.grade = r.grade * cos + r.camber * sin
+    c.camber = r.camber * cos - r.grade * sin
+    for i in 0..p.wheel_count.to_u64() {
+        let a = i / 2
+        let x = p.axle_x[a] - p.com_x
+        let y = (if i % 2 == 1 { 0.5 } else { -0.5 }) * p.track[a] - p.com_y
+        let lift = r.z - p.com_z + x * std.f64.sin(r.pitch) - y * std.f64.sin(r.roll)
+        let rest = rated_load(p, a) / p.spring[a]
+        let w = AusWheelContact.zero()
+        w.compression = rest - lift
+        w.grounded = if w.compression > 0.0 { 1 } else { 0 }
+        w.compression_speed = -(r.velocity_z + x * r.pitch_rate - y * r.roll_rate)
+        w.velocity_x = r.velocity_x - r.yaw_rate * y
+        w.velocity_y = r.velocity_y + r.yaw_rate * x
+        w.surface = if r.split == 1 && i % 2 == 1 { r.surface_right } else { r.surface }
+        w.water = r.water
+        w.loose = r.loose
+        c.wheels[i] = w
+    }
+    c
+}
+
+fn rig_step(p: AusVehicleParams, u: AusDriverInput, mut s: AusVehicleState, mut r: AusRig, mut out: AusVehicleOutput, dt: f64) {
+    let c = rig_contact(p, r)
+    vehicle_step(p, u, c, mut s, mut out, dt)
+    let fx = out.drag_x
+    let fy = 0.0
+    let fz = 0.0
+    let roll = out.cargo_roll
+    let pitch = out.cargo_pitch
+    let yaw = 0.0
+    for i in 0..p.wheel_count.to_u64() {
+        let a = i / 2
+        let x = p.axle_x[a] - p.com_x
+        let y = (if i % 2 == 1 { 0.5 } else { -0.5 }) * p.track[a] - p.com_y
+        let w = out.wheels[i]
+        fx += w.force_x
+        fy += w.force_y
+        fz += w.force_z
+        pitch += w.force_z * x + w.force_x * r.z
+        roll -= w.force_z * y + w.force_y * r.z
+        yaw += w.force_y * x - w.force_x * y
+    }
+    let slope = std.f64.sqrt(1.0 + c.grade * c.grade + c.camber * c.camber)
+    r.accel_x = fx / p.mass
+    r.accel_y = fy / p.mass
+    let ax = r.accel_x - GRAVITY * c.grade / slope
+    let ay = r.accel_y - GRAVITY * c.camber / slope
+    // Turn the velocity with the body, then add the forces.
+    let turn = r.yaw_rate * dt
+    let vx = r.velocity_x * std.f64.cos(turn) + r.velocity_y * std.f64.sin(turn)
+    let vy = r.velocity_y * std.f64.cos(turn) - r.velocity_x * std.f64.sin(turn)
+    r.velocity_x = vx + ax * dt
+    r.velocity_y = vy + ay * dt
+    r.velocity_z += (fz / p.mass - GRAVITY / slope) * dt
+    r.yaw_rate += yaw / p.inertia_yaw * dt
+    r.pitch_rate += pitch / p.inertia_pitch * dt
+    r.roll_rate += roll / p.inertia_roll * dt
+    r.yaw += r.yaw_rate * dt
+    r.pitch = clamp(r.pitch + r.pitch_rate * dt, -0.6, 0.6)
+    r.roll = clamp(r.roll + r.roll_rate * dt, -1.2, 1.2)
+    r.z += r.velocity_z * dt
+    let cos = std.f64.cos(r.yaw)
+    let sin = std.f64.sin(r.yaw)
+    r.x += (r.velocity_x * cos - r.velocity_y * sin) * dt
+    r.y += (r.velocity_x * sin + r.velocity_y * cos) * dt
+    r.distance += r.velocity_x * dt
+}

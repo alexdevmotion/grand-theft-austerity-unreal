@@ -1,0 +1,497 @@
+// Engine, clutch, gearbox, differentials, brakes, steering and suspension of one car.
+namespace austerity_sim
+
+const GRAVITY: f64 = 9.81
+const AIR: f64 = 1.25
+const SUBSTEPS: u64 = 4
+/// How fast a tied load sways, rad/s.
+const SWAY: f64 = 7.0
+/// rpm per rad/s.
+const RPM: f64 = 9.549296585513721
+
+fn axle_count(p: AusVehicleParams) -> u64 { p.wheel_count.to_u64() / 2 }
+fn rear_x(p: AusVehicleParams) -> f64 {
+    if p.wheel_count == 6 { 0.5 * (p.axle_x[1] + p.axle_x[2]) } else { p.axle_x[1] }
+}
+fn wheelbase(p: AusVehicleParams) -> f64 { p.axle_x[0] - rear_x(p) }
+fn front_share(p: AusVehicleParams) -> f64 { (p.com_x - rear_x(p)) / wheelbase(p) }
+
+fn table(xs: [f64; 10], ys: [f64; 10], n: u64, x: f64) -> f64 {
+    if x <= xs[0] { return ys[0] * unit(x / std.f64.max(xs[0], 1.0)) }
+    for i in 1..n {
+        if x <= xs[i] { return mix(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1])) }
+    }
+    // Past the last point the engine runs out of breath.
+    ys[n - 1] * unit(1.0 - (x - xs[n - 1]) / (0.25 * xs[n - 1]))
+}
+fn torque_at(p: AusVehicleParams, rpm: f64) -> f64 { table(p.torque_rpm, p.torque_nm, p.torque_points.to_u64(), rpm) }
+fn drag_at(p: AusVehicleParams, rpm: f64) -> f64 {
+    mix(p.engine_drag_idle, p.engine_drag_redline, rpm / p.redline_rpm)
+}
+/// Crank turns per turn of the driven wheels. Negative in reverse, 0 in neutral.
+fn ratio(p: AusVehicleParams, gear: i32, low: bool) -> f64 {
+    let g = if gear < 0 { -p.reverse_ratio } else if gear == 0 { 0.0 } else { p.gear_ratio[gear.to_u64() - 1] }
+    g * p.final_drive * (if low { p.low_range } else { 1.0 })
+}
+fn drive_share(p: AusVehicleParams, axle: u64, low: bool) -> f64 {
+    if low { p.drive_share_low[axle] } else { p.drive_share[axle] }
+}
+fn driven_radius(p: AusVehicleParams) -> f64 {
+    let r = 0.0
+    for a in 0..axle_count(p) { r += p.wheel_radius[a] * p.drive_share[a] }
+    r
+}
+
+fn vehicle_valid(p: AusVehicleParams) -> bool {
+    if p.wheel_count != 4 && p.wheel_count != 6 { return false }
+    if p.gear_count < 1 || p.gear_count > AUS_MAX_GEARS || p.torque_points < 2 || p.torque_points > AUS_TORQUE_POINTS { return false }
+    let positive = p.mass > 0.0 && p.com_z > 0.0 && p.inertia_roll > 0.0 && p.inertia_pitch > 0.0 && p.inertia_yaw > 0.0
+        && p.engine_inertia > 0.0 && p.idle_rpm > 0.0 && p.redline_rpm > p.idle_rpm && p.limiter_rpm >= p.redline_rpm
+        && p.final_drive > 0.0 && p.reverse_ratio > 0.0 && p.low_range >= 1.0 && p.clutch_torque > 0.0
+        && p.shift_time > 0.0 && p.relaxation > 0.0 && p.aquaplane_speed > 0.0 && p.steer_lock > 0.0
+        && p.driveline_efficiency > 0.0 && p.driveline_efficiency <= 1.0
+    if !positive { return false }
+    let shares = 0.0
+    let low_shares = 0.0
+    for a in 0..axle_count(p) {
+        if !(p.wheel_radius[a] > 0.0 && p.wheel_inertia[a] > 0.0 && p.spring[a] > 0.0 && p.travel[a] > 0.0 && p.track[a] > 0.0
+            && p.slip_peak[a] > 0.0 && p.angle_peak[a] > 0.0 && p.grip_long[a] > 0.0 && p.grip_side[a] > 0.0) { return false }
+        if a > 0 && p.axle_x[a] >= p.axle_x[a - 1] { return false }
+        shares += p.drive_share[a]
+        low_shares += p.drive_share_low[a]
+    }
+    if std.f64.abs(shares - 1.0) > 0.001 || std.f64.abs(low_shares - 1.0) > 0.001 { return false }
+    for i in 0..p.gear_count.to_u64() {
+        if !(p.gear_ratio[i] > 0.0) || (i > 0 && p.gear_ratio[i] >= p.gear_ratio[i - 1]) { return false }
+    }
+    for i in 1..p.torque_points.to_u64() { if !(p.torque_rpm[i] > p.torque_rpm[i - 1]) { return false } }
+    let front = front_share(p)
+    front > 0.05 && front < 0.95
+}
+
+fn road_load(p: AusVehicleParams, speed: f64, grade: f64) -> f64 {
+    0.5 * AIR * p.drag_area * speed * speed + p.mass * GRAVITY * (p.rolling + grade / std.f64.hypot(1.0, grade))
+}
+/// Full-throttle push in a gear at a road speed, with the clutch home.
+fn thrust(p: AusVehicleParams, gear: i32, speed: f64, low: bool) -> f64 {
+    let g = ratio(p, gear, low)
+    let rpm = speed / driven_radius(p) * g * RPM
+    if rpm > p.limiter_rpm { return 0.0 }
+    torque_at(p, std.f64.max(rpm, p.idle_rpm)) * g * p.driveline_efficiency / driven_radius(p)
+}
+
+fn derive(p: AusVehicleParams) -> AusVehicleDerived {
+    let d = AusVehicleDerived.zero()
+    for a in 0..axle_count(p) {
+        d.static_load[a] = rated_load(p, a)
+        d.static_compression[a] = d.static_load[a] / p.spring[a]
+        d.hub_droop_z[a] = p.wheel_radius[a] - d.static_compression[a]
+    }
+    d.front_share = front_share(p)
+    d.wheelbase = wheelbase(p)
+    let rpm = p.torque_rpm[0]
+    while rpm <= p.redline_rpm {
+        let torque = torque_at(p, rpm)
+        if torque > d.peak_torque_nm {
+            d.peak_torque_nm = torque
+            d.peak_torque_rpm = rpm
+        }
+        if torque * rpm / RPM > d.peak_power_w {
+            d.peak_power_w = torque * rpm / RPM
+            d.peak_power_rpm = rpm
+        }
+        rpm += 10.0
+    }
+    for i in 0..p.gear_count.to_u64() {
+        d.gear_speed[i] = p.redline_rpm / RPM / ratio(p, i.to_i32() + 1, false) * driven_radius(p)
+    }
+    let v: f64 = 1.0
+    while v < 120.0 {
+        let best = 0.0
+        for i in 1..=p.gear_count.to_i32() { best = std.f64.max(best, thrust(p, i, v, false)) }
+        if best < road_load(p, v, 0.0) { break }
+        d.top_speed = v
+        v += 0.05
+    }
+    d
+}
+
+fn state_new() -> AusVehicleState { AusVehicleState { fuel: 1.0, ..AusVehicleState.zero() } }
+
+fn toward(x: f64, to: f64, step: f64) -> f64 { x + clamp(to - x, -step, step) }
+
+/// Keys are ramped here so that a tap makes a small correction. Sticks go through as given.
+fn steer_rack(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut s: AusVehicleState, dt: f64) {
+    let v = c.velocity_x
+    let digital = (u.flags & AUS_IN_DIGITAL) != 0
+    let wanted = clamp(u.steer, -1.0, 1.0)
+    let help = unit(u.aid_steer)
+    let target = wanted
+    if v > 2.0 {
+        // Where the front wheels are heading, whatever way they point. Lock beyond the peak
+        // slip angle only scrubs, so a key stops there. Keeping to it is also how one
+        // countersteers: when the tail comes round, this angle follows the slide.
+        let heading = std.f64.atan2(0.5 * (c.wheels[0].velocity_y + c.wheels[1].velocity_y), v)
+        let g = ground(c.wheels[0].surface)
+        let reach = 1.15 * p.angle_peak[0] * std.f64.min(g.stretch, 1.6)
+        let useful = clamp(wanted * p.steer_lock, heading - reach, heading + reach) / p.steer_lock
+        let sliding = if std.f64.abs(wanted) < 0.02 { 0.6 * help * std.f64.atan2(c.velocity_y, v) / p.steer_lock } else { 0.0 }
+        let fade = unit((v - 2.0) / 5.0)
+        target = clamp(mix(wanted, useful, fade * (if digital { 1.0 } else { help })) + fade * sliding, -1.0, 1.0)
+    }
+    let rate = if !digital { p.steer_speed }
+        else if target * s.steer < 0.0 { p.key_counter }
+        else if std.f64.abs(target) < std.f64.abs(s.steer) { p.key_release }
+        else { p.key_rise }
+    // At speed a held key moves the wheel less. Letting go stays quick.
+    let pace = if digital && rate == p.key_rise { mix(1.0, 0.4, unit((std.f64.abs(v) - 10.0) / 25.0)) } else { 1.0 }
+    s.steer = toward(s.steer, target, rate * pace * dt)
+}
+
+/// Slip against the peak, largest among the driven wheels.
+fn wheelspin(p: AusVehicleParams, s: AusVehicleState) -> f64 {
+    let most = 0.0
+    for i in 0..p.wheel_count.to_u64() {
+        let a = i / 2
+        if drive_share(p, a, s.low_engaged == 1) > 0.0 {
+            most = std.f64.max(most, std.f64.abs(s.slip_x[i]) / p.slip_peak[a])
+        }
+    }
+    most
+}
+
+fn change_to(p: AusVehicleParams, mut s: AusVehicleState, gear: i32) {
+    if gear == s.gear || s.shift_left > 0.0 { return }
+    s.gear_target = gear
+    s.shift_left = p.shift_time
+}
+
+/// Which gear, and how far the clutch is in. Returns the pedals after swapping them for reverse.
+fn gearbox(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut s: AusVehicleState, dt: f64) -> (f64, f64) {
+    let v = c.velocity_x
+    let manual = (u.flags & AUS_IN_MANUAL) != 0
+    let throttle = unit(u.throttle)
+    let brake = unit(u.brake)
+    let top = p.gear_count.to_i32()
+    if s.shift_left > 0.0 {
+        s.shift_left = std.f64.max(0.0, s.shift_left - dt)
+        if s.shift_left <= 0.5 * p.shift_time { s.gear = s.gear_target }
+    }
+    s.shift_hold = std.f64.max(0.0, s.shift_hold - dt)
+    if manual {
+        let wanted = s.gear + u.shift
+        // No reverse while rolling forward, and no money shift past the limiter.
+        let speed = std.f64.abs(v)
+        let fits = wanted >= -1 && wanted <= top && (wanted >= 0 || v < 1.5) && (wanted <= 0 || v > -1.5)
+        if u.shift != 0 && fits
+            && speed / driven_radius(p) * std.f64.abs(ratio(p, wanted, s.low_engaged == 1)) * RPM < 1.12 * p.limiter_rpm {
+            change_to(p, mut s, wanted)
+        }
+        return (throttle, brake)
+    }
+    if s.shift_left > 0.0 { return if s.gear_target < 0 { (brake, throttle) } else { (throttle, brake) } }
+    if s.gear < 0 {
+        let swaps = (u.flags & AUS_IN_BRAKE_REVERSES) != 0
+        if u.shift > 0 || (swaps && throttle > 0.05 && v > -0.6) { change_to(p, mut s, 1) }
+        return if swaps { (brake, throttle) } else { (throttle, brake) }
+    }
+    let back = u.shift < 0 && v < 1.0
+    if (u.flags & AUS_IN_BRAKE_REVERSES) != 0 && brake > 0.05 && throttle < 0.05 && v < 0.4 { s.hold += dt } else { s.hold = 0.0 }
+    if back || s.hold > 0.22 {
+        s.hold = 0.0
+        change_to(p, mut s, -1)
+        return (0.0, brake)
+    }
+    if s.gear == 0 {
+        if s.engine_on == 1 { change_to(p, mut s, 1) }
+        return (throttle, brake)
+    }
+    // Judge by road speed, so wheelspin and a slipping clutch do not trigger a shift.
+    let low = s.low_engaged == 1
+    let rpm = std.f64.max(0.0, v) / driven_radius(p) * ratio(p, s.gear, low) * RPM
+    let eager = mix(0.62, 1.0, throttle)
+    if s.shift_hold == 0.0 && s.gear < top && rpm > p.auto_up_rpm * eager && throttle > 0.02 {
+        // Going up must still beat the hill, or the box hunts between two gears.
+        if throttle < 0.6 || rpm > p.limiter_rpm * 0.985 || thrust(p, s.gear + 1, v, low) > 1.05 * road_load(p, v, c.grade) {
+            change_to(p, mut s, s.gear + 1)
+            s.shift_hold = p.shift_time + 0.7
+        }
+    } else if s.gear > 1 && s.shift_hold <= 0.35 {
+        let lower = rpm * ratio(p, s.gear - 1, low) / ratio(p, s.gear, low)
+        let lagging = rpm < p.auto_down_rpm * mix(0.8, 1.15, throttle)
+        let labouring = throttle > 0.8 && lower < 0.86 * p.auto_up_rpm
+            && thrust(p, s.gear, v, low) < road_load(p, v, c.grade) + 0.35 * p.mass
+        if (lagging || labouring) && lower < 0.97 * p.auto_up_rpm {
+            // Skip a gear when slowing hard, as a driver does.
+            let down = if s.gear > 2 && lagging && throttle < 0.05
+                && rpm * ratio(p, s.gear - 2, low) / ratio(p, s.gear, low) < 0.6 * p.auto_up_rpm { 2 } else { 1 }
+            change_to(p, mut s, s.gear - down)
+            s.shift_hold = p.shift_time + 0.4
+        }
+    }
+    (throttle, brake)
+}
+
+/// The left foot: 0 on the floor, 1 home.
+fn clutch_foot(p: AusVehicleParams, u: AusDriverInput, s: AusVehicleState, input_rpm: f64, throttle: f64) -> f64 {
+    if (u.flags & AUS_IN_MANUAL) != 0 && (u.flags & AUS_IN_CLUTCH) != 0 { return 1.0 - unit(u.clutch) }
+    if s.gear == 0 || s.engine_on == 0 { return 0.0 }
+    if s.shift_left > 0.0 { return if s.shift_left > 0.3 * p.shift_time || input_rpm < 1.1 * p.idle_rpm { 0.0 } else { 0.5 } }
+    if (u.flags & AUS_IN_HANDBRAKE) != 0 && throttle < 0.05 { return 0.0 }
+    if input_rpm > 1.25 * p.idle_rpm { return 1.0 }
+    // Bring it in as the revs build. The torque it passes then settles the launch revs.
+    let bite = 0.16 * (p.redline_rpm - p.idle_rpm)
+    if throttle < 0.02 { 0.0 } else { unit((s.rpm - 1.08 * p.idle_rpm) / bite) }
+}
+
+@derive(Copy)
+struct Wheel { grip: Grip, load: f64, angle: f64, brake: f64, vx: f64, vy: f64, radius: f64, along: f64, across: f64, drive: f64 }
+fn Wheel.zero() -> Wheel {
+    Wheel {
+        grip: Grip { along: 0.0, across: 0.0, slip_peak: 1.0, side_peak: 1.0, slide: 1.0, roll: 0.0, float: 0.0 },
+        load: 0.0, angle: 0.0, brake: 0.0, vx: 0.0, vy: 0.0, radius: 1.0, along: 0.0, across: 0.0, drive: 0.0
+    }
+}
+
+fn suspension(p: AusVehicleParams, c: AusVehicleContact, i: u64) -> f64 {
+    let a = i / 2
+    let w = c.wheels[i]
+    let other = c.wheels[i ^ 1]
+    if w.grounded == 0 { return 0.0 }
+    let x = clamp(w.compression, 0.0, 1.5 * p.travel[a])
+    let rate = clamp(w.compression_speed, -6.0, 6.0)
+    let stop = std.f64.max(0.0, x - 0.88 * p.travel[a])
+    let bar = p.antiroll[a] * (x - (if other.grounded == 1 { clamp(other.compression, 0.0, 1.5 * p.travel[a]) } else { 0.0 }))
+    std.f64.max(0.0, p.spring[a] * (x + 9.0 * stop) + bar + rate * (if rate > 0.0 { p.damper_bump[a] } else { p.damper_rebound[a] }))
+}
+
+/// Inner wheel turns more than the outer one.
+fn road_wheel(p: AusVehicleParams, rack: f64, right: bool) -> f64 {
+    let mean = rack * p.steer_lock
+    if std.f64.abs(mean) < 0.0001 { return mean }
+    let base = wheelbase(p)
+    let side = if right { 0.5 } else { -0.5 }
+    let true_angle = std.f64.atan(base / (base / std.f64.tan(mean) - side * p.track[0]))
+    mix(mean, true_angle, p.ackermann)
+}
+
+fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut s: AusVehicleState, mut out: AusVehicleOutput, dt: f64) {
+    let n = p.wheel_count.to_u64()
+    let digital = (u.flags & AUS_IN_DIGITAL) != 0
+    let speed = std.f64.abs(c.velocity_x)
+    s.steps += 1
+    out = AusVehicleOutput.zero()
+    steer_rack(p, u, c, mut s, dt)
+
+    // Low range and the front axle go in on loose ground and come out on tarmac.
+    let soft: u32 = 0
+    for i in 0..n { if c.wheels[i].grounded == 1 && (ground(c.wheels[i].surface).loose || c.wheels[i].loose > 0.5) { soft += 1 } }
+    if (p.flags & AUS_CAR_OFFROAD) == 0 || soft == 0 || speed > 14.0 { s.low_engaged = 0 }
+    else if soft >= 2 && speed < 10.0 { s.low_engaged = 1 }
+    let low = s.low_engaged == 1
+
+    let pedals = gearbox(p, u, c, mut s, dt)
+    let spin = wheelspin(p, s)
+    let eased = 1.0 - unit(u.aid_traction) * 0.92 * unit((spin - 0.9) / 1.4)
+    let wanted = if s.shift_left > 0.0 && (u.flags & AUS_IN_CLUTCH) == 0 { 0.0 } else { pedals.0 * eased }
+    s.throttle = if digital { toward(s.throttle, wanted, dt * (if wanted > s.throttle { 4.5 } else { 9.0 })) } else { wanted }
+    s.brake = if digital { toward(s.brake, pedals.1, dt * (if pedals.1 > s.brake { 4.5 } else { 12.0 })) } else { pedals.1 }
+
+    // Ignition, starter, empty tank.
+    if (u.flags & AUS_IN_IGNITION) == 0 || s.fuel <= 0.0 {
+        s.engine_on = 0
+        s.crank = 0.0
+    } else if s.engine_on == 0 {
+        s.crank += dt
+        if s.crank > 0.55 {
+            s.engine_on = 1
+            s.crank = 0.0
+            s.rpm = std.f64.max(s.rpm, 1.1 * p.idle_rpm)
+        } else { s.rpm = std.f64.max(s.rpm, 230.0) }
+    }
+
+    let abs_aid = std.f64.max(unit(u.aid_brake), if (p.flags & AUS_CAR_ABS) != 0 { 1.0 } else { 0.0 })
+    let bent = 0.022 * (unit(s.damage_right) - unit(s.damage_left))
+    let wheels = [Wheel.zero(); 6]
+    for i in 0..n {
+        let a = i / 2
+        let contact = c.wheels[i]
+        let w = Wheel.zero()
+        w.radius = p.wheel_radius[a] * (1.0 - 0.1 * unit(s.tyre_damage[i]))
+        w.load = if contact.load_override > 0.0 { contact.load_override } else { suspension(p, c, i) }
+        out.wheels[i].force_z = w.load
+        w.angle = if a == 0 { road_wheel(p, s.steer, i == 1) + bent } else { 0.0 }
+        let cos = std.f64.cos(w.angle)
+        let sin = std.f64.sin(w.angle)
+        w.vx = contact.velocity_x * cos + contact.velocity_y * sin
+        w.vy = contact.velocity_y * cos - contact.velocity_x * sin
+        w.grip = Grip.of(p, a, contact, w.load, s.tyre_damage[i], s.damage_rear, std.f64.abs(w.vx))
+        let locking = unit((-s.slip_x[i] * (if w.vx < 0.0 { -1.0 } else { 1.0 }) / w.grip.slip_peak - 0.9) / 0.9)
+        w.brake = p.brake_torque[a] * s.brake * (1.0 - abs_aid * locking * (if speed > 2.0 { 0.95 } else { 0.0 }))
+            + (if (u.flags & AUS_IN_HANDBRAKE) != 0 { p.handbrake_torque[a] } else { 0.0 })
+        wheels[i] = w
+    }
+
+    let h = dt / SUBSTEPS.to_f64()
+    let g = ratio(p, s.gear, low)
+    let health = 1.0 - 0.45 * unit(s.damage_front)
+    let engine_sum = 0.0
+    let load_sum = 0.0
+    let was_on = s.engine_on
+    for _ in 0..SUBSTEPS {
+        // Tyres first: their forces follow the slip left by the last substep.
+        let free = [0.0f64; 6]
+        for i in 0..n {
+            let a = i / 2
+            let w = wheels[i]
+            let rolling = std.f64.abs(w.vx)
+            let slide_x = s.wheel_speed[i] * w.radius - w.vx
+            if w.load > 1.0 {
+                s.slip_x[i] = lag(s.slip_x[i], slide_x, rolling, 0.5 * p.relaxation, w.grip.slip_peak, h)
+                s.slip_y[i] = lag(s.slip_y[i], w.vy, rolling, p.relaxation, w.grip.side_peak, h)
+                // At walking pace the tread also damps, or a parked car would rock on its tyres.
+                let calm = (if s.wheel_speed[i] == 0.0 { 0.3 } else { 0.06 }) * unit(1.0 - rolling / 4.0)
+                let sx = (s.slip_x[i] + calm * slide_x) / w.grip.slip_peak
+                let sy = (s.slip_y[i] + calm * w.vy) / w.grip.side_peak
+                let total = std.f64.hypot(sx, sy)
+                let force = if total > 0.000001 { grip_curve(total, w.grip.slide) / total } else { 0.0 }
+                w.along = force * w.grip.along * sx
+                w.across = -force * w.grip.across * sy
+                out.wheels[i].saturation = total
+            } else {
+                s.slip_x[i] = 0.0
+                s.slip_y[i] = 0.0
+                w.along = 0.0
+                w.across = 0.0
+            }
+            free[i] = s.wheel_speed[i] - h * w.along * w.radius / p.wheel_inertia[a]
+            w.drive = 0.0
+            wheels[i] = w
+        }
+
+        // Engine.
+        let crank = s.rpm / RPM
+        let on = s.engine_on == 1
+        let lag_share = p.boost_share * (1.0 - s.boost)
+        let full = torque_at(p, s.rpm) * health * (1.0 - lag_share)
+        let cut = if s.rpm > p.limiter_rpm { 0.0 } else { unit((p.limiter_rpm - s.rpm) / 60.0) }
+        // The idle jet: enough to carry the drag, more as the revs sag.
+        let idle = drag_at(p, p.idle_rpm) / (full + drag_at(p, p.idle_rpm) + 0.001) + 2.0 * (p.idle_rpm - s.rpm) / p.idle_rpm
+        let pedal = if on { std.f64.max(s.throttle * cut, clamp(idle, 0.0, 0.6)) } else { 0.0 }
+        let engine = pedal * full - (1.0 - pedal) * drag_at(p, s.rpm)
+        if p.boost_share > 0.0 {
+            let build = s.throttle * unit((s.rpm - 0.3 * p.redline_rpm) / (0.25 * p.redline_rpm))
+            s.boost += (build - s.boost) * unit(h / (if build > s.boost { p.boost_time } else { 0.35 * p.boost_time }))
+        }
+        let crank_free = std.f64.max(0.0, crank + h * engine / p.engine_inertia)
+
+        // The driven wheels as the gearbox sees them.
+        let input = 0.0
+        let yielding = 0.0
+        if g != 0.0 {
+            for a in 0..axle_count(p) {
+                let share = drive_share(p, a, low)
+                input += g * share * 0.5 * (free[2 * a] + free[2 * a + 1])
+                yielding += g * g * share * share * 0.5 / p.wheel_inertia[a]
+            }
+        }
+        let foot = clutch_foot(p, u, s, input * RPM, s.throttle)
+        s.clutch = toward(s.clutch, foot, h * (if foot > s.clutch { 5.0 } else { 14.0 }))
+        let passed = 0.0
+        if g != 0.0 && s.clutch > 0.0 {
+            let capacity = p.clutch_torque * s.clutch * s.clutch
+            let sync = (crank_free - input) / (h * (1.0 / p.engine_inertia + yielding))
+            passed = clamp(sync, -capacity, capacity)
+            // A two-stroke with a freewheel cannot be pushed by its wheels.
+            if (p.flags & AUS_CAR_FREEWHEEL) != 0 && s.gear > 1 { passed = std.f64.max(0.0, passed) }
+        }
+        s.rpm = std.f64.max(0.0, crank_free - h * passed / p.engine_inertia) * RPM
+        engine_sum += if s.engine_on == 1 { engine } else { 0.0 }
+        load_sum += pedal
+        if s.engine_on == 1 && s.rpm < 0.42 * p.idle_rpm {
+            s.engine_on = 0
+            s.crank = 0.0
+        }
+
+        // Differentials, then brakes, which can hold but never push.
+        let delivered = passed * g * (if passed > 0.0 { p.driveline_efficiency } else { 1.0 })
+        for a in 0..axle_count(p) {
+            let share = drive_share(p, a, low)
+            if share <= 0.0 { continue }
+            let half = 0.5 * delivered * share
+            let gap = 0.5 * (free[2 * a] - free[2 * a + 1]) * p.wheel_inertia[a] / h
+            let lock = p.diff_lock[a]
+            let most = if lock >= 0.99 { 1000000.0 } else { lock * (std.f64.abs(half) + 40.0) }
+            let across = clamp(gap, -most, most)
+            wheels[2 * a].drive = half - across
+            wheels[2 * a + 1].drive = half + across
+        }
+        if low && p.drive_share_low[0] > 0.0 {
+            // With the front axle engaged both propshafts turn together.
+            let front = 0.5 * (free[0] + free[1])
+            let rear = 0.5 * (free[2] + free[3])
+            let pull = 0.5 * (rear - front) * p.wheel_inertia[1] / h
+            for side in 0..2 {
+                wheels[side].drive += 0.5 * pull
+                wheels[2 + side].drive -= 0.5 * pull
+            }
+        }
+        for i in 0..n {
+            let a = i / 2
+            let w = wheels[i]
+            let spun = free[i] + h * w.drive / p.wheel_inertia[a]
+            let hold = h * (w.brake + w.grip.roll * w.radius) / p.wheel_inertia[a]
+            s.wheel_speed[i] = if std.f64.abs(spun) <= hold { 0.0 } else if spun > 0.0 { spun - hold } else { spun + hold }
+            s.wheel_angle[i] = std.f64.rem_euclid(s.wheel_angle[i] + h * s.wheel_speed[i], std.f64.TAU)
+            let cos = std.f64.cos(w.angle)
+            let sin = std.f64.sin(w.angle)
+            out.wheels[i].force_x += (w.along * cos - w.across * sin) / SUBSTEPS.to_f64()
+            out.wheels[i].force_y += (w.along * sin + w.across * cos) / SUBSTEPS.to_f64()
+            out.wheels[i].drive_torque += w.drive / SUBSTEPS.to_f64()
+        }
+    }
+
+    // Load on the roof and in the bed sways on its ropes: it follows late, then leans too far.
+    // The moment is taken about the road, not the centre of mass, so the sway can be seen.
+    let push_x = 0.0
+    let push_y = 0.0
+    let align = 0.0
+    for i in 0..n {
+        let w = wheels[i]
+        push_x += out.wheels[i].force_x
+        push_y += out.wheels[i].force_y
+        if i < 2 { align -= w.across * std.f64.max(0.0, 1.0 - 0.6 * out.wheels[i].saturation) / std.f64.max(1.0, w.load) }
+        out.wheels[i].steer_angle = w.angle
+        out.wheels[i].brake_torque = w.brake
+        out.wheels[i].angular_speed = s.wheel_speed[i]
+        out.wheels[i].load = w.load
+        out.wheels[i].slip_ratio = s.slip_x[i]
+        out.wheels[i].slip_angle = std.f64.atan(s.slip_y[i])
+        out.wheels[i].aquaplane = w.grip.float
+        out.slip = std.f64.max(out.slip, out.wheels[i].saturation)
+    }
+    let ax = push_x / p.mass
+    let ay = push_y / p.mass
+    s.cargo_rate_x += (SWAY * SWAY * (ax - s.cargo_x) - 0.5 * SWAY * s.cargo_rate_x) * dt
+    s.cargo_rate_y += (SWAY * SWAY * (ay - s.cargo_y) - 0.5 * SWAY * s.cargo_rate_y) * dt
+    s.cargo_x += s.cargo_rate_x * dt
+    s.cargo_y += s.cargo_rate_y * dt
+
+    out.gear = s.gear
+    out.shifting = if s.shift_left > 0.0 { 1 } else { 0 }
+    out.engine_on = s.engine_on
+    out.stalled = if was_on == 1 && s.engine_on == 0 { 1 } else { 0 }
+    out.rpm = s.rpm
+    out.speed = c.velocity_x
+    out.clutch = s.clutch
+    out.throttle = s.throttle
+    out.brake = s.brake
+    out.steer = s.steer
+    out.engine_torque = engine_sum / SUBSTEPS.to_f64()
+    out.engine_load = load_sum / SUBSTEPS.to_f64()
+    out.boost = s.boost
+    out.drag_x = -0.5 * AIR * p.drag_area * c.velocity_x * speed
+    out.cargo_pitch = p.cargo_mass * p.cargo_z * (s.cargo_x - ax)
+    out.cargo_roll = p.cargo_mass * p.cargo_z * (ay - s.cargo_y)
+    out.steer_feedback = clamp(align, -1.0, 1.0)
+}

@@ -1,0 +1,167 @@
+// Data/vehicles/fleet.json to AusVehicleParams. The file states facts and tuning in the
+// units a mechanic would use. Springs, inertias and torques are worked out here.
+namespace austerity_sim
+
+fn pair(c: std.json.Cursor, key: str) -> [f64; 3] fails { std.json.Bad } {
+    let list = c.field(key)?
+    let front = list.index(0)?.as_f64()?
+    let rear = list.index(1)?.as_f64()?
+    [front, rear, rear]
+}
+fn number(c: std.json.Cursor, key: str) -> f64 fails { std.json.Bad } { c.field(key)?.as_f64()? }
+
+/// Fills up to `most` values and returns how many there were.
+fn list(c: std.json.Cursor, key: str, most: u64, mut into: [f64; 10]) -> u64 fails { std.json.Bad } {
+    let from = c.field(key)?
+    let n = 0u64
+    while from.next_elem()? is .Some(x) {
+        if n < most { into[n] = x.as_f64()? }
+        n += 1
+    }
+    n
+}
+
+/// Load on each wheel at rest, before the parameters are complete.
+fn corner(mass: f64, front: f64, axle: u64, wheels: u64) -> f64 {
+    if axle == 0 { 0.5 * mass * front } else { 0.5 * mass * (1.0 - front) / (if wheels == 6 { 2.0 } else { 1.0 }) }
+}
+
+fn read_car(car: std.json.Cursor, style: i32) -> AusVehicleParams fails { std.json.Bad } {
+    let model = car.field("model")?
+    let facts = car.field("facts")?
+    let tuned = car.field("tuned")?
+    let p = AusVehicleParams.zero()
+    p.style = style
+
+    let axles = [0.0f64; 10]
+    let count = list(model, "axle_x", 3, mut axles)?
+    p.wheel_count = if count == 3 { 6 } else { 4 }
+    let n = p.wheel_count.to_u64()
+    for a in 0..3 { p.axle_x[a] = axles[a] }
+    p.track = pair(model, "track")?
+    p.wheel_radius = pair(model, "wheel_radius")?
+
+    let cargo = tuned.field("cargo")?
+    p.cargo_mass = cargo.index(0)?.as_f64()?
+    p.cargo_z = cargo.index(1)?.as_f64()?
+    p.mass = number(facts, "kerb_kg")? + number(tuned, "occupants_kg")? + p.cargo_mass
+    let front = number(tuned, "front_share")?
+    let rear = if n == 6 { 0.5 * (p.axle_x[1] + p.axle_x[2]) } else { p.axle_x[1] }
+    p.com_x = rear + front * (p.axle_x[0] - rear)
+    p.com_z = number(tuned, "com_z")?
+    let gyration = tuned.field("gyration")?
+    let k = [gyration.index(0)?.as_f64()?, gyration.index(1)?.as_f64()?, gyration.index(2)?.as_f64()?]
+    p.inertia_roll = p.mass * k[0] * k[0]
+    p.inertia_pitch = p.mass * k[1] * k[1]
+    p.inertia_yaw = p.mass * k[2] * k[2]
+    p.drag_area = number(tuned, "drag_area")?
+    p.rolling = number(tuned, "rolling")?
+
+    let hz = pair(tuned, "ride_hz")?
+    let bump = tuned.field("damping")?.index(0)?.as_f64()?
+    let rebound = tuned.field("damping")?.index(1)?.as_f64()?
+    for a in 0..3 {
+        let sprung = corner(p.mass, front, a, n)
+        let w = std.f64.TAU * hz[a]
+        p.spring[a] = sprung * w * w
+        p.damper_bump[a] = 2.0 * bump * sprung * w
+        p.damper_rebound[a] = 2.0 * rebound * sprung * w
+    }
+    p.antiroll = pair(tuned, "antiroll")?
+    p.travel = pair(tuned, "travel")?
+    p.wheel_inertia = pair(tuned, "wheel_inertia")?
+
+    p.diff_lock = pair(tuned, "diff_lock")?
+    let drive = facts.field("drive")?.as_str_raw()?
+    let offroad = tuned.bool_or("offroad", false)?
+    if drive == b"front" { p.drive_share = [1.0, 0.0, 0.0] }
+    else if n == 6 { p.drive_share = [0.0, 0.5, 0.5] }
+    else { p.drive_share = [0.0, 1.0, 0.0] }
+    p.drive_share_low = if offroad { [0.5, 0.5, 0.0] } else { p.drive_share }
+
+    // Full pedal asks for brake_g if the tyres hold. The front axle takes its share.
+    let brake_torque = number(tuned, "brake_g")? * GRAVITY * p.mass
+    let bias = number(tuned, "brake_front")?
+    let rears = if n == 6 { 2.0 } else { 1.0 }
+    p.brake_torque[0] = 0.5 * brake_torque * bias * p.wheel_radius[0]
+    p.brake_torque[1] = 0.5 * brake_torque * (1.0 - bias) / rears * p.wheel_radius[1]
+    p.brake_torque[2] = p.brake_torque[1]
+    p.handbrake_torque = pair(tuned, "handbrake_nm")?
+    if n == 4 {
+        p.brake_torque[2] = 0.0
+        p.handbrake_torque[2] = 0.0
+    }
+
+    p.steer_lock = number(tuned, "steer_lock_deg")? * std.f64.PI / 180.0
+    p.steer_ratio = number(tuned, "steer_ratio")?
+    p.ackermann = number(tuned, "ackermann")?
+    p.steer_speed = number(tuned, "steer_speed")?
+    let keys = tuned.field("steer_keys")?
+    p.key_rise = keys.index(0)?.as_f64()?
+    p.key_release = keys.index(1)?.as_f64()?
+    p.key_counter = keys.index(2)?.as_f64()?
+
+    let rev = tuned.field("rpm")?
+    p.idle_rpm = rev.index(0)?.as_f64()?
+    p.redline_rpm = rev.index(1)?.as_f64()?
+    p.limiter_rpm = rev.index(2)?.as_f64()?
+    p.engine_inertia = number(tuned, "engine_inertia")?
+    let pull = number(tuned, "pull")?
+    let curve = tuned.field("torque")?
+    let points = 0u64
+    while curve.next_elem()? is .Some(point) {
+        if points < AUS_TORQUE_POINTS.to_u64() {
+            p.torque_rpm[points] = point.index(0)?.as_f64()?
+            p.torque_nm[points] = point.index(1)?.as_f64()? * pull
+        }
+        points += 1
+    }
+    p.torque_points = points.to_u32()
+    p.engine_drag_idle = tuned.field("engine_drag")?.index(0)?.as_f64()?
+    p.engine_drag_redline = tuned.field("engine_drag")?.index(1)?.as_f64()?
+    p.boost_time = 1.0
+    if tuned.opt_field("boost")? is .Some(boost) {
+        p.boost_share = boost.index(0)?.as_f64()?
+        p.boost_time = boost.index(1)?.as_f64()?
+    }
+
+    let gears = [0.0f64; 10]
+    p.gear_count = list(facts, "gears", 6, mut gears)?.to_u32()
+    for i in 0..6 { p.gear_ratio[i] = gears[i] }
+    p.reverse_ratio = number(facts, "reverse")?
+    p.final_drive = number(facts, "final")?
+    p.low_range = tuned.f64_or("low_range", 1.0)?
+    p.driveline_efficiency = number(tuned, "efficiency")?
+    p.clutch_torque = number(tuned, "clutch_nm")?
+    p.shift_time = number(tuned, "shift_time")?
+    p.auto_up_rpm = tuned.field("auto_rpm")?.index(0)?.as_f64()?
+    p.auto_down_rpm = tuned.field("auto_rpm")?.index(1)?.as_f64()?
+
+    p.grip_long = pair(tuned, "grip_long")?
+    p.grip_side = pair(tuned, "grip_side")?
+    p.grip_load_loss = number(tuned, "grip_load_loss")?
+    p.slip_peak = pair(tuned, "slip_peak")?
+    p.angle_peak = pair(tuned, "angle_peak_deg")?
+    for a in 0..3 { p.angle_peak[a] = p.angle_peak[a] * std.f64.PI / 180.0 }
+    p.slide_grip = pair(tuned, "slide_grip")?
+    p.relaxation = number(tuned, "relaxation")?
+    p.aquaplane_speed = number(tuned, "aquaplane_kmh")? / 3.6
+
+    p.claimed_top_speed = facts.f64_or("top_kmh", 0.0)? / 3.6
+    p.claimed_0_100 = facts.f64_or("zero_100_s", 0.0)?
+
+    if p.mass > 3500.0 { p.flags |= AUS_CAR_HEAVY }
+    if offroad { p.flags |= AUS_CAR_OFFROAD }
+    if tuned.bool_or("abs", false)? { p.flags |= AUS_CAR_ABS }
+    if tuned.bool_or("freewheel", false)? { p.flags |= AUS_CAR_FREEWHEEL }
+    if tuned.bool_or("rear_engine", false)? { p.flags |= AUS_CAR_REAR_ENGINE }
+    p
+}
+
+fn fleet_car(json: [u8], style: i32) -> Option<AusVehicleParams> fails { std.json.Bad } {
+    let cars = std.json.Cursor.new(json).field("vehicles")?
+    while cars.next_elem()? is .Some(car) {
+        if car.field("style")?.as_i64()? == style.to_i64() { return .Some(read_car(car, style)?) }
+    }
+    .None
+}

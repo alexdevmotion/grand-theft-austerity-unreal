@@ -10,6 +10,19 @@ fn finite(x: f64) -> bool { std.f64.is_finite(x) }
 /// Fixed steps up to 50 ms. Longer frames belong in the caller's accumulator.
 fn step_ok(dt: f64) -> bool { finite(dt) && dt > 0.0 && dt <= 0.05 }
 
+fn input_ok(u: AusDriverInput) -> bool {
+    finite(u.steer) && finite(u.throttle) && finite(u.brake) && finite(u.clutch) && u.shift >= -1 && u.shift <= 1
+}
+fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
+    if !(finite(c.velocity_x) && finite(c.velocity_y) && finite(c.grade) && finite(c.camber)) { return false }
+    for i in 0..p.wheel_count.to_u64() {
+        let w = c.wheels[i]
+        if !(finite(w.compression) && finite(w.compression_speed) && finite(w.velocity_x) && finite(w.velocity_y)
+            && finite(w.water) && finite(w.loose) && finite(w.load_override)) { return false }
+    }
+    true
+}
+
 //# Library
 
 /// AUS_ABI_VERSION of the linked library. Compare it with the header once at startup.
@@ -30,11 +43,22 @@ fn step_ok(dt: f64) -> bool { finite(dt) && dt > 0.0 && dt <= 0.05 }
 }
 /// Read one car from the text of Data/vehicles/fleet.json. Allocates, so load at startup.
 @export("aus_fleet_load") pub fn aus_fleet_load(json: [u8], style: i32, mut params: AusVehicleParams) -> i32 {
-    AUS_ERR_UNFINISHED
+    let found = try { fleet_car(json, style)? } catch { _ => { return AUS_ERR_PARSE } }
+    match found {
+        .Some(p) => {
+            if !vehicle_valid(p) { return AUS_ERR_ARGUMENT }
+            params = p
+            AUS_OK
+        }
+        .None => AUS_ERR_NOT_FOUND
+    }
 }
 /// Check the parameters and work out ride heights, loads and speeds.
 @export("aus_vehicle_derive") pub fn aus_vehicle_derive(params: AusVehicleParams, mut derived: AusVehicleDerived) -> i32 {
-    AUS_ERR_UNFINISHED
+    if !valid(params.size, params.version, std.mem.size_of<AusVehicleParams>()) { return AUS_ERR_VERSION }
+    if !vehicle_valid(params) { return AUS_ERR_ARGUMENT }
+    derived = derive(params)
+    AUS_OK
 }
 @export("aus_driver_input_init") pub fn aus_driver_input_init(mut input: AusDriverInput) -> i32 {
     input = AusDriverInput.zero()
@@ -46,7 +70,9 @@ fn step_ok(dt: f64) -> bool { finite(dt) && dt > 0.0 && dt <= 0.05 }
 }
 /// A parked, undamaged car with the engine off and a full tank.
 @export("aus_vehicle_state_init") pub fn aus_vehicle_state_init(params: AusVehicleParams, mut state: AusVehicleState) -> i32 {
-    AUS_ERR_UNFINISHED
+    if !valid(params.size, params.version, std.mem.size_of<AusVehicleParams>()) { return AUS_ERR_VERSION }
+    state = state_new()
+    AUS_OK
 }
 @export("aus_vehicle_output_init") pub fn aus_vehicle_output_init(mut out: AusVehicleOutput) -> i32 {
     out = AusVehicleOutput.zero()
@@ -58,18 +84,42 @@ fn step_ok(dt: f64) -> bool { finite(dt) && dt > 0.0 && dt <= 0.05 }
     params: AusVehicleParams, input: AusDriverInput, contact: AusVehicleContact,
     mut state: AusVehicleState, mut out: AusVehicleOutput, dt: f64
 ) -> i32 {
-    AUS_ERR_UNFINISHED
+    if !step_ok(dt) || !input_ok(input) || !contact_ok(params, contact) { return AUS_ERR_ARGUMENT }
+    if !valid(params.size, params.version, std.mem.size_of<AusVehicleParams>())
+        || !valid(input.size, input.version, std.mem.size_of<AusDriverInput>())
+        || !valid(contact.size, contact.version, std.mem.size_of<AusVehicleContact>())
+        || !valid(state.size, state.version, std.mem.size_of<AusVehicleState>()) { return AUS_ERR_VERSION }
+    let next = state
+    let result = AusVehicleOutput.zero()
+    vehicle_step(params, input, contact, mut next, mut result, dt)
+    state = next
+    out = result
+    AUS_OK
 }
 /// The reference chassis at rest on level, dry asphalt.
 @export("aus_rig_init") pub fn aus_rig_init(params: AusVehicleParams, mut rig: AusRig) -> i32 {
-    AUS_ERR_UNFINISHED
+    if !valid(params.size, params.version, std.mem.size_of<AusVehicleParams>()) { return AUS_ERR_VERSION }
+    rig = rig_new(params)
+    AUS_OK
 }
 /// Contacts, aus_vehicle_step and body motion in one call.
 @export("aus_rig_step") pub fn aus_rig_step(
     params: AusVehicleParams, input: AusDriverInput,
     mut state: AusVehicleState, mut rig: AusRig, mut out: AusVehicleOutput, dt: f64
 ) -> i32 {
-    AUS_ERR_UNFINISHED
+    if !step_ok(dt) || !input_ok(input) { return AUS_ERR_ARGUMENT }
+    if !valid(params.size, params.version, std.mem.size_of<AusVehicleParams>())
+        || !valid(input.size, input.version, std.mem.size_of<AusDriverInput>())
+        || !valid(state.size, state.version, std.mem.size_of<AusVehicleState>())
+        || !valid(rig.size, rig.version, std.mem.size_of<AusRig>()) { return AUS_ERR_VERSION }
+    let next = state
+    let body = rig
+    let result = AusVehicleOutput.zero()
+    rig_step(params, input, mut next, mut body, mut result, dt)
+    state = next
+    rig = body
+    out = result
+    AUS_OK
 }
 
 //# Story

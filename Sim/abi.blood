@@ -348,7 +348,9 @@ pub struct AusVehicleState {
     /// Cargo shift behind the body, m/s2 equivalent. x forward, y right.
     pub cargo_x: f64
     pub cargo_y: f64
-    pub reserved: [f64; 12]
+    pub cargo_rate_x: f64
+    pub cargo_rate_y: f64
+    pub reserved: [f64; 10]
 }
 
 @repr(C) @derive(Copy)
