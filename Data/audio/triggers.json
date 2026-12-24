@@ -102,6 +102,12 @@
   "vehicle.enter": {"*": [{"cue": "door", "level": 0.4, "pitch": [1, 0.05]}]},
   "vehicle.exit": {"*": [{"cue": "slam", "level": 0.5, "pitch": [0.97, 0.05]}]},
   "vehicle.tyre": {"*": [{"cue": "tyreBurst", "level": 0.8, "range": 90}]},
+  "traffic": {
+   "horn": [{"cue": "horn", "level": 0.5, "pitch": [1, 0.14], "duration": 0.4, "range": 90}],
+   "long_horn": [{"cue": "horn", "level": 0.62, "pitch": [0.97, 0.14], "range": 110}],
+   "tram_bell": [{"cue": "ringBell", "level": 0.4, "range": 90}],
+   "brakes": [{"cue": "skid", "level": 0.34, "pitch": [1.05, 0.1], "duration": 0.7, "range": 70}]
+  },
   "impact": {
    "metal": [
     {"cue": "clang", "pitch": [1, 0.16], "max": 5, "scale": "force"},
