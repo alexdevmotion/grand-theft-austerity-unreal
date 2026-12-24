@@ -580,3 +580,93 @@ pub fn AusBrawlState.zero() -> AusBrawlState {
         reserved: [0.0; 3]
     }
 }
+
+pub fn AusPocketState.zero() -> AusPocketState {
+    AusPocketState {
+        size: std.mem.size_of<AusPocketState>().to_u32()
+        version: AUS_ABI_VERSION
+        lei: 0
+        savings: 0
+        bag: [0; 10]
+        empties: 0
+        collected: 0
+        ration: 0
+        fruit: 0
+        shifts: 0
+        perfect_shifts: 0
+        spanner: 0
+        signal: 0
+        flares: 0
+        radio: 0
+        pot: 0
+        packed: 0
+        dinners: 0
+        outfits: 0
+        wearing: 0
+        papers: 0
+        visits: 0
+        prints: 0
+        travel_prints: 0
+        metro: 0
+        returned: 0
+        portions: 0
+        sundays: 0
+        parcel: 0
+        baskets: 0
+        ignat: 0
+        passbook: 0
+        reserved: [0; 31]
+    }
+}
+
+pub fn AusQueueState.zero() -> AusQueueState {
+    AusQueueState {
+        size: std.mem.size_of<AusQueueState>().to_u32()
+        version: AUS_ABI_VERSION
+        line: 0
+        status: 0
+        ahead: 0
+        reserved_flags: 0
+        time: 0.0
+        grace: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusShiftState.zero() -> AusShiftState {
+    AusShiftState {
+        size: std.mem.size_of<AusShiftState>().to_u32()
+        version: AUS_ABI_VERSION
+        work: 0
+        sequence: 0
+        index: 0
+        passed: 0
+        correct: 0
+        streak: 0
+        decisions: 0
+        verdict: 0
+        pace: 0.0
+        slide: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusShiftView.zero() -> AusShiftView {
+    AusShiftView {
+        size: std.mem.size_of<AusShiftView>().to_u32()
+        version: AUS_ABI_VERSION
+        complete: 0
+        holes: 0
+        diameter: 0.0
+        pointer: 0.0
+        band: 0.0
+        band_half: 0.0
+        left: 0.0
+        progress: 0.0
+        base: 0
+        piecework: 0
+        bonus: 0
+        net: 0
+        reserved: [0.0; 2]
+    }
+}

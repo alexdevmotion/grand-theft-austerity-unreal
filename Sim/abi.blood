@@ -584,6 +584,21 @@ pub const AUS_EV_FOE_SWING: u32 = 64
 pub const AUS_EV_FOE_CONTACT: u32 = 65
 /// Someone went down. a: AUS_TARGET_*, b: 1 for good.
 pub const AUS_EV_FOE_DOWN: u32 = 66
+/// The pocket changed: save it. a: lei in or out, b: AUS_POCKET_*. value: its arg.
+pub const AUS_EV_RECEIPT: u32 = 80
+/// The pocket did not change. a: AUS_NO_*, b: AUS_POCKET_*. value: lei missing, for AUS_NO_MONEY.
+pub const AUS_EV_REFUSED: u32 = 81
+/// Food. value: pass it to aus_fight_heal.
+pub const AUS_EV_HEAL: u32 = 82
+/// The line moved up. a: AUS_LINE_UP_*, b: people ahead. 0 is Ilie's turn.
+pub const AUS_EV_QUEUE: u32 = 83
+/// The place in the line is gone. a: AUS_LINE_UP_*, b: 0 given up, 1 the bag was called and
+/// nobody came.
+pub const AUS_EV_QUEUE_LOST: u32 = 84
+/// A part was judged. a: AUS_PART_*, b: 1 right, 0 wrong.
+pub const AUS_EV_PART: u32 = 85
+/// Eight parts done. a: lei for AUS_POCKET_WORK, b: 1 for a perfect shift.
+pub const AUS_EV_SHIFT: u32 = 86
 
 //# Story
 
@@ -1215,4 +1230,263 @@ pub struct AusBrawlState {
     /// Seconds before anyone may start a blow. aus_brawl_step counts it down.
     pub wait: f64
     pub reserved: [f64; 3]
+}
+
+//# Money and the bag
+
+pub const AUS_ITEM_BREAD: u32 = 0
+pub const AUS_ITEM_MILK: u32 = 1
+pub const AUS_ITEM_ORANGE: u32 = 2
+pub const AUS_ITEM_OIL: u32 = 3
+/// Tinned peas.
+pub const AUS_ITEM_TINNED: u32 = 4
+pub const AUS_ITEM_CAKE: u32 = 5
+/// Brifcor.
+pub const AUS_ITEM_FIZZ: u32 = 6
+/// Nechezol.
+pub const AUS_ITEM_COFFEE: u32 = 7
+/// Pomana porcului. Not for sale.
+pub const AUS_ITEM_PORK: u32 = 8
+/// Trusa auto: repairs a car on the spot.
+pub const AUS_ITEM_KIT: u32 = 9
+pub const AUS_ITEM_COUNT: u32 = 10
+
+/// Outfits, bits of AusPocketState.outfits. Courier, winter coat, beach and trail are his from the start.
+pub const AUS_OUTFIT_COURIER: u32 = 0
+pub const AUS_OUTFIT_COJOC: u32 = 1
+pub const AUS_OUTFIT_SALOPETA: u32 = 2
+pub const AUS_OUTFIT_TRENING: u32 = 3
+pub const AUS_OUTFIT_TRIBUNA: u32 = 4
+pub const AUS_OUTFIT_PALTON: u32 = 5
+pub const AUS_OUTFIT_VACANTA: u32 = 6
+pub const AUS_OUTFIT_MUNTE: u32 = 7
+pub const AUS_OUTFIT_COUNT: u32 = 8
+
+/// Actions for aus_pocket_act. The engine checks that Ilie stands at the right counter.
+/// Money from anywhere else: story pay, jobs, car hire, prizes. arg: lei, negative to spend.
+pub const AUS_POCKET_PAY: u32 = 0
+/// arg: AUS_ITEM_*. Pork is not for sale.
+pub const AUS_POCKET_BUY: u32 = 1
+/// arg: AUS_ITEM_*. Gives AUS_EV_HEAL, and AUS_EV_SPRINT for coffee and Brifcor. Refuse it
+/// yourself at full health, except for those two.
+pub const AUS_POCKET_EAT: u32 = 2
+/// Use a repair kit on a damaged car at rest.
+pub const AUS_POCKET_REPAIR: u32 = 3
+/// Ration parcel at the till: 0 bread and milk 9 lei, 1 two loaves and oil 25, 2 bread, milk
+/// and oil 26. Once for each paid shift.
+pub const AUS_POCKET_RATION: u32 = 4
+/// Fruit: 0 two oranges 14 lei, 1 one orange 7. Once for each paid shift.
+pub const AUS_POCKET_FRUIT: u32 = 5
+/// Wages. arg: lei from AUS_EV_SHIFT, value: 1 for a perfect shift. Restocks both shops and
+/// the empties. The first perfect shift earns the spanner.
+pub const AUS_POCKET_WORK: u32 = 6
+/// Bread, milk and an orange for the neighbours: 42 lei.
+pub const AUS_POCKET_BASKET: u32 = 7
+/// Pick up a blue carrier of empties. arg: 0 to 11.
+pub const AUS_POCKET_GLASS: u32 = 8
+/// Nina's window. arg: 0 a leu for each pair, 1 a loaf for six.
+pub const AUS_POCKET_RETURN_GLASS: u32 = 9
+/// Tehnometal: 54 lei.
+pub const AUS_POCKET_SPANNER: u32 = 10
+/// Tehnometal: 65 lei with four flares, then three more flares for 12.
+pub const AUS_POCKET_SIGNAL: u32 = 11
+/// The first patrol car taken has a signal pistol and four flares. Later ones have a flare
+/// if there is none left.
+pub const AUS_POCKET_FIND_SIGNAL: u32 = 12
+/// The signal pistol fired.
+pub const AUS_POCKET_FLARE: u32 = 13
+/// arg: AUS_OUTFIT_*, value: 1 at the Unirea counter, which sells it, 0 at home.
+pub const AUS_POCKET_WEAR: u32 = 14
+/// Unirea: portable radio 96 lei, enamel pot 45. Peas from the pot restore twice as much.
+pub const AUS_POCKET_RADIO: u32 = 15
+pub const AUS_POCKET_POT: u32 = 16
+/// CEC. arg: lei to deposit, negative to withdraw.
+pub const AUS_POCKET_SAVE: u32 = 17
+/// Dad's savings book, in order. arg: 1 found at home, 2 registered at CEC, 3 number found
+/// in the paper, 4 the red Dacia 1300 handed over. From 2 on, 200 lei must stay deposited.
+pub const AUS_POCKET_PASSBOOK: u32 = 18
+/// A front page dated right. arg: 0 to 3. 6 lei each.
+pub const AUS_POCKET_PAPER: u32 = 19
+/// A postcard stop. arg: 0 to 7.
+pub const AUS_POCKET_VISIT: u32 = 20
+/// Fotoclub: 10 lei a view, 55 for the last of a series. arg: 0 to 7 city, 12 to 19 travel.
+pub const AUS_POCKET_PHOTO: u32 = 21
+/// Reached a metro station. arg: 0 to 3, value: 1 to buy a ticket for 1 leu.
+pub const AUS_POCKET_METRO: u32 = 22
+/// Lost property on the metro. arg: 0 to 3. One at a time.
+pub const AUS_POCKET_FIND_PARCEL: u32 = 23
+/// Hand it in. arg: station. 23 lei, 63 for the last.
+pub const AUS_POCKET_RETURN_PARCEL: u32 = 24
+/// Dinner in apartment 16. arg: 0 bread and milk, 1 peas, with oil unless there is a pot.
+pub const AUS_POCKET_COOK: u32 = 25
+/// Take it to No. 17: two oranges back.
+pub const AUS_POCKET_SHARE: u32 = 26
+/// Ignat in Satul Nou: two portions of pork.
+pub const AUS_POCKET_IGNAT: u32 = 27
+/// Serve a neighbour. arg: 0 to 2. The third brings one more portion.
+pub const AUS_POCKET_SERVE: u32 = 28
+/// A bus ticket: 1 leu, or free with an empty pocket.
+pub const AUS_POCKET_BUS: u32 = 29
+/// A Sunday delivery with petrol from PECO. arg: 0 Satul Nou, 1 Casa Scinteii, value: lei.
+pub const AUS_POCKET_SUNDAY: u32 = 30
+
+/// Why the pocket refused.
+pub const AUS_NO_MONEY: i32 = 0
+/// Something needed is not in the bag.
+pub const AUS_NO_GOODS: i32 = 1
+/// Done, owned or stamped already.
+pub const AUS_NO_AGAIN: i32 = 2
+/// Not before an earlier step.
+pub const AUS_NO_YET: i32 = 3
+/// No room, or not for sale.
+pub const AUS_NO_ROOM: i32 = 4
+
+/// What Ilie owns in 1989. Plain data: save it as it is, and pass a loaded one to
+/// aus_pocket_restore.
+@repr(C) @derive(Copy)
+pub struct AusPocketState {
+    pub size: u32
+    pub version: u32
+    /// 75 at the start.
+    pub lei: i32
+    /// At CEC. 200 make small hire cars free.
+    pub savings: i32
+    /// By AUS_ITEM_*, up to 99 each.
+    pub bag: [u32; 10]
+    /// Empty bottles and jars, and a bit per carrier collected since the last paid shift.
+    pub empties: u32
+    pub collected: u32
+    /// Coupons stamped since the last paid shift.
+    pub ration: u32
+    pub fruit: u32
+    /// Paid shifts, and perfect ones.
+    pub shifts: u32
+    pub perfect_shifts: u32
+    pub spanner: u32
+    pub signal: u32
+    pub flares: u32
+    pub radio: u32
+    pub pot: u32
+    /// Dinner is packed.
+    pub packed: u32
+    pub dinners: u32
+    pub outfits: u32
+    pub wearing: u32
+    /// Bits: front pages 4, postcards 8, city views 8, travel views 8, metro stations 4,
+    /// parcels returned 4, plates served 3, Sundays 2.
+    pub papers: u32
+    pub visits: u32
+    pub prints: u32
+    pub travel_prints: u32
+    pub metro: u32
+    pub returned: u32
+    pub portions: u32
+    pub sundays: u32
+    /// Parcel in hand, 1 to 4, or 0.
+    pub parcel: u32
+    pub baskets: u32
+    pub ignat: u32
+    /// Steps of Dad's savings book done, 0 to 4.
+    pub passbook: u32
+    pub reserved: [u32; 31]
+}
+
+//# Queues at the Alimentara
+
+/// Milk and bread: 8 ahead, 2.48 s each. Fruit: 3 ahead, 2.35 s each.
+pub const AUS_LINE_UP_RATION: u32 = 0
+pub const AUS_LINE_UP_FRUIT: u32 = 1
+
+pub const AUS_QUEUE_IDLE: u32 = 0
+/// Ilie stands in the line.
+pub const AUS_QUEUE_WAITING: u32 = 1
+/// His bag or bottles hold the place. He may join the other line meanwhile.
+pub const AUS_QUEUE_HELD: u32 = 2
+/// Served. Opens again after a paid shift.
+pub const AUS_QUEUE_CLOSED: u32 = 3
+
+/// Join at the back, or take the place back from the bag.
+pub const AUS_QUEUE_JOIN: u32 = 0
+/// Leave a bag.
+pub const AUS_QUEUE_LEAVE: u32 = 1
+pub const AUS_QUEUE_CANCEL: u32 = 2
+/// The parcel is paid for.
+pub const AUS_QUEUE_SERVED: u32 = 3
+
+@repr(C) @derive(Copy)
+pub struct AusQueueState {
+    pub size: u32
+    pub version: u32
+    /// AUS_LINE_UP_*.
+    pub line: u32
+    /// AUS_QUEUE_IDLE to _CLOSED.
+    pub status: u32
+    pub ahead: u32
+    pub reserved_flags: u32
+    /// Seconds served of the customer at the till.
+    pub time: f64
+    /// Seconds a called bag waits, from 24.
+    pub grace: f64
+    pub reserved: [f64; 3]
+}
+
+//# A shift at Uzina 23 August
+
+pub const AUS_WORK_INSPECTION: u32 = 0
+pub const AUS_WORK_PRESS: u32 = 1
+
+pub const AUS_PART_PASS: u32 = 0
+pub const AUS_PART_RETURN: u32 = 1
+pub const AUS_PART_STAMP: u32 = 2
+/// Nobody decided in time.
+pub const AUS_PART_MISS: u32 = 3
+pub const AUS_SHIFT_PARTS: u32 = 8
+
+/// Eight parts. Inspection: pass a part of 62 to 66 mm with four holes, return any other.
+/// Press: stamp with the pointer in the band.
+@repr(C) @derive(Copy)
+pub struct AusShiftState {
+    pub size: u32
+    pub version: u32
+    /// AUS_WORK_*.
+    pub work: u32
+    /// Paid shifts before this one. It decides the parts and the pace.
+    pub sequence: u32
+    /// Part at the station, 0 to 8.
+    pub index: u32
+    pub passed: u32
+    pub correct: u32
+    pub streak: u32
+    /// Parts decided, not missed. Four earn the base wage.
+    pub decisions: u32
+    /// AUS_PART_* while a part slides away.
+    pub verdict: u32
+    pub pace: f64
+    /// Seconds of the slide left, from 0.71.
+    pub slide: f64
+    pub reserved: [f64; 2]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusShiftView {
+    pub size: u32
+    pub version: u32
+    pub complete: u32
+    pub holes: u32
+    /// mm.
+    pub diameter: f64
+    /// Press: pointer, centre and half width of the band, 0 to 1.
+    pub pointer: f64
+    pub band: f64
+    pub band_half: f64
+    /// Seconds left to decide, or -1 for the first part, which waits.
+    pub left: f64
+    /// Slide of the part, 0 to 1.
+    pub progress: f64
+    /// Wage so far.
+    pub base: i32
+    pub piecework: i32
+    pub bonus: i32
+    pub net: i32
+    pub reserved: [f64; 2]
 }

@@ -605,6 +605,21 @@ AUS_CHECK(sizeof(AusEvents) == 784, "AusEvents layout");
 #define AUS_EV_FOE_CONTACT 65u
 /* Someone went down. a: AUS_TARGET_*, b: 1 for good. */
 #define AUS_EV_FOE_DOWN 66u
+/* The pocket changed: save it. a: lei in or out, b: AUS_POCKET_*. value: its arg. */
+#define AUS_EV_RECEIPT 80u
+/* The pocket did not change. a: AUS_NO_*, b: AUS_POCKET_*. value: lei missing, for AUS_NO_MONEY. */
+#define AUS_EV_REFUSED 81u
+/* Food. value: pass it to aus_fight_heal. */
+#define AUS_EV_HEAL 82u
+/* The line moved up. a: AUS_LINE_UP_*, b: people ahead. 0 is Ilie's turn. */
+#define AUS_EV_QUEUE 83u
+/* The place in the line is gone. a: AUS_LINE_UP_*, b: 0 given up, 1 the bag was called and
+ * nobody came. */
+#define AUS_EV_QUEUE_LOST 84u
+/* A part was judged. a: AUS_PART_*, b: 1 right, 0 wrong. */
+#define AUS_EV_PART 85u
+/* Eight parts done. a: lei for AUS_POCKET_WORK, b: 1 for a perfect shift. */
+#define AUS_EV_SHIFT 86u
 
 /* ---- Story ---- */
 
@@ -1227,6 +1242,259 @@ typedef struct AusBrawlState {
 } AusBrawlState;
 AUS_CHECK(sizeof(AusBrawlState) == 48, "AusBrawlState layout");
 
+/* ---- Money and the bag ---- */
+
+#define AUS_ITEM_BREAD 0u
+#define AUS_ITEM_MILK 1u
+#define AUS_ITEM_ORANGE 2u
+#define AUS_ITEM_OIL 3u
+/* Tinned peas. */
+#define AUS_ITEM_TINNED 4u
+#define AUS_ITEM_CAKE 5u
+/* Brifcor. */
+#define AUS_ITEM_FIZZ 6u
+/* Nechezol. */
+#define AUS_ITEM_COFFEE 7u
+/* Pomana porcului. Not for sale. */
+#define AUS_ITEM_PORK 8u
+/* Trusa auto: repairs a car on the spot. */
+#define AUS_ITEM_KIT 9u
+#define AUS_ITEM_COUNT 10u
+/* Outfits, bits of AusPocketState.outfits. Courier, winter coat, beach and trail are his from the start. */
+#define AUS_OUTFIT_COURIER 0u
+#define AUS_OUTFIT_COJOC 1u
+#define AUS_OUTFIT_SALOPETA 2u
+#define AUS_OUTFIT_TRENING 3u
+#define AUS_OUTFIT_TRIBUNA 4u
+#define AUS_OUTFIT_PALTON 5u
+#define AUS_OUTFIT_VACANTA 6u
+#define AUS_OUTFIT_MUNTE 7u
+#define AUS_OUTFIT_COUNT 8u
+/* Actions for aus_pocket_act. The engine checks that Ilie stands at the right counter.
+ * Money from anywhere else: story pay, jobs, car hire, prizes. arg: lei, negative to spend. */
+#define AUS_POCKET_PAY 0u
+/* arg: AUS_ITEM_*. Pork is not for sale. */
+#define AUS_POCKET_BUY 1u
+/* arg: AUS_ITEM_*. Gives AUS_EV_HEAL, and AUS_EV_SPRINT for coffee and Brifcor. Refuse it
+ * yourself at full health, except for those two. */
+#define AUS_POCKET_EAT 2u
+/* Use a repair kit on a damaged car at rest. */
+#define AUS_POCKET_REPAIR 3u
+/* Ration parcel at the till: 0 bread and milk 9 lei, 1 two loaves and oil 25, 2 bread, milk
+ * and oil 26. Once for each paid shift. */
+#define AUS_POCKET_RATION 4u
+/* Fruit: 0 two oranges 14 lei, 1 one orange 7. Once for each paid shift. */
+#define AUS_POCKET_FRUIT 5u
+/* Wages. arg: lei from AUS_EV_SHIFT, value: 1 for a perfect shift. Restocks both shops and
+ * the empties. The first perfect shift earns the spanner. */
+#define AUS_POCKET_WORK 6u
+/* Bread, milk and an orange for the neighbours: 42 lei. */
+#define AUS_POCKET_BASKET 7u
+/* Pick up a blue carrier of empties. arg: 0 to 11. */
+#define AUS_POCKET_GLASS 8u
+/* Nina's window. arg: 0 a leu for each pair, 1 a loaf for six. */
+#define AUS_POCKET_RETURN_GLASS 9u
+/* Tehnometal: 54 lei. */
+#define AUS_POCKET_SPANNER 10u
+/* Tehnometal: 65 lei with four flares, then three more flares for 12. */
+#define AUS_POCKET_SIGNAL 11u
+/* The first patrol car taken has a signal pistol and four flares. Later ones have a flare
+ * if there is none left. */
+#define AUS_POCKET_FIND_SIGNAL 12u
+/* The signal pistol fired. */
+#define AUS_POCKET_FLARE 13u
+/* arg: AUS_OUTFIT_*, value: 1 at the Unirea counter, which sells it, 0 at home. */
+#define AUS_POCKET_WEAR 14u
+/* Unirea: portable radio 96 lei, enamel pot 45. Peas from the pot restore twice as much. */
+#define AUS_POCKET_RADIO 15u
+#define AUS_POCKET_POT 16u
+/* CEC. arg: lei to deposit, negative to withdraw. */
+#define AUS_POCKET_SAVE 17u
+/* Dad's savings book, in order. arg: 1 found at home, 2 registered at CEC, 3 number found
+ * in the paper, 4 the red Dacia 1300 handed over. From 2 on, 200 lei must stay deposited. */
+#define AUS_POCKET_PASSBOOK 18u
+/* A front page dated right. arg: 0 to 3. 6 lei each. */
+#define AUS_POCKET_PAPER 19u
+/* A postcard stop. arg: 0 to 7. */
+#define AUS_POCKET_VISIT 20u
+/* Fotoclub: 10 lei a view, 55 for the last of a series. arg: 0 to 7 city, 12 to 19 travel. */
+#define AUS_POCKET_PHOTO 21u
+/* Reached a metro station. arg: 0 to 3, value: 1 to buy a ticket for 1 leu. */
+#define AUS_POCKET_METRO 22u
+/* Lost property on the metro. arg: 0 to 3. One at a time. */
+#define AUS_POCKET_FIND_PARCEL 23u
+/* Hand it in. arg: station. 23 lei, 63 for the last. */
+#define AUS_POCKET_RETURN_PARCEL 24u
+/* Dinner in apartment 16. arg: 0 bread and milk, 1 peas, with oil unless there is a pot. */
+#define AUS_POCKET_COOK 25u
+/* Take it to No. 17: two oranges back. */
+#define AUS_POCKET_SHARE 26u
+/* Ignat in Satul Nou: two portions of pork. */
+#define AUS_POCKET_IGNAT 27u
+/* Serve a neighbour. arg: 0 to 2. The third brings one more portion. */
+#define AUS_POCKET_SERVE 28u
+/* A bus ticket: 1 leu, or free with an empty pocket. */
+#define AUS_POCKET_BUS 29u
+/* A Sunday delivery with petrol from PECO. arg: 0 Satul Nou, 1 Casa Scinteii, value: lei. */
+#define AUS_POCKET_SUNDAY 30u
+/* Why the pocket refused. */
+#define AUS_NO_MONEY 0
+/* Something needed is not in the bag. */
+#define AUS_NO_GOODS 1
+/* Done, owned or stamped already. */
+#define AUS_NO_AGAIN 2
+/* Not before an earlier step. */
+#define AUS_NO_YET 3
+/* No room, or not for sale. */
+#define AUS_NO_ROOM 4
+
+/* What Ilie owns in 1989. Plain data: save it as it is, and pass a loaded one to
+ * aus_pocket_restore. */
+typedef struct AusPocketState {
+    uint32_t size;
+    uint32_t version;
+    /* 75 at the start. */
+    int32_t lei;
+    /* At CEC. 200 make small hire cars free. */
+    int32_t savings;
+    /* By AUS_ITEM_*, up to 99 each. */
+    uint32_t bag[10];
+    /* Empty bottles and jars, and a bit per carrier collected since the last paid shift. */
+    uint32_t empties;
+    uint32_t collected;
+    /* Coupons stamped since the last paid shift. */
+    uint32_t ration;
+    uint32_t fruit;
+    /* Paid shifts, and perfect ones. */
+    uint32_t shifts;
+    uint32_t perfect_shifts;
+    uint32_t spanner;
+    uint32_t signal;
+    uint32_t flares;
+    uint32_t radio;
+    uint32_t pot;
+    /* Dinner is packed. */
+    uint32_t packed;
+    uint32_t dinners;
+    uint32_t outfits;
+    uint32_t wearing;
+    /* Bits: front pages 4, postcards 8, city views 8, travel views 8, metro stations 4,
+     * parcels returned 4, plates served 3, Sundays 2. */
+    uint32_t papers;
+    uint32_t visits;
+    uint32_t prints;
+    uint32_t travel_prints;
+    uint32_t metro;
+    uint32_t returned;
+    uint32_t portions;
+    uint32_t sundays;
+    /* Parcel in hand, 1 to 4, or 0. */
+    uint32_t parcel;
+    uint32_t baskets;
+    uint32_t ignat;
+    /* Steps of Dad's savings book done, 0 to 4. */
+    uint32_t passbook;
+    uint32_t reserved[31];
+} AusPocketState;
+AUS_CHECK(sizeof(AusPocketState) == 288, "AusPocketState layout");
+
+/* ---- Queues at the Alimentara ---- */
+
+/* Milk and bread: 8 ahead, 2.48 s each. Fruit: 3 ahead, 2.35 s each. */
+#define AUS_LINE_UP_RATION 0u
+#define AUS_LINE_UP_FRUIT 1u
+#define AUS_QUEUE_IDLE 0u
+/* Ilie stands in the line. */
+#define AUS_QUEUE_WAITING 1u
+/* His bag or bottles hold the place. He may join the other line meanwhile. */
+#define AUS_QUEUE_HELD 2u
+/* Served. Opens again after a paid shift. */
+#define AUS_QUEUE_CLOSED 3u
+/* Join at the back, or take the place back from the bag. */
+#define AUS_QUEUE_JOIN 0u
+/* Leave a bag. */
+#define AUS_QUEUE_LEAVE 1u
+#define AUS_QUEUE_CANCEL 2u
+/* The parcel is paid for. */
+#define AUS_QUEUE_SERVED 3u
+
+typedef struct AusQueueState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_LINE_UP_*. */
+    uint32_t line;
+    /* AUS_QUEUE_IDLE to _CLOSED. */
+    uint32_t status;
+    uint32_t ahead;
+    uint32_t reserved_flags;
+    /* Seconds served of the customer at the till. */
+    double time;
+    /* Seconds a called bag waits, from 24. */
+    double grace;
+    double reserved[3];
+} AusQueueState;
+AUS_CHECK(sizeof(AusQueueState) == 64, "AusQueueState layout");
+
+/* ---- A shift at Uzina 23 August ---- */
+
+#define AUS_WORK_INSPECTION 0u
+#define AUS_WORK_PRESS 1u
+#define AUS_PART_PASS 0u
+#define AUS_PART_RETURN 1u
+#define AUS_PART_STAMP 2u
+/* Nobody decided in time. */
+#define AUS_PART_MISS 3u
+#define AUS_SHIFT_PARTS 8u
+
+/* Eight parts. Inspection: pass a part of 62 to 66 mm with four holes, return any other.
+ * Press: stamp with the pointer in the band. */
+typedef struct AusShiftState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_WORK_*. */
+    uint32_t work;
+    /* Paid shifts before this one. It decides the parts and the pace. */
+    uint32_t sequence;
+    /* Part at the station, 0 to 8. */
+    uint32_t index;
+    uint32_t passed;
+    uint32_t correct;
+    uint32_t streak;
+    /* Parts decided, not missed. Four earn the base wage. */
+    uint32_t decisions;
+    /* AUS_PART_* while a part slides away. */
+    uint32_t verdict;
+    double pace;
+    /* Seconds of the slide left, from 0.71. */
+    double slide;
+    double reserved[2];
+} AusShiftState;
+AUS_CHECK(sizeof(AusShiftState) == 72, "AusShiftState layout");
+
+typedef struct AusShiftView {
+    uint32_t size;
+    uint32_t version;
+    uint32_t complete;
+    uint32_t holes;
+    /* mm. */
+    double diameter;
+    /* Press: pointer, centre and half width of the band, 0 to 1. */
+    double pointer;
+    double band;
+    double band_half;
+    /* Seconds left to decide, or -1 for the first part, which waits. */
+    double left;
+    /* Slide of the part, 0 to 1. */
+    double progress;
+    /* Wage so far. */
+    int32_t base;
+    int32_t piecework;
+    int32_t bonus;
+    int32_t net;
+    double reserved[2];
+} AusShiftView;
+AUS_CHECK(sizeof(AusShiftView) == 96, "AusShiftView layout");
+
 /* ---- Library ---- */
 
 /* AUS_ABI_VERSION of the linked library. Compare it with the header once at startup. */
@@ -1341,6 +1609,33 @@ int32_t aus_foe_step(AusFoeState *state, const AusFoeInput *input, AusBrawlState
 int32_t aus_foe_hit(AusFoeState *state, const AusBlow *blow, uint32_t secondary, AusEvents *events);
 /* Ilie turned the blow aside: 1.06 s open. Push the attacker away at 1.54 m/s. */
 int32_t aus_foe_parried(AusFoeState *state);
+
+/* ---- Money, the queue and the factory ---- */
+
+/* 75 lei and an empty bag. */
+int32_t aus_pocket_init(AusPocketState *state);
+/* Do one AUS_POCKET_*. The whole deal happens or none of it: the answer is AUS_EV_RECEIPT
+ * or AUS_EV_REFUSED. `arg` and `value` are described with each action. */
+int32_t aus_pocket_act(AusPocketState *state, uint32_t action, int32_t arg, double value, AusEvents *events);
+/* Lei an action would cost now, for a price tag. 0 if it is free, paid or impossible. */
+int32_t aus_pocket_price(const AusPocketState *state, uint32_t action, int32_t arg);
+/* Call on a loaded pocket. Damaged fields go back to their start, the others stay. */
+int32_t aus_pocket_restore(AusPocketState *state);
+/* One line, AUS_LINE_UP_*. Both can run at once. */
+int32_t aus_queue_init(uint32_t line, AusQueueState *state);
+/* AUS_QUEUE_JOIN to _SERVED. `stamped` is the coupon in the pocket, AusPocketState.ration or
+ * fruit: a stamped coupon cannot join. */
+int32_t aus_queue_act(AusQueueState *state, uint32_t action, uint32_t stamped, AusEvents *events);
+/* `away` 1 gives up the place: wanted, driving, fallen, or more than 80 m from the shop. */
+int32_t aus_queue_step(AusQueueState *state, uint32_t stamped, uint32_t away, AusEvents *events, double dt);
+/* Clock in. `sequence` is AusPocketState.shifts. */
+int32_t aus_shift_begin(uint32_t work, uint32_t sequence, AusShiftState *state);
+/* Judge the part at the station: AUS_PART_PASS or _RETURN at inspection, _STAMP at the press.
+ * Ignored while a part slides. */
+int32_t aus_shift_decide(AusShiftState *state, uint32_t verdict, AusEvents *events);
+/* Only while the panel is open and the game runs: a pause costs no part. */
+int32_t aus_shift_step(AusShiftState *state, AusEvents *events, double dt);
+int32_t aus_shift_view(const AusShiftState *state, AusShiftView *view);
 
 /* ---- Blood runtime ---- */
 

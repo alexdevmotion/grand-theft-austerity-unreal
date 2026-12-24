@@ -1,0 +1,507 @@
+// Bucharest '89: the pocket, the queue and the factory. Prices, pay and the supply cycle
+// come from src/life/{pocket,unirea,places,queue,shift}.ts.
+namespace austerity_sim
+
+const MOST: i32 = 99999999
+const AT_HOME: u32 = 0b11100001
+
+@derive(Copy)
+struct Goods { price: i32, hp: f64 }
+fn goods(item: u32) -> Goods {
+    match item {
+        AUS_ITEM_BREAD => Goods { price: 4, hp: 18.0 },
+        AUS_ITEM_MILK => Goods { price: 5, hp: 14.0 },
+        AUS_ITEM_ORANGE => Goods { price: 7, hp: 12.0 },
+        AUS_ITEM_OIL => Goods { price: 17, hp: 0.0 },
+        AUS_ITEM_TINNED => Goods { price: 9, hp: 15.0 },
+        AUS_ITEM_CAKE => Goods { price: 6, hp: 28.0 },
+        AUS_ITEM_FIZZ => Goods { price: 3, hp: 8.0 },
+        AUS_ITEM_COFFEE => Goods { price: 2, hp: 5.0 },
+        AUS_ITEM_PORK => Goods { price: 0, hp: 50.0 },
+        _ => Goods { price: 38, hp: 0.0 }
+    }
+}
+fn outfit_price(outfit: u32) -> i32 {
+    match outfit {
+        AUS_OUTFIT_COJOC => 148,
+        AUS_OUTFIT_SALOPETA => 52,
+        AUS_OUTFIT_TRENING => 86,
+        AUS_OUTFIT_TRIBUNA => 116,
+        _ => 0
+    }
+}
+fn carrier(site: u32) -> u32 {
+    match site { 0 => 2, 1 => 4, 2 => 4, 3 => 2, 4 => 6, 5 => 4, 6 => 2, 7 => 6, 8 => 2, 9 => 4, 10 => 4, _ => 2 }
+}
+fn bit(mask: u32, i: i32) -> bool { i >= 0 && i < 32 && has(mask, 1u32 << i.to_u32()) }
+fn one(i: i32) -> u32 { 1u32 << i.to_u32() }
+
+/// A change to the ledger, checked as a whole before anything is written.
+@derive(Copy)
+struct Deal { lei: i32, bag: [i32; 10], empties: i32, no: i32 }
+fn deal(lei: i32) -> Deal { Deal { lei, bag: [0; 10], empties: 0, no: -1 } }
+fn refuse(no: i32) -> Deal { Deal { no, ..deal(0) } }
+fn Deal.with(d: Deal, item: u32, n: i32) -> Deal {
+    let next = d
+    next.bag[item.to_u64()] += n
+    next
+}
+fn basket(items: Deal) -> i32 {
+    let sum: i32 = 0
+    for i in 0u32..AUS_ITEM_COUNT { sum += items.bag[i.to_u64()] * goods(i).price }
+    sum
+}
+fn ration(parcel: i32) -> Deal {
+    match parcel {
+        0 => deal(0).with(AUS_ITEM_BREAD, 1).with(AUS_ITEM_MILK, 1),
+        1 => deal(0).with(AUS_ITEM_BREAD, 2).with(AUS_ITEM_OIL, 1),
+        2 => deal(0).with(AUS_ITEM_BREAD, 1).with(AUS_ITEM_MILK, 1).with(AUS_ITEM_OIL, 1),
+        _ => refuse(AUS_NO_ROOM)
+    }
+}
+
+fn AusPocketState.add(mut s: AusPocketState, d: Deal) -> i32 {
+    if d.no >= 0 { return d.no }
+    let lei = s.lei.to_i64() + d.lei.to_i64()
+    if lei < 0 { return AUS_NO_MONEY }
+    if lei > MOST.to_i64() { return AUS_NO_ROOM }
+    let next = s
+    for i in 0u64..10u64 {
+        let n = s.bag[i].to_i32() + d.bag[i]
+        if n < 0 { return AUS_NO_GOODS }
+        if n > 99 { return AUS_NO_ROOM }
+        next.bag[i] = n.to_u32()
+    }
+    let glass = s.empties.to_i64() + d.empties.to_i64()
+    if glass < 0 { return AUS_NO_GOODS }
+    if glass > MOST.to_i64() { return AUS_NO_ROOM }
+    // Keep room for the two oranges that a packed dinner brings back.
+    if s.packed == 1 && d.bag[AUS_ITEM_ORANGE.to_u64()] > 0 && next.bag[AUS_ITEM_ORANGE.to_u64()] > 97 { return AUS_NO_ROOM }
+    next.lei = lei.to_i32()
+    next.empties = glass.to_u32()
+    s = next
+    -1
+}
+
+/// Works on a copy. Marks what was done in the state, and returns the goods and the money.
+fn pocket_deal(mut s: AusPocketState, action: u32, arg: i32, value: f64, mut e: AusEvents) -> Deal {
+    let yes = value >= 0.5
+    match action {
+        AUS_POCKET_PAY => deal(arg),
+        AUS_POCKET_BUY => {
+            if arg < 0 || arg >= AUS_ITEM_COUNT.to_i32() || arg == AUS_ITEM_PORK.to_i32() { return refuse(AUS_NO_ROOM) }
+            deal(-goods(arg.to_u32()).price).with(arg.to_u32(), 1)
+        }
+        AUS_POCKET_EAT => {
+            if arg < 0 || arg >= AUS_ITEM_COUNT.to_i32() { return refuse(AUS_NO_GOODS) }
+            let item = arg.to_u32()
+            if item == AUS_ITEM_OIL || item == AUS_ITEM_KIT { return refuse(AUS_NO_ROOM) }
+            if s.bag[item.to_u64()] == 0 { return refuse(AUS_NO_GOODS) }
+            e.add(AUS_EV_HEAL, 0, 0, goods(item).hp * (if item == AUS_ITEM_TINNED && s.pot == 1 { 2.0 } else { 1.0 }))
+            if item == AUS_ITEM_COFFEE || item == AUS_ITEM_FIZZ { e.add(AUS_EV_SPRINT, 0, 0, 45.0) }
+            Deal { empties: if item == AUS_ITEM_MILK || item == AUS_ITEM_FIZZ { 1 } else { 0 }, ..deal(0).with(item, -1) }
+        }
+        AUS_POCKET_REPAIR => deal(0).with(AUS_ITEM_KIT, -1),
+        AUS_POCKET_RATION => {
+            if s.ration == 1 { return refuse(AUS_NO_AGAIN) }
+            s.ration = 1
+            let d = ration(arg)
+            Deal { lei: -basket(d), ..d }
+        }
+        AUS_POCKET_FRUIT => {
+            if s.fruit == 1 { return refuse(AUS_NO_AGAIN) }
+            if arg < 0 || arg > 1 { return refuse(AUS_NO_ROOM) }
+            s.fruit = 1
+            let d = deal(0).with(AUS_ITEM_ORANGE, 2 - arg)
+            Deal { lei: -basket(d), ..d }
+        }
+        AUS_POCKET_WORK => {
+            if arg <= 0 { return refuse(AUS_NO_YET) }
+            s.shifts += 1
+            if yes {
+                s.perfect_shifts += 1
+                s.spanner = 1
+            }
+            s.ration = 0
+            s.fruit = 0
+            s.collected = 0
+            deal(arg)
+        }
+        AUS_POCKET_BASKET => {
+            s.baskets += 1
+            deal(42).with(AUS_ITEM_BREAD, -1).with(AUS_ITEM_MILK, -1).with(AUS_ITEM_ORANGE, -1)
+        }
+        AUS_POCKET_GLASS => {
+            if arg < 0 || arg > 11 { return refuse(AUS_NO_ROOM) }
+            if bit(s.collected, arg) { return refuse(AUS_NO_AGAIN) }
+            s.collected |= one(arg)
+            Deal { empties: carrier(arg.to_u32()).to_i32(), ..deal(0) }
+        }
+        AUS_POCKET_RETURN_GLASS => {
+            let loaf = arg == 1
+            // A single odd bottle stays in the bag for next time.
+            let n = if loaf { 6 } else { (s.empties - s.empties % 2).to_i32() }
+            if n == 0 || n.to_u32() > s.empties { return refuse(AUS_NO_GOODS) }
+            Deal { empties: -n, ..(if loaf { deal(0).with(AUS_ITEM_BREAD, 1) } else { deal(n / 2) }) }
+        }
+        AUS_POCKET_SPANNER => {
+            if s.spanner == 1 { return refuse(AUS_NO_AGAIN) }
+            s.spanner = 1
+            deal(-54)
+        }
+        AUS_POCKET_SIGNAL => {
+            if s.signal == 0 {
+                s.signal = 1
+                s.flares = 4
+                return deal(-65)
+            }
+            if s.flares > AUS_FLARE_CAPACITY - 3 { return refuse(AUS_NO_ROOM) }
+            s.flares += 3
+            deal(-12)
+        }
+        AUS_POCKET_FIND_SIGNAL => {
+            if s.signal == 1 && s.flares > 0 { return refuse(AUS_NO_AGAIN) }
+            s.flares = if s.signal == 1 { 1 } else { 4 }
+            s.signal = 1
+            deal(0)
+        }
+        AUS_POCKET_FLARE => {
+            if s.signal == 0 || s.flares == 0 { return refuse(AUS_NO_GOODS) }
+            s.flares -= 1
+            deal(0)
+        }
+        AUS_POCKET_WEAR => {
+            if arg < 0 || arg >= AUS_OUTFIT_COUNT.to_i32() { return refuse(AUS_NO_ROOM) }
+            let owned = bit(s.outfits, arg)
+            if !owned && !yes { return refuse(AUS_NO_YET) }
+            s.wearing = arg.to_u32()
+            s.outfits |= one(arg)
+            deal(if owned { 0 } else { -outfit_price(arg.to_u32()) })
+        }
+        AUS_POCKET_RADIO => {
+            if s.radio == 1 { return refuse(AUS_NO_AGAIN) }
+            s.radio = 1
+            deal(-96)
+        }
+        AUS_POCKET_POT => {
+            if s.pot == 1 { return refuse(AUS_NO_AGAIN) }
+            s.pot = 1
+            deal(-45)
+        }
+        AUS_POCKET_SAVE => {
+            let left = s.savings.to_i64() + arg.to_i64()
+            if arg == 0 || left > MOST.to_i64() { return refuse(AUS_NO_ROOM) }
+            if left < 0 || arg <= -MOST { return refuse(AUS_NO_MONEY) }
+            s.savings = left.to_i32()
+            deal(-arg)
+        }
+        AUS_POCKET_PASSBOOK => {
+            if arg <= s.passbook.to_i32() { return refuse(AUS_NO_AGAIN) }
+            if arg > 4 || arg != s.passbook.to_i32() + 1 { return refuse(AUS_NO_YET) }
+            if arg > 1 && s.savings < 200 { return refuse(AUS_NO_MONEY) }
+            s.passbook = arg.to_u32()
+            deal(0)
+        }
+        AUS_POCKET_PAPER => {
+            if arg < 0 || arg > 3 { return refuse(AUS_NO_ROOM) }
+            if bit(s.papers, arg) { return refuse(AUS_NO_AGAIN) }
+            s.papers |= one(arg)
+            deal(6)
+        }
+        AUS_POCKET_VISIT => {
+            if arg < 0 || arg > 7 { return refuse(AUS_NO_ROOM) }
+            if bit(s.visits, arg) { return refuse(AUS_NO_AGAIN) }
+            s.visits |= one(arg)
+            deal(0)
+        }
+        AUS_POCKET_PHOTO => {
+            // Film slots 8 to 11 hold personal exposures, never paid.
+            let travel = arg >= 12
+            let frame = if travel { arg - 12 } else { arg }
+            if frame < 0 || frame > 7 { return refuse(AUS_NO_ROOM) }
+            let roll = if travel { s.travel_prints } else { s.prints }
+            if bit(roll, frame) { return refuse(AUS_NO_AGAIN) }
+            let next = roll | one(frame)
+            if travel { s.travel_prints = next } else { s.prints = next }
+            deal(if next == 255 { 55 } else { 10 })
+        }
+        AUS_POCKET_METRO => {
+            if arg < 0 || arg > 3 { return refuse(AUS_NO_ROOM) }
+            s.metro |= one(arg)
+            deal(if yes { -1 } else { 0 })
+        }
+        AUS_POCKET_FIND_PARCEL => {
+            if arg < 0 || arg > 3 { return refuse(AUS_NO_ROOM) }
+            if s.parcel > 0 || bit(s.returned, arg) { return refuse(AUS_NO_AGAIN) }
+            s.parcel = arg.to_u32() + 1
+            deal(0)
+        }
+        AUS_POCKET_RETURN_PARCEL => {
+            if s.parcel == 0 || arg != (s.parcel % 4).to_i32() { return refuse(AUS_NO_GOODS) }
+            s.returned |= 1u32 << (s.parcel - 1)
+            s.parcel = 0
+            deal(if s.returned == 15 { 63 } else { 23 })
+        }
+        AUS_POCKET_COOK => {
+            if s.packed == 1 { return refuse(AUS_NO_AGAIN) }
+            if s.bag[AUS_ITEM_ORANGE.to_u64()] > 97 { return refuse(AUS_NO_ROOM) }
+            s.packed = 1
+            let peas = arg == 1
+            let pot = s.pot == 1
+            let d = if !peas { deal(0).with(AUS_ITEM_BREAD, -1).with(AUS_ITEM_MILK, -1) }
+                else { deal(0).with(AUS_ITEM_TINNED, -1).with(AUS_ITEM_OIL, if pot { 0 } else { -1 }) }
+            Deal { empties: if peas && pot { 0 } else { 1 }, ..d }
+        }
+        AUS_POCKET_SHARE => {
+            if s.packed == 0 { return refuse(AUS_NO_GOODS) }
+            s.packed = 0
+            s.dinners += 1
+            deal(0).with(AUS_ITEM_ORANGE, 2)
+        }
+        AUS_POCKET_IGNAT => {
+            if s.ignat == 1 { return refuse(AUS_NO_AGAIN) }
+            s.ignat = 1
+            deal(0).with(AUS_ITEM_PORK, 2)
+        }
+        AUS_POCKET_SERVE => {
+            if arg < 0 || arg > 2 { return refuse(AUS_NO_ROOM) }
+            if s.ignat == 0 { return refuse(AUS_NO_YET) }
+            if bit(s.portions, arg) { return refuse(AUS_NO_AGAIN) }
+            s.portions |= one(arg)
+            deal(0).with(AUS_ITEM_PORK, if s.portions == 7 { 1 } else { 0 })
+        }
+        AUS_POCKET_BUS => deal(if s.lei > 0 { -1 } else { 0 }),
+        AUS_POCKET_SUNDAY => {
+            if arg < 0 || arg > 1 || value < 0.0 || value > 230.0 { return refuse(AUS_NO_ROOM) }
+            s.sundays |= one(arg)
+            deal(value.to_i32())
+        }
+        _ => refuse(AUS_NO_ROOM)
+    }
+}
+
+fn pocket_act(mut s: AusPocketState, action: u32, arg: i32, value: f64, mut e: AusEvents) {
+    let next = s
+    let d = pocket_deal(mut next, action, arg, value, mut e)
+    let no = next.add(d)
+    if no < 0 {
+        s = next
+        e.add(AUS_EV_RECEIPT, d.lei, action.to_i32(), arg.to_f64())
+        return
+    }
+    // Nothing was eaten if nothing was paid.
+    e = AusEvents.zero()
+    let short: i32 = if no != AUS_NO_MONEY { 0 }
+        else if action == AUS_POCKET_PASSBOOK { 200 - s.savings }
+        else if action == AUS_POCKET_SAVE && arg < 0 { -arg - s.savings }
+        else { -d.lei - s.lei }
+    e.add(AUS_EV_REFUSED, no, action.to_i32(), short.to_f64())
+}
+
+fn pocket_new() -> AusPocketState { AusPocketState { lei: 75, outfits: AT_HOME, ..AusPocketState.zero() } }
+
+fn within(x: u32, most: u32) -> u32 { if x > most { 0 } else { x } }
+/// A damaged pocket loses what is damaged and keeps the rest.
+fn pocket_restore(mut s: AusPocketState) {
+    if s.lei < 0 || s.lei > MOST { s.lei = 75 }
+    if s.savings < 0 || s.savings > MOST { s.savings = 0 }
+    for i in 0u64..10u64 { s.bag[i] = within(s.bag[i], 99) }
+    s.empties = within(s.empties, MOST.to_u32())
+    s.collected = within(s.collected, 4095)
+    s.ration = within(s.ration, 1)
+    s.fruit = within(s.fruit, 1)
+    s.shifts = within(s.shifts, MOST.to_u32())
+    s.perfect_shifts = within(s.perfect_shifts, MOST.to_u32())
+    s.spanner = if s.perfect_shifts > 0 { 1 } else { within(s.spanner, 1) }
+    s.signal = within(s.signal, 1)
+    s.flares = if s.signal == 1 { within(s.flares, AUS_FLARE_CAPACITY) } else { 0 }
+    s.radio = within(s.radio, 1)
+    s.pot = within(s.pot, 1)
+    s.packed = within(s.packed, 1)
+    s.dinners = within(s.dinners, MOST.to_u32())
+    s.outfits = within(s.outfits, 255) | AT_HOME
+    if s.wearing >= AUS_OUTFIT_COUNT || !bit(s.outfits, s.wearing.to_i32()) { s.wearing = AUS_OUTFIT_COURIER }
+    s.papers = within(s.papers, 15)
+    s.visits = within(s.visits, 255)
+    s.prints = within(s.prints, 255)
+    s.travel_prints = within(s.travel_prints, 255)
+    s.metro = within(s.metro, 15)
+    s.returned = within(s.returned, 15)
+    s.ignat = within(s.ignat, 1)
+    s.portions = if s.ignat == 1 { within(s.portions, 7) } else { 0 }
+    s.sundays = within(s.sundays, 3)
+    s.parcel = within(s.parcel, 4)
+    if s.parcel > 0 && bit(s.returned, s.parcel.to_i32() - 1) { s.parcel = 0 }
+    s.baskets = within(s.baskets, MOST.to_u32())
+    s.passbook = within(s.passbook, 4)
+}
+
+/// Lei an action costs, or 0. For price tags.
+fn pocket_price(s: AusPocketState, action: u32, arg: i32) -> i32 {
+    let next = s
+    let list = AusEvents.zero()
+    let d = pocket_deal(mut next, action, arg, 1.0, mut list)
+    if d.no >= 0 || d.lei > 0 { 0 } else { -d.lei }
+}
+
+//# Queues
+
+fn serve_for(line: u32) -> f64 { if line == AUS_LINE_UP_FRUIT { 2.35 } else { 2.48 } }
+fn queue_new(line: u32) -> AusQueueState {
+    AusQueueState { line, ahead: if line == AUS_LINE_UP_FRUIT { 3 } else { 8 }, grace: 24.0, ..AusQueueState.zero() }
+}
+fn AusQueueState.lose(mut s: AusQueueState, reason: i32, mut e: AusEvents) {
+    e.add(AUS_EV_QUEUE_LOST, s.line.to_i32(), reason, 0.0)
+    s = queue_new(s.line)
+}
+fn queue_act(mut s: AusQueueState, action: u32, stamped: bool, mut e: AusEvents) -> i32 {
+    match action {
+        AUS_QUEUE_JOIN => {
+            if stamped { return AUS_OK }
+            if s.status == AUS_QUEUE_CLOSED { s = queue_new(s.line) }
+            s.status = AUS_QUEUE_WAITING
+            AUS_OK
+        }
+        AUS_QUEUE_LEAVE => {
+            if s.status == AUS_QUEUE_WAITING { s.status = AUS_QUEUE_HELD }
+            AUS_OK
+        }
+        AUS_QUEUE_CANCEL => {
+            if s.status == AUS_QUEUE_WAITING || s.status == AUS_QUEUE_HELD { s.lose(0, mut e) }
+            AUS_OK
+        }
+        AUS_QUEUE_SERVED => {
+            s = AusQueueState { status: AUS_QUEUE_CLOSED, ..queue_new(s.line) }
+            AUS_OK
+        }
+        _ => AUS_ERR_NOT_FOUND
+    }
+}
+fn queue_step(mut s: AusQueueState, stamped: bool, away: bool, mut e: AusEvents, dt: f64) {
+    if s.status == AUS_QUEUE_CLOSED && !stamped { s = queue_new(s.line) }
+    if s.status != AUS_QUEUE_WAITING && s.status != AUS_QUEUE_HELD { return }
+    if away || stamped {
+        s.lose(0, mut e)
+        return
+    }
+    if s.ahead > 0 {
+        s.time += dt
+        if s.time >= serve_for(s.line) {
+            s.time = 0.0
+            s.ahead -= 1
+            e.add(AUS_EV_QUEUE, s.line.to_i32(), s.ahead.to_i32(), 0.0)
+        }
+    } else if s.status == AUS_QUEUE_HELD {
+        s.grace -= dt
+        if s.grace <= 0.0 { s.lose(1, mut e) }
+    }
+}
+
+//# The factory
+
+@derive(Copy)
+struct Part { diameter: f64, holes: u32, target: f64, speed: f64 }
+
+@overflow(wrap)
+fn stir(shift: u32) -> u32 { 0x97a4eu32 ^ ((shift + 11) * 0x9e3779b9u32) }
+@derive(Copy)
+struct Dice { seed: u32 }
+fn Dice.roll(mut d: Dice) -> f64 {
+    d.seed = scramble(d.seed)
+    d.seed.to_f64() / 4294967296.0
+}
+
+/// One shift has a fixed manifest. Changing stations does not reroll it. On some shifts
+/// there are not enough good parts to reach the quota.
+fn manifest(shift: u32) -> [Part; 8] {
+    let dice = Dice { seed: stir(shift) }
+    let parts = [Part { diameter: 64.0, holes: 4, target: 0.5, speed: 1.0 }; 8]
+    for i in 0u64..8u64 {
+        let diameter = 62.0 + std.f64.floor(dice.roll() * 5.0)
+        let target = 0.25 + 0.5 * dice.roll()
+        let speed = (1.4 + i.to_f64() * 0.12 + 0.25 * dice.roll()) * (1.0 + std.f64.min(shift.to_f64(), 7.0) * 0.026)
+        parts[i] = Part { diameter, holes: 4, target, speed }
+    }
+    let order: [u64; 7] = [1, 2, 3, 4, 5, 6, 7]
+    let i: u64 = 6
+    while i > 0 {
+        let j = std.f64.floor(dice.roll() * (i + 1).to_f64()).to_u64()
+        let keep = order[i]
+        order[i] = order[j]
+        order[j] = keep
+        i -= 1
+    }
+    parts[order[0]].diameter = if dice.roll() < 0.5 { 61.0 } else { 69.0 }
+    parts[order[1]].holes = 3
+    if shift % 2 == 0 { parts[order[2]].diameter = 68.0 }
+    parts
+}
+fn Part.good(p: Part) -> bool { p.holes == 4 && std.f64.abs(64.0 - p.diameter) <= 2.0 }
+
+const SLIDE: f64 = 0.71
+
+fn AusShiftState.rush(s: AusShiftState) -> f64 { std.f64.min(1.33, 1.0 + 0.045 * s.sequence.to_f64()) }
+fn AusShiftState.part(s: AusShiftState) -> Part {
+    let parts = manifest(s.sequence)
+    parts[(if s.index > 7 { 7 } else { s.index }).to_u64()]
+}
+fn AusShiftState.pointer(s: AusShiftState, p: Part) -> f64 { 0.5 - 0.5 * std.f64.cos(s.pace * p.speed) }
+fn AusShiftState.band(s: AusShiftState) -> f64 { (if s.index < 2 { 0.17 } else { 0.125 }) / s.rush() }
+fn AusShiftState.deadline(s: AusShiftState) -> f64 { (if s.work == AUS_WORK_INSPECTION { 5.2 } else { 4.4 }) / s.rush() }
+
+fn wage(s: AusShiftState) -> (i32, i32, i32) {
+    if s.decisions < 4 { return (0, 0, 0) }
+    let quota: i32 = if s.passed >= 6 { 30 } else { 0 }
+    let perfect: i32 = if s.correct == AUS_SHIFT_PARTS { 18 } else { 0 }
+    (24, s.correct.to_i32() * 7, quota + perfect)
+}
+
+fn shift_decide(mut s: AusShiftState, verdict: u32, mut e: AusEvents) {
+    if s.index >= AUS_SHIFT_PARTS || s.slide > 0.0 { return }
+    let press = s.work == AUS_WORK_PRESS
+    if verdict != AUS_PART_MISS && press != (verdict == AUS_PART_STAMP) { return }
+    let part = s.part()
+    let meets = if press { std.f64.abs(s.pointer(part) - part.target) <= s.band() } else { part.good() }
+    let approved = verdict == AUS_PART_PASS || (verdict == AUS_PART_STAMP && meets)
+    let right = verdict != AUS_PART_MISS && (if press { meets } else { approved == meets })
+    s.passed += flag(approved)
+    s.decisions += flag(verdict != AUS_PART_MISS)
+    s.correct += flag(right)
+    s.streak = if right { s.streak + 1 } else { 0 }
+    s.verdict = verdict
+    s.slide = SLIDE
+    e.add(AUS_EV_PART, verdict.to_i32(), if right { 1 } else { 0 }, 0.0)
+    if s.index == AUS_SHIFT_PARTS - 1 {
+        let (base, piecework, bonus) = wage(s)
+        e.add(AUS_EV_SHIFT, base + piecework + bonus, if s.correct == AUS_SHIFT_PARTS { 1 } else { 0 }, 0.0)
+    }
+}
+fn shift_step(mut s: AusShiftState, mut e: AusEvents, dt: f64) {
+    if s.index >= AUS_SHIFT_PARTS { return }
+    if s.slide > 0.0 {
+        s.slide = less(s.slide, dt)
+        if s.slide == 0.0 {
+            s.index += 1
+            s.pace = 0.0
+        }
+        return
+    }
+    s.pace += dt
+    if s.index > 0 && s.pace > s.deadline() { shift_decide(mut s, AUS_PART_MISS, mut e) }
+}
+fn shift_view(s: AusShiftState) -> AusShiftView {
+    let part = s.part()
+    let (base, piecework, bonus) = wage(s)
+    AusShiftView {
+        complete: flag(s.index >= AUS_SHIFT_PARTS)
+        holes: part.holes
+        diameter: part.diameter
+        pointer: s.pointer(part)
+        band: part.target
+        band_half: s.band()
+        left: if s.index == 0 { -1.0 } else { std.f64.max(0.0, s.deadline() - s.pace) }
+        progress: if s.slide > 0.0 { 1.0 - s.slide / SLIDE } else { 0.0 }
+        base, piecework, bonus, net: base + piecework + bonus
+        ..AusShiftView.zero()
+    }
+}

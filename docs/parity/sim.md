@@ -18,4 +18,7 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Recorded drives: standing start, wrong gear uphill, hill restart, keyboard escape, puddle, split braking, snow climbs, 930 lift-off, loaded DAC. Same result at 30, 60 and 120 fps | new | verified in library | `replay.c`, `tapes/`, `traces/` |
 | Player combat: combo, heavy, spanner sweep, guard, parry, counter, dodge, belt, charges, health, down and rescue | `src/action.ts`, `src/combat/{signal,hunting}.ts` | verified in library, step for step against the original over random buttons | `fight.c`, `original/fight.mjs` |
 | Damage, push, stun and offence of each blow, emitter, arrow and flare. Officers' blows | `strike()`, `shock()`, `src/combat/arsenal.ts`, `src/streets/traffic.ts` | verified in library | `fight.c` |
-| Boxing ring, money, queue, factory, PECO, rally, passbook | `src/night`, `src/life`, `src/plan` | missing | |
+| Money and the bag: 31 deals from bread to Dad's savings book, all or nothing, with a repair for damaged saves | `src/life/{pocket,unirea,places}.ts` | verified in library, deal for deal against the original | `life.c`, `original/life.mjs` |
+| Queues: two lines at once, a bag that holds the place, 24 s when called | `src/life/queue.ts` | verified in library by its numbers. Walking in line is for the engine | `life.c` |
+| Factory shift: parts by shift number, inspection and press, wage | `src/life/shift.ts` | verified in library, part for part against the original | `life.c`, `original/life.mjs` |
+| Boxing ring, PECO, rally, city jobs | `src/night`, `src/life/sunday.ts`, `src/carpati`, `src/plan` | missing | |

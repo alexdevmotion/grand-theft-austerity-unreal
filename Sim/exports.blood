@@ -441,3 +441,107 @@ fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
     state.stunned = 1.06
     AUS_OK
 }
+
+//# Money, the queue and the factory
+
+/// 75 lei and an empty bag.
+@export("aus_pocket_init") pub fn aus_pocket_init(mut state: AusPocketState) -> i32 {
+    state = pocket_new()
+    AUS_OK
+}
+/// Do one AUS_POCKET_*. The whole deal happens or none of it: the answer is AUS_EV_RECEIPT
+/// or AUS_EV_REFUSED. `arg` and `value` are described with each action.
+@export("aus_pocket_act") pub fn aus_pocket_act(
+    mut state: AusPocketState, action: u32, arg: i32, value: f64, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPocketState>()) { return AUS_ERR_VERSION }
+    if action > AUS_POCKET_SUNDAY { return AUS_ERR_NOT_FOUND }
+    if !finite(value) { return AUS_ERR_ARGUMENT }
+    let next = state
+    let list = AusEvents.zero()
+    pocket_act(mut next, action, arg, value, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Lei an action would cost now, for a price tag. 0 if it is free, paid or impossible.
+@export("aus_pocket_price") pub fn aus_pocket_price(state: AusPocketState, action: u32, arg: i32) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPocketState>()) { return 0 }
+    pocket_price(state, action, arg)
+}
+/// Call on a loaded pocket. Damaged fields go back to their start, the others stay.
+@export("aus_pocket_restore") pub fn aus_pocket_restore(mut state: AusPocketState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPocketState>()) { return AUS_ERR_VERSION }
+    let next = state
+    pocket_restore(mut next)
+    state = next
+    AUS_OK
+}
+
+/// One line, AUS_LINE_UP_*. Both can run at once.
+@export("aus_queue_init") pub fn aus_queue_init(line: u32, mut state: AusQueueState) -> i32 {
+    if line > AUS_LINE_UP_FRUIT { return AUS_ERR_NOT_FOUND }
+    state = queue_new(line)
+    AUS_OK
+}
+/// AUS_QUEUE_JOIN to _SERVED. `stamped` is the coupon in the pocket, AusPocketState.ration or
+/// fruit: a stamped coupon cannot join.
+@export("aus_queue_act") pub fn aus_queue_act(mut state: AusQueueState, action: u32, stamped: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusQueueState>()) { return AUS_ERR_VERSION }
+    let next = state
+    let list = AusEvents.zero()
+    let result = queue_act(mut next, action, stamped == 1, mut list)
+    if result != AUS_OK { return result }
+    state = next
+    events = list
+    AUS_OK
+}
+/// `away` 1 gives up the place: wanted, driving, fallen, or more than 80 m from the shop.
+@export("aus_queue_step") pub fn aus_queue_step(
+    mut state: AusQueueState, stamped: u32, away: u32, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusQueueState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || state.line > AUS_LINE_UP_FRUIT { return AUS_ERR_ARGUMENT }
+    let next = state
+    let list = AusEvents.zero()
+    queue_step(mut next, stamped == 1, away == 1, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+
+/// Clock in. `sequence` is AusPocketState.shifts.
+@export("aus_shift_begin") pub fn aus_shift_begin(work: u32, sequence: u32, mut state: AusShiftState) -> i32 {
+    if work > AUS_WORK_PRESS { return AUS_ERR_NOT_FOUND }
+    state = AusShiftState { work, sequence, ..AusShiftState.zero() }
+    AUS_OK
+}
+/// Judge the part at the station: AUS_PART_PASS or _RETURN at inspection, _STAMP at the press.
+/// Ignored while a part slides.
+@export("aus_shift_decide") pub fn aus_shift_decide(mut state: AusShiftState, verdict: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusShiftState>()) { return AUS_ERR_VERSION }
+    if verdict > AUS_PART_STAMP { return AUS_ERR_NOT_FOUND }
+    let next = state
+    let list = AusEvents.zero()
+    shift_decide(mut next, verdict, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Only while the panel is open and the game runs: a pause costs no part.
+@export("aus_shift_step") pub fn aus_shift_step(mut state: AusShiftState, mut events: AusEvents, dt: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusShiftState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let next = state
+    let list = AusEvents.zero()
+    shift_step(mut next, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_shift_view") pub fn aus_shift_view(state: AusShiftState, mut view: AusShiftView) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusShiftState>()) { return AUS_ERR_VERSION }
+    let next = shift_view(state)
+    view = next
+    AUS_OK
+}
