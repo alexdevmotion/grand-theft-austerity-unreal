@@ -51,7 +51,7 @@ namespace Streets
 			if (e.kind == AUS_EV_WANTED && e.b > e.a)
 			{
 				// Whoever rang stays on the line until the first car arrives.
-				witness = 9;
+				witness = 14;
 				rules.last_x = suspect.pose.at.x;
 				rules.last_y = suspect.pose.at.y;
 				rules.last_vx = suspect.velocity.x;
@@ -104,6 +104,12 @@ namespace Streets
 		units[unit].lost = true;
 		units[unit].siren = false;
 		units[unit].duty = Duty::None;
+	}
+
+	void Militia::stand(int unit, const Pose& at, double stunned)
+	{
+		send(unit, at, 0);
+		units[unit].stun = stunned;
 	}
 
 	void Militia::withdraw(int unit)
@@ -269,7 +275,8 @@ namespace Streets
 		for (size_t i = 0; i < std::min<size_t>(6, spots.size()); i++)
 		{
 			if (!Streets::plan(map, spots[i].at, to, 80, way)) continue;
-			const double drive = std::max(way.line.length, ideal) + spots[i].score * 0.3;
+			const bool wrongWay = std::fabs(wrap(way.line.sample(std::min(7.0, way.line.length)).yaw - spots[i].at.yaw)) > 1;
+			const double drive = std::max(way.line.length, ideal) + spots[i].score * 0.3 + (wrongWay ? 70 : 0);
 			if (drive >= best) continue;
 			best = drive;
 			found = spots[i].at;
@@ -326,8 +333,10 @@ namespace Streets
 		carWait -= dt;
 		footWait -= dt;
 		const int want[3] = { static_cast<int>(plan.officers), static_cast<int>(plan.cruisers), static_cast<int>(plan.vans) };
-		for (int i = 0; i < Count; i++)
+		// Cruisers go first: a van cannot catch anything by itself.
+		for (int order = Count - 1; order >= 0; order--)
 		{
+			const int i = order >= FirstCruiser ? FirstCruiser + Count - 1 - order : order;
 			Patrol& p = units[i];
 			const int slot = p.kind == Unit::Officer ? i : p.kind == Unit::Van ? i - FirstVan : i - FirstCruiser;
 			const bool wanted = rules.stars > 0 && slot < want[static_cast<int>(p.kind)];
@@ -351,7 +360,8 @@ namespace Streets
 				// Left behind and out of sight: dispatch sends somebody nearer.
 				const double far = p.motor() ? 150 : 62;
 				p.gone = !p.sees && range > far && unseen ? p.gone + dt : 0;
-				if (p.gone > (p.motor() ? 4 : 2.5)) withdraw(i);
+				p.stuck = p.motor() && std::fabs(p.speed) < 1.2 && p.wish > 3 && range > 24 ? p.stuck + dt : std::max(0.0, p.stuck - dt * 0.5);
+				if (p.gone > (p.motor() ? 4 : 2.5) || (p.stuck > 4 && unseen)) withdraw(i);
 			}
 			else if (p.duty == Duty::Leave)
 			{

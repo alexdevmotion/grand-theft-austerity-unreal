@@ -168,6 +168,8 @@ namespace Streets
 		/** A parked patrol car that joins the first chase near it. */
 		void watch(const Pose& at);
 		void lose(int unit);
+		/** An officer who was already there: thrown out of a stolen patrol car. */
+		void stand(int unit, const Pose& at, double stunned);
 		void dismiss();
 		/** A unit and the suspect's car touched at this closing speed. */
 		void bumped(int unit, double severity);

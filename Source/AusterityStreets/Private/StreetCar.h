@@ -3,6 +3,7 @@
 #include "AusterityInterfaces.h"
 #include "CoreMinimal.h"
 #include "Core/Geometry.h"
+#include "Core/Wheelman.h"
 #include "GameFramework/Pawn.h"
 
 /** Metres and radians in the street rules, centimetres and degrees in the engine. The axes are the same. */
@@ -21,13 +22,11 @@ namespace StreetUnits
 struct FStreetCar
 {
 	TWeakObjectPtr<APawn> Actor;
-	double ReverseUntil = 0;
-	double PushingFor = 0;
-	float LastSteer = 0;
+	Streets::Wheelman Hands;
 
 	static UClass* CarClass();
 	/** Null if the vehicle module has no car yet. */
-	static APawn* Spawn(UWorld* World, int32 Style, const Streets::Pose& Where, double Speed);
+	static APawn* Spawn(UWorld* World, int32 Style, const Streets::Pose& Where, double Speed, const TCHAR* Edition = nullptr);
 
 	IAusterityVehicle* Car() const { return Cast<IAusterityVehicle>(Actor.Get()); }
 	bool IsValid() const { return Actor.IsValid(); }
@@ -41,6 +40,6 @@ struct FStreetCar
 	void Indicate(int32 Side) const;
 
 	/** Steer the rear axle through a point and hold a speed. `Push` is the wanted acceleration, m/s2. */
-	void Drive(const Streets::Vec& Aim, double Wish, double Push, double Base, double Now);
+	void Drive(const Streets::Vec& Aim, double Wish, double Push, double Base, double Dt);
 	void Stop() const;
 };

@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
+#include "Patrols.h"
 #include "StreetsView.h"
 
 using namespace Streets;
@@ -18,16 +19,28 @@ namespace
 	TAutoConsoleVariable<int32> CVarBodies(TEXT("streets.Bodies"), 12, TEXT("Traffic cars near the player that have real physics"));
 	TAutoConsoleVariable<int32> CVarPopulation(TEXT("streets.Population"), 0, TEXT("Vehicles on the road. 0 takes the number from Data/streets/traffic.json"));
 
-	Json ReadJson(const FString& Relative)
+}
+
+FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map) {}
+FStreets::~FStreets() = default;
+
+Json FStreets::ReadJson(const FString& Relative)
+{
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *AusterityData::Path(Relative)))
 	{
-		TArray<uint8> Bytes;
-		if (!FFileHelper::LoadFileToArray(Bytes, *AusterityData::Path(Relative)))
-		{
-			UE_LOG(LogAusterity, Error, TEXT("Missing data file %s"), *Relative);
-			return Json();
-		}
-		return Json::parse(std::string(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num()));
+		UE_LOG(LogAusterity, Error, TEXT("Missing data file %s"), *Relative);
+		return Json();
 	}
+	return Json::parse(std::string(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num()));
+}
+
+bool FStreets::IsTraffic(const AActor* Actor) const
+{
+	if (!Actor) return false;
+	for (const auto& Body : Bodies)
+		if (Body.Value.Car.Actor.Get() == Actor) return true;
+	return false;
 }
 
 bool FStreets::Load()
@@ -67,6 +80,8 @@ bool FStreets::Load()
 		UAusterityEvents::Send(World, TEXT("traffic"), Id, A.shape.style, At, Source);
 	};
 	SetFleet();
+	Patrols = MakeUnique<FPatrols>(World, *this);
+	if (!Patrols->Load()) Patrols.Reset();
 	return true;
 }
 
@@ -177,9 +192,7 @@ void FStreets::CollectObstacles(const AActor* Player)
 	{
 		const AActor* Actor = Other.Actor.Get();
 		if (!Actor || Actor == Player) continue;
-		bool bOurs = false;
-		for (const auto& Body : Bodies) bOurs |= Body.Value.Car.Actor.Get() == Actor;
-		if (!bOurs) Add(Actor, Other.bPerson, Next++);
+		if (!IsTraffic(Actor) && !(Patrols && Patrols->Owns(Actor))) Add(Actor, Other.bPerson, Next++);
 	}
 }
 
@@ -239,8 +252,9 @@ void FStreets::SwapBodies()
 	}
 }
 
-void FStreets::DriveBodies()
+void FStreets::DriveBodies(double Dt)
 {
+	int32 Taken = INDEX_NONE;
 	for (auto& Entry : Bodies)
 	{
 		Agent& A = Traffic.agents[Entry.Key];
@@ -249,11 +263,22 @@ void FStreets::DriveBodies()
 		const FAusterityVehicleStatus Status = Car.Car()->VehicleStatus();
 		if (Status.Driver == EAusterityDriver::Civilian)
 		{
-			Car.Drive(A.aim, A.wish, A.a, A.shape.base, Traffic.time);
+			Car.Drive(A.aim, A.wish, A.a, A.shape.base, Dt);
 			Car.Indicate(A.indicator);
 		}
+		else if (Status.Driver == EAusterityDriver::Player) Taken = Entry.Key;
 		else A.dead = true;
 	}
+	if (Taken == INDEX_NONE) return;
+	// The player has it now. The slot goes back to the traffic and the car stays theirs.
+	FStreetBody Body;
+	Bodies.RemoveAndCopyValue(Taken, Body);
+	Traffic.setBody(Taken, false);
+	Traffic.remove(Taken);
+	if (!Patrols) return;
+	Patrols->Eject(Body.Car.Car()->DoorStand(-1), false);
+	Patrols->Offence(AUS_CRIME_TAKEOVER, Body.Car.Actor->GetActorLocation(), false);
+	Patrols->Force.calm(2.8);
 }
 
 void FStreets::Clear()
@@ -261,6 +286,7 @@ void FStreets::Clear()
 	for (auto& Entry : Bodies)
 		if (Entry.Value.Car.IsValid()) Entry.Value.Car.Actor->Destroy();
 	Bodies.Reset();
+	if (Patrols) Patrols->Clear();
 	const double Time = Traffic.time;
 	Traffic.reset(static_cast<int>(Traffic.agents.size()));
 	Traffic.time = Time;
@@ -269,7 +295,7 @@ void FStreets::Clear()
 
 void FStreets::Tick(float Dt)
 {
-	const AActor* Player = PlayerActor();
+	AActor* Player = PlayerActor();
 	See();
 	if (!Player && !bHasEye) return;
 	Traffic.focus = StreetUnits::From(Player ? Player->GetActorLocation() : Eye);
@@ -283,6 +309,7 @@ void FStreets::Tick(float Dt)
 		Survey();
 	}
 	CollectObstacles(Player);
+	if (Patrols) Patrols->AddToTraffic();
 	if (bTraffic && !bFilled)
 	{
 		bFilled = true;
@@ -299,7 +326,8 @@ void FStreets::Tick(float Dt)
 	const double Step = FMath::Min(Dt, 0.1f) / Steps;
 	for (int32 I = 0; I < Steps; ++I) Traffic.step(Step);
 	SwapBodies();
-	DriveBodies();
+	DriveBodies(Dt);
+	if (Patrols) Patrols->Tick(FMath::Min(Dt, 0.1f), Player);
 
 	if (AAusterityStreetsView* Picture = View.Get())
 	{

@@ -1,0 +1,574 @@
+#include "Patrols.h"
+
+#include "AusterityAxes.h"
+#include "AusterityEvents.h"
+#include "AusterityLog.h"
+#include "AusterityState.h"
+#include "Components/PrimitiveComponent.h"
+#include "Engine/World.h"
+#include "Figure.h"
+#include "GameFramework/PlayerController.h"
+#include "Helicopter.h"
+#include "Streets.h"
+#include "Tracer.h"
+
+using namespace Streets;
+
+namespace
+{
+	constexpr double RulesStep = 1.0 / AUS_RULES_HZ;
+	const TCHAR* const Watch[] = { TEXT("vehicle.impact"), TEXT("impact"), TEXT("break"), TEXT("pursuit.calm"), TEXT("story.stage"), TEXT("session.start"), TEXT("session.request") };
+}
+
+FPatrols::FPatrols(UWorld* InWorld, FStreets& InStreets) : Force(InStreets.Map, Walls), World(InWorld), Streets(InStreets)
+{
+	Force.hidden = [this](const Vec& At, double Height) { return Streets.IsHidden(At, Height); };
+	Force.onEvent = [this](const AusEvent& Event) { Heard(Event); };
+	Force.onBlow = [this](int Unit, double Damage) {
+		AActor* From = Bodies[Unit].Person.Get();
+		AActor* Player = Streets.PlayerActor();
+		IAusterityPerson* Person = Cast<IAusterityPerson>(Player);
+		if (Person && From) Person->Hurt(Damage, (Player->GetActorLocation() - From->GetActorLocation()).GetSafeNormal2D(), From);
+	};
+	if (UAusterityEvents* Events = UAusterityEvents::Get(World))
+	{
+		Events->On(TEXT("vehicle.impact")).AddRaw(this, &FPatrols::OnImpact);
+		Events->On(TEXT("impact")).AddRaw(this, &FPatrols::OnImpact);
+		Events->On(TEXT("break")).AddRaw(this, &FPatrols::OnBreak);
+		Events->On(TEXT("pursuit.calm")).AddRaw(this, &FPatrols::OnCalm);
+		Events->On(TEXT("story.stage")).AddRaw(this, &FPatrols::OnStage);
+		Events->On(TEXT("session.start")).AddRaw(this, &FPatrols::OnSession);
+		Events->On(TEXT("session.request")).AddRaw(this, &FPatrols::OnSession);
+	}
+}
+
+FPatrols::~FPatrols()
+{
+	if (UAusterityEvents* Events = UAusterityEvents::Get(World))
+		for (const TCHAR* Name : Watch) Events->On(Name).RemoveAll(this);
+}
+
+UAusterityState* FPatrols::State() const { return UAusterityState::Get(World); }
+
+bool FPatrols::Load()
+{
+	Walls.load(FStreets::ReadJson(TEXT("world/collision.json")));
+	return !Walls.blocks.empty();
+}
+
+int32 FPatrols::UnitOf(const AActor* Actor) const
+{
+	if (!Actor) return INDEX_NONE;
+	for (int32 I = 0; I < Militia::Count; ++I)
+		if (Bodies[I].Car.Actor.Get() == Actor || Bodies[I].Person.Get() == Actor) return I;
+	return INDEX_NONE;
+}
+
+bool FPatrols::Owns(const AActor* Actor) const { return UnitOf(Actor) != INDEX_NONE; }
+
+void FPatrols::Clear()
+{
+	for (FBody& Body : Bodies)
+	{
+		if (Body.Car.IsValid()) Body.Car.Actor->Destroy();
+		if (Body.Person.IsValid()) Body.Person->Destroy();
+		Body = FBody();
+	}
+	for (Patrol& P : Force.units) P.duty = Duty::None, P.lost = false;
+	for (const FRunner& R : Runners) if (R.Actor.IsValid()) R.Actor->Destroy();
+	Runners.Reset();
+	for (const TWeakObjectPtr<AActor>& Left : Leftovers) if (Left.IsValid()) Left->Destroy();
+	Leftovers.Reset();
+	Force.block.up = false;
+	Force.air.up = false;
+}
+
+// ---- What the world tells the rules ----
+
+uint32 FPatrols::StageCode() const
+{
+	static const FName Names[] = { TEXT("brief"), TEXT("meter"), TEXT("load"), TEXT("escape"), TEXT("alex"), TEXT("nicu"), TEXT("evade"), TEXT("petition"), TEXT("tower"), TEXT("hold"), TEXT("gate"), TEXT("lift"), TEXT("desk"), TEXT("free") };
+	for (int32 I = 0; I < static_cast<int32>(AUS_STAGE_COUNT); ++I)
+		if (Names[I] == Stage) return I;
+	return AUS_STAGE_FREE;
+}
+
+void FPatrols::ReadSuspect(AActor* Player, double Dt)
+{
+	Suspect& S = Force.suspect;
+	const UAusterityState* Shared = State();
+	const IAusterityVehicle* Vehicle = Cast<IAusterityVehicle>(Player);
+	S.driving = Vehicle != nullptr;
+	S.pose = StreetUnits::From(Player->GetActorTransform());
+	S.velocity = StreetUnits::From(Player->GetVelocity());
+	S.velocity.z = 0;
+	S.length = S.width = 0.5;
+	if (Vehicle)
+	{
+		const Shape* Size = Streets.ShapeOf(Vehicle->VehicleStatus().Style);
+		S.length = Size ? Size->length : 4.4;
+		S.width = Size ? Size->width : 1.75;
+	}
+	else S.pose.at.z -= 0.9;
+	if (bWasDriving != S.driving) TransferLeft = 0.8;
+	bWasDriving = S.driving;
+	TransferLeft -= Dt;
+	S.transfer = TransferLeft > 0;
+	S.stage = StageCode();
+	// Upstairs, in the metro or in a panel the chase waits outside.
+	double Along = 0;
+	const int Edge = Force.map.nearestEdge(S.pose.at, &Along);
+	const double Street = Edge >= 0 ? Force.map.edges[Edge].curve.sample(Along).at.z : 0;
+	S.sheltered = FMath::Abs(S.pose.at.z - Street) > 2.8 || (Shared && (Shared->HasPanel() || Shared->bPlayerLocked));
+}
+
+void FPatrols::ReadOthers()
+{
+	Force.others.clear();
+	for (const Agent& A : Streets.Traffic.agents)
+		if (A.active) Force.others.push_back({ A.box(), heading(A.pose.yaw) * A.v, false });
+	for (const Obstacle& O : Streets.Traffic.obstacles)
+		if (O.id > 0 && O.id < FStreets::PatrolIds) Force.others.push_back({ O.box, O.velocity, O.person });
+}
+
+void FPatrols::ReadUnits()
+{
+	const AActor* Player = Streets.PlayerActor();
+	for (int32 I = 0; I < Militia::Count; ++I)
+	{
+		Patrol& P = Force.units[I];
+		FBody& Body = Bodies[I];
+		if (!P.out() || Body.Serial != P.serial) continue;
+		if (P.motor())
+		{
+			if (!Body.Car.IsValid())
+			{
+				if (FStreetCar::CarClass()) Force.lose(I);
+				continue;
+			}
+			const FAusterityVehicleStatus Status = Body.Car.Car()->VehicleStatus();
+			if (Status.Driver == EAusterityDriver::Player || Body.Car.Actor.Get() == Player)
+			{
+				// Our car now. One of its crew is left in the road.
+				const FTransform Door = Body.Car.Car()->DoorStand(-1);
+				Force.lose(I);
+				if (Body.bSiren) UAusterityEvents::Send(World, TEXT("vehicle.siren"), P.kind == Unit::Van ? TEXT("van") : TEXT("cruiser"), 0, Body.Car.Actor->GetActorLocation(), Body.Car.Actor.Get());
+				Body.Car.Flag(TEXT("bSiren"), false);
+				Body = FBody();
+				Force.offence(AUS_CRIME_PATROL_CAR);
+				Force.calm(2.8);
+				Eject(Door, true);
+				continue;
+			}
+			if (Status.Condition <= 1 || Status.bFlooded)
+			{
+				Leftovers.Add(Body.Car.Actor.Get());
+				Body.Car.Flag(TEXT("bSiren"), false);
+				Body = FBody();
+				Force.lose(I);
+				continue;
+			}
+			P.pose = Body.Car.Pose();
+			P.speed = Body.Car.Speed();
+			P.velocity = Body.Car.Velocity();
+			P.velocity.z = 0;
+		}
+		else if (IAusterityPerson* Person = Cast<IAusterityPerson>(Body.Person.Get()))
+		{
+			const float Life = Person->Health();
+			if (Life < Body.Life - 0.5f)
+			{
+				Force.offence(AUS_CRIME_ASSAULT_OFFICER);
+				P.stun = FMath::Max(P.stun, 0.45);
+				P.swing = 0;
+			}
+			Body.Life = Life;
+			if (Person->IsDown())
+			{
+				Leftovers.Add(Body.Person.Get());
+				Body = FBody();
+				Force.lose(I);
+				continue;
+			}
+			if (!Body.Person->IsA<AAusterityStreetFigure>())
+			{
+				P.pose = StreetUnits::From(Body.Person->GetActorTransform());
+				P.pose.at.z -= 0.9;
+				P.velocity = StreetUnits::From(Body.Person->GetVelocity());
+			}
+		}
+	}
+}
+
+void FPatrols::AddToTraffic()
+{
+	Streets.Traffic.sirens.clear();
+	for (int32 I = 0; I < Militia::Count; ++I)
+	{
+		const Patrol& P = Force.units[I];
+		if (!P.out()) continue;
+		Streets.Traffic.obstacles.push_back({ FStreets::PatrolIds + I, P.box(), P.velocity, !P.motor(), P.duty == Duty::Watch });
+		if (P.siren) Streets.Traffic.sirens.push_back({ P.pose, P.speed });
+	}
+	for (const FRunner& R : Runners) Streets.Traffic.obstacles.push_back({ FStreets::PatrolIds + 50, { R.At, R.Yaw, 0.6, 0.6 }, heading(R.Yaw) * 4, true, false });
+}
+
+// ---- What the rules tell the world ----
+
+void FPatrols::MoveUnits(double Dt)
+{
+	for (int32 I = 0; I < Militia::Count; ++I)
+	{
+		Patrol& P = Force.units[I];
+		FBody& Body = Bodies[I];
+		if (!P.out() || Body.Serial != P.serial)
+		{
+			if (Body.Car.IsValid()) Body.Car.Actor->Destroy();
+			if (Body.Person.IsValid()) Body.Person->Destroy();
+			Body = FBody();
+			if (!P.out()) continue;
+			Body.Serial = P.serial;
+			P.pose.at.z = StreetPeople::Ground(World, StreetUnits::To(P.pose.at), nullptr) * 0.01;
+			if (P.motor())
+			{
+				const bool bVan = P.kind == Unit::Van;
+				Body.Car.Actor = FStreetCar::Spawn(World, bVan ? 31 : 8, P.pose, P.speed, bVan ? TEXT("patrol") : TEXT("cruiser"));
+				Body.Car.Hands.patience = 0.9;
+				if (Body.Car.IsValid()) Body.Car.Car()->SetDriver(EAusterityDriver::Militia, nullptr);
+				Body.Car.Launch(P.speed);
+			}
+			else Body.Person = StreetPeople::Spawn(World, TEXT("militia"), StreetUnits::To(P.pose.at), FMath::RadiansToDegrees(P.pose.yaw));
+		}
+		if (P.motor()) DriveUnit(I, Dt);
+		else WalkUnit(I, Dt);
+	}
+}
+
+void FPatrols::DriveUnit(int32 Unit, double Dt)
+{
+	Patrol& P = Force.units[Unit];
+	FBody& Body = Bodies[Unit];
+	if (!Body.Car.IsValid())
+	{
+		// No car in the build yet: slide along so the chase can still be watched and tested.
+		const Vec To = P.aim - P.pose.at;
+		P.pose.yaw = wrap(P.pose.yaw + clamp(wrap(FMath::Atan2(To.y, To.x) - P.pose.yaw), -1.4 * Dt, 1.4 * Dt));
+		P.speed += clamp(P.wish - P.speed, -8 * Dt, 4 * Dt);
+		P.velocity = heading(P.pose.yaw) * P.speed;
+		P.pose.at = Walls.slide(P.pose.at + P.velocity * Dt, 0.9);
+		return;
+	}
+	Body.Car.Drive(P.aim, P.wish, P.push, P.base, Dt);
+	if (Body.bSiren != P.siren)
+	{
+		Body.bSiren = P.siren;
+		Body.Car.Flag(TEXT("bSiren"), P.siren);
+		UAusterityEvents::Send(World, TEXT("vehicle.siren"), P.kind == Unit::Van ? TEXT("van") : TEXT("cruiser"), P.siren ? 1 : 0, Body.Car.Actor->GetActorLocation(), Body.Car.Actor.Get());
+	}
+}
+
+void FPatrols::WalkUnit(int32 Unit, double Dt)
+{
+	Patrol& P = Force.units[Unit];
+	AActor* Person = Bodies[Unit].Person.Get();
+	const Vec Way = P.aim - P.pose.at;
+	const double Left = FMath::Sqrt(dot(Way, Way)), Pace = Left > 0.05 ? FMath::Min(P.wish, Left / FMath::Max(Dt, 0.001)) : 0;
+	const Vec Go = Left > 0.05 ? Way * (Pace / Left) : Vec{};
+	P.pose.yaw = wrap(P.pose.yaw + clamp(wrap(P.face - P.pose.yaw), -7 * Dt, 7 * Dt));
+	const bool bOwn = !Person || Person->IsA<AAusterityStreetFigure>();
+	if (bOwn)
+	{
+		P.pose.at = Walls.slide(P.pose.at + Go * Dt, 0.32);
+		P.velocity = Go;
+		P.speed = Pace;
+		const FVector Feet = StreetUnits::To(P.pose.at);
+		P.pose.at.z = FMath::FInterpTo(P.pose.at.z, StreetPeople::Ground(World, Feet, Person) * 0.01, Dt, 12);
+	}
+	if (Person) StreetPeople::Stand(Person, StreetUnits::To(P.pose.at), FMath::RadiansToDegrees(P.pose.yaw), StreetUnits::To(Go));
+}
+
+void FPatrols::Eject(const FTransform& Door, bool bOfficer)
+{
+	const Vec At = Walls.slide(StreetUnits::From(Door.GetLocation()), 0.4);
+	const double Away = bearing(Force.suspect.pose.at, At);
+	if (bOfficer)
+	{
+		// Shaken for a moment, then part of the chase.
+		for (int32 I = 0; I < Militia::Officers; ++I)
+		{
+			Patrol& P = Force.units[I];
+			if (P.out() || P.lost) continue;
+			Force.stand(I, { At, Away + Pi }, 1.15);
+			return;
+		}
+	}
+	FRunner& Runner = Runners.AddDefaulted_GetRef();
+	Runner.At = At;
+	Runner.Yaw = Away;
+	Runner.Stun = 0.7;
+	Runner.Left = 14;
+	Runner.Actor = StreetPeople::Spawn(World, bOfficer ? FName(TEXT("militia")) : FName(TEXT("commuter")), StreetUnits::To(At), FMath::RadiansToDegrees(Away));
+	UAusterityEvents::Send(World, TEXT("traffic"), TEXT("shout"), 0, Door.GetLocation(), Runner.Actor.Get());
+}
+
+void FPatrols::MoveRunners(double Dt)
+{
+	for (int32 I = Runners.Num() - 1; I >= 0; --I)
+	{
+		FRunner& R = Runners[I];
+		R.Left -= Dt;
+		R.Stun -= Dt;
+		AActor* Actor = R.Actor.Get();
+		const IAusterityPerson* Person = Cast<IAusterityPerson>(Actor);
+		if (Person && Person->IsDown())
+		{
+			Leftovers.Add(Actor);
+			Runners.RemoveAtSwap(I);
+			continue;
+		}
+		if (!Actor || (R.Left < 5 && Streets.IsHidden(R.At, 1.7)) || R.Left < -40)
+		{
+			if (Actor) Actor->Destroy();
+			Runners.RemoveAtSwap(I);
+			continue;
+		}
+		if (R.Stun > 0) continue;
+		// Runs to the nearest pavement, then along the walls, then only walks.
+		const double Pace = R.Left > 9 ? 4.8 : 1.5;
+		double Best = Far, Yaw = R.Yaw;
+		for (const double Turn : { 0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, 3.0 })
+		{
+			const Vec To = R.At + heading(R.Yaw + Turn) * 4;
+			double Cost = FMath::Abs(Turn), Along = 0, Side = 0;
+			const int Edge = Force.map.nearestEdge(To, &Along, &Side);
+			if (Edge >= 0 && FMath::Abs(Side) < Force.map.edges[Edge].half) Cost += 2.5;
+			if (!Walls.way(R.At, To, 0.35)) Cost += 8;
+			if (Cost < Best) Best = Cost, Yaw = R.Yaw + Turn;
+		}
+		R.Yaw = wrap(R.Yaw + clamp(wrap(Yaw - R.Yaw), -4 * Dt, 4 * Dt));
+		if (Actor->IsA<AAusterityStreetFigure>())
+		{
+			R.At = Walls.slide(R.At + heading(R.Yaw) * (Pace * Dt), 0.32);
+			R.At.z = StreetPeople::Ground(World, StreetUnits::To(R.At), Actor) * 0.01;
+		}
+		else R.At = StreetUnits::From(Actor->GetActorLocation()) - Vec{ 0, 0, 0.9 };
+		StreetPeople::Stand(Actor, StreetUnits::To(R.At), FMath::RadiansToDegrees(R.Yaw), StreetUnits::To(heading(R.Yaw) * Pace));
+	}
+}
+
+void FPatrols::Tidy()
+{
+	for (int32 I = Leftovers.Num() - 1; I >= 0; --I)
+	{
+		AActor* Actor = Leftovers[I].Get();
+		const bool bGone = !Actor || (dist(StreetUnits::From(Actor->GetActorLocation()), Force.suspect.pose.at) > 45 && Streets.IsHidden(StreetUnits::From(Actor->GetActorLocation()), 1.5));
+		if (!bGone) continue;
+		if (Actor) Actor->Destroy();
+		Leftovers.RemoveAtSwap(I);
+	}
+}
+
+void FPatrols::Say(const TCHAR* CueId, const TCHAR* Line) const
+{
+	if (UAusterityState* Shared = State()) Shared->Say(World, CueId, Line, 60);
+}
+
+void FPatrols::Cue(const TCHAR* Id) const { UAusterityEvents::Send(World, TEXT("cue"), Id); }
+
+void FPatrols::Heard(const AusEvent& Event)
+{
+	AActor* Officer = Event.a >= 0 && Event.a < Militia::Officers ? Bodies[Event.a].Person.Get() : nullptr;
+	const FVector Muzzle = Officer ? Officer->GetActorLocation() + FVector(0, 0, 50) : FVector::ZeroVector;
+	switch (Event.kind)
+	{
+	case AUS_EV_WANTED:
+		// The story has its own reporter.
+		if (!bStory && Event.b != Event.a)
+		{
+			static const TCHAR* const Cues[] = { TEXT("storyHeat0"), TEXT("storyHeat1"), TEXT("storyHeat2"), TEXT("storyHeat3"), TEXT("storyHeat4"), TEXT("storyHeat5") };
+			static const TCHAR* const Lines[] = {
+				TEXT("Radio Bloc|Gata, au plecat. Să nu uite cineva să stingă lumina pe scară."), TEXT("Radio Bloc|O stea. Te-a trecut doamna de la doi în tabel."),
+				TEXT("Radio Bloc|Două stele. Ai deranjat un director în pauza de masă."), TEXT("Radio Bloc|Trei stele! Vin dubele. Pe banii tăi, evident."),
+				TEXT("Radio Bloc|Patru stele! S-au aprins toate becurile din minister."), TEXT("Radio Bloc|Cinci stele. Acum ești și pe grupul de părinți.") };
+			const int32 Stars = FMath::Clamp(Event.b, 0, 5);
+			if (Event.b > Event.a || Event.b == 0) Say(Cues[Stars], Lines[Stars]);
+		}
+		break;
+	case AUS_EV_SPOTTED: Cue(TEXT("spotted")); break;
+	case AUS_EV_ESCAPED: Cue(TEXT("escaped")); break;
+	case AUS_EV_ARREST: Arrest(); break;
+	case AUS_EV_ROADBLOCK:
+		if (Force.block.up)
+		{
+			const bool bRight = Force.block.side > 0;
+			UAusterityEvents::Send(World, TEXT("roadblock"), bRight ? TEXT("right") : TEXT("left"), Event.value, StreetUnits::To(Force.block.at.at));
+			if (bRight) Say(TEXT("right"), TEXT("Miliția|Atenție, baraj! E liber pe dreapta."));
+			else Say(TEXT("left"), TEXT("Miliția|Atenție, baraj! E liber pe stânga."));
+		}
+		break;
+	case AUS_EV_AIM:
+		if (IAusterityPerson* Person = Cast<IAusterityPerson>(Officer)) Person->PlayGesture(TEXT("aim"), Event.value + 0.25);
+		UAusterityEvents::Send(World, TEXT("action"), TEXT("patrolAim"), 1, Muzzle, Officer, Streets.PlayerActor());
+		break;
+	case AUS_EV_SHOT: Shoot(Event.a, Event.value); break;
+	default: break;
+	}
+}
+
+void FPatrols::Shoot(int32 Officer, double Damage)
+{
+	AActor* From = Bodies[Officer].Person.Get();
+	AActor* Player = Streets.PlayerActor();
+	if (!From || !Player) return;
+	const FVector Muzzle = From->GetActorLocation() + StreetUnits::To(heading(Force.bearingOfAim)) * 0.5 + FVector(0, 0, 52);
+	FVector Way = StreetUnits::To(heading(Force.bearingOfAim)).GetSafeNormal();
+	const FVector Chest = Player->GetActorLocation() + FVector(0, 0, Force.suspect.driving ? 60 : 25);
+	Way.Z = (Chest.Z - Muzzle.Z) / FMath::Max(100.0, FVector::Dist2D(Chest, Muzzle));
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(PatrolShot), true, From);
+	const FVector End = Muzzle + Way * 6000;
+	const bool bHit = World->LineTraceSingleByChannel(Hit, Muzzle, End, ECC_Visibility, Params);
+	const FVector Stop = bHit ? Hit.ImpactPoint : End;
+	UAusterityEvents::Send(World, TEXT("action"), TEXT("patrolFire"), 1, Muzzle, From, Player);
+	AAusterityTracer::Draw(World, Muzzle, Stop, FLinearColor(1, 0.8f, 0.45f), 0.09f);
+	// Whoever or whatever stands in the line takes it.
+	const Vec Miss = Force.suspect.pose.at - Force.units[Officer].pose.at;
+	const double Aside = FMath::Abs(dot(Miss, rightOf(Force.bearingOfAim)));
+	const bool bBodyInLine = !Force.suspect.driving && Aside < 0.42 && !Force.suspect.dodging && (!bHit || Hit.Distance > (dist(Force.suspect.pose.at, Force.units[Officer].pose.at) - 0.9) * 100);
+	if (bHit ? Hit.GetActor() == Player || bBodyInLine : bBodyInLine)
+	{
+		UAusterityEvents::Send(World, TEXT("action"), TEXT("patrolImpact"), 1, Stop, From, Player);
+		if (IAusterityVehicle* Vehicle = Cast<IAusterityVehicle>(Player)) Vehicle->ApplyImpact(Stop, Way * 9000, aus_fire_car_severity(Force.rules.stars));
+		else if (IAusterityPerson* Person = Cast<IAusterityPerson>(Player)) Person->Hurt(Damage, Way.GetSafeNormal2D(), From);
+	}
+	else if (bHit) UAusterityEvents::Send(World, TEXT("action"), TEXT("patrolImpact"), 0.4, Stop, From, Hit.GetActor());
+}
+
+void FPatrols::Arrest()
+{
+	bAnswered = false;
+	AActor* Player = Streets.PlayerActor();
+	UAusterityEvents::Send(World, TEXT("player.detained"), NAME_None, 0, Player ? Player->GetActorLocation() : FVector::ZeroVector, Player);
+	if (bAnswered) return;
+	// Outside the story nobody else answers: the neighbours pay and it starts again.
+	Force.detained();
+	Cue(TEXT("arrest"));
+	Say(TEXT("storyRetry"), TEXT("Mara Scărescu|Am strâns bani de amendă. Hai, Ilie, încă o dată!"));
+}
+
+void FPatrols::OnCalm(const FAusterityEvent& Event)
+{
+	bAnswered = true;
+	if (Event.Id == TEXT("detained")) Force.detained();
+	Force.calm(Event.Value);
+}
+
+void FPatrols::OnStage(const FAusterityEvent& Event) { Stage = Event.Id; }
+
+void FPatrols::OnSession(const FAusterityEvent& Event)
+{
+	const FString Id = Event.Id.ToString();
+	bStory = Id == TEXT("story") || Id == TEXT("continue") || Id == TEXT("new");
+	if (!bStory) Stage = NAME_None;
+}
+
+// ---- Crimes ----
+
+void FPatrols::Offence(uint32 Crime, const FVector& Where, bool bNeedsWitness)
+{
+	if (bNeedsWitness && Force.rules.stars == 0)
+	{
+		// Somebody has to see it: a driver, a passer-by or a patrol.
+		const Vec At = StreetUnits::From(Where);
+		bool bSeen = false;
+		for (const Bystander& O : Force.others)
+		{
+			const double Range = dist(O.box.at, At);
+			if (Range > (O.person ? 40 : 28) || Range < 0.1) continue;
+			bSeen = Walls.clear(O.box.at, At);
+			if (bSeen) break;
+		}
+		for (const Patrol& P : Force.units) bSeen |= P.out() && dist(P.pose.at, At) < 60 && Walls.clear(P.pose.at, At);
+		if (!bSeen) return;
+	}
+	Force.offence(Crime);
+}
+
+void FPatrols::OnImpact(const FAusterityEvent& Event)
+{
+	const AActor* Player = Streets.PlayerActor();
+	if (!Player || (Event.Source != Player && Event.Target != Player)) return;
+	const AActor* Other = Event.Source == Player ? Event.Target.Get() : Event.Source.Get();
+	const bool bOwnCar = Event.Name == TEXT("vehicle.impact");
+	// A change of speed felt inside the car, or a closing speed. Both become the original's 0 to 1.
+	const double Severity = bOwnCar ? clamp((Event.Value - 1.1) / 13, 0, 1.14) : FMath::Pow(clamp((Event.Value - 2.7) / 29, 0, 1.2), 1.37);
+	const int32 Unit = UnitOf(Other);
+	if (Cast<IAusterityPerson>(Other))
+	{
+		if (Force.suspect.speed() > 2.4) Offence(Unit != INDEX_NONE ? AUS_CRIME_RUN_OVER_OFFICER : AUS_CRIME_RUN_OVER, Event.Location, false);
+		if (Unit != INDEX_NONE) Force.units[Unit].stun = FMath::Max(Force.units[Unit].stun, 1.5);
+		return;
+	}
+	if (Unit != INDEX_NONE)
+	{
+		Force.bumped(Unit, Severity);
+		if (Force.rules.stars == 0 && Severity > 0.02) Offence(AUS_CRIME_DAMAGE, Event.Location, false);
+		return;
+	}
+	if (!bOwnCar) return;
+	if (Severity > 0.46) Offence(AUS_CRIME_CRASH, Event.Location, true);
+	else if (Severity > 0.08 && Streets.IsTraffic(Other)) Offence(AUS_CRIME_DAMAGE, Event.Location, true);
+}
+
+void FPatrols::OnBreak(const FAusterityEvent& Event)
+{
+	const AActor* Player = Streets.PlayerActor();
+	if (Player && Force.suspect.driving && (Event.Source == Player || Event.Target == Player) && (Event.Id == TEXT("pole") || Event.Id == TEXT("signal"))) Offence(AUS_CRIME_POLE, Event.Location, true);
+}
+
+// ---- One frame ----
+
+void FPatrols::Tick(double Dt, AActor* Player)
+{
+	const double Before = FPlatformTime::Seconds();
+	UAusterityState* Shared = State();
+	if (!Player || !Shared) return;
+	ReadSuspect(Player, Dt);
+	ReadOthers();
+	ReadUnits();
+	Force.rain = Shared->Rain;
+	// The story and the console set stars on the shared state.
+	if (Shared->Stars() != ShownStars) Force.setStars(Shared->Stars());
+
+	if (Force.rules.stars == 0 && !Force.units[Militia::FirstCruiser].out() && World->GetTimeSeconds() > NextWatch)
+	{
+		// A patrol car waits by the Ministry, as in the original.
+		NextWatch = World->GetTimeSeconds() + 5;
+		const Pose Post{ StreetUnits::From(AusterityAxes::FromRef(-294.4, 0, 231.8)), -(Pi - 0.145) };
+		if (dist(Post.at, Force.suspect.pose.at) < 220 && dist(Post.at, Force.suspect.pose.at) > 8 && Streets.IsHidden(Post.at, 1.5)) Force.watch(Post);
+	}
+
+	Behind = FMath::Min(Behind + Dt, 0.1);
+	while (Behind >= RulesStep)
+	{
+		Behind -= RulesStep;
+		Force.step(RulesStep);
+	}
+	ShownStars = Force.rules.stars;
+	if (Shared->Stars() != ShownStars) Shared->SetHeat(ShownStars);
+	if (bShownSearching != Force.searching())
+	{
+		bShownSearching = Force.searching();
+		Shared->SetSearching(bShownSearching);
+	}
+	MoveUnits(Dt);
+	MoveRunners(Dt);
+	Tidy();
+	if (Force.air.up && !Machine.IsValid()) Machine = World->SpawnActor<AAusterityHelicopter>();
+	if (Machine.IsValid())
+	{
+		if (Force.air.up) Machine->Show(Force.air, Dt);
+		else Machine->Destroy();
+	}
+	LastMs = (FPlatformTime::Seconds() - Before) * 1000;
+}

@@ -1,13 +1,17 @@
 #include "StreetsCheck.h"
 
 #include "AusterityLog.h"
+#include "AusterityState.h"
+#include "AusterityStreets.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Patrols.h"
 #include "Streets.h"
 #include "UnrealClient.h"
 
@@ -28,21 +32,110 @@ namespace
 TPimplPtr<FStreetsCheck> FStreetsCheck::FromCommandLine(UWorld& World)
 {
 	const TArray<double> Cam = Numbers(TEXT("StreetsCam="));
-	const TArray<double> Shots = Numbers(TEXT("StreetsShots="));
-	double Quit = 0;
-	FParse::Value(FCommandLine::Get(), TEXT("StreetsQuit="), Quit);
-	if (Cam.IsEmpty() && Shots.IsEmpty() && Quit <= 0) return nullptr;
 	TPimplPtr<FStreetsCheck> Check = MakePimpl<FStreetsCheck>();
+	Check->Shots = Numbers(TEXT("StreetsShots="));
+	Check->Chase = Numbers(TEXT("StreetsChase="));
+	Check->At = Numbers(TEXT("StreetsAt="));
+	FParse::Value(FCommandLine::Get(), TEXT("StreetsQuit="), Check->Quit);
+	FParse::Value(FCommandLine::Get(), TEXT("StreetsPeriod="), Check->Year);
+	Check->bBlackout = FParse::Param(FCommandLine::Get(), TEXT("StreetsBlackout"));
+	if (Cam.IsEmpty() && Check->Shots.IsEmpty() && Check->Chase.IsEmpty() && Check->Quit <= 0) return nullptr;
 	Check->World = &World;
-	Check->Shots = Shots;
-	Check->Quit = Quit;
-	if (Cam.Num() >= 5)
+	if (Cam.Num() >= 5 || Check->Chase.Num())
 	{
-		ACameraActor* Camera = World.SpawnActor<ACameraActor>(FVector(Cam[0], Cam[1], Cam[2]) * 100, FRotator(Cam[4], Cam[3], 0));
+		const bool bFixed = Cam.Num() >= 5;
+		ACameraActor* Camera = World.SpawnActor<ACameraActor>(bFixed ? FVector(Cam[0], Cam[1], Cam[2]) * 100 : FVector::ZeroVector, bFixed ? FRotator(Cam[4], Cam[3], 0) : FRotator::ZeroRotator);
 		Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
 		Check->Camera = Camera;
 	}
 	return Check;
+}
+
+void FStreetsCheck::Begin(FStreets& Streets)
+{
+	Started = Time;
+	const Streets::Vec Where = At.Num() >= 2 ? Streets::Vec{ At[0], At[1], 0 } : Streets::StreetMap::fromRef(-290, 0, 180);
+	double S = 0;
+	const double Yaw = At.Num() >= 3 ? FMath::DegreesToRadians(At[2]) : 0;
+	const int Link = Streets.Map.nearest(Where, Yaw, 40, &S);
+	Streets::Pose Start{ Where, Yaw };
+	if (Link >= 0) Start = Streets.Map.links[Link].curve.sample(S);
+	Streets.Traffic.clearRoad(Start.at, 25);
+	const int32 Style = static_cast<int32>(Chase[0]);
+	Car.Actor = FStreetCar::Spawn(World.Get(), Style, Start, 0);
+	if (!Car.IsValid())
+	{
+		UE_LOG(LogAusterity, Error, TEXT("StreetsCheck: there is no car class yet"));
+		Finish(Streets, TEXT("no car"));
+		return;
+	}
+	Car.Car()->SetEngine(true);
+	Car.Car()->SetDriver(EAusterityDriver::Player, nullptr);
+	if (UAusterityState* State = UAusterityState::Get(World.Get()))
+	{
+		State->PlayerVehicle = Car.Actor;
+		State->SetHeat(Chase.Num() > 1 ? static_cast<int32>(Chase[1]) : 3);
+	}
+	int32 Seed = 7;
+	FParse::Value(FCommandLine::Get(), TEXT("StreetsSeed="), Seed);
+	Driver.random.state = Seed;
+	Streets.Patrols->Force.random.state = Seed * 31 + 5;
+	Driver.giveUp = Chase.Num() > 2 ? Chase[2] : 1e9;
+	Driver.grip = Style == 9 ? 3.6 : Style == 21 ? 7.2 : 5.6;
+	Driver.braking = Style == 9 ? 3.8 : 5;
+	Driver.top = Style == 9 ? 23 : Style == 21 ? 46 : 34;
+	Driver.begin(Streets.Map, Start);
+	if (Chase.Num() > 1 && Chase[1] >= 5) Streets.Patrols->Force.lineup();
+	Trace = TEXT("time,stars,searching,x,y,speed,condition,pressure,escape,nearest,officers,cruisers,vans,roadblock,helicopter,shots\n");
+}
+
+void FStreetsCheck::Finish(FStreets& Streets, const TCHAR* Outcome)
+{
+	Decided = Time;
+	const Streets::MilitiaStats& S = Streets.Patrols->Force.stats;
+	const FString Name = FString::Printf(TEXT("chase-%d-%d%s"), static_cast<int32>(Chase[0]), Chase.Num() > 1 ? static_cast<int32>(Chase[1]) : 3, Chase.Num() > 2 ? TEXT("-stops") : TEXT(""));
+	FFileHelper::SaveStringToFile(Trace, *(FPaths::ProjectSavedDir() / TEXT("Streets") / Name + TEXT(".csv")));
+	UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: chase in style %d from %d stars: %s after %.1f s, %.2f km, peak %d stars, %d units sent, %d hits, %d roadblocks, %d shots, %d sightings, %.0f s unseen, nearest %.1f m, condition %.0f"),
+		static_cast<int32>(Chase[0]), Chase.Num() > 1 ? static_cast<int32>(Chase[1]) : 3, Outcome, Time - Started, Travelled / 1000, Peak, S.deployed, S.hits, S.blocks, S.shots, S.sightings, S.lost, Nearest,
+		Car.IsValid() ? Car.Car()->VehicleStatus().Condition : 0.f);
+}
+
+void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
+{
+	if (Time < 2.5) return;
+	if (Started < 0) Begin(Streets);
+	if (!Car.IsValid()) return;
+	const Streets::Militia& Force = Streets.Patrols->Force;
+	const Streets::Pose Now = Car.Pose();
+	const double V = Car.Speed();
+	const Streets::Shape* Size = Streets.ShapeOf(static_cast<int32>(Chase[0]));
+	Driver.think(Streets.Map, Force, Now, V, Size ? Size->length : 4.3, Size ? Size->width : 1.7, Dt);
+	Car.Hands.patience = 1.2;
+	Car.Drive(Driver.aim, Decided >= 0 ? 0 : Driver.wish, Driver.push, Size ? Size->base : 2.5, Dt);
+	Travelled += FMath::Abs(V) * Dt;
+	Peak = FMath::Max(Peak, Force.rules.stars);
+	double Near = 1e9;
+	for (const Streets::Patrol& P : Force.units)
+		if (P.duty == Streets::Duty::Chase && P.motor()) Near = FMath::Min(Near, Streets::dist(P.pose.at, Now.at));
+	Nearest = FMath::Min(Nearest, Near);
+	if (Time >= NextRow && Decided < 0)
+	{
+		NextRow = Time + 0.25;
+		Trace += FString::Printf(TEXT("%.2f,%d,%d,%.1f,%.1f,%.2f,%.0f,%.3f,%.2f,%.1f,%d,%d,%d,%d,%d,%d\n"), Time - Started, Force.rules.stars, Force.searching(), Now.at.x, Now.at.y, V,
+			Car.Car()->VehicleStatus().Condition, Force.rules.pressure, Force.rules.escape, FMath::Min(Near, 999.0), Force.out(Streets::Unit::Officer), Force.out(Streets::Unit::Cruiser), Force.out(Streets::Unit::Van), Force.rules.roadblock, Force.air.up, Force.stats.shots);
+	}
+	if (Decided < 0 && Time - Started > 1)
+	{
+		if (Force.stats.arrests > 0) Finish(Streets, TEXT("caught"));
+		else if (Force.rules.stars == 0) Finish(Streets, TEXT("escaped"));
+		else if (Quit > 0 && Time > Quit - 5) Finish(Streets, TEXT("still running"));
+	}
+	if (Decided >= 0 && Time > Decided + 4) Quit = Time;
+	// A camera of our own, so the test does not depend on anybody else's.
+	const FVector Body = Car.Actor->GetActorLocation(), Nose = Car.Actor->GetActorForwardVector().GetSafeNormal2D();
+	const FVector Goal = Body - Nose * 780 + FVector(0, 0, 300);
+	CameraAt = CameraAt.IsZero() ? Goal : FMath::VInterpTo(CameraAt, Goal, Dt, 6);
+	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(CameraAt, (Body + FVector(0, 0, 110) - CameraAt).Rotation());
 }
 
 void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
@@ -50,10 +143,15 @@ void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
 	Time += Dt;
 	Frames++;
 	Sum += StreetsMs;
+	PatrolSum += Streets.Patrols ? Streets.Patrols->LastMs : 0;
 	Worst = FMath::Max(Worst, StreetsMs);
 	FrameSum += Dt * 1000;
+	UAusterityStreets* Owner = UAusterityStreets::Get(World.Get());
+	if (Year) Owner->SetYear(Year), Year = 0;
+	if (bBlackout) Owner->SetBlackout(true), bBlackout = false;
 	APlayerController* Player = World.IsValid() ? World->GetFirstPlayerController() : nullptr;
 	if (Camera.IsValid() && Player && Player->GetViewTarget() != Camera.Get()) Player->SetViewTarget(Camera.Get());
+	if (Chase.Num() && Streets.Patrols) RunChase(Streets, Dt);
 	if (Taken < Shots.Num() && Time >= Shots[Taken])
 	{
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Streets") / FString::Printf(TEXT("shot-%d.png"), Taken));
@@ -70,9 +168,9 @@ void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
 			All += A.active;
 			Near += A.active && Streets::dist(A.pose.at, Streets.Traffic.focus) < 180;
 		}
-		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.0f s, streets %.3f ms mean, %.3f ms worst, frame %.1f ms, %d vehicles, %d within 180 m, %d real, %.1f km, %d red lights, %d collisions, longest wait %.0f s"),
-			Time, Sum / Frames, Worst, FrameSum / Frames, All, Near, Streets.Bodies.Num(), S.metres / 1000, S.redLights, S.collisions, S.longestWait);
-		Sum = Worst = FrameSum = 0;
+		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.0f s, streets %.3f ms mean (patrols %.3f), %.3f ms worst, frame %.1f ms, %d vehicles, %d within 180 m, %d real, %.1f km, %d red lights, %d collisions, longest wait %.0f s"),
+			Time, Sum / Frames, PatrolSum / Frames, Worst, FrameSum / Frames, All, Near, Streets.Bodies.Num(), S.metres / 1000, S.redLights, S.collisions, S.longestWait);
+		Sum = Worst = FrameSum = PatrolSum = 0;
 		Frames = 0;
 		Report += 5;
 	}

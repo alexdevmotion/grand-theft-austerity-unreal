@@ -57,12 +57,20 @@ namespace Streets
 			if (v < -0.4) out.throttle = 0.6;
 			else if (push < -0.4 || error < -0.8) out.brake = clamp(std::max(-push / brakes, (-error - 0.5) * 0.09), 0, 1);
 			else out.throttle = clamp(0.1 + 0.3 * error + 0.18 * std::max(0.0, push), 0, 1);
-			pushing = out.throttle > 0.3 && v < 0.35 ? pushing + dt : 0;
-			if (pushing > patience) reverse(backFor);
+			pushing = out.throttle > 0.3 && std::fabs(v) < 0.35 ? pushing + dt : 0;
+			calm += dt;
+			if (pushing > patience)
+			{
+				// Still there after the last try: go back further.
+				tries = calm < 7 ? std::min(3, tries + 1) : 0;
+				calm = 0;
+				reverse(backFor * (1 + 0.5 * tries));
+			}
 			return out;
 		}
 
 	private:
-		double back = 0, pushing = 0, wheel = 0;
+		double back = 0, pushing = 0, wheel = 0, calm = 10;
+		int tries = 0;
 	};
 }

@@ -1,7 +1,6 @@
-#include <functional>
-#include <queue>
-
 #include "Route.h"
+
+#include <queue>
 
 namespace Streets
 {

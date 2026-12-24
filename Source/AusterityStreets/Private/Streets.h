@@ -6,6 +6,7 @@
 #include "StreetCar.h"
 
 class AAusterityStreetsView;
+class FPatrols;
 class UWorld;
 
 /** A lane slot with a real car standing in for it. */
@@ -19,7 +20,12 @@ struct FStreetBody
 /** The running city. Owned by UAusterityStreets. */
 struct FStreets
 {
-	explicit FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map) {}
+	explicit FStreets(UWorld* InWorld);
+	~FStreets();
+
+	/** Obstacles from here on are the Miliția's. */
+	static constexpr int32 PatrolIds = 1000;
+	static Streets::Json ReadJson(const FString& Relative);
 
 	UWorld* World;
 	Streets::StreetMap Map;
@@ -27,6 +33,7 @@ struct FStreets
 	Streets::Json FleetData;
 	TWeakObjectPtr<AAusterityStreetsView> View;
 	TMap<int32, FStreetBody> Bodies;
+	TUniquePtr<FPatrols> Patrols;
 	Streets::District District = Streets::District::City;
 	int32 Year = 2039;
 	bool bTraffic = true;
@@ -43,6 +50,8 @@ struct FStreets
 	AActor* PlayerActor() const;
 	bool IsHidden(const Streets::Vec& Where, double Height) const;
 	const Streets::Shape* ShapeOf(int32 Style) const;
+	/** A car that belongs to the traffic and still has its driver. */
+	bool IsTraffic(const AActor* Actor) const;
 
 private:
 	struct FOther
@@ -63,6 +72,6 @@ private:
 	void See();
 	void CollectObstacles(const AActor* Player);
 	void SwapBodies();
-	void DriveBodies();
+	void DriveBodies(double Dt);
 	void Release(int32 Slot, bool bKeepCar);
 };

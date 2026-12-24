@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Core/Getaway.h"
 #include "CoreMinimal.h"
+#include "StreetCar.h"
 #include "Templates/PimplPtr.h"
 
 struct FStreets;
@@ -8,7 +10,13 @@ class ACameraActor;
 
 /**
  * Scripted runs from the command line, for automated looks and measurements:
- * -StreetsCam=x,y,z,yaw,pitch (metres, degrees) -StreetsShots=5,10,20 (seconds) -StreetsQuit=25
+ *   -StreetsCam=x,y,z,yaw,pitch     a fixed camera, metres and degrees
+ *   -StreetsShots=5,10,20           screenshots at these seconds into Saved/Streets
+ *   -StreetsChase=style,stars[,s]   a scripted driver runs from the Miliția and gives up after s seconds
+ *   -StreetsAt=x,y,yaw              where that starts
+ *   -StreetsPeriod=1989             the other year
+ *   -StreetsBlackout                the power is out from the start
+ *   -StreetsQuit=25                 leave after this long, or 4 s after the chase is decided
  */
 class FStreetsCheck
 {
@@ -22,7 +30,22 @@ private:
 	TWeakObjectPtr<ACameraActor> Camera;
 	TArray<double> Shots;
 	double Quit = 0, Time = 0, Report = 5;
-	double Sum = 0, Worst = 0;
+	double Sum = 0, Worst = 0, PatrolSum = 0;
 	int32 Frames = 0, Taken = 0;
 	double FrameSum = 0;
+	int32 Year = 0;
+	bool bBlackout = false;
+
+	// The chase.
+	TArray<double> Chase, At;
+	FStreetCar Car;
+	Streets::Getaway Driver;
+	FString Trace;
+	double NextRow = 0, Started = -1, Decided = -1, Travelled = 0, Nearest = 1e9;
+	int32 Peak = 0;
+	FVector CameraAt = FVector::ZeroVector;
+
+	void RunChase(FStreets& Streets, double Dt);
+	void Begin(FStreets& Streets);
+	void Finish(FStreets& Streets, const TCHAR* Outcome);
 };
