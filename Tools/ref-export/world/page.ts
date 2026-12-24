@@ -1,3 +1,4 @@
+import './crisp.ts'
 import * as T from 'three'
 import { build } from './parts.ts'
 

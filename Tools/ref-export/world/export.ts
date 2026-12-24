@@ -1,6 +1,7 @@
 import type { Box } from '/src/world.ts'
 import { groundY } from '/src/render/carpati/grade.ts'
 import { build } from './parts.ts'
+import { exportScene } from './scene.ts'
 
 type Send = (path: string, body: BodyInit) => Promise<unknown>
 type Log = (...text: unknown[]) => unknown
@@ -40,4 +41,5 @@ export async function run(mode: string, send: Send, log: Log) {
   for (const [name, text] of Object.entries(files)) await send('Data/world/' + name + '.json', text)
   await log(world.solids.length + ' solids in ' + Object.keys(files).join(', '))
   if (mode === 'data') return
+  await exportScene(world.parts, world.solids, send, log)
 }
