@@ -1,0 +1,169 @@
+#include "Async/ParallelFor.h"
+#include "AusteritySimulation.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
+
+	template <typename Type>
+	bool Same(const Type& A, const Type& B) { return FMemory::Memcmp(&A, &B, sizeof(Type)) == 0; }
+
+	TArray<uint8> Fleet()
+	{
+		TArray<uint8> Json;
+		FFileHelper::LoadFileToArray(Json, *(FPaths::ProjectDir() / TEXT("Data/vehicles/fleet.json")));
+		return Json;
+	}
+
+	/** Full throttle, a corner and a stop on the library's own chassis. */
+	struct FDrive
+	{
+		FAusteritySimCar Car;
+		AusRig Rig;
+		bool bFine = true;
+
+		FDrive(const TArray<uint8>& Json, int32 Style)
+		{
+			bFine = Car.Load(Json, Style) && aus_rig_init(&Car.Params, &Rig) == AUS_OK;
+		}
+		void Run(double Seconds)
+		{
+			FAusteritySimDriver Input;
+			Input.flags = AUS_IN_IGNITION;
+			for (int32 Step = 0; Step < Seconds * AUS_VEHICLE_HZ && bFine; ++Step)
+			{
+				const double T = Step / double(AUS_VEHICLE_HZ);
+				Input.throttle = T > 1 && T < 9 ? 1 : 0;
+				Input.brake = T > 10 ? 1 : 0;
+				Input.steer = T > 6 && T < 8 ? 0.4 : 0;
+				bFine = aus_rig_step(&Car.Params, &Input, &Car.State, &Rig, &Car.Output, 1.0 / AUS_VEHICLE_HZ) == AUS_OK;
+			}
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusteritySimLibraryTest, "Austerity.Sim.Library", Flags)
+bool FAusteritySimLibraryTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("ABI"), aus_abi_version(), AUS_ABI_VERSION);
+	// A caller's mistake comes back as a result. It must not take the game down or spoil the next call.
+	std::atomic<int32> Wrong = 0;
+	ParallelFor(64, [&Wrong](int32)
+	{
+		FAusteritySimFight Fight;
+		if (aus_fight_step(&Fight.State, nullptr, nullptr, 0.01) != AUS_TRAPPED || aus_rt_last_trap_code() == 0) ++Wrong;
+		FAusteritySimFightInput Input;
+		Input.enabled = 1;
+		Input.pressed = Input.held = AUS_FIGHT_ATTACK;
+		if (!Fight.Step(Input).Find(AUS_EV_SWING)) ++Wrong;
+		if (aus_fight_step(&Fight.State, &Input, &static_cast<AusEvents&>(*MakeUnique<FAusteritySimEvents>()), 1) != AUS_ERR_ARGUMENT) ++Wrong;
+	});
+	TestEqual(TEXT("Threads that saw a wrong answer"), Wrong.load(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusteritySimClockTest, "Austerity.Sim.FrameRate", Flags)
+bool FAusteritySimClockTest::RunTest(const FString&)
+{
+	const auto Chase = [](TFunctionRef<double(int32)> Frame)
+	{
+		FAusteritySimPursuit Pursuit;
+		Pursuit.SetStars(3);
+		FAusteritySimPursuitInput Input;
+		Input.pursuers = 2;
+		FAusteritySimClock Clock;
+		int32 Steps = 0;
+		for (int32 I = 0; Steps < 600; ++I)
+		{
+			for (int32 Due = Clock.Advance(Frame(I)); Due > 0 && Steps < 600; --Due, ++Steps)
+			{
+				Input.seen = Steps < 120;
+				Input.pressure = Steps < 90 ? 0.8 : 0;
+				Pursuit.Step(Input, Clock.Step());
+			}
+		}
+		return Pursuit.State;
+	};
+	const AusPursuitState At60 = Chase([](int32) { return 1.0 / 60; });
+	TestTrue(TEXT("The chase moved on"), At60.stars < 3 && At60.time > 9.9);
+	for (const double Hz : {24.0, 30.0, 120.0, 144.0, 1000.0})
+	{
+		TestTrue(FString::Printf(TEXT("%.0f fps gives the same chase"), Hz), Same(At60, Chase([Hz](int32) { return 1 / Hz; })));
+	}
+	TestTrue(TEXT("Uneven frames give the same chase"), Same(At60, Chase([](int32 I) { return 0.004 + 0.003 * (I * 7 % 11); })));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusteritySimCarTest, "Austerity.Sim.Car", Flags)
+bool FAusteritySimCarTest::RunTest(const FString&)
+{
+	const TArray<uint8> Json = Fleet();
+	if (!TestTrue(TEXT("The fleet is readable"), Json.Num() > 0)) return false;
+	FDrive Alone(Json, 0);
+	Alone.Run(5);
+	TestTrue(TEXT("Scara B gets going"), Alone.bFine && Alone.Rig.velocity_x > 8);
+	Alone = FDrive(Json, 0);
+	const double Start = FPlatformTime::Seconds();
+	Alone.Run(20);
+	const double Micros = (FPlatformTime::Seconds() - Start) * 1e6 / (20 * AUS_VEHICLE_HZ);
+	TestTrue(TEXT("And stops"), Alone.bFine && FMath::Abs(Alone.Rig.velocity_x) < 0.1);
+	AddInfo(FString::Printf(TEXT("%.2f microseconds per car and step"), Micros));
+	TestTrue(TEXT("A step stays under 20 microseconds"), Micros < 20);
+
+	// Physics steps cars on worker threads. The same drive must come out of each of them.
+	TArray<FDrive> Many;
+	for (int32 I = 0; I < 64; ++I) Many.Emplace(Json, 0);
+	ParallelFor(Many.Num(), [&Many](int32 I) { Many[I].Run(20); });
+	int32 Different = 0;
+	for (const FDrive& One : Many) Different += !One.bFine || !Same(One.Rig, Alone.Rig) || !Same(One.Car.State, Alone.Car.State);
+	TestEqual(TEXT("Cars that drove differently on another thread"), Different, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusteritySimRulesTest, "Austerity.Sim.Rules", Flags)
+bool FAusteritySimRulesTest::RunTest(const FString&)
+{
+	// Three blows bring down an officer through the wrappers.
+	FAusteritySimFight Fight;
+	FAusteritySimFoe Officer;
+	FAusteritySimFightInput Input;
+	Input.enabled = 1;
+	Input.pressed = Input.held = AUS_FIGHT_ATTACK;
+	int32 Blows = 0;
+	for (int32 Step = 0; Step < 180 && !Officer.State.out; ++Step)
+	{
+		if (Fight.Step(Input).Find(AUS_EV_CONTACT))
+		{
+			Officer.Hit(Fight.Land(AUS_TARGET_OFFICER));
+			++Blows;
+		}
+		Input.pressed = 0;
+	}
+	TestEqual(TEXT("Blows"), Blows, 3);
+
+	FAusteritySimEvents Bell;
+	FAusteritySimBout Bout(Fight, Bell);
+	TestTrue(TEXT("Round one"), Bell.Find(AUS_EV_ROUND) != nullptr && Fight.State.health == 100);
+
+	FAusteritySimPocket Pocket;
+	const int32 Before = Pocket.State.lei, Price = Pocket.Price(AUS_POCKET_BUY, 0);
+	TestTrue(TEXT("Something bought"), Pocket.Act(AUS_POCKET_BUY, 0).Find(AUS_EV_RECEIPT) != nullptr && Price > 0);
+	TestEqual(TEXT("Paid"), Pocket.State.lei, Before - Price);
+
+	FAusteritySimStory Story;
+	FAusteritySimStoryWorld World;
+	World.at_marker = 1;
+	Story.Act(World, AUS_ACT_USE);
+	Story.Act(World, AUS_ACT_TAKE_BILL);
+	TestEqual(TEXT("Stage"), Story.State.stage, AUS_STAGE_METER);
+	TestTrue(TEXT("Restores"), Story.Restore());
+	return true;
+}
+
+#endif
