@@ -4,27 +4,20 @@
 #include "AusterityCarCamera.h"
 #include "AusterityCarSim.h"
 #include "AusterityChassis.h"
+#include "AusterityControls.h"
 #include "AusterityEvents.h"
+#include "AusteritySettings.h"
 #include "AusterityState.h"
 #include "AusterityVehicleWorld.h"
 #include "EnhancedInputComponent.h"
-#include "EnhancedInputSubsystems.h"
-#include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
-#include "InputAction.h"
-#include "InputMappingContext.h"
-#include "InputModifiers.h"
 #include "austerity_sim.h"
 
 namespace
 {
 	int32 NextId = 1;
 
-	float Shape(float Value, float Dead, float Curve)
-	{
-		const float Size = FMath::Clamp((FMath::Abs(Value) - Dead) / FMath::Max(0.01f, 1 - Dead), 0.f, 1.f);
-		return FMath::Sign(Value) * FMath::Pow(Size, Curve);
-	}
+	float Curve(float Value, float Power) { return FMath::Sign(Value) * FMath::Pow(FMath::Min(1.f, FMath::Abs(Value)), Power); }
 }
 
 AAusterityCar::AAusterityCar()
@@ -33,7 +26,7 @@ AAusterityCar::AAusterityCar()
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	Chassis = CreateDefaultSubobject<UAusterityChassis>(TEXT("Chassis"));
 	RootComponent = Chassis;
-	Dress = CreateDefaultSubobject<UAusterityCarBody>(TEXT("Body"));
+	Dress = CreateDefaultSubobject<UAusterityCarBody>(TEXT("Dress"));
 	Camera = CreateDefaultSubobject<UAusterityCarCamera>(TEXT("CarCamera"));
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	Damage.Alignment.Init(0, FAusterityCarFrame::MaxWheels);
@@ -258,6 +251,15 @@ void AAusterityCar::Tick(float Dt)
 		else if (Was <= 0.02f && Doors[Side] > 0.02f)
 			UAusterityEvents::Send(this, TEXT("vehicle.door_open"), NAME_None, Side ? 1 : -1, DoorStand(Side ? 1 : -1).GetLocation(), this);
 	}
+	if (Driver != EAusterityDriver::Nobody)
+	{
+		// Drivers put the lamps and wipers on when they need them.
+		const UAusterityState* State = UAusterityState::Get(this);
+		const float Hour = State ? State->Clock : 12, Rain = State ? State->Rain : 0;
+		bHeadlamps = Hour < 7.4f || Hour > 16.9f || Rain > 0.45f;
+		bWipers = Rain > 0.08f && Shown.bEngineOn;
+	}
+	else bHeadlamps = bWipers = false;
 	Wear(Dt);
 	Dress->Animate(*this, Dt);
 }
@@ -276,156 +278,65 @@ void AAusterityCar::SetView(EAusterityView NewView)
 
 // ---- Player ----
 
-void AAusterityCar::BuildControls()
+void AAusterityCar::SetupPlayerInputComponent(UInputComponent* Component)
 {
-	if (Controls) return;
-	Controls = NewObject<UInputMappingContext>(this, TEXT("IMC_Drive"), RF_Transient);
-	auto Make = [this](const TCHAR* Name, EInputActionValueType Type)
+	Super::SetupPlayerInputComponent(Component);
+	UAusterityControls* Controls = UAusterityControls::Get(this);
+	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(Component);
+	if (!Controls || !Input) return;
+	Controls->Attach(Cast<APlayerController>(GetController()));
+	auto Analogue = [&](const TCHAR* Name, float FAusterityDriveInput::* Field)
 	{
-		UInputAction* Action = NewObject<UInputAction>(this, *(FString(TEXT("IA_Drive")) + Name), RF_Transient);
-		Action->ValueType = Type;
-		Actions.Add(Name, Action);
-		return Action;
+		Input->BindActionValueLambda(Controls->Action(Name), ETriggerEvent::Triggered, [this, Field](const FInputActionValue& Value) { Keys.*Field = Value.Get<float>(); });
+		Input->BindActionValueLambda(Controls->Action(Name), ETriggerEvent::Completed, [this, Field](const FInputActionValue&) { Keys.*Field = 0; });
 	};
-	auto Bind = [this](UInputAction* Action, const FKey& Key, bool bNegate = false, bool bVertical = false)
+	auto Held = [&](const TCHAR* Name, TFunction<void(bool)> Set)
 	{
-		FEnhancedActionKeyMapping& Mapping = Controls->MapKey(Action, Key);
-		if (bVertical)
-		{
-			UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(Controls);
-			Swizzle->Order = EInputAxisSwizzle::YXZ;
-			Mapping.Modifiers.Add(Swizzle);
-		}
-		if (bNegate) Mapping.Modifiers.Add(NewObject<UInputModifierNegate>(Controls));
+		Input->BindActionValueLambda(Controls->Action(Name), ETriggerEvent::Started, [Set](const FInputActionValue&) { Set(true); });
+		Input->BindActionValueLambda(Controls->Action(Name), ETriggerEvent::Completed, [Set](const FInputActionValue&) { Set(false); });
 	};
-	constexpr EInputActionValueType Axis = EInputActionValueType::Axis1D;
-	constexpr EInputActionValueType Button = EInputActionValueType::Boolean;
-	UInputAction* Action = Make(TEXT("SteerKeys"), Axis);
-	Bind(Action, EKeys::A, true);
-	Bind(Action, EKeys::D);
-	Bind(Action, EKeys::Left, true);
-	Bind(Action, EKeys::Right);
-	Action = Make(TEXT("ThrottleKeys"), Axis);
-	Bind(Action, EKeys::W);
-	Bind(Action, EKeys::Up);
-	Action = Make(TEXT("BrakeKeys"), Axis);
-	Bind(Action, EKeys::S);
-	Bind(Action, EKeys::Down);
-	Bind(Make(TEXT("Steer"), Axis), EKeys::Gamepad_LeftX);
-	Bind(Make(TEXT("Throttle"), Axis), EKeys::Gamepad_RightTriggerAxis);
-	Bind(Make(TEXT("Brake"), Axis), EKeys::Gamepad_LeftTriggerAxis);
-	Bind(Make(TEXT("Clutch"), Axis), EKeys::LeftShift);
-	Action = Make(TEXT("Handbrake"), Button);
-	Bind(Action, EKeys::SpaceBar);
-	Bind(Action, EKeys::Gamepad_FaceButton_Left);
-	Bind(Make(TEXT("ShiftUp"), Button), EKeys::E);
-	Bind(Make(TEXT("ShiftDown"), Button), EKeys::Q);
-	Action = Make(TEXT("Look"), EInputActionValueType::Axis2D);
-	Bind(Action, EKeys::Mouse2D);
-	Action = Make(TEXT("LookStick"), EInputActionValueType::Axis2D);
-	Bind(Action, EKeys::Gamepad_Right2D);
-	Action = Make(TEXT("LookBack"), Button);
-	Bind(Action, EKeys::B);
-	Bind(Action, EKeys::Gamepad_FaceButton_Right);
-	Action = Make(TEXT("View"), Button);
-	Bind(Action, EKeys::C);
-	Bind(Action, EKeys::Gamepad_RightThumbstick);
-	Action = Make(TEXT("Horn"), Button);
-	Bind(Action, EKeys::H);
-	Bind(Action, EKeys::Gamepad_RightShoulder);
-	Bind(Make(TEXT("Lamps"), Button), EKeys::L);
-	Bind(Make(TEXT("Wipers"), Button), EKeys::Semicolon);
-	Bind(Make(TEXT("SignalLeft"), Button), EKeys::Comma);
-	Bind(Make(TEXT("SignalRight"), Button), EKeys::Period);
-	Action = Make(TEXT("Leave"), Button);
-	Bind(Action, EKeys::F);
-	Bind(Action, EKeys::Gamepad_FaceButton_Top);
-	Action = Make(TEXT("Repair"), Button);
-	Bind(Action, EKeys::T);
-	Bind(Action, EKeys::Gamepad_DPad_Down);
-}
-
-void AAusterityCar::SetupPlayerInputComponent(UInputComponent* Input)
-{
-	Super::SetupPlayerInputComponent(Input);
-	BuildControls();
-	UEnhancedInputComponent* Enhanced = Cast<UEnhancedInputComponent>(Input);
-	if (!Enhanced) return;
-	for (const TPair<FName, TObjectPtr<UInputAction>>& Pair : Actions)
+	auto Pressed = [&](const TCHAR* Name, TFunction<void()> Do)
 	{
-		Enhanced->BindAction(Pair.Value, ETriggerEvent::Started, this, &AAusterityCar::ActStart, Pair.Key);
-		Enhanced->BindAction(Pair.Value, ETriggerEvent::Triggered, this, &AAusterityCar::Act, Pair.Key);
-		Enhanced->BindAction(Pair.Value, ETriggerEvent::Completed, this, &AAusterityCar::ActEnd, Pair.Key);
-	}
+		Input->BindActionValueLambda(Controls->Action(Name), ETriggerEvent::Started, [Do](const FInputActionValue&) { Do(); });
+	};
+	Analogue(TEXT("steer"), &FAusterityDriveInput::Steer);
+	Analogue(TEXT("throttle"), &FAusterityDriveInput::Throttle);
+	Analogue(TEXT("brake"), &FAusterityDriveInput::Brake);
+	Held(TEXT("handbrake"), [this](bool bOn) { Keys.bHandbrake = bOn; });
+	Held(TEXT("look_back"), [this](bool bOn) { Camera->bLookBack = bOn; });
+	Held(TEXT("horn"), [this](bool bOn) { bHorn = bOn; });
+	Pressed(TEXT("shift_up"), [this] { ++ShiftsUp; });
+	Pressed(TEXT("shift_down"), [this] { ++ShiftsDown; });
+	Pressed(TEXT("siren"), [this] { bSiren = !bSiren; });
+	Pressed(TEXT("engine"), [this] { SetEngine(!bEngine); });
+	Pressed(TEXT("view"), [this] { SetView(EAusterityView((uint8(CurrentView) + 1) % 3)); });
+	Pressed(TEXT("vehicle"), [this] { UAusterityEvents::Send(this, TEXT("vehicle.leave"), NAME_None, Keys.Steer, GetActorLocation(), this, DriverRef.Get()); });
+	Input->BindActionValueLambda(Controls->Action(TEXT("look")), ETriggerEvent::Triggered, [this](const FInputActionValue& Value) { Camera->Turn(Value.Get<FVector2D>(), false); });
+	Input->BindActionValueLambda(Controls->Action(TEXT("look_stick")), ETriggerEvent::Triggered, [this](const FInputActionValue& Value) { Camera->Turn(Value.Get<FVector2D>(), true); });
 }
 
 void AAusterityCar::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
-	if (APlayerController* Player = Cast<APlayerController>(NewController))
-	{
-		BuildControls();
-		if (const ULocalPlayer* Local = Player->GetLocalPlayer())
-			if (UEnhancedInputLocalPlayerSubsystem* Input = Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
-				Input->AddMappingContext(Controls, 10);
-		if (Driver != EAusterityDriver::Player) SetDriver(EAusterityDriver::Player, DriverRef.Get());
-		Camera->Snap();
-	}
+	if (!Cast<APlayerController>(NewController)) return;
+	if (Driver != EAusterityDriver::Player) SetDriver(EAusterityDriver::Player, DriverRef.Get());
+	Camera->Snap();
 }
 
 void AAusterityCar::UnPossessed()
 {
-	if (const APlayerController* Player = Cast<APlayerController>(Controller))
-		if (const ULocalPlayer* Local = Player->GetLocalPlayer())
-			if (UEnhancedInputLocalPlayerSubsystem* Input = Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
-				Input->RemoveMappingContext(Controls);
 	Keys = FAusterityDriveInput();
+	Camera->bLookBack = bHorn = false;
 	Super::UnPossessed();
-}
-
-void AAusterityCar::Act(const FInputActionValue& Value, FName Action)
-{
-	const float Amount = Value.Get<float>();
-	if (Action == TEXT("SteerKeys")) { Keys.Steer = Amount; bAnalogue = false; }
-	else if (Action == TEXT("ThrottleKeys")) { Keys.Throttle = Amount; bAnalogue = false; }
-	else if (Action == TEXT("BrakeKeys")) { Keys.Brake = Amount; bAnalogue = false; }
-	else if (Action == TEXT("Steer")) { if (FMath::Abs(Amount) > Assists.SteerDeadZone) bAnalogue = true; if (bAnalogue) Keys.Steer = Shape(Amount, Assists.SteerDeadZone, Assists.SteerCurve); }
-	else if (Action == TEXT("Throttle")) { bAnalogue = true; Keys.Throttle = Shape(Amount, 0.04f, 1.2f); }
-	else if (Action == TEXT("Brake")) { bAnalogue = true; Keys.Brake = Shape(Amount, 0.04f, 1.35f); }
-	else if (Action == TEXT("Clutch")) Keys.Clutch = Amount;
-	else if (Action == TEXT("Handbrake")) Keys.bHandbrake = true;
-	else if (Action == TEXT("Look")) Camera->Turn(Value.Get<FVector2D>(), false);
-	else if (Action == TEXT("LookStick")) Camera->Turn(Value.Get<FVector2D>(), true);
-	else if (Action == TEXT("LookBack")) Camera->bLookBack = true;
-	else if (Action == TEXT("Horn")) bHorn = true;
-	else if (Action == TEXT("Repair")) { if (Shown.Velocity.Size() < 0.5f) Repair(GetWorld()->GetDeltaSeconds() / 2.5f); }
-}
-
-void AAusterityCar::ActStart(const FInputActionValue& Value, FName Action)
-{
-	if (Action == TEXT("ShiftUp")) ++ShiftsUp;
-	else if (Action == TEXT("ShiftDown")) ++ShiftsDown;
-	else if (Action == TEXT("View")) SetView(EAusterityView((uint8(CurrentView) + 1) % 3));
-	else if (Action == TEXT("Lamps")) bHeadlamps = !bHeadlamps;
-	else if (Action == TEXT("Wipers")) bWipers = !bWipers;
-	else if (Action == TEXT("SignalLeft")) Indicator = Indicator == EAusterityIndicator::Left ? EAusterityIndicator::Off : EAusterityIndicator::Left;
-	else if (Action == TEXT("SignalRight")) Indicator = Indicator == EAusterityIndicator::Right ? EAusterityIndicator::Off : EAusterityIndicator::Right;
-	else if (Action == TEXT("Leave")) UAusterityEvents::Send(this, TEXT("vehicle.leave"), NAME_None, Keys.Steer, GetActorLocation(), this, DriverRef.Get());
-}
-
-void AAusterityCar::ActEnd(const FInputActionValue& Value, FName Action)
-{
-	if (Action == TEXT("SteerKeys") || (Action == TEXT("Steer") && bAnalogue)) Keys.Steer = 0;
-	else if (Action == TEXT("ThrottleKeys") || Action == TEXT("Throttle")) Keys.Throttle = 0;
-	else if (Action == TEXT("BrakeKeys") || Action == TEXT("Brake")) Keys.Brake = 0;
-	else if (Action == TEXT("Clutch")) Keys.Clutch = 0;
-	else if (Action == TEXT("Handbrake")) Keys.bHandbrake = false;
-	else if (Action == TEXT("LookBack")) Camera->bLookBack = false;
-	else if (Action == TEXT("Horn")) bHorn = false;
 }
 
 void AAusterityCar::ReadPlayer()
 {
+	const FAusterityPreferences& Choice = UAusteritySettings::Read(this);
+	Assists.Steering = Choice.CountersteerHelp * 0.5f;
+	Assists.Traction = Choice.StabilityHelp * 0.45f;
+	Assists.Brakes = Choice.bAntiLock ? 0.9f : 0;
+	Assists.bManualGearbox = Choice.bManualGearbox;
 	const UAusterityState* State = UAusterityState::Get(this);
 	if (State && State->bPlayerLocked)
 	{
@@ -434,7 +345,13 @@ void AAusterityCar::ReadPlayer()
 		return;
 	}
 	Drive = Keys;
-	Drive.bDigital = !bAnalogue;
+	const UAusterityControls* Controls = UAusterityControls::Get(this);
+	Drive.bDigital = !Controls || !Controls->IsPad();
+	if (Drive.bDigital) return;
+	// The dead zone is already gone. The curve gives a small stick finer control around the centre.
+	Drive.Steer = Curve(Keys.Steer, Assists.SteerCurve);
+	Drive.Throttle = Curve(Keys.Throttle, 1.2f);
+	Drive.Brake = Curve(Keys.Brake, 1.35f);
 }
 
 // ---- Damage ----

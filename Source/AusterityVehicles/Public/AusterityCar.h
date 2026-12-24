@@ -8,13 +8,10 @@
 
 struct FAusterityCarControl;
 struct FAusterityCarModel;
-struct FInputActionValue;
 class FAusterityCarSim;
 class UAusterityCarBody;
 class UAusterityCarCamera;
 class UAusterityChassis;
-class UInputAction;
-class UInputMappingContext;
 
 UENUM(BlueprintType)
 enum class EAusterityView : uint8
@@ -118,8 +115,6 @@ private:
 	UPROPERTY() TObjectPtr<UAusterityChassis> Chassis;
 	UPROPERTY() TObjectPtr<UAusterityCarBody> Dress;
 	UPROPERTY() TObjectPtr<UAusterityCarCamera> Camera;
-	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Controls;
-	UPROPERTY(Transient) TMap<FName, TObjectPtr<UInputAction>> Actions;
 
 	TSharedPtr<FAusterityCarSim, ESPMode::ThreadSafe> Sim;
 	FAusterityCarFrame Shown;
@@ -138,13 +133,8 @@ private:
 	int32 ShiftsUp = 0, ShiftsDown = 0;
 	bool bEngine = false;
 	bool bFlooded = false;
-	bool bAnalogue = false;
 
-	void BuildControls();
 	void ReadPlayer();
-	void Act(const FInputActionValue& Value, FName Action);
-	void ActStart(const FInputActionValue& Value, FName Action);
-	void ActEnd(const FInputActionValue& Value, FName Action);
 	void Wear(float Dt);
 	UFUNCTION() void OnBodyHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Impulse, const FHitResult& Hit);
 };

@@ -31,13 +31,11 @@ public:
 	void Snap() { bFresh = true; }
 
 	bool bLookBack = false;
-	/** Player settings, 0 to 1 or more. */
+	/** From the player's preferences. */
 	float Movement = 1;
 	float Stabilise = 0.65f;
 	float Distance = 1;
 	float FieldOfView = 78;
-	float MouseSpeed = 1;
-	bool bInvert = false;
 
 private:
 	bool bFresh = true;

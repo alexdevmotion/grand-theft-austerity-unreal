@@ -2,6 +2,7 @@
 
 #include "AusterityCar.h"
 #include "AusterityCarBody.h"
+#include "AusteritySettings.h"
 #include "AusterityVehicleWorld.h"
 #include "Camera/CameraTypes.h"
 #include "Engine/World.h"
@@ -31,10 +32,11 @@ void FAusteritySpring::Follow(const FVector& Goal, double Hz, double Damping, do
 void UAusterityCarCamera::Turn(const FVector2D& By, bool bStick)
 {
 	const double Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.016;
-	const double Scale = bStick ? 150 * Dt : 0.12 * MouseSpeed;
+	const FAusterityPreferences& Choice = UAusteritySettings::Read(this);
+	const double Scale = bStick ? 150 * Dt * Choice.StickSpeed : 0.12 * Choice.MouseSpeed;
 	if (By.SizeSquared() < (bStick ? 0.02 : 1e-6)) return;
 	Offset.X = FMath::UnwindDegrees(Offset.X + By.X * Scale);
-	Offset.Y = FMath::Clamp(Offset.Y + By.Y * Scale * (bInvert ? -1 : 1), -50.0, 55.0);
+	Offset.Y = FMath::Clamp(Offset.Y + By.Y * Scale * (Choice.bInvertLook ? -1 : 1), -50.0, 55.0);
 	Idle = 0;
 }
 
@@ -47,6 +49,10 @@ void UAusterityCarCamera::Jolt(const FVector& Direction, float Speed)
 void UAusterityCarCamera::Look(const AAusterityCar& Car, float Dt, FMinimalViewInfo& Out)
 {
 	Idle += Dt;
+	const FAusterityPreferences& Choice = UAusteritySettings::Read(&Car);
+	Movement = Choice.bReducedMotion ? 0 : Choice.CameraShake;
+	Stabilise = Choice.bReducedMotion ? 1 : 0.65f;
+	FieldOfView = Car.View() == EAusterityView::Chase ? Choice.FieldOfView : Choice.SeatFieldOfView;
 	const double Speed = FMath::Abs(Car.Frame().Velocity.X);
 	// The view returns ahead on its own once the car moves and the hand has left the mouse.
 	if (Idle > (Car.View() == EAusterityView::Chase ? 1.5f : 0.9f) && Speed > 2.5)
@@ -179,6 +185,6 @@ void UAusterityCarCamera::Inside(const AAusterityCar& Car, float Dt, FMinimalVie
 	const double Base = bBonnet ? -2.5 : -4.0;
 	Out.Rotation = FRotator(SeenPitch * FMath::Cos(FMath::DegreesToRadians(Turned)) + Base + Offset.Y + Nod.Value.X,
 		Rot.Yaw + Lead * (FMath::Abs(Turned) < 40 ? 1 : 0) + Turned, SeenRoll * FMath::Cos(FMath::DegreesToRadians(Turned)) + Nod.Value.Z);
-	Out.FOV = FieldOfView - (bBonnet ? 2 : 4);
+	Out.FOV = FieldOfView;
 	Out.PerspectiveNearClipPlane = 2.5f;
 }

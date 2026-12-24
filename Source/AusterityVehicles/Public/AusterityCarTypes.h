@@ -18,9 +18,7 @@ struct AUSTERITYVEHICLES_API FAusterityAssists
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bManualGearbox = false;
 	/** With the manual gearbox: the driver also works the clutch, and can stall. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bManualClutch = false;
-	/** Analogue stick. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite) float SteerDeadZone = 0.1f;
-	/** 1 is linear, above 1 is finer around the centre. */
+	/** Analogue stick. 1 is linear, above 1 is finer around the centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float SteerCurve = 1.55f;
 };
 

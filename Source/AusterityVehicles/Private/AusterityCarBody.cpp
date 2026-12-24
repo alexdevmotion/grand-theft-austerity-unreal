@@ -36,7 +36,7 @@ void UAusterityCarBody::Clear()
 
 UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At)
 {
-	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Car, Name, RF_Transient);
+	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Car, MakeUniqueObjectName(&Car, UStaticMeshComponent::StaticClass(), Name), RF_Transient);
 	Part->SetMobility(EComponentMobility::Movable);
 	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Part->SetGenerateOverlapEvents(false);
