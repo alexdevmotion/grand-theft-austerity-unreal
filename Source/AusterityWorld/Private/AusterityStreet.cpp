@@ -15,6 +15,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 
 namespace
 {
@@ -65,6 +66,7 @@ void AAusterityStreet::BeginPlay()
 	const double Start = FPlatformTime::Seconds();
 	LoadProps();
 	LoadLamps();
+	LoadScatter();
 	const auto Make = [this](auto* Light)
 	{
 		Light->SetupAttachment(RootComponent);
@@ -152,6 +154,60 @@ void AAusterityStreet::LoadProps()
 		}
 }
 
+/** The forest, rocks and grass of the mountains. */
+void AAusterityStreet::LoadScatter()
+{
+	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/scatter.json"));
+	if (!Data) return;
+	struct FGrown { const TCHAR* Kind; const TCHAR* Mesh; int32 Shapes; bool bSolid; float Far; };
+	for (const FGrown& G : {FGrown{TEXT("spruce"), TEXT("spruce"), 6, true, 0}, FGrown{TEXT("dwarf"), TEXT("spruce"), 3, false, 0},
+		FGrown{TEXT("rock"), TEXT("rock"), 4, false, 60000}, FGrown{TEXT("tuft"), TEXT("tuft"), 4, false, 14000}})
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Rows;
+		if (!Data->TryGetArrayField(G.Kind, Rows)) continue;
+		TArray<UStaticMesh*> Shapes;
+		for (int32 I = 1; I <= G.Shapes; I++) if (UStaticMesh* M = Mesh(FString::Printf(TEXT("/Game/World/Trees/%s_%d"), G.Mesh, I))) Shapes.Add(M);
+		if (Shapes.IsEmpty()) continue;
+		TArray<TArray<FTransform>> Where;
+		Where.SetNum(Shapes.Num());
+		for (int32 I = 0; I < Rows->Num(); I++)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& R = (*Rows)[I]->AsArray();
+			const auto N = [&R](int32 K) { return R[K]->AsNumber(); };
+			const uint32 Seed = GetTypeHash(I * 7919);
+			const FVector At = AusterityAxes::FromRef(FVector(N(0), N(1), N(2)));
+			// Snow-laden trees stand high up only.
+			const int32 Shape = G.bSolid ? (At.Z > 21000 ? 4 + Seed % 2 : Seed % 4) % Shapes.Num() : Seed % Shapes.Num();
+			const FVector Own = Shapes[Shape]->GetBounds().GetBox().GetSize();
+			// Unreal's X is depth, Y is width.
+			FVector Scale(N(6) * 100 / Own.X, N(4) * 100 / Own.Y, N(5) * 100 / Own.Z);
+			if (G.bSolid) { const double Tall = FMath::Clamp(Scale.Z, .3, 2.2); Scale = FVector(Tall * .95, Tall * .95, Tall); }
+			Where[Shape].Add(FTransform(FRotator(0, AusterityAxes::YawFromRef(N(3)), 0), At, Scale));
+		}
+		for (int32 I = 0; I < Shapes.Num(); I++)
+		{
+			if (Where[I].IsEmpty()) continue;
+			const int32 B = G.bSolid ? Batch(Shapes[I], TEXT("tree"), true) : Batches.Num();
+			if (!G.bSolid)
+			{
+				// A batch of its own, so that dwarf pines do not share the collision of the tall ones.
+				UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
+				C->SetupAttachment(RootComponent);
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetStaticMesh(Shapes[I]);
+				C->SetCollisionProfileName(TEXT("NoCollision"));
+				if (G.Far > 0) C->SetCullDistances(G.Far * .8f, G.Far);
+				C->SetCastShadow(FCString::Strcmp(G.Kind, TEXT("tuft")) != 0);
+				C->RegisterComponent();
+				C->AddInstances(Where[I], false, true);
+				Held.Add(C);
+				continue;
+			}
+			for (int32 K = 0; K < Where[I].Num(); K++) Put(B, FName(TEXT("spruce"), B * 10000 + K + 1), Where[I][K]);
+		}
+	}
+}
+
 void AAusterityStreet::LoadLamps()
 {
 	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/lamps.json"));
@@ -192,6 +248,7 @@ void AAusterityStreet::LoadLamps()
 			L.Shimmer = R->GetNumberField(TEXT("shimmer"));
 			L.bMains = R->GetBoolField(TEXT("mains"));
 			L.bNightOnly = R->GetBoolField(TEXT("night"));
+			L.bBlackout = R->GetStringField(TEXT("group")) == TEXT("candles");
 			Lamps.Add(L);
 		}
 }
@@ -274,6 +331,8 @@ bool AAusterityStreet::Break(FName Id, FVector Velocity)
 		C->SetSimulatePhysics(true);
 		A->FinishSpawning(At);
 		const FKind& K = KindOf(B.Kind);
+		if (const int32 Lens = C->GetMaterialIndex(TEXT("lens")); Lens != INDEX_NONE)
+			C->SetMaterial(Lens, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_groove.MI_groove")));
 		C->SetMassOverrideInKg(NAME_None, K.Mass, true);
 		C->SetLinearDamping(.15f);
 		C->SetAngularDamping(.35f);
@@ -284,6 +343,7 @@ bool AAusterityStreet::Break(FName Id, FVector Velocity)
 		C->SetPhysicsAngularVelocityInRadians(Side * FMath::Clamp(Velocity.Size() / 100 * (bTall ? -.12f : .35f), -2.2f, 7.f));
 		Loose.Add(A);
 		UAusterityEvents::Send(this, TEXT("prop_broken"), Id, K.Energy, At.GetLocation(), A);
+		if (&P == &(*Found)[0]) UAusterityEvents::Send(this, TEXT("break"), B.Kind, Velocity.Size() / 100, At.GetLocation(), A);
 	}
 	while (Loose.Num() > 70)
 	{
@@ -369,7 +429,7 @@ void AAusterityStreet::ShareLights(float DeltaSeconds)
 			if (bOn)
 			{
 				const FAusterityLamp& L = Lamps[Owner[I]];
-				Level = L.Lumens * (L.bMains ? Power : 1) * (L.bNightOnly ? Night : 1);
+				Level = L.Lumens * (L.bBlackout ? 1 - Power : L.bMains ? Power : 1) * (L.bNightOnly ? Night : 1);
 				if (L.Shimmer > 0) Level *= 1 - L.Shimmer * (.5f + .5f * FMath::PerlinNoise1D(T * 7 + L.At.X));
 				Level *= 1 - FMath::SmoothStep(LampReach * .75f, LampReach, float(FVector::Dist(L.At, At)));
 			}

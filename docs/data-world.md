@@ -45,3 +45,29 @@ Bus stops with their boarding point and bay, metro landings, the platform layout
 `props.json` has the street furniture that gives way: `{id, kind, x, z, volume, boxes}`. Several boxes with one id fall as one assembly. The breakable actor in the level carries the same id, so `UAusterityEvents` `prop_broken` events and saves can name it.
 
 `scene.json` has overhangs that only a camera has to avoid, and the braziers and wreck fires.
+
+## placements.json, scatter.json, lights.json
+
+`placements.json` says where each prop mesh stands, `[prop id, x, y, z, yaw]` per mesh of `SourceArt/World/props.glb`, and lists the city's trees as `[prop id, x, y, z, height, spread]`. `scatter.json` has the spruces, rocks and grass of the mountains as `[x, y, z, yaw, width, height, depth]`. `lights.json` has every lamp under a roof and along the bridges. `AAusterityStreet` reads all three with `lamps.json` when the level starts.
+
+## The level
+
+`Tools/build-world.sh` imports everything and saves `/Game/Maps/Romania`. `Content/` is not in Git, so run it once in a new checkout, or `Tools/warm.sh` to clone it from the main one. It skips files that have not changed.
+
+    Tools/build-world.sh                              # everything
+    Tools/build-world.sh meshes,level '_-1_0\.'      # one 512 m region
+    Tools/build-world.sh materials                    # after editing Tools/unreal/world_materials.py
+
+| In the level | What |
+| --- | --- |
+| `solid_*`, `ground_*` | Buildings and ground. Collision is the picture itself, with a physical material per surface |
+| `soft_*`, `paint_*`, `water_*` | Cables, cloth, glass, road paint and water. No collision |
+| `AusterityWeather` | Sun, moon, sky, fog, rain, exposure. `AAusterityWeather::Get(this)->SetPreset("night_rain", 20)`. Presets: `dry_day`, `wet_dusk`, `night_rain`, `blackout`, `mountain_after_rain`, `snow`. It writes `UAusterityState::Rain` and `Clock` |
+| `AusterityStreet` | Props, trees and lamps as instances. `Break(Id, Velocity)`, `IsBroken(Id)`. Vehicles that implement `IAusterityVehicle` break props on their own |
+| Player starts | Tagged `story`, `continue` and `free` |
+
+Physical materials are `/Game/World/Physics/PM_<Surface>`, and the surface types are named in `Config/DefaultEngine.ini`: Asphalt, Paving, Concrete, Cobbles, Gravel, Mud, Grass, Snow, Sand, Metal, Wood, Glass, Fabric, Water, Ice, Foliage, Rock.
+
+Left out on purpose, because the story spawns them and they change with its stage: the "Punct termic" rack with the meter, the "Ministry barricade" and the "SIGILAT" sign.
+
+Console: `Austerity.Weather <preset> [seconds]`, `Austerity.Hour <0-24>`, and `Austerity.Shots <file.json>`, which photographs a list of views to `Saved/Shots` and logs frame times.

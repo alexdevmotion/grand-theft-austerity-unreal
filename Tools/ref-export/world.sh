@@ -6,7 +6,12 @@ run="node --disable-warning=ExperimentalWarning --experimental-transform-types"
 if [ "${1:-data}" != scene ]; then
   $run anchors.mjs
   $run roads.mjs
+  node scene.mjs data
 fi
 if [ "${1:-scene}" != data ]; then
-  node scene.mjs
+  node textures.mjs
+  node scene.mjs all
+  $run terrain.mjs
+  $run mountains.mjs
+  $run kit.mjs
 fi

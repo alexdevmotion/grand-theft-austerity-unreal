@@ -1,5 +1,6 @@
 import type { Box } from '/src/world.ts'
 import { groundY } from '/src/render/carpati/grade.ts'
+import { localLights } from '/src/render/life/lamps.ts'
 import { build } from './parts.ts'
 import { exportScene } from './scene.ts'
 
@@ -35,10 +36,26 @@ function collision(solids: Box[], overhangs: any[], fires: any[], metro: any[]) 
   }
 }
 
+/** Every lamp under a roof and along the bridges. The original lights three at a time in candela; ours are lumens. */
+function lights() {
+  localLights()
+  const groups = (globalThis as any).indoorLamps as Record<string, { x: number; y: number; z: number; color: number; strength: number; shimmer: number }[]>
+  const rows = Object.entries(groups).flatMap(([group, list]) => list.map((l) => ({
+    group, x: n(l.x), y: n(l.y), z: n(l.z), colour: l.color, lumens: Math.round(l.strength * Math.PI * (group === 'candles' ? 4 : 10)),
+    radius: group === 'candles' ? 6 : group === 'spans' ? 18 : 11, shimmer: l.shimmer, mains: group !== 'candles', night: group === 'spans',
+  })))
+  const add = (group: string, x: number, y: number, z: number, colour: number, lumens: number, radius = 13) => rows.push({ group, x, y, z, colour, lumens, radius, shimmer: 0, mains: true, night: false })
+  // AFI Park 1: ceiling strips of the lobby and of the dispatch office above it.
+  for (const z of [219, 233, 236]) add('lobby', -275, 4.1, z, 0xffdcb4, 1900)
+  for (const x of [-280, -271]) for (const z of [217.5, 226, 236]) add('office', x, 9.3, z, z === 226 ? 0xd9f1ff : 0xffe2bb, 2100)
+  return document({ about: 'Lamps under a roof and on the bridges. `candles` burn in a blackout only. `mains` lamps die with the power, `night` ones come on at dusk.' }, { lights: rows })
+}
+
 export async function run(mode: string, send: Send, log: Log) {
   const world = await build(log)
   const files = collision(world.solids, world.overhangs, world.fires, world.metro.solids as any)
   for (const [name, text] of Object.entries(files)) await send('Data/world/' + name + '.json', text)
+  await send('Data/world/lights.json', lights())
   await log(world.solids.length + ' solids in ' + Object.keys(files).join(', '))
   if (mode === 'data') return
   await exportScene(world.parts, world.solids, send, log)

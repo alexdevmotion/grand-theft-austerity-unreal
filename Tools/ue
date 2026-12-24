@@ -11,6 +11,8 @@ CMD = UE / 'Engine/Binaries/Mac/UnrealEditor-Cmd'
 UBT = UE / 'Engine/Build/BatchFiles/Mac/Build.sh'
 UAT = UE / 'Engine/Build/BatchFiles/RunUAT.sh'
 LOCKS = Path.home() / '.cache/austerity-locks'
+# macOS puts an editor without a window in front to sleep: ten times slower. This argument is read by Cocoa, not by Unreal.
+AWAKE = ['-NSAppSleepDisabled', 'YES']
 QUIET = ['-unattended', '-nosplash', '-nop4', '-NoSound', '-stdout', '-FullStdOutLogOutput']
 
 
@@ -68,9 +70,9 @@ def main():
         run = [CMD, PROJECT, '-run=pythonscript', f'-script={script} {tail}'.strip(),
                '-AllowCommandletRendering', *QUIET]
     elif verb == 'run':
-        run = [EDITOR, PROJECT, *rest]
+        run = [EDITOR, PROJECT, *rest, *AWAKE]
     elif verb == 'game':
-        run = [EDITOR, PROJECT, '-game', '-unattended', '-nosplash', *rest]
+        run = [EDITOR, PROJECT, '-game', '-unattended', '-nosplash', *rest, *AWAKE]
     elif verb == 'test':
         run = [CMD, PROJECT, f'-ExecCmds=Automation RunTests {rest[0]};Quit', '-TestExit=Automation Test Queue Empty',
                *QUIET, *rest[1:]]

@@ -1,6 +1,6 @@
 // The ground of the city, its outskirts and the coast. The original paints roads, kerbs and water on one flat plane.
 // Here the asphalt sits a kerb lower, kerbs are stone, banks slope into the water and paint lies on the road as geometry.
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { load, root } from './ref.mjs'
 import { glb, section } from './glb.ts'
@@ -21,6 +21,17 @@ function noise(x, z) {
   const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b)
   return (hash(i, j) * (1 - s) + hash(i + 1, j) * s) * (1 - t) + (hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s) * t
 }
+/** 0 under a roof, 255 in the open. scene.mjs measures the roofs. */
+const open = (() => {
+  const file = (f) => join(root, 'Saved/export', f)
+  if (!existsSync(file('cover.json'))) return () => 255
+  const { side, half, tiles } = JSON.parse(readFileSync(file('cover.json'), 'utf8')), raw = readFileSync(file('cover.bin'))
+  const data = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), at = new Map(tiles.map((k, i) => [k, i * side * side]))
+  return (x, z) => {
+    const gx = Math.floor(x / half), gz = Math.floor(z / half), i = Math.floor(gx / side), j = Math.floor(gz / side), t = at.get((i + 512) * 1024 + j + 512)
+    return t !== undefined && data[t + gx - i * side + (gz - j * side) * side] > 1.9 ? 0 : 255
+  }
+})()
 const inPass = (x, z) => pass.inPass({ x, z })
 const river01 = (x, z) => Math.abs(z - river.riverZ(x)) - river.halfChannel
 const bridgeAt = (x) => Math.abs(mod(x + 50, 100) - 50) < 12.5
@@ -86,7 +97,10 @@ function normalAt(x, z, y) {
 }
 const shared = new Map()
 /** A convex polygon seen from above, points [x, z]. */
-function floor(points, road, cx, cz) {
+function floor(whole, road, cx, cz) {
+  for (const points of around(whole)) flat(points, road, cx, cz)
+}
+function flat(points, road, cx, cz) {
   const s = place('ground', cx, cz, road ? 'asphalt' : 'land')
   let known = shared.get(s)
   if (!known) shared.set(s, (known = new Map()))
@@ -97,7 +111,7 @@ function floor(points, road, cx, cz) {
     const y = height(x, z, road)
     const c = road ? [0, 0, 0] : cover(x, z)
     const n = road ? [0, 1, 0] : normalAt(x, z, y)
-    const id = s.vertex([x, y, z], n, x, z, clamp(road ? -e : e, 0, 32), clamp(depth(x, z), -32, 32), [Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255), 255])
+    const id = s.vertex([x, y, z], n, x, z, clamp(road ? -e : e, 0, 32), clamp(depth(x, z), -32, 32), [Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255), open(x, z)])
     known.set(tag, id)
     return id
   })
@@ -132,7 +146,7 @@ function curb(p, q) {
     const row = [p, q].map((c, i) => {
       const x = c[0] + g[i][0] * d, z = c[1] + g[i][1] * d
       const k = paved ? [0, 0, 0] : cover(x, z)
-      return s.vertex([x, y, z], [-g[i][0] * out, up, -g[i][1] * out], x * t[0] + z * t[1], paved ? d - y : -d, d, 0, [Math.round(k[0] * 255), Math.round(Math.max(k[1], paved ? 0 : 0.6) * 255), 0, 255])
+      return s.vertex([x, y, z], [-g[i][0] * out, up, -g[i][1] * out], x * t[0] + z * t[1], paved ? d - y : -d, d, 0, [Math.round(k[0] * 255), Math.round(Math.max(k[1], paved ? 0 : 0.6) * 255), 0, open(x, z)])
     })
     if (previous) { s.tri(previous[0], previous[1], row[1]); s.tri(previous[0], row[1], row[0]) }
     previous = row
@@ -140,9 +154,28 @@ function curb(p, q) {
 }
 
 const limit = 1296
-const holes = metro.metroStops.map((s) => s) // The stairwells of the metro cut the pavement.
-const well = metro.well
-const inWell = (x, z) => holes.some((m) => m.x !== undefined && Math.abs(x - m.x) < 30 && Math.abs(z - m.z) < 30 && false)
+// The stairs of the metro cut the pavement.
+const holes = metro.metroStops.map(({ landing: { x, z, yaw } }) => {
+  const across = Math.abs(Math.sin(yaw)) > 0.5, { center, clearLength, clearWidth } = metro.well
+  return { x: x - center * Math.sin(yaw), z: z - center * Math.cos(yaw), w: (across ? clearLength : clearWidth) / 2, d: (across ? clearWidth : clearLength) / 2 }
+})
+/** What is left of a convex polygon around the stairwells. */
+function around(points) {
+  for (const h of holes) {
+    if (points.every(([x]) => x < h.x - h.w) || points.every(([x]) => x > h.x + h.w) || points.every(([, z]) => z < h.z - h.d) || points.every(([, z]) => z > h.z + h.d)) continue
+    const parts = []
+    let rest = points
+    for (const far of [([x]) => h.x - h.w - x, ([x]) => x - h.x - h.w, ([, z]) => h.z - h.d - z, ([, z]) => z - h.z - h.d]) {
+      const f = rest.map(far)
+      const out = clip(rest, f)
+      if (out.length > 2 && area(out) > 1e-5) parts.push(out)
+      rest = clip(rest, f.map((v) => -v))
+      if (rest.length < 3) break
+    }
+    return parts
+  }
+  return [points]
+}
 let quads = 0
 for (let bx = -limit; bx < limit; bx += block)
   for (let bz = -limit; bz < limit; bz += block) {
@@ -215,7 +248,7 @@ function strip(key, points, a, b, y, name = 'paint') {
     const mid = [(points[0][0] + points.at(-1)[0]) / 2, (points[0][1] + points.at(-1)[1]) / 2]
     const s = place(name, mid[0], mid[1], key)
     // To the right of travel is (-tz, tx).
-    const row = [a, b].map((d) => s.vertex([p[0] - tz * d, y, p[1] + tx * d], [0, 1, 0], run, d - a, (d - a) / (b - a), run, [255, 255, 255, 255]))
+    const row = [a, b].map((d) => s.vertex([p[0] - tz * d, y, p[1] + tx * d], [0, 1, 0], run, d - a, (d - a) / (b - a), run, [255, 255, 255, open(p[0], p[1])]))
     if (last) { s.tri(last[0], last[1], row[1]); s.tri(last[0], row[1], row[0]) }
     last = row
   }

@@ -23,6 +23,8 @@ struct FAusterityLamp
 	bool bMains = true;
 	/** Indoors lamps burn all day. */
 	bool bNightOnly = false;
+	/** Candles: lit while the mains are down. */
+	bool bBlackout = false;
 	FName Prop;
 };
 
@@ -59,6 +61,7 @@ private:
 	void Put(int32 BatchIndex, FName Id, const FTransform& Where);
 	void LoadProps();
 	void LoadLamps();
+	void LoadScatter();
 	void HitProps();
 	void ShareLights(float DeltaSeconds);
 	static const FKind& KindOf(FName Kind);

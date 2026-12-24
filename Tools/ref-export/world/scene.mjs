@@ -1,7 +1,7 @@
 // Serve the original through its own Vite, open the exporter page in headless Chrome and store what it sends back.
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { createWriteStream, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -18,6 +18,9 @@ const done = new Promise((r) => (finish = r))
 
 /** The original bakes fake sunlight into its boxes and keeps no record of which paint went where. Undo one, add the other. */
 function adapt(code, id) {
+  // Its indoor lamps live in a closure. Keep a copy where the exporter can read it.
+  if (id.endsWith('/src/render/life/lamps.ts'))
+    return code.replace('return (p: Point, lights', 'Object.assign(globalThis, { indoorLamps: { fixtures, ring, living, candles, screen: [screen], spans } })\n  return (p: Point, lights')
   if (id.endsWith('/src/city/batch.ts'))
     return code
       .replace(/, blank, 0\.(8|53|73|48|26)\)/g, ', blank)')
@@ -25,6 +28,10 @@ function adapt(code, id) {
       .replace('this.finish.push(loose, loose, this.surface, this.surface)', 'this.finish.push(loose, loose, this.surface, this.surface)\n    this.paint.push(tile === blank ? 0 : 1, this.surface)')
       .replace("const mesh = new T.Mesh(geo, material)", "const mesh = new T.Mesh(geo, material)\n    Batch.emitted.set(geo, { paint: this.paint, blank })\n    mesh.userData.spans = this.spans")
 }
+
+if (mode === 'all')
+  for (const [folder, stale] of [['regions', /^(city_|metro|mountain_ridge)/], ['sheets', /./]])
+    for (const f of existsSync(join(root, 'SourceArt/World', folder)) ? readdirSync(join(root, 'SourceArt/World', folder)) : []) if (stale.test(f)) rmSync(join(root, 'SourceArt/World', folder, f))
 
 const server = await vite.createServer({
   configFile: false,

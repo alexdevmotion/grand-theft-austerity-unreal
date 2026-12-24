@@ -19,7 +19,7 @@ struct F {
   }
   static float fbm(float2 p) { return noise(p) * .53 + noise(p * 2.17 + 7.3) * .28 + noise(p * 4.41 + 3.1) * .19; }
   static float3 bump(float4 t, float k) { float2 n = (t.rg * 2 - 1) * k; return normalize(float3(n, sqrt(saturate(1 - dot(n, n))))); }
-  static float3 paint(float3 v) { float3 l = v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); return pow(max(l, 0), 2.2) * 2; }
+  static float3 paint(float3 v) { float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4)); return pow(max(l, 0), 2.2) * 2; }
   static float2 ripple(float2 p, float t) {
     float2 c = floor(p), f = frac(p); float2 h = float2(hash(c), hash(c + 17.7)); float2 d = f - (.25 + .5 * h);
     float s = frac(t * (1.1 + .4 * h.x) + h.y * 7); float r = length(d); float w = (r - s * .3) * 60;
@@ -27,6 +27,161 @@ struct F {
   }
 } f;
 '''
+
+# Windows are not painted. The original's atlas gives the rhythm of each block; the shader cuts an opening there, sets a frame
+# into it and shows a room behind the glass. `Size` is metres per atlas unit along and down the wall.
+WINDOW = r"""
+struct Opening {
+  static float3 room(float3 o, float3 dir, float3 size, float seed, float lamp, out float3 glow) {
+    // One box per window. The ray starts at the glass.
+    float3 far_ = float3(dir.x > 0 ? size.x : 0, dir.y > 0 ? size.y : 0, size.z);
+    float3 t3 = (far_ - o) / select(abs(dir) < 1e-4, float3(1e-4, 1e-4, 1e-4), dir);
+    float t = min(t3.x, min(t3.y, t3.z));
+    float3 at = o + dir * t;
+    float3 wall = lerp(float3(.52, .45, .33), float3(.36, .44, .36), step(.45, F::hash(seed.xx + 3.1)));
+    wall = lerp(wall, float3(.5, .34, .3), step(.8, F::hash(seed.xx + 5.7)));
+    float3 c = wall;
+    if (t == t3.y) c = dir.y > 0 ? float3(.16, .1, .06) : float3(.62, .6, .55);
+    else if (t == t3.z) {
+      // A sideboard, a rug on the wall and a door make a back wall read as lived in.
+      float2 b = at.xy / size.xy; float h = F::hash(seed.xx + 9.3);
+      if (b.y > .62 && b.x > h * .5 && b.x < h * .5 + .42) c = float3(.13, .07, .04);
+      else if (abs(b.x - .5) < .2 && abs(b.y - .38) < .15 && h > .4) c = lerp(float3(.3, .05, .04), float3(.45, .3, .15), step(.5, frac(b.x * 9)) * step(.5, frac(b.y * 11)));
+      else if (b.x > .8 && b.y > .25) c *= .55;
+    }
+    float3 bulb = float3(size.x * .5, .45, size.z * .5);
+    float d2 = dot(at - bulb, at - bulb);
+    glow = c * lamp * (1.6 / (.6 + d2));
+    float bright = saturate(1 - length((o.xy - float2(size.x * .5, 0)) / size.xy) * .2);
+    return c * exp(-t * .62) * .42 * bright;
+  }
+};
+"""
+
+FACADE = r"""
+float3 N = normalize(Face);
+float3 T = normalize(float3(N.y, -N.x, 0) + 1e-5);
+float3 toEye = Eye - World; float dist = length(toEye) * .01; float3 V = normalize(toEye);
+float2 sgn = sign(Size + 1e-6), mpp = abs(Size) / Grid;
+float3 dir = normalize(float3(-dot(V, T) * sgn.x, V.z * sgn.y, max(dot(V, N), .07)));
+float3 toSun = View.AtmosphereLightDirection[0].xyz;
+float3 sun = float3(dot(toSun, T) * sgn.x, -toSun.z * sgn.y, max(dot(toSun, N), .05));
+float aa = max(dist * .0008, .002);
+float2 px = Place * Grid, tile = floor(px / Cell), st = px - tile * Cell;
+float2 cell = Cell, lo = 0, hi = 0; float cols = 3, beam = .28, deep = .17, porch = 0, bare = 0, odds = Odds; bool any = true, office = false;
+#if CASEMENT
+  int kind = (int)tile.x + (int)tile.y * 8;
+  lo = float2(17, 17); hi = float2(495, 484);
+  cols = kind < 4 ? 3 : 2; beam = kind < 4 ? .27 : 2; deep = .1;
+  any = kind < 10;
+  if (kind >= 8) { bare = 1; }
+#else
+  int kind = (int)tile.x + (int)tile.y * 4;
+  bool classic = kind < 4; office = kind >= 10; bool social = kind >= 4 && kind < 8;
+  cell = float2(1024. / (office ? 9 : classic ? 5 : 6), 1024. / 6);
+  any = kind < 12;
+#endif
+float2 at = floor(st / cell); float2 q = st - at * cell;
+float2 centre = Metres + ((at + .5) * cell - st) * mpp * sgn;
+float seed = f.hash(floor(centre * 2 + .37) * float2(1.7, 3.1) + floor(dot(World, N) * .004 + .5) * 7.7);
+#if !CASEMENT
+  bool loggia = (social && (at.x == 1 || at.x == 4)) || (kind == 8 && at.x == 0);
+  float ww = cell.x * (office ? .94 : loggia ? .89 : classic ? .48 : .7), wh = office ? cell.y * .82 : classic ? 107 : 89;
+  lo = float2((cell.x - ww) * .5, office ? 9 : 32); hi = lo + float2(ww, wh);
+  cols = classic ? 2 : loggia ? 4 : office ? 1 : 3; if (office) { beam = 2; deep = .07; }
+  if (loggia) {
+    // Half of the balconies were glazed in by their owners.
+    if (seed < .45) { lo = float2(3, 14); hi = float2(cell.x - 3, cell.y - 48); deep = .05; cols = 5; beam = .3; }
+    else { porch = 1.15; lo = float2(2, 11); hi = float2(cell.x - 2, cell.y - 49); }
+  }
+#endif
+float2 m = q * mpp, a = lo * mpp, z = hi * mpp, whole = cell * mpp;
+float2 edge = min(m - a, z - m); float inside_ = min(edge.x, edge.y);
+if (any && inside_ > 0 && abs(N.z) < .5) {
+  float3 stone = Texture2DSampleLevel(Sheet, SheetSampler, (tile * Cell + at * cell + float2(cell.x * .045, cell.y * .55)) / Grid, 5).rgb * tint;
+  float2 p = m; float shade_ = 1; bool jamb = false; float3 jn = float3(0, 0, 1); float back = porch > 0 ? porch : deep;
+  p = m + dir.xy / dir.z * back;
+  if (p.x < a.x || p.x > z.x || p.y < a.y || (p.y > z.y && porch == 0)) {
+    // The ray met the side of the opening before the window.
+    float2 lim = float2(dir.x > 0 ? z.x : a.x, dir.y > 0 ? z.y : a.y);
+    float2 t = (lim - m) / select(abs(dir.xy) < 1e-4, float2(1e-4, 1e-4), dir.xy);
+    float k = min(t.x, t.y); float3 h3 = float3(m, 0) + dir * k;
+    jamb = true; shade_ = 1 - .55 * saturate(h3.z / back);
+    jn = t.x < t.y ? float3(-sign(dir.x), 0, .25) : float3(0, -sign(dir.y), .25);
+    p = h3.xy;
+  }
+  // The lintel and the jambs throw a real shadow on what is set back.
+  float2 cast = p + sun.xy / sun.z * back; float2 ce = min(cast - a, z - cast);
+  float lit_ = smoothstep(-.03, .03, min(ce.x, porch > 0 ? cast.y - a.y : ce.y)) * step(.06, sun.z);
+  float3 out_ = stone * .8; float r_ = .85; float3 n_ = jn; float3 g_ = 0; float glassy = 0;
+  if (!jamb) {
+    n_ = float3(0, 0, 1);
+    float2 a2 = a, z2 = z;
+    if (porch > 0) { a2 = float2(whole.x * .06, whole.y * .17); z2 = float2(whole.x * .94, whole.y * .97); out_ = stone * .62; }
+    float2 e2 = min(p - a2, z2 - p);
+    if (min(e2.x, e2.y) > 0) {
+      float2 s = z2 - a2, w = p - a2; float colw = s.x / cols;
+      float mull = abs(frac(w.x / colw + .5) - .5) * colw;
+      float d = min(min(e2.x, e2.y) - .05, min(mull - .026, abs(w.y - s.y * beam) - .02));
+      float pane = smoothstep(-aa, aa, d);
+      float id = f.hash(float2(floor(w.x / colw) + (w.y > s.y * beam ? 9 : 0), seed * 57));
+      float3 paint_ = office ? float3(.05, .05, .055) : seed < .55 ? float3(.44, .4, .33) : seed < .8 ? float3(.16, .09, .05) : float3(.5, .52, .5);
+      float chip = smoothstep(.55, .7, f.noise(p * 31 + seed * 90)) * (office ? 0 : .8);
+      paint_ = lerp(paint_ * (.7 + .3 * f.noise(p * 9)), float3(.12, .095, .07), chip);
+      float on = step(1 - odds, f.hash(float2(seed * 31, 4.1))) * step(.15, Night);
+      float cold = step(.86, f.hash(float2(seed * 71, 1.3)));
+      float3 colour = office ? float3(.8, .95, 1) : lerp(float3(1, .58, .26), float3(.45, .75, 1), cold * .8);
+      float flick = cold > 0 && !office ? .55 + .45 * f.noise(float2(View.GameTime * 5, seed * 90)) : 1;
+      float candle = step(.8, f.hash(float2(seed * 13, 8.8))) * (.7 + .3 * f.noise(float2(View.GameTime * 6, seed * 40)));
+      float3 lamp = colour * on * flick * Windows * Power + float3(1, .42, .12) * candle * (1 - Power) * step(.15, Night) * Windows * .05;
+      float3 inner; float3 size = float3(max(s.x + .9, 2.2), max(s.y + .9, 2.5), office ? 6.5 : 3.6);
+      float3 seen = Opening::room(float3(w.x + .45, w.y + .35, 0), dir, size, seed, 1, inner);
+      float3 g2 = inner * lamp;
+      if (office) g2 += lamp * .8 * step(.5, frac((w.x + dir.x / dir.z * 3) * .5)) * step(dir.y, -.05) * .3;
+      // Net curtains, drawn to a different width in every flat.
+      float cover = 1 - smoothstep(0, .03, min(w.x, s.x - w.x) - s.x * .5 * (id > .5 && !office ? 1.2 : f.hash(float2(seed * 5, 2)) * (office ? .1 : .8)));
+      if (bare > 0) cover = 0;
+      float fold = .62 + .38 * sin(w.x * 46 + 3 * sin(w.x * 9 + seed * 60)); float3 net = lerp(float3(.55, .52, .45), float3(.42, .33, .25), step(.7, f.hash(float2(seed * 3, 6))));
+      seen = lerp(seen, net * fold * .5, cover * .88); g2 = lerp(g2, lamp * net * fold * .34, cover * .8);
+      // Wooden roller blinds hang part of the way down.
+      float drop = f.hash(float2(seed * 19, 3)) < (office ? .12 : .2) ? s.y * (.25 + .75 * f.hash(float2(seed * 23, 5))) : 0;
+      float blind = step(w.y, drop); float slat = frac(w.y / .047);
+      if (blind > 0) { seen = lerp(float3(.2, .17, .13), float3(.3, .3, .28), step(.5, id)) * (.45 + .55 * smoothstep(0, .25, slat)); g2 = 0; }
+      // Some panes are gone, some of those are boarded over.
+      float gone = step(f.hash(float2(id * 91, seed * 3)), office ? .05 : .035) * (1 - blind);
+      if (gone > 0) {
+        float plank = frac(w.y * 5.3 + w.x * (id - .5)); float board = step(.16, plank) * step(id, .6);
+        seen = lerp(seen * .5, float3(.2, .145, .09) * (.6 + .5 * f.noise(float2(w.x * 3, floor(w.y * 5.3) * 7 + w.y * 40))), board); g2 *= 1 - board;
+      }
+      float dirt = saturate(f.fbm(p * 1.9 + seed * 9) * 1.3 - .35) * (.5 + .5 * smoothstep(s.y * .5, s.y, w.y));
+      glassy = pane * (1 - blind) * (1 - gone);
+      out_ = lerp(paint_, seen + float3(.05, .045, .038) * dirt * glassy, pane);
+      r_ = lerp(.5, lerp(.8, .045 + .22 * dirt, glassy), pane);
+      g_ = g2 * pane;
+      float3 bend = float3((id - .5) * .022 + (f.noise(w * 2.7 + id * 40) - .5) * .03, (f.hash(float2(id * 7, 2)) - .5) * .02 + (f.noise(w * 2.1 + id * 80) - .5) * .024, 1);
+      n_ = lerp(float3((w.x / colw - floor(w.x / colw + .5)) * -2 * (1 - pane), blind * (slat - .5) * -.7, 1), bend, glassy);
+    } else if (porch > 0 && p.y > z.y) out_ *= .5;
+  }
+  float corner = lerp(1, saturate(.35 + inside_ * 5), .5 * (1 - glassy));
+  base = out_ * lerp(1, .42, (1 - lit_) * step(.02, toSun.z) * (1 - Night)) * corner * shade_;
+  rough = r_; cut = normalize(float3(n_.xy * sgn, n_.z)); hole = 1; gleam = glassy; glint = g_;
+}
+"""
+
+SHOP = r"""
+{
+  float3 N = normalize(Face); float3 T = normalize(float3(N.y, -N.x, 0) + 1e-5); float3 V = normalize(Eye - World);
+  float2 sgn = sign(Size + 1e-6); float2 st = frac(Place * float2(8, 16)) * float2(512, 256);
+  float bay = (st.x - 14) / 96; float x = frac(bay) * 96;
+  float show = step(0, bay) * step(bay, 5) * step(10, x) * step(78, st.y) * step(st.y, 227) * (1 - step(105, st.y) * step(st.y, 110));
+  float2 slip = float2(-dot(V, T), V.z) / max(dot(V, N), .25) * .38 / max(abs(Size), .01) * sgn;
+  float2 from = Place + slip * show; float2 low = floor(Place * float2(8, 16)) / float2(8, 16);
+  from = clamp(from, low + float2(16. / 4096, 76. / 4096), low + float2(490. / 4096, 226. / 4096));
+  float3 seen = Texture2DSampleLevel(Sheet, SheetSampler, from, 1).rgb;
+  if (show > 0) { base = seen * .55; rough = .06 + .2 * saturate(f.fbm(Metres * 2) * 1.4 - .5); cut = normalize(float3((f.noise(Metres * 1.7) - .5) * .02, (f.noise(Metres * 1.3 + 7) - .5) * .02, 1)); hole = 1; gleam = 1; glint = seen * seen * 70 * Night * Power; }
+  else if (st.y < 70) glint = page.rgb * page.rgb * 90 * Night * Power;
+}
+"""
 
 SURFACE = COMMON + r'''
 float2 uv = Metres / Tile;
@@ -55,16 +210,20 @@ float rough = saturate(lerp(.72, arm.g, .85) * RoughScale + .1 * (broad - .5));
 float metal = Metallic * (Detail > .01 ? saturate(arm.b * 1.2 + .1) : 1);
 float open = 1 - inside;
 float wet = saturate(Wetness * open * lerp(.35 + .75 * smoothstep(.2, .55, streak), 1, saturate(Up)));
-float porous = saturate(rough * 1.5 - .3) * (1 - metal);
+float3 cut = float3(0, 0, 1), glint = 0; float hole = 0, gleam = 0;
+//CUT
+float porous = saturate(rough * 1.5 - .3) * (1 - metal) * (1 - gleam);
 base *= lerp(1, .52, wet * porous);
-rough = lerp(rough, lerp(.42, .1, saturate(Up)), wet * .85);
-Normal = f.bump(Texture2DSample(Bump, BumpSampler, uv), BumpScale * (1 - .5 * wet));
+rough = lerp(rough, lerp(.42, .1, saturate(Up)), wet * .85 * (1 - hole));
+Normal = lerp(f.bump(Texture2DSample(Bump, BumpSampler, uv), BumpScale * (1 - .5 * wet)), cut, hole);
 Rough = rough;
 Metal = metal;
 float lamp = smoothstep(.55, .95, page.r) * smoothstep(.2, .5, 1 - page.b / max(page.r, .01));
-Glow = max(tint - 1, 0) * 40 + tint * page.rgb * (Shine * (.25 + .75 * Night) + Windows * lamp * Night) * Power;
+Glow = max(tint - 1, 0) * 40 + tint * page.rgb * (Shine * (.25 + .75 * Night) + (Windows * lamp * (1 - Cut) + Lens) * Night) * Power;
+if (Cut > .5) Glow = glint;
+Specular = lerp(.42, .95, gleam);
 Mask = page.a;
-AO = lerp(1, arm.r, Detail);
+AO = lerp(lerp(1, arm.r, Detail), 1, hole);
 return min(base, .92);
 '''
 
@@ -97,19 +256,7 @@ float3 base; float rough; float ao = 1; float tall = .5;
   float crack = max(1 - smoothstep(.0, .012 + far, abs(f.noise(wob * .43) - .5)), 1 - smoothstep(0, .02 + far, abs(f.noise(wob * 1.31 + 5) - .5)) * smoothstep(.5, .7, patchy));
   crack *= (1 - inPatch) * smoothstep(.38, .6, broad) * (1 - saturate(far * 3));
   base *= 1 - .72 * crack; n = normalize(n + float3(0, 0, 0));
-  // Tyres polish two paths per lane and leave the crown and gutter dirty.
-  float r0 = 8 - Edge;
-  float track = max(1 - smoothstep(.12, .42, abs(abs(r0 - 2) - .74)), 1 - smoothstep(.12, .42, abs(abs(r0 - 5.6) - .74)));
-  base *= 1 - .13 * track; rough = lerp(rough, rough * .82, track * .7);
-  float gutter = 1 - smoothstep(.1, 1.1 + .5 * mid, Edge);
-  base = lerp(base, float3(.052, .044, .035) * (.6 + fine * .8), gutter * .62);
-  float oil = smoothstep(.71, .8, f.noise(p * .9 + 3)) * smoothstep(.5, .7, f.noise(p * 3.3)) * step(1, Edge);
-  base *= 1 - .5 * oil; rough = lerp(rough, .35, oil * .6);
-  // Dried road salt.
-  float salt = smoothstep(.5, .8, f.fbm(p * .5 + 9) * .7 + .4 * (1 - track) * fine) * (1 - Wetness) * Salt;
-  base = lerp(base, float3(.44, .44, .42), salt * .34);
-  float low = smoothstep(.56, .66, patchy * .62 + broad * .36 + .10 * gutter + .06 * inPatch - .03);
-  float hollow = saturate(low + gutter * smoothstep(.45, .6, mid * .5 + patchy * .5) * .9);
+//TAIL
 #else
   // Weights: grass, mud, sand over paving.
   float3 k = Vertex.rgb;
@@ -144,11 +291,11 @@ float3 base; float rough; float ao = 1; float tall = .5;
   base *= 1 - .5 * bank; rough = lerp(rough, .3, bank * .8);
   float hollow = smoothstep(.57, .68, patchy * .6 + broad * .4) * (1 - turf) * (1 - dune) * .9;
 #endif
-float wet = Wetness;
+float wet = Wetness * Open;
 float film = saturate(wet * (1.15 - .3 * tall));
 float puddle = saturate(wet * 1.4 - .15) * smoothstep(.25, .75, hollow + .35 * (.5 - tall) * (hollow > .02 ? 1 : 0));
 // Melted snow keeps the deepest hollows wet on a dry day.
-puddle = max(puddle, smoothstep(.82, .97, hollow) * .75 * Damp);
+puddle = max(puddle, smoothstep(.82, .97, hollow) * .75 * Damp) * smoothstep(.2, .8, Open);
 base *= lerp(1, .5, film * (1 - .4 * puddle));
 base = lerp(base, base * .72, puddle);
 rough = lerp(rough, rough * .45 + .1, film);
@@ -163,6 +310,89 @@ n = normalize(lerp(n, still, puddle));
 n = normalize(float3(n.xy * (1 - .35 * film), n.z));
 Normal = n; Rough = saturate(rough); AO = ao; Specular = lerp(.35, .28, puddle);
 return saturate(base);
+'''
+
+ROADSIDE = r'''  // Tyres polish two paths per lane and leave the crown and gutter dirty.
+  float r0 = 8 - Edge;
+  float track = max(1 - smoothstep(.12, .42, abs(abs(r0 - 2) - .74)), 1 - smoothstep(.12, .42, abs(abs(r0 - 5.6) - .74)));
+  base *= 1 - .13 * track; rough = lerp(rough, rough * .82, track * .7);
+  float gutter = 1 - smoothstep(.1, 1.1 + .5 * mid, Edge);
+  base = lerp(base, float3(.052, .044, .035) * (.6 + fine * .8), gutter * .62);
+  float oil = smoothstep(.71, .8, f.noise(p * .9 + 3)) * smoothstep(.5, .7, f.noise(p * 3.3)) * step(1, Edge);
+  base *= 1 - .5 * oil; rough = lerp(rough, .35, oil * .6);
+  // Dried road salt.
+  float salt = smoothstep(.5, .8, f.fbm(p * .5 + 9) * .7 + .4 * (1 - track) * fine) * (1 - Wetness) * Salt;
+  base = lerp(base, float3(.44, .44, .42), salt * .34);
+  float low = smoothstep(.56, .66, patchy * .62 + broad * .36 + .10 * gutter + .06 * inPatch - .03);
+  float hollow = saturate(low + gutter * smoothstep(.45, .6, mid * .5 + patchy * .5) * .9);
+'''
+
+SLOPE = COMMON + r'''
+// Mountain ground. Steepness, height and three noise fields choose between turf, forest floor, scree, schist and snow.
+float2 p = float2(World.y, -World.x) * .01; float h = World.z * .01;
+float3 N = normalize(Face);
+float dist = length(World - Eye) * .01, far = saturate(dist / 90), vast = saturate(dist / 700);
+float2 turn = float2(p.x * .816 + p.y * .578, p.y * .816 - p.x * .578);
+float broad = f.fbm(turn * .029), mid = f.fbm(turn * .119 + 4), fine = f.noise(turn * .64 + 9);
+float high = h + 19 * (broad - .5) + 13 * (mid - .5) + 4 * (fine - .5);
+float steep = 1 - abs(N.z);
+float trees = 1 - smoothstep(127, 220, high);
+float cliff = smoothstep(.17, .42, steep + .16 * (mid - .5) + .2 * (fine - .5) + .06 * (1 - trees));
+float scree = smoothstep(236, 330, high) * (1 - cliff);
+// Rock is laid on three planes so that it never stretches down a face.
+float3 w = pow(abs(N), 6); w /= w.x + w.y + w.z;
+float2 r1 = float2(p.x, -h) / 6.1, r2 = float2(p.y, -h) / 6.1, r3 = p / 6.1;
+float3 rockC = Texture2DSample(RockC, RockCSampler, r1).rgb * w.x + Texture2DSample(RockC, RockCSampler, r2).rgb * w.y + Texture2DSample(RockC, RockCSampler, r3).rgb * w.z;
+float3 rockFar = Texture2DSample(RockC, RockCSampler, r1 * .13).rgb * w.x + Texture2DSample(RockC, RockCSampler, r2 * .13).rgb * w.y + Texture2DSample(RockC, RockCSampler, r3 * .13).rgb * w.z;
+rockC = lerp(rockC, rockFar, .35 + .45 * far);
+float4 b1 = Texture2DSample(RockN, RockNSampler, r1), b2 = Texture2DSample(RockN, RockNSampler, r2), b3 = Texture2DSample(RockN, RockNSampler, r3);
+float2 g1 = b1.rg * 2 - 1, g2 = b2.rg * 2 - 1, g3 = b3.rg * 2 - 1;
+// Back to Unreal axes: north is -z, east is x.
+float3 rockN = normalize(N + 1.1 * (w.x * float3(0, g1.x, -g1.y) + w.y * float3(-g2.x, 0, -g2.y) + w.z * float3(-g3.y, g3.x, 0)));
+float2 a = p / 2.9, c = turn / 7.3;
+float3 turf = lerp(Texture2DSample(GrassC, GrassCSampler, a).rgb, Texture2DSample(GrassC, GrassCSampler, c).rgb, .5) * lerp(float3(.8, .78, .7), float3(1.15, 1, .72), mid);
+float3 needles = lerp(Texture2DSample(FloorC, FloorCSampler, a).rgb, Texture2DSample(FloorC, FloorCSampler, c).rgb, .5) * float3(.62, .58, .5);
+float3 stones = lerp(Texture2DSample(StoneC, StoneCSampler, p / 3.3).rgb, Texture2DSample(StoneC, StoneCSampler, turn / 9.1).rgb, .45) * (.6 + .5 * fine);
+float3 snowC = Texture2DSample(SnowC, SnowCSampler, p / 4.1).rgb;
+float3 base = lerp(turf * (.75 + .5 * broad), needles, trees * smoothstep(.3, .6, broad + .3 * (fine - .5)));
+base = lerp(base, stones, saturate(scree * .85 + smoothstep(.09, .2, steep) * (1 - trees) * smoothstep(.45, .65, mid)));
+float2 gn = (Texture2DSample(GrassN, GrassNSampler, a).rg * 2 - 1) * (1 - .6 * far);
+float3 softN = normalize(N + float3(-gn.y, gn.x, 0) * 1.1);
+base = lerp(base, rockC * (.75 + .5 * mid), cliff);
+float3 n = normalize(lerp(softN, rockN, cliff));
+float rough = lerp(.94, .82, cliff);
+// The verge: gravel thrown off the road, trodden mud where cars pull over.
+float verge = 1 - smoothstep(9.4, 12.5 + 3 * fine, Road);
+base = lerp(base, stones * .85, verge); 
+float bank = smoothstep(-5 - 5 * mid, -.6, Depth);
+base = lerp(base, stones * .7, bank * (1 - cliff * .5));
+float film = saturate(Wetness * (.55 + .45 * (1 - cliff * .3)));
+float shine = smoothstep(.45, .7, f.noise(float2(turn.x * .9, h * .13) + broad * 3)) * cliff;
+base *= lerp(1, .56, film); rough = lerp(rough, rough * .55, film); rough = lerp(rough, .16, film * shine);
+float lake = smoothstep(-1.2, .3, Depth); base *= 1 - .5 * lake; rough = lerp(rough, .25, lake);
+float line_ = 268 - 40 * Snow;
+float firn = smoothstep(line_ - 26, line_ + 46, h + 60 * (broad - .5) + 34 * (mid - .5) + 14 * (fine - .5)) * smoothstep(.62, .84, abs(N.z) + .1 * (fine - .5));
+firn = smoothstep(.35, .6, firn + .25 * (snowC.r - .6)) * (1 - verge * .8) * (1 - lake);
+base = lerp(base, float3(.72, .75, .79) * (.86 + .2 * mid), firn); rough = lerp(rough, .62, firn); n = normalize(lerp(n, softN * .5 + N, firn * .8));
+Normal = n; Rough = rough; AO = lerp(1, .75 + .25 * mid, cliff);
+return saturate(base);
+'''
+
+PASS = r'''
+  // Mountain road: two lanes, a painted edge and a broken centre line, frost patches and gravel in from the verge.
+  float q = abs(Edge);
+  float track = max(1 - smoothstep(.12, .45, abs(q - 1.86)), 1 - smoothstep(.12, .45, abs(q - 3.95)));
+  base *= 1 - .13 * track; rough = lerp(rough, rough * .82, track * .7);
+  float dash_ = 1 - smoothstep(1.9, 2.05, abs(frac((Depth + 6) / 12) * 12 - 6));
+  float worn_ = smoothstep(.34, .52, f.fbm(p * 2.3) * .7 + f.noise(p * 23) * .36);
+  float ink = max(1 - smoothstep(.055, .075, abs(q - 5.43)), dash_ * (1 - smoothstep(.055, .075, q))) * worn_;
+  base = lerp(base, float3(.6, .585, .53), ink * .85);
+  float3 loose_ = Texture2DSample(StoneC, StoneCSampler, p / 2.7).rgb * .8;
+  float verge = smoothstep(5.75, 6.05, q + .5 * (mid - .5) + .3 * (fine - .5));
+  base = lerp(base, loose_, verge); rough = lerp(rough, .9, verge); n = normalize(lerp(n, float3(0, 0, 1), verge * .3));
+  float gutter = 0; float inPatch_ = inPatch * (1 - verge);
+  float low = smoothstep(.56, .66, patchy * .62 + broad * .36 + .1 * track + .06 * inPatch_ - .03);
+  float hollow = low;
 '''
 
 SECTIONS = {
@@ -180,6 +410,8 @@ SECTIONS = {
     'facade': ('render', 2.4, .5, .8, 1, 0, .8, 0, 0), 'glow': ('render', 2, 0, 0, .5, 0, 0, 220, 0),
     'sign': ('render', 2, .12, .2, .55, 0, .25, 60, 0), 'gloss': ('render', 2, .06, .1, .35, 0, .1, 0, 0),
     'backdrop': ('render', 4, .5, .5, 1, 0, .8, 0, 0), 'evening': ('render', 2, 0, 0, .4, 0, 0, 60, 0),
+    'bark': ('bark', 1.1, .85, 1.2, 1.05, 0, .25, 0, 0), 'lens': ('render', 2, 0, 0, .35, 0, 0, 0, 0),
+    'rock': ('rock', 1.4, .9, 1.2, 1, 0, .2, 0, 0), 'blade': ('render', 1, 0, 0, 1.1, 0, 0, 0, 0),
     'casement': ('render', 2, .1, .1, .3, 0, .4, 12, 0),
 }
 
@@ -194,8 +426,8 @@ def shared():
     return collection(HOME + '/MPC_World', {'Rain': 0, 'Wetness': 0, 'Night': 0, 'Power': 1, 'Damp': 1, 'Salt': 1, 'Wind': .3, 'Snow': 0})
 
 
-def surface(name, sheet, masked, world, defaults):
-    g = Graph(HOME + '/' + name, two_sided=True,
+def surface(name, sheet, masked, world, defaults, cut=None):
+    g = Graph(HOME + '/' + name, two_sided=not cut,
               blend_mode=unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE)
     C, N, R = defaults
     place = g.node(unreal.MaterialExpressionWorldPosition)
@@ -214,13 +446,25 @@ def surface(name, sheet, masked, world, defaults):
               'Diffuse': g.texture('Diffuse', C), 'Bump': g.texture('Bump', N, S.SAMPLERTYPE_NORMAL), 'Arm': g.texture('Arm', R, S.SAMPLERTYPE_MASKS)}
     if sheet:
         inputs['Sheet'] = g.texture('Sheet', C)
-    for key, value in {'Tile': 2, 'Detail': .5, 'BumpScale': 1, 'RoughScale': 1, 'Metallic': 0, 'Grime': 1, 'Shine': 0, 'Turn': 0, 'Seed': 0, 'Windows': 0}.items():
+    for key, value in {'Tile': 2, 'Detail': .5, 'BumpScale': 1, 'RoughScale': 1, 'Metallic': 0, 'Grime': 1, 'Shine': 0, 'Turn': 0, 'Seed': 0, 'Windows': 0, 'Lens': 0, 'Cut': 1 if cut else 0, 'Odds': .34}.items():
         inputs[key] = g.scalar(key, value)
     for key in ('Wetness', 'Night', 'Power'):
         inputs[key] = g.shared(world, key)
     code = SURFACE.replace('#if SHEET', '#if %d' % int(sheet))
-    r = g.hlsl(code, inputs, {'Base': 3, 'Normal': 3, 'Rough': 1, 'Metal': 1, 'Glow': 3, 'Mask': 1, 'AO': 1})
+    if cut:
+        inputs['Size'] = g.uv(2)
+        inputs['Face'] = up
+        inputs['World'] = place
+        inputs['Eye'] = g.node(unreal.MaterialExpressionCameraPositionWS)
+        body = SHOP if cut == 'shop' else FACADE.replace('#if CASEMENT', '#if %d' % (cut == 'casement')).replace('#if !CASEMENT', '#if %d' % (cut != 'casement'))
+        grid, cell = ('float2(4096, 3072)', '512') if cut == 'casement' else ('4096', '1024')
+        body = body.replace('Grid', grid).replace('Cell', cell)
+        code = code.replace('//CUT', body)
+        if cut != 'shop':
+            code = code.replace('float2 uv = Metres', WINDOW + 'float2 uv = Metres', 1)
+    r = g.hlsl(code, inputs, {'Base': 3, 'Normal': 3, 'Rough': 1, 'Metal': 1, 'Glow': 3, 'Mask': 1, 'AO': 1, 'Specular': 1})
     g.out(P.MP_BASE_COLOR, r['Base'])
+    g.out(P.MP_SPECULAR, r['Specular'])
     g.out(P.MP_NORMAL, r['Normal'])
     g.out(P.MP_ROUGHNESS, r['Rough'])
     g.out(P.MP_METALLIC, r['Metal'])
@@ -231,7 +475,7 @@ def surface(name, sheet, masked, world, defaults):
     return g.done()
 
 
-def ground(name, road, world):
+def ground(name, road, world, tail=None):
     g = Graph(HOME + '/' + name)
     place = g.node(unreal.MaterialExpressionWorldPosition)
     eye = g.node(unreal.MaterialExpressionCameraPositionWS)
@@ -240,7 +484,8 @@ def ground(name, road, world):
     d = g.node(unreal.MaterialExpressionComponentMask, r=False, g=True, b=False, a=False)
     g.link(near, e, '')
     g.link(near, d, '')
-    inputs = {'World': place, 'Eye': eye, 'Edge': e, 'Depth': d, 'Vertex': g.node(unreal.MaterialExpressionVertexColor)}
+    rgb = g.node(unreal.MaterialExpressionVertexColor)
+    inputs = {'World': place, 'Eye': eye, 'Edge': e, 'Depth': d, 'Vertex': rgb, 'Open': (rgb, 'A')}
     for role, key in ((('asphalt', 'Tar'),) if road else (('paving', 'Pave'), ('mud', 'Mud'), ('grass', 'Grass'), ('sand', 'Sand'))):
         C, N, R = scans(role)
         inputs[key + 'C'] = g.texture(key + 'C', C)
@@ -249,12 +494,39 @@ def ground(name, road, world):
             inputs[key + 'R'] = g.texture(key + 'R', R, S.SAMPLERTYPE_MASKS)
     for key in ('Wetness', 'Rain', 'Damp', 'Salt'):
         inputs[key] = g.shared(world, key)
-    r = g.hlsl(GROUND.replace('#if ROAD', '#if %d' % int(road)), inputs, {'Base': 3, 'Normal': 3, 'Rough': 1, 'AO': 1, 'Specular': 1}, 'ground')
+    if tail:
+        inputs['StoneC'] = g.texture('StoneC', scans('gravel')[0])
+    r = g.hlsl(GROUND.replace('#if ROAD', '#if %d' % int(road)).replace('//TAIL', tail or ROADSIDE), inputs, {'Base': 3, 'Normal': 3, 'Rough': 1, 'AO': 1, 'Specular': 1}, 'ground')
     g.out(P.MP_BASE_COLOR, r['Base'])
     g.out(P.MP_NORMAL, r['Normal'])
     g.out(P.MP_ROUGHNESS, r['Rough'])
     g.out(P.MP_AMBIENT_OCCLUSION, r['AO'])
     g.out(P.MP_SPECULAR, r['Specular'])
+    return g.done()
+
+
+def slope(world):
+    g = Graph(HOME + '/M_Slope', tangent_space_normal=False)
+    near = g.uv(1)
+    e = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
+    d = g.node(unreal.MaterialExpressionComponentMask, r=False, g=True, b=False, a=False)
+    g.link(near, e, '')
+    g.link(near, d, '')
+    inputs = {'World': g.node(unreal.MaterialExpressionWorldPosition), 'Eye': g.node(unreal.MaterialExpressionCameraPositionWS),
+              'Face': g.node(unreal.MaterialExpressionVertexNormalWS), 'Road': e, 'Depth': d}
+    for role, key in (('rock', 'Rock'), ('grass', 'Grass'), ('forest', 'Floor'), ('gravel', 'Stone'), ('snow', 'Snow')):
+        C, N, R = scans(role)
+        inputs[key + 'C'] = g.texture(key + 'C', C)
+        if key in ('Rock', 'Grass'):
+            inputs[key + 'N'] = g.texture(key + 'N', N, S.SAMPLERTYPE_NORMAL)
+    for key in ('Wetness', 'Snow'):
+        inputs[key] = g.shared(world, key)
+    r = g.hlsl(SLOPE, inputs, {'Base': 3, 'Normal': 3, 'Rough': 1, 'AO': 1}, 'slope')
+    g.out(P.MP_BASE_COLOR, r['Base'])
+    g.out(P.MP_NORMAL, r['Normal'])
+    g.out(P.MP_ROUGHNESS, r['Rough'])
+    g.out(P.MP_AMBIENT_OCCLUSION, r['AO'])
+    g.out(P.MP_SPECULAR, g.scalar('Specular', .35))
     return g.done()
 
 
@@ -325,6 +597,42 @@ return lerp(lerp(Shallow.rgb, Deep.rgb, saturate(Depth * .45)), .45, foam * .6);
     return g.done()
 
 
+def rain(world):
+    """Drops are quads that share one point. The shader wraps each point in a box around the camera and stretches it along its fall."""
+    g = Graph(HOME + '/M_Rain', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    vertex = g.node(unreal.MaterialExpressionVertexColor)
+    amount, snow = g.scalar('Amount', 1), g.scalar('Snow', 0)
+    inputs = {'Corner': g.uv(0), 'Place': g.uv(1), 'Seed': vertex, 'Amount': amount, 'Snow': snow, 'Wind': g.shared(world, 'Wind'),
+              'Eye': g.node(unreal.MaterialExpressionCameraPositionWS), 'World': g.node(unreal.MaterialExpressionWorldPosition, world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)}
+    move = g.hlsl(r'''
+float3 size = float3(2800, 2800, 1600);
+float t = View.GameTime;
+float3 fall = lerp(float3(-160 - 260 * Wind, 90 * Wind, -900 - 260 * Seed.g), float3(-70 - 140 * Wind, 40 + 60 * sin(t * .9 + Seed.b * 40), -110 - 70 * Seed.g), Snow);
+float3 home = float3(-Place.y, Place.x, Seed.r) * size + Seed.b * 311;
+float3 at = home + fall * t;
+at = Eye + (frac((at - Eye) / size) - .5) * size;
+float3 way = normalize(fall);
+float3 view_ = normalize(at - Eye);
+float3 side = normalize(cross(way, view_));
+float near_ = length(at - Eye);
+float wide = lerp(.10 + near_ * .00055, .55 + near_ * .0006, Snow), tall = lerp(13 + 11 * Seed.g, wide * 2, Snow);
+float show = step(Seed.b, Amount) * step(60, near_);
+float3 up = lerp(way, normalize(cross(view_, side)), Snow);
+return (at + side * Corner.x * wide * show + up * (Corner.y - .5) * tall * show) - World;
+''', inputs, {'Offset': 3}, 'fall')
+    g.out(P.MP_WORLD_POSITION_OFFSET, move['Offset'])
+    look = g.hlsl(r'''
+float edge = 1 - Corner.x * Corner.x;
+float body = lerp(edge * sin(saturate(Corner.y) * 3.14159), saturate(1.3 - 2.6 * length(float2(Corner.x * .5, Corner.y - .5))), Snow);
+return body * lerp(.13, .75, Snow);
+''', {'Corner': g.uv(0), 'Snow': snow}, {'Opacity': 1}, 'drop')
+    g.out(P.MP_OPACITY, look['Opacity'])
+    g.out(P.MP_BASE_COLOR, g.vector('Tint', (.8, .84, .9, 1)))
+    g.out(P.MP_ROUGHNESS, g.scalar('Roughness', .3))
+    return g.done()
+
+
 def sheets():
     out = {}
     folder = os.path.join(ROOT, 'SourceArt/World/sheets')
@@ -342,14 +650,19 @@ def build(sections):
     plain = surface('M_Surface', False, False, world, default)
     printed = surface('M_SurfaceSheet', True, False, world, default)
     cut = surface('M_SurfaceCut', True, True, world, default)
+    openings = {'facade': surface('M_Facade', True, False, world, default, 'block'), 'casement': surface('M_Casement', True, False, world, default, 'casement'),
+                'shopfront': surface('M_Shop', True, False, world, default, 'shop')}
     pages = sheets()
     made['asphalt'] = instance(HOME + '/MI_asphalt', ground('M_Road', True, world))
     made['land'] = instance(HOME + '/MI_land', ground('M_Land', False, world))
+    made['pass'] = instance(HOME + '/MI_pass', ground('M_Pass', True, world, PASS))
+    made['slope'] = instance(HOME + '/MI_slope', slope(world))
     p = paint(world)
     made['paint'] = instance(HOME + '/MI_paint', p)
     made['rail'] = instance(HOME + '/MI_rail', simple('M_Plain', (.3, .29, .28, 1), .28, 1), {'Roughness': .24, 'Metallic': 1}, {'Tint': (.42, .4, .38, 1)})
     made['groove'] = instance(HOME + '/MI_groove', asset(HOME + '/M_Plain'), {'Roughness': .8, 'Metallic': 0}, {'Tint': (.012, .011, .01, 1)})
     made['glass'] = instance(HOME + '/MI_glass', glass(world))
+    made['rain'] = instance(HOME + '/MI_rain', rain(world))
     w = water(world)
     made['river'] = instance(HOME + '/MI_river', w, {'Swell': .25})
     made['lake'] = instance(HOME + '/MI_lake', w, {'Swell': .35})
@@ -379,8 +692,12 @@ def build(sections):
         if page:
             parent = cut if parts[-1] == 'm' else printed
             t['Sheet'] = pages[page]
+            if kind in openings and (kind != 'casement' or page == 'capital'):
+                parent = openings[kind]
+        if kind == 'lens':
+            s['Lens'] = 2600
         if kind in ('facade', 'casement'):
-            s['Windows'] = 26
+            s['Windows'] = 60
         made[name] = instance(HOME + '/MI_' + name, parent, s, None, t)
     say(len(made), 'materials')
     return made

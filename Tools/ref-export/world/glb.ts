@@ -4,6 +4,8 @@ export class Section {
   normal = new Float32Array(1024 * 3)
   uv0 = new Float32Array(1024 * 2)
   uv1 = new Float32Array(1024 * 2)
+  /** Metres per texture unit, for sections whose shader draws in metres. */
+  size?: Float32Array
   colour = new Uint8Array(1024 * 4)
   index = new Uint32Array(2048)
   verts = 0
@@ -12,7 +14,7 @@ export class Section {
     const i = this.verts++
     if (i * 3 + 3 > this.position.length) {
       const grow = <A extends Float32Array | Uint8Array>(a: A) => { const b = new (a.constructor as any)(a.length * 2); b.set(a); return b as A }
-      this.position = grow(this.position); this.normal = grow(this.normal); this.uv0 = grow(this.uv0); this.uv1 = grow(this.uv1); this.colour = grow(this.colour)
+      this.position = grow(this.position); this.normal = grow(this.normal); this.uv0 = grow(this.uv0); this.uv1 = grow(this.uv1); if (this.size) this.size = grow(this.size); this.colour = grow(this.colour)
     }
     this.position.set(p, i * 3)
     this.normal.set(n, i * 3)
@@ -20,6 +22,10 @@ export class Section {
     this.uv1[i * 2] = s; this.uv1[i * 2 + 1] = t
     this.colour.set(c, i * 4)
     return i
+  }
+  measure(i: number, u: number, v: number) {
+    this.size ??= new Float32Array((this.uv1.length))
+    this.size[i * 2] = u; this.size[i * 2 + 1] = v
   }
   tri(a: number, b: number, c: number) {
     if (this.count + 3 > this.index.length) { const b = new Uint32Array(this.index.length * 2); b.set(this.index); this.index = b }
@@ -62,6 +68,7 @@ export function glb(models: Iterable<[string, Model]>) {
           NORMAL: view(s.normal.subarray(0, s.verts * 3), 5126, 'VEC3', s.verts),
           TEXCOORD_0: view(s.uv0.subarray(0, s.verts * 2), 5126, 'VEC2', s.verts),
           TEXCOORD_1: view(s.uv1.subarray(0, s.verts * 2), 5126, 'VEC2', s.verts),
+          ...(s.size ? { TEXCOORD_2: view(s.size.subarray(0, s.verts * 2), 5126, 'VEC2', s.verts) } : {}),
           COLOR_0: view(s.colour.subarray(0, s.verts * 4), 5121, 'VEC4', s.verts, { normalized: true }),
         },
         indices: view(s.index.subarray(0, s.count), 5125, 'SCALAR', s.count),

@@ -16,7 +16,7 @@ class Graph:
         folder, name = path.rsplit('/', 1)
         self.material = asset(path) or TOOLS.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
         edit.delete_all_material_expressions(self.material)
-        for key, value in properties.items():
+        for key, value in {'used_with_nanite': True, 'used_with_instanced_static_meshes': True, **properties}.items():
             self.material.set_editor_property(key, value)
         self.row = 0
 

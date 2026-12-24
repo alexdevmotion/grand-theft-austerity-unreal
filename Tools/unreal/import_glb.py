@@ -52,7 +52,7 @@ def _mark(files):
 
 
 def pipeline(nanite=True, materials=False, skeletal=False, skeleton=None, physics=False, rotate=True, collision=False,
-             animations=False):
+             animations=False, cards=12):
     p = unreal.InterchangeGenericAssetsPipeline()
     p.set_editor_property('use_source_name_for_asset', False)
     if rotate:
@@ -69,6 +69,7 @@ def pipeline(nanite=True, materials=False, skeletal=False, skeleton=None, physic
     mesh.set_editor_property('build_nanite', nanite)
     mesh.set_editor_property('generate_lightmap_u_vs', False)
     mesh.set_editor_property('collision', collision)
+    mesh.set_editor_property('max_lumen_mesh_cards', cards)
     mesh.set_editor_property('create_physics_asset', physics)
     p.get_editor_property('animation_pipeline').set_editor_property('import_animations', animations)
     both = p.get_editor_property('common_skeletal_meshes_and_animations_properties')
@@ -85,7 +86,7 @@ def import_glb(path, folder, save=True, **options):
     """Import every mesh node of a GLB as its own asset named after the node. Returns {asset name: asset}.
 
     Options: nanite, materials (use the ones in the file; otherwise call `assign`), skeletal, skeleton, physics,
-    animations, collision, rotate.
+    animations, collision, rotate, cards (flat pieces Lumen may use to light one mesh).
     """
     start = time.time()
     manager = unreal.InterchangeManager.get_interchange_manager_scripted()
@@ -162,7 +163,7 @@ def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtua
         raise RuntimeError('could not import ' + path)
     t.set_editor_property('srgb', srgb and not normal and not mask)
     kind = unreal.TextureCompressionSettings
-    t.set_editor_property('compression_settings', kind.TC_NORMALMAP if normal else kind.TC_MASKS if mask else kind.TC_BC7 if srgb else kind.TC_DEFAULT)
+    t.set_editor_property('compression_settings', kind.TC_NORMALMAP if normal else kind.TC_MASKS if mask else kind.TC_DEFAULT)
     if normal:
         t.set_editor_property('flip_green_channel', False)
     if virtual:

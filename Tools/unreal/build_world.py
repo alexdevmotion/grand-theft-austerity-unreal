@@ -1,8 +1,7 @@
 """Import the exported world and build /Game/Maps/Romania. Safe to run again: unchanged files are skipped.
 
-    Tools/ue run -ExecutePythonScript="Tools/unreal/build_world.py" -unattended -nullrhi
-
-WORLD_REGIONS limits the import to regions whose name matches, WORLD_STEPS picks from materials,meshes,props,level.
+Run it with Tools/build-world.sh [steps] [regions]. That sets WORLD_STEPS (materials,meshes,props,kit,level) and
+WORLD_REGIONS, which limits the import to region files whose name matches.
 """
 import json
 import os
@@ -19,13 +18,13 @@ BASE = '/Game/World'
 MAP = '/Game/Maps/Romania'
 REGIONS = os.path.join(ROOT, 'SourceArt/World/regions')
 only = re.compile(os.environ.get('WORLD_REGIONS', '.'))
-steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,level').split(',')
+steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,kit,level').split(',')
 
 SURFACES = ['Default', 'Asphalt', 'Paving', 'Concrete', 'Cobbles', 'Gravel', 'Mud', 'Grass', 'Snow', 'Sand', 'Metal', 'Wood', 'Glass', 'Fabric', 'Water', 'Ice', 'Foliage', 'Rock']
 FEEL = {'asphalt': 'Asphalt', 'paint': 'Asphalt', 'groove': 'Asphalt', 'rail': 'Metal', 'land': 'Paving', 'kerb': 'Concrete', 'quay': 'Concrete',
         'metal': 'Metal', 'wood': 'Wood', 'boarding': 'Wood', 'vertical': 'Wood', 'shingle': 'Wood', 'fabric': 'Fabric', 'textile': 'Fabric',
-        'frost': 'Snow', 'conifer': 'Foliage', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
-        'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock'}
+        'frost': 'Snow', 'conifer': 'Foliage', 'bark': 'Wood', 'lens': 'Glass', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
+        'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock', 'blade': 'Grass'}
 
 
 def names_in(path):
@@ -71,7 +70,7 @@ def solid(mesh, walkable):
 
 
 def build_materials():
-    sections = {'kerb', 'quay'}
+    sections = {'kerb', 'quay', 'bark', 'lens', 'conifer', 'metal', 'rock', 'blade', 'pass', 'slope', 'lake'}
     for f in os.listdir(os.path.join(ROOT, 'SourceArt/World/regions')):
         if f.endswith('.glb'):
             sections |= set(names_in(os.path.join(REGIONS, f))[1])
@@ -102,13 +101,18 @@ def build_meshes():
         found = asset(first) or asset(marker)
         if found and not stale(found.get_path_name().split('.')[0], path):
             continue
-        meshes = import_glb(path, folder, save=False)
+        # Nanite is switched on together with its fallback settings, so that each mesh is built once.
+        meshes = import_glb(path, folder, save=False, nanite=False, cards=32)
         for name, mesh in meshes.items():
             if isinstance(mesh, unreal.StaticMesh):
                 solid(mesh, name)
         assign(meshes, material, save=True)
-        for name, mesh in meshes.items():
-            stamp(mesh.get_path_name().split('.')[0], path)
+        # Pieces of an earlier export must not stay behind in the level.
+        for old in library.list_assets(folder, recursive=False):
+            if old.split('.')[-1] not in meshes:
+                library.delete_asset(old)
+        made = asset(first) or asset(marker)
+        stamp(made.get_path_name().split('.')[0], path)
         say('%d of %d regions' % (i + 1, len(total)))
 
 
@@ -122,7 +126,27 @@ def build_props():
     stamp(folder + '/prop_bin_1', path)
 
 
+def build_kit():
+    """Lamps, trees and rain from Tools/ref-export/world/kit.mjs."""
+    for name, folder, first in (('lamps', 'Lamps', 'lamp_mast'), ('trees', 'Trees', 'tree_1'), ('spruces', 'Trees', 'spruce_1'), ('ground', 'Trees', 'rock_1'), ('weather', 'Weather', 'rain_box')):
+        path = 'SourceArt/World/kit/' + name + '.glb'
+        where = BASE + '/' + folder
+        if not stale(where + '/' + first, path):
+            continue
+        meshes = import_glb(path, where, save=False, collision=True, nanite=name != 'weather')
+        meshes = {k: m for k, m in meshes.items() if names_in(os.path.join(ROOT, path))[0].count(k)}
+        for m in meshes.values():
+            if name != 'weather':
+                # Twigs must keep their area when Nanite merges them, or distant trees go bald.
+                n = m.get_editor_property('nanite_settings')
+                n.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+                m.set_editor_property('nanite_settings', n)
+        assign(meshes, material, save=True)
+        stamp(where + '/' + first, path)
+
+
 def build_level():
+    present = {f[:-4].replace('-', 'm') for f in os.listdir(REGIONS)}
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     if library.does_asset_exist(MAP):
@@ -145,14 +169,14 @@ def build_level():
         if not isinstance(mesh, unreal.StaticMesh):
             continue
         name = mesh.get_name()
-        if name.startswith('metro'):
+        if name.startswith('metro') or region.split('/')[4] not in present:
             continue
         a = spawn(unreal.StaticMeshActor, name, folder='World/' + region.split('/')[4])
         c = a.static_mesh_component
         c.set_static_mesh(mesh)
         c.set_mobility(unreal.ComponentMobility.STATIC)
         kind = name.split('_')[0]
-        if kind in ('soft', 'paint', 'water'):
+        if kind in ('soft', 'paint', 'water', 'ridge'):
             c.set_collision_profile_name('NoCollision')
         if kind in ('paint', 'water', 'ground'):
             c.set_editor_property('cast_shadow', kind == 'ground')
@@ -181,3 +205,4 @@ started = time.time()
 for step in steps:
     globals()['build_' + step]()
     say(step, 'done at %.0f s' % (time.time() - started))
+say('world built')
