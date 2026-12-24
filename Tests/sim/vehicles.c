@@ -1,5 +1,6 @@
 /* The driving model, on the reference chassis. */
 #include "car.h"
+#include <time.h>
 
 #define SCARA_B 0
 static const int unknown = 99;
@@ -60,6 +61,11 @@ static void data(void) {
     drive(&c, 20);
     CHECK(fabs(c.r.y) < 0.05 && fabs(c.r.yaw) < 0.001);
     CHECK(kmh(&c) > 40);
+    /* Its top speed is near the real one, whatever `pull` did to the torque. */
+    c.u.throttle = 1;
+    drive(&c, 70);
+    if (c.p.claimed_top_speed > 0) NEAR(c.r.velocity_x / c.p.claimed_top_speed, 1, 0.17);
+    NEAR(c.r.velocity_x / c.d.top_speed, 1, 0.04);
     /* It stops, and stays stopped. */
     c.u.throttle = 0;
     c.u.brake = 1;
@@ -68,8 +74,7 @@ static void data(void) {
     drive(&c, 5);
     CHECK(fabs(c.r.distance - x) < 0.01 && fabs(c.r.velocity_x) < 0.01);
   }
-  printf("  %d vehicles in fleet.json\n", found);
-  CHECK(found >= 1);
+  CHECK(found == 32);
 }
 
 static void scara_b(void) {
@@ -167,10 +172,21 @@ static void surfaces(void) {
   /* Locked wheels stop later on tarmac, and steer nowhere. */
   CHECK(braking(SCARA_B, 100, 0, 0, 0) > braking(SCARA_B, 100, 0, 0, 1) + 1);
 
+  /* Half the car on a wet rail: with the brake aid it stops without coming round. */
+  Car c = car(SCARA_B);
+  rolling(&c, 60, 4);
+  c.r.split = 1;
+  c.r.surface_right = AUS_SURFACE_RAIL;
+  c.r.water = 0.0005;
+  c.u.aid_steer = 0.6;
+  c.u.aid_brake = c.u.brake = 1;
+  drive(&c, 7);
+  CHECK(fabs(c.r.velocity_x) < 0.05 && fabs(c.r.yaw) < 0.6);
+
   /* 5 mm of water: the front tyres float at 110 km/h and grip at 50. */
   double turned[2];
   for (int fast = 0; fast < 2; fast++) {
-    Car c = car(SCARA_B);
+    c = car(SCARA_B);
     rolling(&c, fast ? 110 : 50, 4);
     c.r.water = 0.005;
     c.u.steer = 0.15;
@@ -249,6 +265,38 @@ static void grip(void) {
   CHECK(fabs(c.r.yaw_rate) < 0.02 && fabs(c.r.velocity_y) < 0.2);
 }
 
+/* With every aid on, no car spins under full lock and full throttle, and each one brakes straight. */
+static void whole_fleet(void) {
+  for (int style = 0; style < 32; style++) {
+    for (int fast = 0; fast < 2; fast++) {
+      Car c = car(style);
+      double v = !fast ? 50 : c.p.flags & AUS_CAR_HEAVY ? 70 : 90;
+      rolling(&c, v, fast ? 4 : 3);
+      c.u.flags |= AUS_IN_DIGITAL;
+      c.u.aid_steer = c.u.aid_traction = c.u.aid_brake = 1;
+      c.u.steer = 1;
+      double most = 0;
+      for (int i = 0; i < 4 * HZ; i++) {
+        c.u.throttle = kmh(&c) < v;
+        step(&c);
+        most = fmax(most, fabs(atan2(c.r.velocity_y, c.r.velocity_x)));
+      }
+      CHECK(most < 0.4 && c.r.yaw > 0.5);
+      CHECK(fabs(c.r.roll) < 0.16);
+      if (most >= 0.4 || c.r.yaw <= 0.5 || fabs(c.r.roll) >= 0.16)
+        printf("    style %d at %.0f km/h: %.2f rad sideways, turned %.2f, roll %.2f\n", style, v, most, c.r.yaw, c.r.roll);
+    }
+    Car c = car(style);
+    rolling(&c, 80, 6);
+    c.u.steer = 0.02;
+    drive(&c, 0.4);
+    c.u.steer = 0;
+    c.u.brake = 1;
+    drive(&c, 8);
+    CHECK(fabs(c.r.velocity_x) < 0.05 && fabs(c.r.yaw) < 0.5);
+  }
+}
+
 static void controls(void) {
   /* A key ramps the rack. A stick goes straight through. */
   Car key = car(SCARA_B), stick = car(SCARA_B);
@@ -307,7 +355,7 @@ static void controls(void) {
   CHECK(c.o.gear == -1 && c.r.velocity_x < -1.5);
   c.u.brake = 0;
   c.u.throttle = 1;
-  drive(&c, 3);
+  drive(&c, 4);
   CHECK(c.o.gear >= 1 && c.r.velocity_x > 3);
 
   /* Out of petrol. */
@@ -428,6 +476,27 @@ static void nonsense(void) {
   checks++;
 }
 
+/* Not a check: the machine may be busy. The numbers go in docs/blood-evaluation.md. */
+static void cost(void) {
+  Car c = car(SCARA_B);
+  rolling(&c, 60, 3);
+  AusVehicleContact k;
+  OK(aus_vehicle_contact_init(&k));
+  k.velocity_x = c.r.velocity_x;
+  for (int i = 0; i < 4; i++) {
+    k.wheels[i].grounded = 1;
+    k.wheels[i].compression = c.d.static_compression[i / 2];
+    k.wheels[i].velocity_x = k.velocity_x;
+  }
+  c.u.throttle = 0.5;
+  c.u.steer = 0.05;
+  enum { STEPS = 200000 };
+  clock_t start = clock();
+  for (int i = 0; i < STEPS; i++) aus_vehicle_step(&c.p, &c.u, &k, &c.s, &c.o, STEP);
+  double each = 1e6 * (double)(clock() - start) / CLOCKS_PER_SEC / STEPS;
+  printf("  one car, one 120 Hz step: %.2f us\n", each);
+}
+
 int main(void) {
   load_fleet();
   data();
@@ -435,10 +504,12 @@ int main(void) {
   hills();
   surfaces();
   grip();
+  whole_fleet();
   controls();
   damage();
   frame_rates();
   refusals();
   nonsense();
+  cost();
   return finish("vehicles");
 }

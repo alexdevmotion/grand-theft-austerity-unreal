@@ -25,6 +25,11 @@ fn table(xs: [f64; 10], ys: [f64; 10], n: u64, x: f64) -> f64 {
     ys[n - 1] * unit(1.0 - (x - xs[n - 1]) / (0.25 * xs[n - 1]))
 }
 fn torque_at(p: AusVehicleParams, rpm: f64) -> f64 { table(p.torque_rpm, p.torque_nm, p.torque_points.to_u64(), rpm) }
+fn peak_torque_rpm(p: AusVehicleParams) -> f64 {
+    let best = 0u64
+    for i in 1..p.torque_points.to_u64() { if p.torque_nm[i] > p.torque_nm[best] { best = i } }
+    p.torque_rpm[best]
+}
 fn drag_at(p: AusVehicleParams, rpm: f64) -> f64 {
     mix(p.engine_drag_idle, p.engine_drag_redline, rpm / p.redline_rpm)
 }
@@ -148,13 +153,14 @@ fn steer_rack(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut 
     s.steer = toward(s.steer, target, rate * pace * dt)
 }
 
-/// Slip against the peak, largest among the driven wheels.
-fn wheelspin(p: AusVehicleParams, s: AusVehicleState) -> f64 {
+/// How hard the busiest driven tyre works, along and across together. 1 is its peak.
+fn driven_slip(p: AusVehicleParams, c: AusVehicleContact, s: AusVehicleState) -> f64 {
     let most = 0.0
     for i in 0..p.wheel_count.to_u64() {
         let a = i / 2
-        if drive_share(p, a, s.low_engaged == 1) > 0.0 {
-            most = std.f64.max(most, std.f64.abs(s.slip_x[i]) / p.slip_peak[a])
+        if drive_share(p, a, s.low_engaged == 1) > 0.0 && c.wheels[i].grounded == 1 {
+            let give = ground(c.wheels[i].surface).stretch
+            most = std.f64.max(most, std.f64.hypot(s.slip_x[i] / p.slip_peak[a], s.slip_y[i] / std.f64.tan(p.angle_peak[a])) / give)
         }
     }
     most
@@ -221,7 +227,9 @@ fn gearbox(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut s: 
         let lagging = rpm < p.auto_down_rpm * mix(0.8, 1.15, throttle)
         let labouring = throttle > 0.8 && lower < 0.86 * p.auto_up_rpm
             && thrust(p, s.gear, v, low) < road_load(p, v, c.grade) + 0.35 * p.mass
-        if (lagging || labouring) && lower < 0.97 * p.auto_up_rpm {
+        // A change down in the middle of a slide would finish the job. Wait for grip.
+        let settled = driven_slip(p, c, s) < 0.85 || rpm < 1.2 * p.idle_rpm
+        if (lagging || labouring) && settled && lower < 0.97 * p.auto_up_rpm {
             // Skip a gear when slowing hard, as a driver does.
             let down = if s.gear > 2 && lagging && throttle < 0.05
                 && rpm * ratio(p, s.gear - 2, low) / ratio(p, s.gear, low) < 0.6 * p.auto_up_rpm { 2 } else { 1 }
@@ -238,10 +246,13 @@ fn clutch_foot(p: AusVehicleParams, u: AusDriverInput, s: AusVehicleState, input
     if s.gear == 0 || s.engine_on == 0 { return 0.0 }
     if s.shift_left > 0.0 { return if s.shift_left > 0.3 * p.shift_time || input_rpm < 1.1 * p.idle_rpm { 0.0 } else { 0.5 } }
     if (u.flags & AUS_IN_HANDBRAKE) != 0 && throttle < 0.05 { return 0.0 }
-    if input_rpm > 1.25 * p.idle_rpm { return 1.0 }
-    // Bring it in as the revs build. The torque it passes then settles the launch revs.
-    let bite = 0.16 * (p.redline_rpm - p.idle_rpm)
-    if throttle < 0.02 { 0.0 } else { unit((s.rpm - 1.08 * p.idle_rpm) / bite) }
+    // Home, it stays home until the engine would struggle.
+    if input_rpm > 1.1 * p.idle_rpm && (s.clutch > 0.97 || std.f64.abs(s.rpm - input_rpm) < 120.0) { return 1.0 }
+    if throttle < 0.02 { return if input_rpm > 1.25 * p.idle_rpm { 1.0 } else { 0.0 } }
+    // Pulling away, slip it so that the revs settle where the engine pulls: just above idle
+    // for a gentle start, halfway to peak torque for a hurried one.
+    let settle = mix(1.08 * p.idle_rpm, 0.55 * peak_torque_rpm(p), throttle * throttle)
+    unit((s.rpm - std.f64.max(settle, 1.08 * p.idle_rpm)) / (0.2 * (p.redline_rpm - p.idle_rpm)))
 }
 
 @derive(Copy)
@@ -291,9 +302,14 @@ fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mu
     let low = s.low_engaged == 1
 
     let pedals = gearbox(p, u, c, mut s, dt)
-    let spin = wheelspin(p, s)
-    let eased = 1.0 - unit(u.aid_traction) * 0.92 * unit((spin - 0.9) / 1.4)
-    let wanted = if s.shift_left > 0.0 && (u.flags & AUS_IN_CLUTCH) == 0 { 0.0 } else { pedals.0 * eased }
+    // A key has no half throttle, so keys always get some of this.
+    let ease = std.f64.max(unit(u.aid_traction), if digital { 0.5 } else { 0.0 })
+    let eased = 1.0 - ease * 0.95 * unit((driven_slip(p, c, s) - 0.85) / 0.65)
+    // Easing stops where the engine neither pulls nor drags: lifting off entirely in a slide
+    // would swing the tail further out.
+    let coast = drag_at(p, s.rpm) / (torque_at(p, s.rpm) + drag_at(p, s.rpm) + 0.001)
+    let wanted = if s.shift_left > 0.0 && (u.flags & AUS_IN_CLUTCH) == 0 { 0.0 }
+        else { std.f64.max(pedals.0 * eased, std.f64.min(pedals.0, coast)) }
     s.throttle = if digital { toward(s.throttle, wanted, dt * (if wanted > s.throttle { 4.5 } else { 9.0 })) } else { wanted }
     s.brake = if digital { toward(s.brake, pedals.1, dt * (if pedals.1 > s.brake { 4.5 } else { 12.0 })) } else { pedals.1 }
 
@@ -313,6 +329,7 @@ fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mu
     let abs_aid = std.f64.max(unit(u.aid_brake), if (p.flags & AUS_CAR_ABS) != 0 { 1.0 } else { 0.0 })
     let bent = 0.022 * (unit(s.damage_right) - unit(s.damage_left))
     let wheels = [Wheel.zero(); 6]
+    let locking = [0.0f64; 6]
     for i in 0..n {
         let a = i / 2
         let contact = c.wheels[i]
@@ -326,10 +343,17 @@ fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mu
         w.vx = contact.velocity_x * cos + contact.velocity_y * sin
         w.vy = contact.velocity_y * cos - contact.velocity_x * sin
         w.grip = Grip.of(p, a, contact, w.load, s.tyre_damage[i], s.damage_rear, std.f64.abs(w.vx))
-        let locking = unit((-s.slip_x[i] * (if w.vx < 0.0 { -1.0 } else { 1.0 }) / w.grip.slip_peak - 0.9) / 0.9)
-        w.brake = p.brake_torque[a] * s.brake * (1.0 - abs_aid * locking * (if speed > 2.0 { 0.95 } else { 0.0 }))
-            + (if (u.flags & AUS_IN_HANDBRAKE) != 0 { p.handbrake_torque[a] } else { 0.0 })
+        locking[i] = unit((-s.slip_x[i] * (if w.vx < 0.0 { -1.0 } else { 1.0 }) / w.grip.slip_peak - 0.9) / 0.9)
         wheels[i] = w
+    }
+    // The brake aid also eases the wheel opposite a locking one, or a wet rail under one side
+    // would swing the car round.
+    let easing = abs_aid * (if speed > 2.0 { 0.95 } else { 0.0 })
+    for i in 0..n {
+        let a = i / 2
+        let lock = std.f64.max(locking[i], locking[i ^ 1] * (if a == 0 { 0.75 } else { 1.0 }))
+        wheels[i].brake = p.brake_torque[a] * s.brake * (1.0 - easing * lock)
+            + (if (u.flags & AUS_IN_HANDBRAKE) != 0 { p.handbrake_torque[a] } else { 0.0 })
     }
 
     let h = dt / SUBSTEPS.to_f64()
@@ -338,6 +362,8 @@ fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mu
     let engine_sum = 0.0
     let load_sum = 0.0
     let was_on = s.engine_on
+    let matching = s.shift_left > 0.0 && s.gear_target > 0 && (u.flags & AUS_IN_CLUTCH) == 0
+    let matched = if matching { std.f64.max(0.0, c.velocity_x) / driven_radius(p) * ratio(p, s.gear_target, low) * RPM } else { 0.0 }
     for _ in 0..SUBSTEPS {
         // Tyres first: their forces follow the slip left by the last substep.
         let free = [0.0f64; 6]
@@ -378,6 +404,8 @@ fn vehicle_step(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mu
         // The idle jet: enough to carry the drag, more as the revs sag.
         let idle = drag_at(p, p.idle_rpm) / (full + drag_at(p, p.idle_rpm) + 0.001) + 2.0 * (p.idle_rpm - s.rpm) / p.idle_rpm
         let pedal = if on { std.f64.max(s.throttle * cut, clamp(idle, 0.0, 0.6)) } else { 0.0 }
+        // Between gears a practised foot matches the revs, so a change down does not lock the wheels.
+        if on && matching && s.shift_left > 0.0 { pedal = std.f64.max(pedal, 0.8 * cut * unit((matched - s.rpm) / 250.0)) }
         let engine = pedal * full - (1.0 - pedal) * drag_at(p, s.rpm)
         if p.boost_share > 0.0 {
             let build = s.throttle * unit((s.rpm - 0.3 * p.redline_rpm) / (0.25 * p.redline_rpm))

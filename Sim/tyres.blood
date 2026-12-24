@@ -25,7 +25,7 @@ fn ground(surface: u32) -> Ground {
         AUS_SURFACE_MUD => Ground { dry: 0.38, wet: 0.30, stretch: 2.8, roll: 10.0, loose: true },
         AUS_SURFACE_SNOW => Ground { dry: 0.31, wet: 0.24, stretch: 1.8, roll: 2.6, loose: true },
         AUS_SURFACE_ICE => Ground { dry: 0.13, wet: 0.07, stretch: 1.2, roll: 1.0, loose: false },
-        AUS_SURFACE_RAIL => Ground { dry: 0.55, wet: 0.26, stretch: 1.0, roll: 0.8, loose: false },
+        AUS_SURFACE_RAIL => Ground { dry: 0.60, wet: 0.34, stretch: 1.0, roll: 0.8, loose: false },
         AUS_SURFACE_POTHOLE => Ground { dry: 0.80, wet: 0.55, stretch: 1.0, roll: 4.0, loose: false },
         _ => Ground { dry: 1.0, wet: 0.71, stretch: 1.0, roll: 1.0, loose: false }
     }

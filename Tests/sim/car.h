@@ -49,7 +49,7 @@ static void step(Car *c) {
   c->t += STEP;
 }
 
-static void drive(Car *c, double seconds) {
+__attribute__((unused)) static void drive(Car *c, double seconds) {
   for (int i = (int)lround(seconds * HZ); i > 0; i--) step(c);
 }
 

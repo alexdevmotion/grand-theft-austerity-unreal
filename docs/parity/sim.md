@@ -14,5 +14,6 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Roadblock timing, patrol numbers and speeds, sight | `src/streets/{dispatch,intercept,traffic}.ts` | written, untested | |
 | Officers' pistols | `src/combat/patrol-fire.ts` | written, untested | |
 | Driving model: engine, clutch, gearbox, differentials, combined-slip tyres, load transfer, hills, 12 surfaces, aquaplaning, damage, keyboard ramps | new model, replaces `src/motor.ts` | verified in library on the reference chassis, not yet in the game | `vehicles.c` |
-| Vehicle data | `src/fleet.ts`, `docs/fleet.md` | Scara B Dacia 1300 only, 31 missing | `vehicles.c` |
+| Vehicle data: 31 cars and the Ministry van. `facts`, `estimated` and `tuned` are separate, with sources | `src/fleet.ts`, `docs/fleet.md` | verified in library: every car parks, launches, stops, turns and nears its documented top speed. Many ratios are estimates | `vehicles.c` |
+| Recorded drives: standing start, wrong gear uphill, hill restart, keyboard escape, puddle, split braking, snow climbs, 930 lift-off, loaded DAC. Same result at 30, 60 and 120 fps | new | verified in library | `replay.c`, `tapes/`, `traces/` |
 | Player combat, money, queue, factory, PECO, rally, passbook | `src/action.ts`, `src/life`, `src/plan` | missing | |
