@@ -1,0 +1,446 @@
+#include "StoryRunner.h"
+
+#include "AusterityInterfaces.h"
+#include "AusterityLog.h"
+#include "AusteritySave.h"
+#include "AusterityStory.h"
+#include "Engine/World.h"
+#include "HAL/FileManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "StoryActors.h"
+#include "StoryJson.h"
+#include "StoryPlaces.h"
+#include "StoryScript.h"
+#include "UnrealClient.h"
+
+namespace
+{
+	constexpr double Upstairs = 510;
+
+	/** Differences between two saves. Poses may settle by a little, and the two clocks have run for a frame. */
+	void Compare(const FString& Path, const TSharedPtr<FJsonValue>& A, const TSharedPtr<FJsonValue>& B, TArray<FString>& Out)
+	{
+		// A final notice nobody has read yet goes up as soon as the save is loaded.
+		if (Path.EndsWith(TEXT(".noticed"))) return;
+		if (!A || !B)
+		{
+			Out.Add(Path + TEXT(" is missing"));
+			return;
+		}
+		const TSharedPtr<FJsonObject>*Left, *Right;
+		if (A->TryGetObject(Left) && B->TryGetObject(Right))
+		{
+			for (const auto& Field : (*Left)->Values)
+			{
+				const FString Key(Field.Key);
+				Compare(Path + TEXT(".") + Key, Field.Value, (*Right)->TryGetField(Key), Out);
+			}
+			return;
+		}
+		double X, Y;
+		if (A->Type == EJson::Number && B->Type == EJson::Number && A->TryGetNumber(X) && B->TryGetNumber(Y))
+		{
+			const bool bAngle = Path.EndsWith(TEXT("yaw")) || Path.EndsWith(TEXT("pitch")) || Path.EndsWith(TEXT("roll"));
+			const double Off = bAngle ? FMath::Abs(FMath::FindDeltaAngleDegrees(X, Y)) : FMath::Abs(X - Y);
+			const double Slack = bAngle ? 1.5 : Path.Contains(TEXT("pose")) || Path.Contains(TEXT("hero")) ? 6 : Path.EndsWith(TEXT("clock")) || Path.EndsWith(TEXT("signal")) ? 0.5 : 0.01;
+			if (Off > Slack) Out.Add(FString::Printf(TEXT("%s was %.4f and came back as %.4f"), *Path, X, Y));
+			return;
+		}
+		if (!FJsonValue::CompareEqual(*A, *B)) Out.Add(Path + TEXT(" differs"));
+	}
+}
+
+FStoryRunner::FStoryRunner(UWorld* InWorld, const FOptions& InOptions) : World(InWorld), Options(InOptions)
+{
+	UAusterityEvents::Get(InWorld)->On(NAME_None).AddRaw(this, &FStoryRunner::OnEvent);
+	State()->OnLine.AddRaw(this, &FStoryRunner::OnLine);
+	Script();
+}
+
+FStoryRunner::~FStoryRunner()
+{
+	if (!World.IsValid()) return;
+	if (UAusterityEvents* Events = UAusterityEvents::Get(World.Get())) Events->On(NAME_None).RemoveAll(this);
+	if (State()) State()->OnLine.RemoveAll(this);
+}
+
+UAusterityStory* FStoryRunner::Story() const { return UAusterityStory::Get(World.Get()); }
+UAusterityState* FStoryRunner::State() const { return UAusterityState::Get(World.Get()); }
+APawn* FStoryRunner::Player() const
+{
+	return State()->PlayerOnFoot.IsValid() ? State()->PlayerOnFoot.Get() : UGameplayStatics::GetPlayerPawn(World.Get(), 0);
+}
+
+void FStoryRunner::OnEvent(const FAusterityEvent& Event)
+{
+	Heard.Add(FName(Event.Name.ToString() + TEXT(":") + Event.Id.ToString()));
+	if (Event.Name == TEXT("story.stage") && Options.OnStage) Options.OnStage(Event.Id);
+}
+
+void FStoryRunner::OnLine(const FAusterityLine& Line)
+{
+	Lines.Add(Line.CueId);
+	Record(TEXT("line ") + Line.CueId.ToString() + TEXT(": ") + Line.Speaker + TEXT(": ") + Line.Text);
+}
+
+void FStoryRunner::Record(const FString& What)
+{
+	const APawn* Pawn = Player();
+	const AActor* Body = State()->PlayerVehicle.IsValid() ? State()->PlayerVehicle.Get() : static_cast<const AActor*>(Pawn);
+	const FVector At = Body ? Body->GetActorLocation() : FVector::ZeroVector;
+	Trace.Add(StoryJson::Text(StoryJson::Make({
+		{ TEXT("t"), FMath::RoundToDouble(Clock * 100) / 100 }, { TEXT("what"), What }, { TEXT("stage"), Story()->Stage() },
+		{ TEXT("stars"), State()->Stars() }, { TEXT("lei"), State()->Money() }, { TEXT("driving"), State()->PlayerVehicle.IsValid() },
+		{ TEXT("panel"), State()->Panel() }, { TEXT("signal"), Story()->Campaign().State.signal },
+		{ TEXT("x"), FMath::RoundToDouble(At.X) }, { TEXT("y"), FMath::RoundToDouble(At.Y) }, { TEXT("z"), FMath::RoundToDouble(At.Z) } })));
+}
+
+void FStoryRunner::Check(bool bOk, const FString& What)
+{
+	Record((bOk ? TEXT("ok: ") : TEXT("FAILED: ")) + What);
+	if (!bOk) Failures.Add(What);
+}
+
+void FStoryRunner::Add(const FString& Name, TFunction<void()> Do, TFunction<bool()> Done, float Limit)
+{
+	Steps.Add({ Name, MoveTemp(Do), MoveTemp(Done), Limit });
+}
+
+bool FStoryRunner::Tick(float Seconds)
+{
+	Clock += Seconds;
+	while (Steps.IsValidIndex(Index))
+	{
+		FStep& Step = Steps[Index];
+		if (!bEntered)
+		{
+			bEntered = true;
+			Spent = 0;
+			if (Step.Do) Step.Do();
+			// One thing per frame, so the game can answer.
+			return true;
+		}
+		Spent += Seconds;
+		if (Step.Done && !Step.Done())
+		{
+			if (Spent < Step.Limit) return true;
+			Check(false, FString::Printf(TEXT("%s: gave up after %.0f s at stage %s"), *Step.Name, Step.Limit, *Story()->Stage().ToString()));
+			return false;
+		}
+		Index++;
+		bEntered = false;
+	}
+	if (!bFinished) Record(TEXT("finished"));
+	bFinished = true;
+	return false;
+}
+
+void FStoryRunner::MoveOnFoot(const FVector& Ground)
+{
+	Shortcuts.Add(TEXT("walks between places by teleport"));
+	if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player()))
+	{
+		Body->PlaceOnFoot(Ground, 0);
+		return;
+	}
+	if (AActor* Vehicle = State()->PlayerVehicle.Get())
+		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle)) Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
+	State()->PlayerVehicle = nullptr;
+	Player()->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	Player()->SetActorLocation(Ground + FVector(0, 0, Player()->GetSimpleCollisionHalfHeight()), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+void FStoryRunner::MoveCar(const FVector& Ground, float Yaw)
+{
+	Shortcuts.Add(TEXT("drives between places by teleport"));
+	if (AActor* Vehicle = State()->PlayerVehicle.Get())
+		Vehicle->SetActorLocationAndRotation(Ground + FVector(0, 0, 10), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+void FStoryRunner::Send(const TCHAR* ActionJson)
+{
+	Record(FString(TEXT("panel action ")) + ActionJson);
+	State()->SendPanelAction(ActionJson);
+}
+
+void FStoryRunner::AddArrive(FName Stage, int32 Stars, int32 Lei)
+{
+	Add(TEXT("reach ") + Stage.ToString(), nullptr, [this, Stage] { return Story()->Stage() == Stage; }, 60);
+	Add(TEXT("check ") + Stage.ToString(), [this, Stage, Stars, Lei] {
+		const FStoryBeat& Beat = FStoryScript::Get().Beat(FStoryScript::StageOf(Stage), Story()->Campaign().State.supply);
+		Check(State()->Objective().Id == Stage && State()->Objective().Title == Beat.Title, Stage.ToString() + TEXT(": the objective card is up"));
+		if (Stars >= 0) Check(State()->Stars() == Stars, FString::Printf(TEXT("%s: %d stars, expected %d"), *Stage.ToString(), State()->Stars(), Stars));
+		if (Lei >= 0) Check(State()->Money() == Lei, FString::Printf(TEXT("%s: %d lei, expected %d"), *Stage.ToString(), State()->Money(), Lei));
+		if (Stage != TEXT("free")) Check(Lines.Contains(Beat.Line.CueId), Stage.ToString() + TEXT(": its line was said"));
+		Check(Heard.Contains(FName(TEXT("story.stage:") + Stage.ToString())), Stage.ToString() + TEXT(": the stage event was sent"));
+	});
+	if (Options.bReload && Stage != TEXT("brief")) AddReload(Stage);
+}
+
+void FStoryRunner::AddReload(FName Stage)
+{
+	Add(TEXT("reload ") + Stage.ToString(), [this] {
+		UAusteritySave* Save = UAusteritySave::Get(World.Get());
+		// Forget what is in memory, so this reads the file.
+		Save->SetDirectory(FPaths::GetPath(Save->FileFor(EAusteritySlot::Campaign)));
+		Before = Save->Section(EAusteritySlot::Campaign, TEXT("campaign"));
+		Check(Before.IsValid(), TEXT("the checkpoint is on disk"));
+		State()->SetHeat(1);
+		State()->SetMoney(1);
+		Check(Story()->Continue(), TEXT("continue accepts the checkpoint"));
+	}, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 30);
+	Add(TEXT("compare ") + Stage.ToString(), [this, Stage] {
+		TArray<FString> Off;
+		if (Before) Compare(TEXT("save"), MakeShared<FJsonValueObject>(Before), MakeShared<FJsonValueObject>(Story()->Capture()), Off);
+		Check(Off.IsEmpty(), Stage.ToString() + TEXT(": came back exactly") + (Off.IsEmpty() ? FString() : TEXT(" (") + FString::Join(Off, TEXT("; ")) + TEXT(")")));
+	});
+}
+
+void FStoryRunner::AddUse(const FString& Name, FName Panel)
+{
+	Add(Name + TEXT(": go"), [this] {
+		if (const TOptional<FVector> At = Story()->Target()) MoveOnFoot(*At + FVector(-60, -60, 0));
+	}, [this] { return Spent > 0.4f; });
+	Add(Name + TEXT(": use"), [this, Name] {
+		// Through the same interface the player's E goes through.
+		AActor* Best = nullptr;
+		int32 Highest = -1;
+		TArray<AActor*> Usable;
+		UGameplayStatics::GetAllActorsWithInterface(World.Get(), UAusterityInteractable::StaticClass(), Usable);
+		for (AActor* Actor : Usable)
+		{
+			const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Actor);
+			if (!Thing || Thing->InteractionPrompt(Player()).IsEmpty()) continue;
+			if (FVector::Dist(Thing->InteractionPoint(), Player()->GetActorLocation()) > Thing->InteractionRadius()) continue;
+			if (Thing->InteractionPriority() > Highest)
+			{
+				Highest = Thing->InteractionPriority();
+				Best = Actor;
+			}
+		}
+		Check(Best != nullptr, Name + TEXT(": something here answers E"));
+		if (!Best) return;
+		IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Best);
+		Record(TEXT("E: ") + Thing->InteractionPrompt(Player()).ToString());
+		Thing->Interact(Player());
+	});
+	if (!Panel.IsNone())
+		Add(Name + TEXT(": paper"), nullptr, [this, Panel] { return State()->Panel() == Panel; }, 5);
+}
+
+void FStoryRunner::Script()
+{
+	const FStoryPlaces& Places = FStoryPlaces::Get();
+	const auto Site = [&Places](const TCHAR* Name) { return Places.Site(Name).At; };
+	const auto Stop = [this](const TCHAR* Stage) { return !Options.StopAt.IsNone() && Options.StopAt == Stage; };
+
+	Add(TEXT("start"), nullptr, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 60);
+	AddArrive(TEXT("brief"), 0, 75);
+
+	AddUse(TEXT("bill"), TEXT("bill"));
+	Add(TEXT("bill: put it back"), [this] { Send(TEXT("{\"act\":\"cancel\"}")); });
+	Add(TEXT("bill: still at Mara"), [this] {
+		Check(!State()->HasPanel() && Story()->Stage() == TEXT("brief"), TEXT("leaving the bill keeps the stage"));
+	});
+	AddUse(TEXT("bill again"), TEXT("bill"));
+	Add(TEXT("bill: take"), [this] { Send(TEXT("{\"act\":\"choose\",\"id\":\"take\"}")); });
+	AddArrive(TEXT("meter"), 0, 75);
+	AddUse(TEXT("meter"), NAME_None);
+	AddArrive(TEXT("load"), 1, 75);
+
+	Add(TEXT("load: drive off"), [this] { Story()->Use(); }, [this] { return State()->PlayerVehicle.IsValid(); }, 20);
+	AddArrive(TEXT("escape"), 1, 75);
+	Add(TEXT("escape: 170 m"), [this, Site] { MoveCar(Site(TEXT("brief")) + FVector(17000, 0, 0), 0); }, [this] { return Spent > 0.5f; });
+	Add(TEXT("escape: not yet"), [this] { Check(Story()->Stage() == TEXT("escape"), TEXT("170 m does not clear the cordon")); });
+	Add(TEXT("escape: 181 m"), [this, Site] { MoveCar(Site(TEXT("brief")) + FVector(18100, 0, 0), 0); });
+	AddArrive(TEXT("alex"), 1, 120);
+	if (Stop(TEXT("alex"))) return;
+
+	Add(TEXT("alex: park"), [this, Site] { MoveCar(Site(TEXT("alex")) + FVector(-600, 300, 0), 90); }, [this] { return Spent > 0.5f; });
+	AddUse(TEXT("register"), TEXT("meter_register"));
+	Add(TEXT("register: kitchen"), [this] { Send(TEXT("{\"act\":\"choose\",\"id\":\"kitchen\"}")); });
+	Add(TEXT("register: refused"), [this] {
+		Check(State()->Panel() == TEXT("meter_register") && Story()->Stage() == TEXT("alex"), TEXT("a wrong serial keeps the register open"));
+		Send(TEXT("{\"act\":\"choose\",\"id\":\"pool\"}"));
+	});
+	AddArrive(TEXT("nicu"), 2, 120);
+	Add(TEXT("nicu: overleaf"), [this] { Check(Heard.Contains(TEXT("receipt:None")), TEXT("the back of the register is in his hand")); });
+
+	AddUse(TEXT("invoice"), NAME_None);
+	AddArrive(TEXT("evade"), 3, 120);
+	Add(TEXT("evade: lose them"), nullptr, [this] {
+		if (Spent > 45 && State()->Stars() > 0)
+		{
+			Shortcuts.Add(TEXT("clears the stars itself when no patrol gives up within 45 s"));
+			State()->SetHeat(0);
+		}
+		return Story()->Stage() != TEXT("evade");
+	}, 90);
+	AddArrive(TEXT("petition"), 0, 120);
+
+	AddUse(TEXT("pipes"), TEXT("pipes"));
+	Add(TEXT("pipes: floor 1"), [this] {
+		Send(TEXT("{\"act\":\"tap\",\"side\":0}"));
+		Send(TEXT("{\"act\":\"tap\",\"side\":1}"));
+		Check(Story()->Campaign().State.floor == 1, TEXT("the first floor has signed"));
+		Send(TEXT("{\"act\":\"tap\",\"side\":1}"));
+		Send(TEXT("{\"act\":\"tap\",\"side\":0}"));
+		Check(Story()->Campaign().State.floor == 1 && Story()->Campaign().State.note == 0, TEXT("a wrong knock restarts this floor only"));
+		Send(TEXT("{\"act\":\"cancel\"}"));
+	});
+	AddUse(TEXT("pipes again"), TEXT("pipes"));
+	Add(TEXT("pipes: finish"), [this] {
+		Check(Story()->Campaign().State.floor == 1, TEXT("signed floors stay signed"));
+		Tapped = 0;
+	}, [this] {
+		static const int32 Rest[] = { 1, 1, 0, 0, 0, 1, 0 };
+		if (Spent < Tapped * 0.35f) return false;
+		if (Tapped < UE_ARRAY_COUNT(Rest)) Send(Rest[Tapped++] ? TEXT("{\"act\":\"tap\",\"side\":1}") : TEXT("{\"act\":\"tap\",\"side\":0}"));
+		return Story()->Stage() == TEXT("tower");
+	});
+	AddArrive(TEXT("tower"), 0, 210);
+
+	AddUse(TEXT("tuner"), TEXT("tuner"));
+	Add(TEXT("tuner: lock"), nullptr, [this] {
+		if (Story()->Stage() == TEXT("hold")) return true;
+		const AusStoryView View = Story()->Campaign().View();
+		// The needle is read from where the UI reads it.
+		if (State()->Panel() == TEXT("tuner") && FMath::Abs(State()->PanelDial - View.band) < View.band_half * 0.7) Send(TEXT("{\"act\":\"lock\"}"));
+		return false;
+	}, 40);
+	AddArrive(TEXT("hold"), 4, 210);
+	Add(TEXT("hold: ten seconds"), nullptr, [this] { return Story()->Campaign().State.signal >= 10; }, 20);
+	Add(TEXT("hold: walk away"), [this, Site] {
+		Note = Story()->Campaign().State.signal;
+		MoveOnFoot(Site(TEXT("tower")) + FVector(7000, 0, 0));
+	}, [this] { return Spent > 2; });
+	Add(TEXT("hold: signal falls"), [this, Site] {
+		const double Now = Story()->Campaign().State.signal;
+		Check(Now < Note - 0.9 && Now > Note - 2, FString::Printf(TEXT("the signal decays outside 55 m (%.2f to %.2f)"), Note, Now));
+		MoveOnFoot(Site(TEXT("tower")) + FVector(500, 0, 0));
+	});
+	AddArrive(TEXT("gate"), 5, 210);
+	Add(TEXT("hold: on air"), [this] {
+		Check(Lines.Contains(TEXT("storyAir0")) && Lines.Contains(TEXT("storyAir1")) && Lines.Contains(TEXT("storyAir2")), TEXT("all three cuts were heard on air"));
+	});
+
+	if (Options.bBlock) AddUse(TEXT("gate by hand"), NAME_None);
+	else
+	{
+		Add(TEXT("gate: take the car"), [this] {
+			Shortcuts.Add(TEXT("the car is brought to the gate"));
+			if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player())) Body->PlaceInVehicle(Story()->Dacia());
+			else Story()->Seat(Story()->Dacia());
+		}, [this] { return State()->PlayerVehicle.IsValid(); });
+		Add(TEXT("gate: too slow"), [this, Site] {
+			MoveCar(Site(TEXT("gate")) + FVector(0, -800, 0), 90);
+			Story()->Ram(6.5, FVector(0, 650, 0));
+			Check(Story()->Stage() == TEXT("gate"), TEXT("23 km/h does not open the gate"));
+			Story()->Ram(7.0, FVector(0, 700, 0));
+		});
+	}
+	AddArrive(TEXT("lift"), 0, 210);
+	AddUse(TEXT("lift"), NAME_None);
+	AddArrive(TEXT("desk"), 0, 210);
+	Add(TEXT("desk: upstairs"), [this] {
+		Check(Player()->GetActorLocation().Z > Upstairs - 20, TEXT("the lift went up"));
+	});
+	AddUse(TEXT("valves"), TEXT("valves"));
+	Add(TEXT("valves: choose"), [this] {
+		Send(Options.bBlock ? TEXT("{\"act\":\"choose\",\"id\":\"block\"}") : TEXT("{\"act\":\"choose\",\"id\":\"city\"}"));
+	});
+	AddArrive(TEXT("free"), 0, 450);
+	Add(TEXT("ending: notice"), nullptr, [this] { return State()->Panel() == TEXT("accounting"); }, 25);
+	Add(TEXT("ending: checks"), [this] {
+		Check(Heard.Contains(Options.bBlock ? TEXT("story.ending:block") : TEXT("story.ending:city")), TEXT("the ending was announced"));
+		Check(Lines.Contains(Options.bBlock ? TEXT("storyBlock") : TEXT("storyFree")), TEXT("Mama called"));
+		Send(TEXT("{\"act\":\"choose\",\"id\":\"walk\"}"));
+		Check(!State()->HasPanel(), TEXT("the notice was put away"));
+	});
+	if (Options.bBlock)
+	{
+		const TArray<FStoryPose> Kiosks = Places.List(TEXT("kiosks"));
+		Add(TEXT("free: down"), [this] { Story()->RideLift(); }, [this] { return Story()->Campaign().State.upstairs == 0; });
+		for (int32 I = 0; I < 3; I++)
+		{
+			Add(FString::Printf(TEXT("relay %d: go"), I), [this, At = Kiosks[I].At] { MoveOnFoot(At + FVector(-120, 0, 0)); }, [this] { return Spent > 0.4f; });
+			Add(FString::Printf(TEXT("relay %d"), I), [this, I] { Story()->TakeRelay(I); });
+		}
+		Add(TEXT("share"), [this] {
+			Check(Story()->Campaign().RelayCount() == 3, TEXT("three relays are pirated"));
+			Story()->Share();
+			Check(Story()->Campaign().State.supply == AUS_SUPPLY_CITY, TEXT("the block shares its water"));
+		});
+	}
+	Add(TEXT("free: warm"), [this] {
+		if (Story()->Campaign().State.upstairs) Story()->RideLift();
+		Story()->WarmUp();
+		Check(Heard.Contains(TEXT("player.warm:None")), TEXT("the hot water warms him"));
+	});
+	if (Options.bReload) AddReload(TEXT("free"));
+}
+
+// ---- In the running game ----
+
+bool UAusterityPlaythrough::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* InWorld = Cast<UWorld>(Outer);
+	return Super::ShouldCreateSubsystem(Outer) && InWorld && InWorld->IsGameWorld() && FCString::Strifind(FCommandLine::Get(), TEXT("-AusterityPlaythrough="));
+}
+
+TStatId UAusterityPlaythrough::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UAusterityPlaythrough, STATGROUP_Tickables); }
+
+void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	FString Ending, StopAt;
+	FParse::Value(FCommandLine::Get(), TEXT("AusterityPlaythrough="), Ending);
+	FParse::Value(FCommandLine::Get(), TEXT("AusterityStopAt="), StopAt);
+	bShots = FParse::Param(FCommandLine::Get(), TEXT("AusterityShots"));
+	Folder = FPaths::ProjectSavedDir() / TEXT("Playthrough") / Ending;
+	IFileManager::Get().MakeDirectory(*Folder, true);
+	// Never over the player's own campaign.
+	UAusteritySave* Save = UAusteritySave::Get(this);
+	Save->SetDirectory(Folder / TEXT("save"));
+	Save->Clear(EAusteritySlot::Campaign);
+	FStoryRunner::FOptions Options;
+	Options.bBlock = Ending == TEXT("block");
+	Options.bReload = FParse::Param(FCommandLine::Get(), TEXT("AusterityReload"));
+	if (!StopAt.IsEmpty()) Options.StopAt = FName(StopAt);
+	Options.OnStage = [this](FName Stage) {
+		ShotName = Stage.ToString();
+		ShotDue = 1.2f;
+	};
+	Runner = MakeShared<FStoryRunner>(&InWorld, Options);
+}
+
+void UAusterityPlaythrough::Deinitialize()
+{
+	Runner.Reset();
+	Super::Deinitialize();
+}
+
+void UAusterityPlaythrough::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (ShotDue > 0 && (ShotDue -= Seconds) <= 0 && bShots)
+		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(Folder / ShotName + TEXT(".png")), true, false);
+	if (QuitIn > 0)
+	{
+		if ((QuitIn -= Seconds) <= 0) FPlatformMisc::RequestExitWithStatus(false, Runner->Passed() ? 0 : 1);
+		return;
+	}
+	// The last picture of a stage must not show the next one.
+	if (bShots && ShotDue > 0) return;
+	if (!Runner || Runner->Tick(Seconds)) return;
+	TArray<FString> Out = Runner->Trace;
+	for (const FString& Shortcut : Runner->Shortcuts) Out.Add(StoryJson::Text(StoryJson::Make({ { TEXT("shortcut"), Shortcut } })));
+	Out.Add(StoryJson::Text(StoryJson::Make({ { TEXT("passed"), Runner->Passed() }, { TEXT("failures"), Runner->Failures.Num() } })));
+	FFileHelper::SaveStringArrayToFile(Out, *(Folder / TEXT("trace.jsonl")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	for (const FString& Failure : Runner->Failures) UE_LOG(LogAusterity, Error, TEXT("Playthrough: %s"), *Failure);
+	UE_LOG(LogAusterity, Display, TEXT("Playthrough %s, trace in %s"), Runner->Passed() ? TEXT("PASSED") : TEXT("FAILED"), *Folder);
+	QuitIn = 1.5f;
+}

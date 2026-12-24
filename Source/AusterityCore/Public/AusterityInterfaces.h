@@ -4,6 +4,8 @@
 #include "UObject/Interface.h"
 #include "AusterityInterfaces.generated.h"
 
+class FJsonObject;
+
 UINTERFACE(BlueprintType)
 class AUSTERITYCORE_API UAusterityInteractable : public UInterface
 {
@@ -117,4 +119,46 @@ public:
 	virtual void PlayGesture(FName Gesture, float Duration) = 0;
 	virtual void LookAt(AActor* Target) = 0;
 	virtual void WalkTo(const FVector& Destination, bool bRun) = 0;
+};
+
+UINTERFACE(BlueprintType)
+class AUSTERITYCORE_API UAusterityPersistent : public UInterface
+{
+	GENERATED_BODY()
+};
+
+/** Anything a checkpoint must bring back exactly, such as a car with its damage or the player's health and clothes. */
+class AUSTERITYCORE_API IAusterityPersistent
+{
+	GENERATED_BODY()
+
+public:
+	/** Story saves the pose. Write everything else that can have changed. */
+	virtual void SaveState(FJsonObject& Out) const = 0;
+	/** Missing or odd values must leave a usable actor. */
+	virtual void LoadState(const FJsonObject& In) = 0;
+};
+
+UINTERFACE(BlueprintType)
+class AUSTERITYCORE_API UAusterityPlayerBody : public UInterface
+{
+	GENERATED_BODY()
+};
+
+/** The player's pawn, for what moves it without input: checkpoints, lifts, an arrest. */
+class AUSTERITYCORE_API IAusterityPlayerBody
+{
+	GENERATED_BODY()
+
+public:
+	/** Standing here at rest, out of any vehicle and back on their feet. Ground is under the soles. */
+	virtual void PlaceOnFoot(const FVector& Ground, float Yaw) = 0;
+	/** In the driver's seat with the doors shut, without the animation. */
+	virtual void PlaceInVehicle(AActor* Vehicle) = 0;
+	/** Walk to the driver's door and get in, as if the player had pressed F. */
+	virtual void Board(AActor* Vehicle) { PlaceInVehicle(Vehicle); }
+	/** Hold a thing in both hands. Null lets go. */
+	virtual void Carry(AActor* Thing) {}
+	/** Warm water: run faster for this long. */
+	virtual void Warm(float Seconds) {}
 };

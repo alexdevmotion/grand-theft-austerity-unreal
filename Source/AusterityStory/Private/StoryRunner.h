@@ -1,0 +1,103 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AusterityEvents.h"
+#include "AusterityState.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "StoryRunner.generated.h"
+
+class UAusterityStory;
+
+/**
+ * Plays the campaign the way a player would: goes to the marker, presses E, answers the papers, drives off.
+ * It checks every stage on the way and writes a trace. The automation tests and the running game share it.
+ * What it does not do like a player is listed in Shortcuts.
+ */
+class FStoryRunner
+{
+public:
+	struct FOptions
+	{
+		bool bBlock = false;
+		/** Load the checkpoint from disk after every stage and compare. */
+		bool bReload = false;
+		/** Give up here, for a short run. */
+		FName StopAt;
+		/** Called on entering each stage. */
+		TFunction<void(FName)> OnStage;
+	};
+
+	FStoryRunner(UWorld* InWorld, const FOptions& InOptions);
+	~FStoryRunner();
+
+	/** False when the run is over. */
+	bool Tick(float Seconds);
+	bool Passed() const { return Failures.IsEmpty() && bFinished; }
+
+	TArray<FString> Failures;
+	/** One JSON object per line. */
+	TArray<FString> Trace;
+	TSet<FString> Shortcuts;
+	TArray<FName> Heard;
+	TArray<FName> Lines;
+
+private:
+	struct FStep
+	{
+		FString Name;
+		TFunction<void()> Do;
+		TFunction<bool()> Done;
+		float Limit = 20;
+	};
+	TWeakObjectPtr<UWorld> World;
+	FOptions Options;
+	TArray<FStep> Steps;
+	int32 Index = 0;
+	bool bEntered = false;
+	bool bFinished = false;
+	float Spent = 0;
+	double Clock = 0;
+	double Note = 0;
+	int32 Tapped = 0;
+	TSharedPtr<FJsonObject> Before;
+
+	void Script();
+	void Add(const FString& Name, TFunction<void()> Do, TFunction<bool()> Done = nullptr, float Limit = 20);
+	/** Walk or drive to a site and press E at the marker. */
+	void AddUse(const FString& Name, FName Panel);
+	void AddArrive(FName Stage, int32 Stars, int32 Lei);
+	void AddReload(FName Stage);
+	void Check(bool bOk, const FString& What);
+	void Record(const FString& What);
+	void MoveOnFoot(const FVector& Ground);
+	void MoveCar(const FVector& Ground, float Yaw);
+	void Send(const TCHAR* ActionJson);
+
+	UAusterityStory* Story() const;
+	UAusterityState* State() const;
+	APawn* Player() const;
+	void OnEvent(const FAusterityEvent& Event);
+	void OnLine(const FAusterityLine& Line);
+};
+
+/** Runs the player above in the real game: -AusterityPlaythrough=city|block [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. */
+UCLASS()
+class UAusterityPlaythrough : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float Seconds) override;
+	virtual TStatId GetStatId() const override;
+
+private:
+	TSharedPtr<FStoryRunner> Runner;
+	FString Folder;
+	bool bShots = false;
+	float ShotDue = -1;
+	FString ShotName;
+	float QuitIn = -1;
+};

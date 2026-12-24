@@ -47,6 +47,24 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | `radio` | `next`, `skip`, `off`, `portable`, `pirate` | | `next` is R, `skip` is Shift+R, `portable` toggles the pocket set, `pirate` unlocks Radio 89,9. |
 | `acoustics` | `outdoor` `street` `stairwell` `room` `hall` `metro` `tunnel` `car` | 1 enter, 0 leave | For interiors without an audio volume. |
 
+## Sessions, checkpoints and requests
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `session.start` | `story`, `continue`, `outing`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun. Story starts on `story` and `continue`, and stays away on the rest. |
+| `session.request` | `new`, `continue`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. |
+| `story.checkpoint` | The stage | | The campaign file was written. |
+| `story.act` | `1` to `4` | | A new act began. |
+| `story.news` | `city`, `block` | Seconds | The water is running and Canal 0 cuts in. |
+| `story.relay` | `0` to `5` | Relays so far | A radio relay was pirated. |
+| `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
+| `map.pin` | What it is: `home`, `relay` | 1 | Put the player's own pin at `Location`. |
+| `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
+| `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
+| `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
+| `toast` | | Seconds | Short English notice in `Text`. |
+| `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
+
 ## Places
 
 An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the bed is a row in `beds` in `Data/audio/triggers.json` (`Audio:chatter`, `Audio:mill`, `Audio:gulls`, `Audio:fire`). Audio finds it and plays the bed while the listener is in range.

@@ -1,0 +1,169 @@
+#include "StoryActors.h"
+
+#include "AusterityLog.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "StoryJson.h"
+
+namespace
+{
+	constexpr ECollisionChannel Interactable = ECC_GameTraceChannel2;
+
+	UStaticMesh* Shape(AAusterityStoryProp::EShape Kind)
+	{
+		const TCHAR* Path = Kind == AAusterityStoryProp::EShape::Box ? TEXT("/Engine/BasicShapes/Cube.Cube")
+			: Kind == AAusterityStoryProp::EShape::Cylinder ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder")
+			: TEXT("/Engine/BasicShapes/Sphere.Sphere");
+		return LoadObject<UStaticMesh>(nullptr, Path);
+	}
+
+	AActor* SpawnFrom(UWorld* World, const TCHAR* Path, UClass* StandIn, const FTransform& At, TFunctionRef<void(AActor*)> Prepare)
+	{
+		UClass* Class = FindObject<UClass>(nullptr, Path);
+		if (!Class || !Class->IsChildOf<AActor>()) Class = StandIn;
+		AActor* Actor = World->SpawnActorDeferred<AActor>(Class, At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Actor) return nullptr;
+		Prepare(Actor);
+		Actor->FinishSpawning(At);
+		return Actor;
+	}
+}
+
+AAusterityStoryPoint::AAusterityStoryPoint()
+{
+	USphereComponent* Zone = CreateDefaultSubobject<USphereComponent>(TEXT("Zone"));
+	Zone->InitSphereRadius(60);
+	Zone->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Zone->SetCollisionObjectType(Interactable);
+	Zone->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Zone->SetCollisionResponseToChannel(Interactable, ECR_Overlap);
+	Zone->SetGenerateOverlapEvents(false);
+	RootComponent = Zone;
+}
+
+AAusterityStoryPoint* AAusterityStoryPoint::Spawn(UWorld* World, FName Id, const FVector& At, TFunction<FString()> Prompt, TFunction<void()> Use)
+{
+	FActorSpawnParameters Parameters;
+	Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AAusterityStoryPoint* Point = World->SpawnActor<AAusterityStoryPoint>(At, FRotator::ZeroRotator, Parameters);
+	Point->Id = Id;
+	Point->Prompt = MoveTemp(Prompt);
+	Point->Use = MoveTemp(Use);
+	return Point;
+}
+
+FText AAusterityStoryPoint::InteractionPrompt(const APawn*) const { return Prompt ? FText::FromString(Prompt()) : FText(); }
+
+void AAusterityStoryPoint::Interact(APawn* Player)
+{
+	if (Use && !InteractionPrompt(Player).IsEmpty()) Use();
+}
+
+AAusterityStoryProp::AAusterityStoryProp()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+UStaticMeshComponent* AAusterityStoryProp::Part(EShape Kind, const FVector& Centre, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn, bool bSolid)
+{
+	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this);
+	Mesh->SetupAttachment(RootComponent);
+	Mesh->SetStaticMesh(Shape(Kind));
+	// The engine's shapes are one metre across.
+	Mesh->SetRelativeTransform(FTransform(Turn, Centre, Size / 100));
+	Mesh->SetCollisionProfileName(bSolid ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
+	Mesh->RegisterComponent();
+	AddInstanceComponent(Mesh);
+	if (UMaterialInstanceDynamic* Paint = Mesh->CreateDynamicMaterialInstance(0)) Paint->SetVectorParameterValue(TEXT("Color"), Colour);
+	return Mesh;
+}
+
+UTextRenderComponent* AAusterityStoryProp::Sign(const FString& Text, const FVector& At, float Yaw, float Height, const FColor& Colour)
+{
+	UTextRenderComponent* Label = NewObject<UTextRenderComponent>(this);
+	Label->SetupAttachment(RootComponent);
+	Label->SetText(FText::FromString(Text));
+	Label->SetTextRenderColor(Colour);
+	Label->SetWorldSize(Height);
+	Label->SetHorizontalAlignment(EHTA_Center);
+	Label->SetVerticalAlignment(EVRTA_TextCenter);
+	Label->SetRelativeLocationAndRotation(At, FRotator(0, Yaw, 0));
+	Label->RegisterComponent();
+	AddInstanceComponent(Label);
+	return Label;
+}
+
+void AAusterityStoryProp::Show(bool bVisible)
+{
+	SetActorHiddenInGame(!bVisible);
+	SetActorEnableCollision(bVisible);
+}
+
+void AAusterityStandInCar::BeginPlay()
+{
+	Super::BeginPlay();
+	const FLinearColor Paint = Style == 0 ? FLinearColor(0.85f, 0.6f, 0.05f) : FLinearColor(0.35f, 0.4f, 0.45f);
+	Part(EShape::Box, FVector(0, 0, 55), FVector(430, 164, 60), Paint, FRotator::ZeroRotator, true);
+	Part(EShape::Box, FVector(-20, 0, 105), FVector(210, 140, 50), FLinearColor(0.08f, 0.1f, 0.12f), FRotator::ZeroRotator, true);
+	for (const FVector2D At : { FVector2D(130, 70), FVector2D(130, -70), FVector2D(-130, 70), FVector2D(-130, -70) })
+		Part(EShape::Cylinder, FVector(At, 29), FVector(58, 58, 16), FLinearColor(0.02f, 0.02f, 0.02f), FRotator(0, 0, 90));
+}
+
+FAusterityVehicleStatus AAusterityStandInCar::VehicleStatus() const
+{
+	FAusterityVehicleStatus Status;
+	Status.Style = Style;
+	Status.SpeedKmh = SpeedKmh;
+	Status.Condition = Condition;
+	Status.bEngineOn = bEngine;
+	Status.Driver = Driver;
+	return Status;
+}
+
+FTransform AAusterityStandInCar::DoorStand(int32 Side) const { return FTransform(FVector(20, Side * 130, 0)) * GetActorTransform(); }
+FTransform AAusterityStandInCar::Seat(int32 Side) const { return FTransform(FVector(0, Side * 38, 60)) * GetActorTransform(); }
+void AAusterityStandInCar::SaveState(FJsonObject& Out) const { Out.SetNumberField(TEXT("condition"), Condition); }
+void AAusterityStandInCar::LoadState(const FJsonObject& In) { Condition = FMath::Clamp(StoryJson::Number(In, TEXT("condition"), 100), 0.0, 100.0); }
+
+void AAusterityStandInPerson::BeginPlay()
+{
+	Super::BeginPlay();
+	const uint32 Seed = GetTypeHash(Person.ToString());
+	const FLinearColor Coat = FLinearColor::MakeFromHSV8(Seed % 255, 110, 120);
+	Part(EShape::Cylinder, FVector(0, 0, 45), FVector(30, 34, 90), FLinearColor(0.05f, 0.06f, 0.09f), FRotator::ZeroRotator, true);
+	Part(EShape::Cylinder, FVector(0, 0, 115), FVector(34, 44, 62), Coat, FRotator::ZeroRotator, true);
+	Part(EShape::Sphere, FVector(0, 0, 163), FVector(22, 20, 26), FLinearColor(0.7f, 0.45f, 0.32f));
+	Sign(Person.ToString(), FVector(0, 0, 195), 0, 14, FColor::White);
+}
+
+AActor* StoryActors::SpawnCar(UWorld* World, int32 Style, const FTransform& At)
+{
+	return SpawnFrom(World, TEXT("/Script/AusterityVehicles.AusterityCar"), AAusterityStandInCar::StaticClass(), At, [Style](AActor* Car) {
+		if (const FIntProperty* Field = FindFProperty<FIntProperty>(Car->GetClass(), TEXT("Style"))) Field->SetPropertyValue_InContainer(Car, Style);
+		else UE_LOG(LogAusterity, Error, TEXT("%s has no Style"), *Car->GetClass()->GetName());
+	});
+}
+
+AActor* StoryActors::SpawnPerson(UWorld* World, FName Person, const FTransform& At)
+{
+	return SpawnFrom(World, TEXT("/Script/AusterityPeople.AusterityPerson"), AAusterityStandInPerson::StaticClass(), At, [Person](AActor* Body) {
+		if (const FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Person);
+		else UE_LOG(LogAusterity, Error, TEXT("%s has no Person"), *Body->GetClass()->GetName());
+	});
+}
+
+TOptional<double> StoryActors::Ground(const UWorld* World, const FVector& At, const TArray<const AActor*>& Ignore)
+{
+	FCollisionQueryParams Parameters(SCENE_QUERY_STAT(StoryGround), false);
+	for (const AActor* Actor : Ignore) Parameters.AddIgnoredActor(Actor);
+	FHitResult Hit;
+	// From just above the knee, so a floor above does not count.
+	if (!World->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 80), At - FVector(0, 0, 400),
+			FCollisionObjectQueryParams(ECC_TO_BITFIELD(ECC_WorldStatic)), Parameters))
+		return {};
+	return Hit.ImpactPoint.Z;
+}

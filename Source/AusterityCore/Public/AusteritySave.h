@@ -36,8 +36,9 @@ public:
 	bool Flush(EAusteritySlot Slot);
 	void Clear(EAusteritySlot Slot);
 
-	/** Tests point this at a scratch folder. */
+	/** Tests point this at a scratch folder. It also forgets what was read, so the next look reads the files. */
 	void SetDirectory(const FString& Path);
+	FString FileFor(EAusteritySlot Slot) const { return File(Slot); }
 
 private:
 	struct FSlot
