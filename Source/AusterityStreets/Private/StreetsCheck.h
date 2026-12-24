@@ -13,6 +13,7 @@ class ACameraActor;
  *   -StreetsCam=x,y,z,yaw,pitch     a fixed camera, metres and degrees
  *   -StreetsShots=5,10,20           screenshots at these seconds into Saved/Streets
  *   -StreetsChase=style,stars[,s]   a scripted driver runs from the Miliția and gives up after s seconds
+ *   -StreetsSuite=7:3,9:5:12        several of those, one after another
  *   -StreetsAt=x,y,yaw              where that starts
  *   -StreetsPeriod=1989             the other year
  *   -StreetsBlackout                the power is out from the start
@@ -41,6 +42,9 @@ private:
 	FStreetCar Car;
 	Streets::Getaway Driver;
 	FString Trace;
+	TArray<TArray<double>> Queue;
+	bool bLitShot = false, bBlockShot = false;
+	double Begun = 2.5, NextNote = 0;
 	double NextRow = 0, Started = -1, Decided = -1, Travelled = 0, Nearest = 1e9;
 	int32 Peak = 0;
 	FVector CameraAt = FVector::ZeroVector;
@@ -48,4 +52,5 @@ private:
 	void RunChase(FStreets& Streets, double Dt);
 	void Begin(FStreets& Streets);
 	void Finish(FStreets& Streets, const TCHAR* Outcome);
+	void Picture(const TCHAR* Name) const;
 };

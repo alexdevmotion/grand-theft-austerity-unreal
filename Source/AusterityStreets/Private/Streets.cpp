@@ -4,6 +4,7 @@
 #include "AusterityEvents.h"
 #include "AusterityLog.h"
 #include "AusterityState.h"
+#include "Coach.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -21,7 +22,7 @@ namespace
 
 }
 
-FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map) {}
+FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map), Kerb(InWorld, *this) {}
 FStreets::~FStreets() = default;
 
 Json FStreets::ReadJson(const FString& Relative)
@@ -69,6 +70,10 @@ bool FStreets::Load()
 	Yellow.width = 1.76;
 	Everything.push_back(Yellow);
 
+	Everything.push_back(busShape());
+	Map.addBuses(ReadJson(TEXT("world/transit.json")));
+	Walls.load(ReadJson(TEXT("world/collision.json")));
+
 	Traffic.radius = FleetData["radius"].num(330);
 	Traffic.reset(FleetData["population"]["city"].integer(160) + 40);
 	Traffic.hidden = [this](const Vec& P, double Height) { return IsHidden(P, Height); };
@@ -92,6 +97,8 @@ void FStreets::SetFleet()
 	const int32 Fixed = CVarPopulation.GetValueOnGameThread();
 	Traffic.population = Fixed > 0 ? Fixed : FleetData["population"][TCHAR_TO_UTF8(Names[static_cast<int32>(District)])].integer(160);
 	Traffic.trams = District == Streets::District::City || District == Streets::District::Period ? 2 : 0;
+	Traffic.buses = District == Streets::District::City || District == Streets::District::Period ? FleetData["buses"].integer(3) : 0;
+	if (bTraffic) Kerb.Load(static_cast<uint32>(Year));
 	Traffic.density = [this](const Link& L) {
 		const std::string& Name = Map.classes.empty() || L.tram ? std::string() : Map.classes[L.cls].name;
 		if (Name == "pass") return 0.25;
@@ -196,12 +203,20 @@ void FStreets::CollectObstacles(const AActor* Player)
 	}
 }
 
-void FStreets::Release(int32 Slot, bool bKeepCar)
+/** Turn a real car into an instance again. False while that could be seen. */
+bool FStreets::GiveBack(int32 Slot, FStreetBody& Body)
 {
-	FStreetBody Body;
-	if (!Bodies.RemoveAndCopyValue(Slot, Body)) return;
-	Traffic.setBody(Slot, false);
-	if (!bKeepCar && Body.Car.IsValid()) Body.Car.Actor->Destroy();
+	Agent& A = Traffic.agents[Slot];
+	const bool bSame = A.active && A.serial == Body.Serial;
+	if (Body.Car.IsValid() && bSame)
+	{
+		const bool bSettled = FMath::Abs(A.off) < 0.7 && !A.dead;
+		if (!bSettled && !IsHidden(A.pose.at, A.shape.height)) return false;
+		if (!bSettled) Traffic.remove(Slot);
+	}
+	if (Body.Car.IsValid()) Body.Car.Actor->Destroy();
+	if (A.active && bSame) Traffic.setBody(Slot, false);
+	return true;
 }
 
 /** Real cars near the player, instances everywhere else. */
@@ -210,45 +225,62 @@ void FStreets::SwapBodies()
 	MaxBodies = CVarBodies.GetValueOnGameThread();
 	for (auto It = Bodies.CreateIterator(); It; ++It)
 	{
-		const int32 Slot = It.Key();
-		Agent& A = Traffic.agents[Slot];
-		FStreetCar& Car = It.Value().Car;
-		const bool bGone = !Car.IsValid();
-		if (!bGone && A.active && A.serial == It.Value().Serial)
-		{
-			const double Range = dist(A.pose.at, Traffic.focus);
-			const bool bSettled = FMath::Abs(A.off) < 0.7 && !A.dead;
-			if (Range < BodyRelease || (!bSettled && !IsHidden(A.pose.at, A.shape.height))) continue;
-			if (!bSettled) Traffic.remove(Slot);
-		}
-		if (!bGone) Car.Actor->Destroy();
-		if (A.active && A.serial == It.Value().Serial) Traffic.setBody(Slot, false);
-		It.RemoveCurrent();
+		const Agent& A = Traffic.agents[It.Key()];
+		const bool bStays = It.Value().Car.IsValid() && A.active && A.serial == It.Value().Serial && dist(A.pose.at, Traffic.focus) < BodyRelease;
+		if (!bStays && GiveBack(It.Key(), It.Value())) It.RemoveCurrent();
 	}
 	if (!FStreetCar::CarClass()) return;
-	while (Bodies.Num() < MaxBodies)
+	// One new car a frame. Building one takes a moment.
+	int32 Best = INDEX_NONE;
+	double Nearest = BodyRange * BodyRange;
+	for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
 	{
-		int32 Best = INDEX_NONE;
-		double Nearest = BodyRange * BodyRange;
-		for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
+		const Agent& A = Traffic.agents[I];
+		if (!A.active || A.body || A.shape.kind == Kind::Tram || A.shape.kind == Kind::Bus || A.shadow >= 0) continue;
+		const double Range = dist2(A.pose.at, Traffic.focus);
+		if (Range < Nearest) Nearest = Range, Best = I;
+	}
+	if (Best == INDEX_NONE) return;
+	if (Bodies.Num() >= MaxBodies)
+	{
+		// Make room if somebody much farther away holds one.
+		int32 Farthest = INDEX_NONE;
+		double Most = FMath::Square(FMath::Sqrt(Nearest) + 14);
+		for (const auto& Entry : Bodies)
 		{
-			const Agent& A = Traffic.agents[I];
-			if (!A.active || A.body || A.shape.kind == Kind::Tram || A.shadow >= 0) continue;
-			const double Range = dist2(A.pose.at, Traffic.focus);
-			if (Range >= Nearest) continue;
-			Nearest = Range;
-			Best = I;
+			const double Range = dist2(Traffic.agents[Entry.Key].pose.at, Traffic.focus);
+			if (Range > Most) Most = Range, Farthest = Entry.Key;
 		}
-		if (Best == INDEX_NONE) break;
-		const Agent& A = Traffic.agents[Best];
-		APawn* Pawn = FStreetCar::Spawn(World, A.shape.style, A.pose, A.v);
-		if (!Pawn) break;
-		FStreetBody& Body = Bodies.Add(Best);
-		Body.Car.Actor = Pawn;
-		Body.Serial = A.serial;
-		Body.Car.Car()->SetDriver(EAusterityDriver::Civilian, nullptr);
-		Body.Car.Launch(A.v);
-		Traffic.setBody(Best, true);
+		if (Farthest == INDEX_NONE || !GiveBack(Farthest, Bodies[Farthest])) return;
+		Bodies.Remove(Farthest);
+	}
+	const Agent& A = Traffic.agents[Best];
+	APawn* Pawn = FStreetCar::Spawn(World, A.shape.style, A.pose, A.v);
+	if (!Pawn) return;
+	FStreetBody& Body = Bodies.Add(Best);
+	Body.Car.Actor = Pawn;
+	Body.Serial = A.serial;
+	Body.Car.Car()->SetDriver(EAusterityDriver::Civilian, nullptr);
+	Body.Car.Launch(A.v);
+	Traffic.setBody(Best, true);
+}
+
+void FStreets::MoveCoaches()
+{
+	for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
+	{
+		const Agent& A = Traffic.agents[I];
+		const double Range = A.active && !A.body ? dist(A.pose.at, Traffic.focus) : 1e9;
+		TWeakObjectPtr<AAusterityCoach>* Found = Coaches.Find(I);
+		if (Range > (Found ? 55 : 40))
+		{
+			if (!Found) continue;
+			if (Found->IsValid()) (*Found)->Destroy();
+			Coaches.Remove(I);
+			continue;
+		}
+		if (!Found) Found = &Coaches.Add(I, World->SpawnActor<AAusterityCoach>());
+		if (Found->IsValid()) (*Found)->Follow(A);
 	}
 }
 
@@ -276,6 +308,7 @@ void FStreets::DriveBodies(double Dt)
 	Traffic.setBody(Taken, false);
 	Traffic.remove(Taken);
 	if (!Patrols) return;
+	Kerb.Adopt(Body.Car.Actor.Get());
 	Patrols->Eject(Body.Car.Car()->DoorStand(-1), false);
 	Patrols->Offence(AUS_CRIME_TAKEOVER, Body.Car.Actor->GetActorLocation(), false);
 	Patrols->Force.calm(2.8);
@@ -286,6 +319,10 @@ void FStreets::Clear()
 	for (auto& Entry : Bodies)
 		if (Entry.Value.Car.IsValid()) Entry.Value.Car.Actor->Destroy();
 	Bodies.Reset();
+	for (auto& Entry : Coaches)
+		if (Entry.Value.IsValid()) Entry.Value->Destroy();
+	Coaches.Reset();
+	Kerb.Clear();
 	if (Patrols) Patrols->Clear();
 	const double Time = Traffic.time;
 	Traffic.reset(static_cast<int>(Traffic.agents.size()));
@@ -327,6 +364,8 @@ void FStreets::Tick(float Dt)
 	for (int32 I = 0; I < Steps; ++I) Traffic.step(Step);
 	SwapBodies();
 	DriveBodies(Dt);
+	MoveCoaches();
+	if (bTraffic) Kerb.Tick();
 	if (Patrols) Patrols->Tick(FMath::Min(Dt, 0.1f), Player);
 
 	if (AAusterityStreetsView* Picture = View.Get())
@@ -334,5 +373,10 @@ void FStreets::Tick(float Dt)
 		TSet<int32> Skip;
 		for (const auto& Entry : Bodies) Skip.Add(Entry.Key);
 		Picture->Show(Traffic, Skip);
+		if (Pictured != Kerb.Version)
+		{
+			Pictured = Kerb.Version;
+			Picture->ShowParked(Kerb.Lot.cars, Kerb.Shown);
+		}
 	}
 }

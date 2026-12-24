@@ -16,7 +16,7 @@ public:
 	FPatrols(UWorld* InWorld, FStreets& InStreets);
 	~FPatrols();
 
-	Streets::Walls Walls;
+	const Streets::Walls& Walls;
 	Streets::Militia Force;
 
 	bool Load();

@@ -35,6 +35,24 @@ TPimplPtr<FStreetsCheck> FStreetsCheck::FromCommandLine(UWorld& World)
 	TPimplPtr<FStreetsCheck> Check = MakePimpl<FStreetsCheck>();
 	Check->Shots = Numbers(TEXT("StreetsShots="));
 	Check->Chase = Numbers(TEXT("StreetsChase="));
+	FString Suite;
+	if (FParse::Value(FCommandLine::Get(), TEXT("StreetsSuite="), Suite, false))
+	{
+		TArray<FString> Runs;
+		Suite.ParseIntoArray(Runs, TEXT(","));
+		for (const FString& Run : Runs)
+		{
+			TArray<FString> Parts;
+			TArray<double>& Values = Check->Queue.AddDefaulted_GetRef();
+			Run.ParseIntoArray(Parts, TEXT(":"));
+			for (const FString& Part : Parts) Values.Add(FCString::Atod(*Part));
+		}
+		if (Check->Queue.Num())
+		{
+			Check->Chase = Check->Queue[0];
+			Check->Queue.RemoveAt(0);
+		}
+	}
 	Check->At = Numbers(TEXT("StreetsAt="));
 	FParse::Value(FCommandLine::Get(), TEXT("StreetsQuit="), Check->Quit);
 	FParse::Value(FCommandLine::Get(), TEXT("StreetsPeriod="), Check->Year);
@@ -92,6 +110,7 @@ void FStreetsCheck::Begin(FStreets& Streets)
 void FStreetsCheck::Finish(FStreets& Streets, const TCHAR* Outcome)
 {
 	Decided = Time;
+	Picture(*FString::Printf(TEXT("chase-%d-%d-%s"), static_cast<int32>(Chase[0]), Chase.Num() > 1 ? static_cast<int32>(Chase[1]) : 3, *FString(Outcome).Replace(TEXT(" "), TEXT("-"))));
 	const Streets::MilitiaStats& S = Streets.Patrols->Force.stats;
 	const FString Name = FString::Printf(TEXT("chase-%d-%d%s"), static_cast<int32>(Chase[0]), Chase.Num() > 1 ? static_cast<int32>(Chase[1]) : 3, Chase.Num() > 2 ? TEXT("-stops") : TEXT(""));
 	FFileHelper::SaveStringToFile(Trace, *(FPaths::ProjectSavedDir() / TEXT("Streets") / Name + TEXT(".csv")));
@@ -102,7 +121,7 @@ void FStreetsCheck::Finish(FStreets& Streets, const TCHAR* Outcome)
 
 void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
 {
-	if (Time < 2.5) return;
+	if (Time < Begun) return;
 	if (Started < 0) Begin(Streets);
 	if (!Car.IsValid()) return;
 	const Streets::Militia& Force = Streets.Patrols->Force;
@@ -128,14 +147,59 @@ void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
 	{
 		if (Force.stats.arrests > 0) Finish(Streets, TEXT("caught"));
 		else if (Force.rules.stars == 0) Finish(Streets, TEXT("escaped"));
-		else if (Quit > 0 && Time > Quit - 5) Finish(Streets, TEXT("still running"));
+		else if (Quit > 0 && Time > Quit - 5 && Queue.IsEmpty()) Finish(Streets, TEXT("still running"));
 	}
-	if (Decided >= 0 && Time > Decided + 4) Quit = Time;
+	if (Decided < 0 && Time - Started > 240) Finish(Streets, TEXT("still running"));
+	if (Decided < 0 && Time > NextNote)
+	{
+		NextNote = Time + 5;
+		FString Note;
+		for (int32 I = 0; I < Streets::Militia::Count; ++I)
+		{
+			const Streets::Patrol& P = Force.units[I];
+			if (P.out()) Note += FString::Printf(TEXT(" %s%d %.0f m %.0f/%.0f m/s%s%s"), P.kind == Streets::Unit::Officer ? TEXT("officer") : P.kind == Streets::Unit::Van ? TEXT("van") : TEXT("car"), I, Streets::dist(P.pose.at, Now.at), P.speed, P.wish, P.sees ? TEXT("*") : TEXT(""), P.duty == Streets::Duty::Block ? TEXT("#") : TEXT(""));
+		}
+		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.0f s, %d stars%s, %.0f m/s:%s"), Time - Started, Force.rules.stars, Force.searching() ? TEXT(" searching") : TEXT(""), V, *Note);
+	}
+	if (Decided < 0 && !bLitShot && Force.air.up && Force.air.lit) bLitShot = true, Picture(TEXT("helicopter"));
+	if (Decided < 0 && !bBlockShot && Force.block.up && Streets::dist(Force.block.at.at, Now.at) < 60) bBlockShot = true, Picture(TEXT("roadblock"));
+	if (Decided >= 0 && Time > Decided + 4)
+	{
+		if (Queue.IsEmpty()) Quit = Time;
+		else
+		{
+			// On to the next car, with a clean sheet and a new city around it.
+			UAusterityState* State = UAusterityState::Get(World.Get());
+			State->PlayerVehicle = nullptr;
+			State->SetHeat(0);
+			if (Car.IsValid()) Car.Actor->Destroy();
+			Streets.Patrols->Force.setStars(0);
+			Streets.Patrols->Force.stats = {};
+			Streets.Clear();
+			Chase = Queue[0];
+			Queue.RemoveAt(0);
+			Driver = {};
+			Started = Decided = -1;
+			Begun = Time + 1;
+			CameraAt = FVector::ZeroVector;
+			const Streets::Vec Back = At.Num() >= 2 ? Streets::Vec{ At[0], At[1], 4 } : Streets::StreetMap::fromRef(-290, 4, 180);
+			if (Camera.IsValid()) Camera->SetActorLocation(StreetUnits::To(Back));
+			Nearest = 1e9;
+			Travelled = 0;
+			Peak = 0;
+			return;
+		}
+	}
 	// A camera of our own, so the test does not depend on anybody else's.
 	const FVector Body = Car.Actor->GetActorLocation(), Nose = Car.Actor->GetActorForwardVector().GetSafeNormal2D();
 	const FVector Goal = Body - Nose * 780 + FVector(0, 0, 300);
 	CameraAt = CameraAt.IsZero() ? Goal : FMath::VInterpTo(CameraAt, Goal, Dt, 6);
 	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(CameraAt, (Body + FVector(0, 0, 110) - CameraAt).Rotation());
+}
+
+void FStreetsCheck::Picture(const TCHAR* Name) const
+{
+	FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Streets") / Name + TEXT(".png")), false, false);
 }
 
 void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)

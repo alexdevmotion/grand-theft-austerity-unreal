@@ -2,9 +2,12 @@
 
 #include "Core/Fleet.h"
 #include "Core/Traffic.h"
+#include "Core/Walls.h"
 #include "CoreMinimal.h"
+#include "Kerb.h"
 #include "StreetCar.h"
 
+class AAusterityCoach;
 class AAusterityStreetsView;
 class FPatrols;
 class UWorld;
@@ -29,10 +32,14 @@ struct FStreets
 
 	UWorld* World;
 	Streets::StreetMap Map;
+	Streets::Walls Walls;
 	Streets::Traffic Traffic;
+	FKerb Kerb;
 	Streets::Json FleetData;
 	TWeakObjectPtr<AAusterityStreetsView> View;
 	TMap<int32, FStreetBody> Bodies;
+	/** Solid stand-ins for whatever is near without being a real car, by slot. */
+	TMap<int32, TWeakObjectPtr<AAusterityCoach>> Coaches;
 	TUniquePtr<FPatrols> Patrols;
 	Streets::District District = Streets::District::City;
 	int32 Year = 2039;
@@ -62,6 +69,7 @@ private:
 	TArray<FOther> Others;
 	double NextSurvey = 0;
 	bool bFilled = false;
+	uint32 Pictured = 0;
 	std::vector<Streets::Shape> Everything;
 	FVector Eye = FVector::ZeroVector;
 	FVector Look = FVector::ForwardVector;
@@ -73,5 +81,6 @@ private:
 	void CollectObstacles(const AActor* Player);
 	void SwapBodies();
 	void DriveBodies(double Dt);
-	void Release(int32 Slot, bool bKeepCar);
+	void MoveCoaches();
+	bool GiveBack(int32 Slot, FStreetBody& Body);
 };

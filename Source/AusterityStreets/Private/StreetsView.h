@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Parking.h"
 #include "Core/Traffic.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -22,6 +23,8 @@ public:
 	void Setup(const Streets::Traffic& Traffic);
 	/** `Skip` marks slots that a real car stands in for. */
 	void Show(const Streets::Traffic& Traffic, const TSet<int32>& Skip);
+	/** The cars at the kerb. Only called when they change. */
+	void ShowParked(const std::vector<Streets::Parked>& Cars, const std::vector<int>& Which);
 
 private:
 	/** One mesh, many places. */
@@ -37,8 +40,15 @@ private:
 		FTransform Place[3];
 	};
 
-	TArray<FBatch> Paints;
-	FBatch Cabins, Wheels, Trams, BrakeLamps, HeadLamps;
+	/** Everything one set of vehicles is drawn with. Styles without a mesh are made of boxes. */
+	struct FFleet
+	{
+		TMap<int32, FBatch> Styles;
+		TArray<FBatch> Paints;
+		FBatch Cabins, Wheels;
+	};
+	FFleet Moving, Still;
+	FBatch BrakeLamps, HeadLamps;
 	FBatch Lights[3];
 	TArray<FLens> Lenses;
 	TArray<uint8> LensShown;
@@ -48,6 +58,9 @@ private:
 
 	UInstancedStaticMeshComponent* AddComponent(UStaticMesh* Mesh, UMaterialInterface* Material, float CullDistance);
 	UMaterialInterface* Colour(const FLinearColor& Tint, float Glow = 0);
+	void SetupFleet(FFleet& Fleet);
 	static void Flush(FBatch& Batch);
+	static void Flush(FFleet& Fleet);
+	static void Add(FFleet& Fleet, const Streets::Shape& Shape, uint32 Paint, double Wheel, const FTransform& Car);
 	void ShowLights(const Streets::Traffic& Traffic);
 };

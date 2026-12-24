@@ -20,7 +20,7 @@ namespace
 	const TCHAR* const Watch[] = { TEXT("vehicle.impact"), TEXT("impact"), TEXT("break"), TEXT("pursuit.calm"), TEXT("story.stage"), TEXT("session.start"), TEXT("session.request") };
 }
 
-FPatrols::FPatrols(UWorld* InWorld, FStreets& InStreets) : Force(InStreets.Map, Walls), World(InWorld), Streets(InStreets)
+FPatrols::FPatrols(UWorld* InWorld, FStreets& InStreets) : Walls(InStreets.Walls), Force(InStreets.Map, InStreets.Walls), World(InWorld), Streets(InStreets)
 {
 	Force.hidden = [this](const Vec& At, double Height) { return Streets.IsHidden(At, Height); };
 	Force.onEvent = [this](const AusEvent& Event) { Heard(Event); };
@@ -52,7 +52,6 @@ UAusterityState* FPatrols::State() const { return UAusterityState::Get(World); }
 
 bool FPatrols::Load()
 {
-	Walls.load(FStreets::ReadJson(TEXT("world/collision.json")));
 	return !Walls.blocks.empty();
 }
 
@@ -154,6 +153,7 @@ void FPatrols::ReadUnits()
 				Force.lose(I);
 				if (Body.bSiren) UAusterityEvents::Send(World, TEXT("vehicle.siren"), P.kind == Unit::Van ? TEXT("van") : TEXT("cruiser"), 0, Body.Car.Actor->GetActorLocation(), Body.Car.Actor.Get());
 				Body.Car.Flag(TEXT("bSiren"), false);
+				Streets.Kerb.Adopt(Body.Car.Actor.Get());
 				Body = FBody();
 				Force.offence(AUS_CRIME_PATROL_CAR);
 				Force.calm(2.8);
