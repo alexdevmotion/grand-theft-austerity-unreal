@@ -222,6 +222,13 @@ fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
     state.grace = std.f64.max(state.grace, seconds)
     AUS_OK
 }
+/// Relax the arrest pressure by `amount`, as a parry, a dodge or a hit on an officer does.
+@export("aus_pursuit_ease") pub fn aus_pursuit_ease(mut state: AusPursuitState, amount: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>()) { return AUS_ERR_VERSION }
+    if !finite(amount) || amount < 0.0 { return AUS_ERR_ARGUMENT }
+    state.pressure = std.f64.max(0.0, state.pressure - amount)
+    AUS_OK
+}
 @export("aus_pursuit_step") pub fn aus_pursuit_step(
     mut state: AusPursuitState, input: AusPursuitInput, mut events: AusEvents, dt: f64
 ) -> i32 {
@@ -290,3 +297,147 @@ fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
 }
 /// Severity of a hit on the player's car, for the damage model.
 @export("aus_fire_car_severity") pub fn aus_fire_car_severity(stars: i32) -> f64 { (3.0 + stars.to_f64()) / 53.0 }
+
+//# Fighting on foot
+
+/// Full health, hands empty, everything charged.
+@export("aus_fight_init") pub fn aus_fight_init(mut state: AusFightState) -> i32 {
+    state = fight_new()
+    AUS_OK
+}
+@export("aus_fight_input_init") pub fn aus_fight_input_init(mut input: AusFightInput) -> i32 {
+    input = AusFightInput { select: -1, ..AusFightInput.zero() }
+    AUS_OK
+}
+/// Hands, guard, dodge, charges and health for one step of 1 / AUS_RULES_HZ. Keep stepping
+/// with enabled 0 while driving or in a panel: health returns and emitters recharge.
+@export("aus_fight_step") pub fn aus_fight_step(
+    mut state: AusFightState, input: AusFightInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusFightInput>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || state.slot >= AUS_SLOT_COUNT || state.combo < 1 || state.combo > 3
+        || state.emitter < AUS_SLOT_PULSE || state.emitter > AUS_SLOT_ARC { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    fight_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_fight_view") pub fn aus_fight_view(state: AusFightState, input: AusFightInput, mut view: AusFightView) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusFightInput>()) { return AUS_ERR_VERSION }
+    if state.slot >= AUS_SLOT_COUNT || state.emitter > AUS_SLOT_ARC { return AUS_ERR_ARGUMENT }
+    let next = fight_view(state, input)
+    view = next
+    AUS_OK
+}
+/// Answer to AUS_EV_CONTACT with someone or something in reach. Pass the blow to
+/// aus_foe_hit. Do not call it when the blow meets air. In the ring use aus_bout_land.
+@export("aus_fight_land") pub fn aus_fight_land(mut state: AusFightState, target: u32, mut blow: AusBlow) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    if target > AUS_TARGET_BEAR { return AUS_ERR_NOT_FOUND }
+    let next = state
+    let result = fight_land(mut next, target)
+    state = next
+    blow = result
+    AUS_OK
+}
+/// Answer to AUS_EV_FIRE for each target hit. `part`: Scatter front 0 to 2, Arc jump 0 to 2,
+/// 1 for an arrow from a full draw. `gap`: metres from the burst of a flare, else 0.
+@export("aus_fight_shot") pub fn aus_fight_shot(slot: u32, part: u32, target: u32, gap: f64, mut blow: AusBlow) -> i32 {
+    if target > AUS_TARGET_BEAR || slot >= AUS_SLOT_COUNT { return AUS_ERR_NOT_FOUND }
+    if !finite(gap) { return AUS_ERR_ARGUMENT }
+    let result = fight_shot(slot, part, target, gap)
+    blow = result
+    AUS_OK
+}
+/// Someone's blow reaches Ilie. `angle` is between his facing and the attacker, radians.
+/// Gives AUS_EV_BLOCK, _PARRY, _EVADED or _HURT.
+@export("aus_fight_defend") pub fn aus_fight_defend(mut state: AusFightState, loss: f64, angle: f64, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    if !finite(loss) || !finite(angle) || loss < 0.0 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    fight_defend(mut next, loss, angle, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Harm a guard cannot stop. Only a shot can be dodged: pass 1. For a car, a fall or fire pass 0.
+@export("aus_fight_hurt") pub fn aus_fight_hurt(mut state: AusFightState, loss: f64, can_dodge: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    if !finite(loss) || loss < 0.0 { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    fight_hurt(mut next, loss, can_dodge == 1, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Food, a doctor or a new day.
+@export("aus_fight_heal") pub fn aus_fight_heal(mut state: AusFightState, amount: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    if !finite(amount) || amount < 0.0 { return AUS_ERR_ARGUMENT }
+    if state.health > 0.0 { state.health = std.f64.min(100.0, state.health + amount) }
+    AUS_OK
+}
+
+//# Everyone else in a fight
+
+/// Someone or something of AUS_TARGET_* at full health.
+@export("aus_foe_init") pub fn aus_foe_init(kind: u32, mut state: AusFoeState) -> i32 {
+    if kind > AUS_TARGET_BEAR { return AUS_ERR_NOT_FOUND }
+    state = foe_new(kind)
+    AUS_OK
+}
+@export("aus_foe_input_init") pub fn aus_foe_input_init(mut input: AusFoeInput) -> i32 {
+    input = AusFoeInput { distance: 1000.0, ..AusFoeInput.zero() }
+    AUS_OK
+}
+@export("aus_brawl_init") pub fn aus_brawl_init(seed: u32, mut brawl: AusBrawlState) -> i32 {
+    brawl = AusBrawlState { seed, ..AusBrawlState.zero() }
+    AUS_OK
+}
+/// Once per step, before the foes.
+@export("aus_brawl_step") pub fn aus_brawl_step(mut brawl: AusBrawlState, dt: f64) -> i32 {
+    if !valid(brawl.size, brawl.version, std.mem.size_of<AusBrawlState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    brawl.wait = std.f64.max(0.0, brawl.wait - dt)
+    AUS_OK
+}
+@export("aus_foe_step") pub fn aus_foe_step(
+    mut state: AusFoeState, input: AusFoeInput, mut brawl: AusBrawlState, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFoeState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusFoeInput>())
+        || !valid(brawl.size, brawl.version, std.mem.size_of<AusBrawlState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || !finite(input.distance) || !finite(input.lift) || state.kind > AUS_TARGET_BEAR { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    let shared = brawl
+    foe_step(mut next, input, mut shared, mut list, dt)
+    state = next
+    brawl = shared
+    events = list
+    AUS_OK
+}
+/// Take a blow. `secondary` 1 for the others in the arc of a sweep.
+@export("aus_foe_hit") pub fn aus_foe_hit(mut state: AusFoeState, blow: AusBlow, secondary: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFoeState>())
+        || !valid(blow.size, blow.version, std.mem.size_of<AusBlow>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = state
+    foe_hit(mut next, blow, secondary == 1, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Ilie turned the blow aside: 1.06 s open. Push the attacker away at 1.54 m/s.
+@export("aus_foe_parried") pub fn aus_foe_parried(mut state: AusFoeState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFoeState>()) { return AUS_ERR_VERSION }
+    state.punch = 0.0
+    state.stunned = 1.06
+    AUS_OK
+}

@@ -44,7 +44,7 @@ extern "C" {
 /* Bumped only when an existing struct changes. Every struct's `version` must equal it. */
 #define AUS_ABI_VERSION 1u
 /* Bumped when functions, structs or constants are added. */
-#define AUS_ABI_MINOR 0u
+#define AUS_ABI_MINOR 1u
 /* The call did its work. */
 #define AUS_OK 1
 /* Blood trapped (overflow, bounds, NULL or overlapping pointers). Nothing was written. */
@@ -563,6 +563,48 @@ AUS_CHECK(sizeof(AusEvents) == 784, "AusEvents layout");
 #define AUS_EV_SHOT 41u
 /* The aim was broken. a: officer index. */
 #define AUS_EV_AIM_LOST 42u
+/* A slot was taken in hand. a: AUS_SLOT_*, b: the old one. */
+#define AUS_EV_SLOT 48u
+/* A blow starts. a: 1 to 3 in the combo, b: AUS_BLOW_*. value: seconds it lasts. */
+#define AUS_EV_SWING 49u
+/* The fist or spanner is out. Find who is in reach and call aus_fight_land. a: 1 to 3,
+ * b: AUS_BLOW_*. value: reach, m. */
+#define AUS_EV_CONTACT 50u
+/* Fire along the reticle. a: AUS_SLOT_*. value: range, m. Take a flare from the pocket for
+ * the signal pistol and report AUS_CRIME_FLARE. */
+#define AUS_EV_FIRE 51u
+/* Nothing to fire. a: AUS_SLOT_*. */
+#define AUS_EV_EMPTY 52u
+/* Recharging. a: AUS_SLOT_*. value: seconds. */
+#define AUS_EV_RELOAD 53u
+/* Ready again. a: AUS_SLOT_*. */
+#define AUS_EV_LOADED 54u
+/* The guard went up or down. a: 1 or 0. */
+#define AUS_EV_GUARD 55u
+/* A blow caught on the guard. value: health lost. */
+#define AUS_EV_BLOCK 56u
+/* A blow turned aside. Pass it to aus_foe_parried. A counter is ready for 0.9 s. */
+#define AUS_EV_PARRY 57u
+/* A dodge starts. */
+#define AUS_EV_DODGE 58u
+/* A blow or shot missed because of a dodge. */
+#define AUS_EV_EVADED 59u
+/* Ilie is hit. value: health lost. Push him back at 2.4 m/s. */
+#define AUS_EV_HURT 60u
+/* No health left. value: seconds on the ground. */
+#define AUS_EV_DOWN 61u
+/* The neighbours are here: pass AUS_ACT_DETAINED to the story, then aus_pursuit_detained.
+ * In the ring the bout ends instead. */
+#define AUS_EV_RESCUED 62u
+/* Pass value to aus_pursuit_ease. */
+#define AUS_EV_EASE 63u
+/* Someone starts a blow at Ilie. value: seconds until it lands. */
+#define AUS_EV_FOE_SWING 64u
+/* The blow lands now: call aus_fight_defend unless grace or a transfer protects him.
+ * value: health it costs. */
+#define AUS_EV_FOE_CONTACT 65u
+/* Someone went down. a: AUS_TARGET_*, b: 1 for good. */
+#define AUS_EV_FOE_DOWN 66u
 
 /* ---- Story ---- */
 
@@ -761,6 +803,8 @@ AUS_CHECK(sizeof(AusStoryView) == 96, "AusStoryView layout");
 #define AUS_CRIME_CRASH 7u
 /* Brought down a lamp post or traffic light: 1 if there were none. */
 #define AUS_CRIME_POLE 8u
+/* Fired the signal pistol: 1 if there were none. */
+#define AUS_CRIME_FLARE 9u
 
 /* What the engine sees of the chase this step. */
 typedef struct AusPursuitInput {
@@ -901,6 +945,288 @@ typedef struct AusFireState {
 } AusFireState;
 AUS_CHECK(sizeof(AusFireState) == 80, "AusFireState layout");
 
+/* ---- Fighting on foot ---- */
+
+/* Belt slots, in the order of the number keys 1 to 8. */
+#define AUS_SLOT_FISTS 0u
+#define AUS_SLOT_PULSE 1u
+#define AUS_SLOT_SCATTER 2u
+#define AUS_SLOT_ARC 3u
+#define AUS_SLOT_SPANNER 4u
+#define AUS_SLOT_SIGNAL 5u
+/* Lent by mountain rescue, only on the Transfagarasan. */
+#define AUS_SLOT_BOW 6u
+#define AUS_SLOT_SPRAY 7u
+#define AUS_SLOT_COUNT 8u
+/* Buttons for AusFightInput.held and pressed.
+ * Left mouse. Strikes with fists or spanner, fires anything else. Held fists keep the combo going. */
+#define AUS_FIGHT_ATTACK 1u
+/* V. A heavy blow with whatever is in hand. */
+#define AUS_FIGHT_HEAVY 2u
+/* Q. A parry needs a fresh press in the last 0.23 s before contact. */
+#define AUS_FIGHT_GUARD 4u
+#define AUS_FIGHT_DODGE 8u
+/* Right mouse. With fists or spanner it raises the last emitter. */
+#define AUS_FIGHT_AIM 16u
+#define AUS_FIGHT_RELOAD 32u
+#define AUS_BLOW_HIT 0u
+/* The other hand: quick and light. */
+#define AUS_BLOW_SECOND 1u
+/* Third of a combo. */
+#define AUS_BLOW_FINISH 2u
+#define AUS_BLOW_HEAVY 3u
+/* After a parry or a dodge. */
+#define AUS_BLOW_COUNTER 4u
+/* Heavy blow with the spanner. Hits up to two more in an arc. */
+#define AUS_BLOW_SWEEP 5u
+/* From an emitter, an arrow or a flare. */
+#define AUS_BLOW_SHOT 6u
+#define AUS_TARGET_PASSER_BY 0u
+/* Story contacts and shopkeepers. They stagger and never go down. */
+#define AUS_TARGET_FRIEND 1u
+#define AUS_TARGET_OFFICER 2u
+#define AUS_TARGET_CAR 3u
+/* Militia or Ministry van. */
+#define AUS_TARGET_VAN 4u
+#define AUS_TARGET_PROP 5u
+/* Opponent in the ring. */
+#define AUS_TARGET_RIVAL 6u
+#define AUS_TARGET_BEAR 7u
+/* Top speeds on foot, m/s. */
+#define AUS_PACE_STROLL 1.53
+#define AUS_PACE_JOG 4.1
+#define AUS_PACE_SPRINT 7.4
+/* Sprint after coffee, a warm fountain or a hot meal. */
+#define AUS_PACE_ENERGY 8.67
+/* With the meter in his arms. */
+#define AUS_PACE_CARRY 3.3
+#define AUS_JUMP_SPEED 5.82
+/* Gravity on foot, m/s2. A jump is 1.16 m high and lasts 0.8 s. */
+#define AUS_JUMP_GRAVITY 14.55
+/* Seconds on the ground after health runs out. */
+#define AUS_DOWN_SECONDS 1.9
+/* Half the arc a guard covers, radians. */
+#define AUS_GUARD_ARC 1.99
+/* Scatter fires five fronts: part 0 on the reticle, 1 at one step either side, 2 at two.
+ * Someone in several fronts takes only the first, in that order. */
+#define AUS_SCATTER_STEP 0.132
+/* Arc hits part 0, then jumps to the nearest officer, vehicle or metal prop in the clear
+ * within this many metres for part 1, and from there for part 2. */
+#define AUS_ARC_HOP 8.5
+/* A flare leaves the shoulder at this speed, falls, and bursts on contact or at the fuse. */
+#define AUS_FLARE_SPEED 27.0
+#define AUS_FLARE_GRAVITY 11.2
+#define AUS_FLARE_FUSE 1.32
+/* Its light dazzles officers, patrol cars and bears with a clear line this far away, m. */
+#define AUS_FLARE_RADIUS 11.5
+#define AUS_FLARE_CAPACITY 12u
+#define AUS_ARROW_SPEED 47.0
+#define AUS_ARROW_GRAVITY 9.81
+/* Bear spray: how far it carries, m, and half its cone, radians. */
+#define AUS_SPRAY_REACH 7.2
+#define AUS_SPRAY_ARC 0.46
+
+typedef struct AusFightInput {
+    uint32_t size;
+    uint32_t version;
+    /* On foot and free: no panel, transfer, tumble, water, cutscene or wheel. Otherwise time
+     * passes and nothing else happens. */
+    uint32_t enabled;
+    /* AUS_FIGHT_* bits down now, and pressed since the last step. Send a press once. */
+    uint32_t held;
+    uint32_t pressed;
+    /* Bit per slot that may be drawn here. Fists always may. */
+    uint32_t owned;
+    /* Slot to take in hand, or -1. 0 puts everything away. */
+    int32_t select;
+    /* Mouse wheel: 1 next slot, -1 previous. */
+    int32_t cycle;
+    /* Off the ground: no blows, guard or dodge. Shooting works. */
+    uint32_t airborne;
+    /* 0 street, 1 in the ring between rounds, 2 in a live round. Fists only in the ring. */
+    uint32_t bout;
+    /* Flares in the pocket. */
+    uint32_t flares;
+    uint32_t reserved_flags;
+    double reserved[4];
+} AusFightInput;
+AUS_CHECK(sizeof(AusFightInput) == 80, "AusFightInput layout");
+
+typedef struct AusFightState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_SLOT_* in hand. */
+    uint32_t slot;
+    /* Emitter that aiming raises, 1 to 3. */
+    uint32_t emitter;
+    /* Current or last blow: 1 to 3 in the combo, AUS_BLOW_*, and whether it is the spanner. */
+    uint32_t combo;
+    uint32_t blow;
+    uint32_t iron;
+    /* The last blow landed on a person, so the next one continues the combo. */
+    uint32_t connected;
+    uint32_t guarding;
+    /* A press waiting for the hands to come free: 0 none, 1 light, 2 heavy. */
+    uint32_t buffered;
+    /* The attack button is held since a press that counted, and began with the fists. */
+    uint32_t firing;
+    uint32_t fists_held;
+    /* The guard press is fresh enough for a parry. */
+    uint32_t parry_armed;
+    uint32_t reserved_flags;
+    /* Charges per slot: Pulse 12, Scatter 5, Arc 7, bow 1, spray 5. */
+    uint32_t ammo[8];
+    /* Seconds of recharge left per slot. */
+    double reload[8];
+    double time;
+    /* 0 to 100. */
+    double health;
+    /* Progress of the blow and of the dodge, 0 when idle to 1. */
+    double punch;
+    double dodge;
+    /* Seconds the blow takes from start to end. */
+    double swing_time;
+    /* 0 down to 1 up. */
+    double guard;
+    /* 0 to 1, for the camera and the arms. */
+    double aim;
+    double recoil;
+    /* Seconds without control after a hit. */
+    double stunned;
+    /* Seconds before he can jump after a hit. */
+    double recovery;
+    /* Seconds left on the ground. */
+    double down;
+    /* Seconds in which nothing hurts. Keeps falling: under -5 health returns. */
+    double immune;
+    /* Seconds left of each window. Zero or less is over. */
+    double riposte;
+    double parry;
+    double parry_wait;
+    double dodge_wait;
+    double sequence;
+    double stance;
+    double buffer_left;
+    double swing_wait;
+    double shot_wait;
+    double spray_wait;
+    /* Seconds since the guard button went down. */
+    double guard_age;
+    double reserved[7];
+} AusFightState;
+AUS_CHECK(sizeof(AusFightState) == 392, "AusFightState layout");
+
+/* What the camera, the arms, the feet and the HUD need. */
+typedef struct AusFightView {
+    uint32_t size;
+    uint32_t version;
+    /* Free to act. */
+    uint32_t ready;
+    /* Hands up: face the opponent and walk around them. */
+    uint32_t fighting;
+    /* Something that shoots is raised. */
+    uint32_t aiming;
+    /* The next blow is a counter. */
+    uint32_t riposte;
+    /* A dodge avoids blows and shots now. */
+    uint32_t evading;
+    /* What fires or strikes now: the emitter while aiming with empty hands. */
+    uint32_t slot;
+    /* Charges left and in all. 0 and 0 for hands and spanner. */
+    uint32_t ammo;
+    uint32_t ammo_max;
+    /* Recharge done, 0 to 1. 1 when ready. */
+    double loaded;
+    /* Part of the blow at which it lands, 0.43 or 0.52. */
+    double contact;
+    /* How far to look for a target: reach at contact, m. */
+    double reach;
+    /* Before contact Ilie steps in at up to this speed, until stand_off metres remain. */
+    double lunge;
+    double stand_off;
+    /* Speed of the dodge now, m/s. */
+    double dash;
+    /* Top speed while fighting or aiming, m/s. 0 leaves the pace to the legs. */
+    double pace;
+    double reserved[5];
+} AusFightView;
+AUS_CHECK(sizeof(AusFightView) == 136, "AusFightView layout");
+
+/* One hit, worked out. Turn the push away from Ilie. */
+typedef struct AusBlow {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_BLOW_*. */
+    uint32_t kind;
+    /* AUS_CRIME_* to report, or -1. Not indoors, and not for Ilie's own car. */
+    int32_t crime;
+    /* Health it costs a person. Divide by 200 for the severity of a dent. */
+    double damage;
+    /* Speed it gives, m/s. */
+    double force;
+    /* Seconds without control. */
+    double stun;
+    /* Up to more others within more_arc radians either side of the target take this. */
+    uint32_t more;
+    uint32_t reserved_flags;
+    double more_arc;
+    double more_damage;
+    double more_force;
+    /* Camera shake, 0 to 1. */
+    double shake;
+    double reserved[4];
+} AusBlow;
+AUS_CHECK(sizeof(AusBlow) == 112, "AusBlow layout");
+
+/* Health and fists of someone who is not Ilie. */
+typedef struct AusFoeState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_TARGET_*. */
+    uint32_t kind;
+    /* Brought down, or a vehicle with no health left. Officers stay down for this pursuit: do not send another in their place. */
+    uint32_t out;
+    /* 0 to 100. */
+    double health;
+    double stunned;
+    /* 0 standing to 1 on the ground. */
+    double down;
+    /* Progress of a blow, 0 to 1. It lands at 0.46. */
+    double punch;
+    /* Seconds before the next blow. */
+    double wait;
+    /* Seconds of fear left: a passer-by runs. */
+    double panic;
+    double reserved[4];
+} AusFoeState;
+AUS_CHECK(sizeof(AusFoeState) == 96, "AusFoeState layout");
+
+typedef struct AusFoeInput {
+    uint32_t size;
+    uint32_t version;
+    /* Chasing Ilie, who is on foot and up, with a clear line and nobody about to shoot past. */
+    uint32_t can_strike;
+    int32_t stars;
+    double distance;
+    /* How far Ilie's feet are above the foe's, m. */
+    double lift;
+    double reserved[2];
+} AusFoeInput;
+AUS_CHECK(sizeof(AusFoeInput) == 48, "AusFoeInput layout");
+
+/* Shared by everyone who fights Ilie, so that one commits at a time. */
+typedef struct AusBrawlState {
+    uint32_t size;
+    uint32_t version;
+    /* For the pauses between blows. Any number. */
+    uint32_t seed;
+    uint32_t reserved_flags;
+    /* Seconds before anyone may start a blow. aus_brawl_step counts it down. */
+    double wait;
+    double reserved[3];
+} AusBrawlState;
+AUS_CHECK(sizeof(AusBrawlState) == 48, "AusBrawlState layout");
+
 /* ---- Library ---- */
 
 /* AUS_ABI_VERSION of the linked library. Compare it with the header once at startup. */
@@ -955,6 +1281,8 @@ int32_t aus_pursuit_offence(AusPursuitState *state, uint32_t offence, uint32_t s
 /* Clear the arrest pressure and give at least `seconds` of grace: 3.5 when the story moves
  * on, 2.8 after a takeover, 6 after a load. */
 int32_t aus_pursuit_calm(AusPursuitState *state, double seconds);
+/* Relax the arrest pressure by `amount`, as a parry, a dodge or a hit on an officer does. */
+int32_t aus_pursuit_ease(AusPursuitState *state, double amount);
 int32_t aus_pursuit_step(AusPursuitState *state, const AusPursuitInput *input, AusEvents *events, double dt);
 /* Finish an arrest: the stars the stage keeps, 9 s of grace and 5 s before patrols regroup. */
 int32_t aus_pursuit_detained(AusPursuitState *state, uint32_t stage, AusEvents *events);
@@ -976,6 +1304,43 @@ int32_t aus_fire_input_init(AusFireInput *input);
 int32_t aus_fire_step(AusFireState *state, const AusFireInput *input, AusEvents *events, double dt);
 /* Severity of a hit on the player's car, for the damage model. */
 double aus_fire_car_severity(int32_t stars);
+
+/* ---- Fighting on foot ---- */
+
+/* Full health, hands empty, everything charged. */
+int32_t aus_fight_init(AusFightState *state);
+int32_t aus_fight_input_init(AusFightInput *input);
+/* Hands, guard, dodge, charges and health for one step of 1 / AUS_RULES_HZ. Keep stepping
+ * with enabled 0 while driving or in a panel: health returns and emitters recharge. */
+int32_t aus_fight_step(AusFightState *state, const AusFightInput *input, AusEvents *events, double dt);
+int32_t aus_fight_view(const AusFightState *state, const AusFightInput *input, AusFightView *view);
+/* Answer to AUS_EV_CONTACT with someone or something in reach. Pass the blow to
+ * aus_foe_hit. Do not call it when the blow meets air. In the ring use aus_bout_land. */
+int32_t aus_fight_land(AusFightState *state, uint32_t target, AusBlow *blow);
+/* Answer to AUS_EV_FIRE for each target hit. `part`: Scatter front 0 to 2, Arc jump 0 to 2,
+ * 1 for an arrow from a full draw. `gap`: metres from the burst of a flare, else 0. */
+int32_t aus_fight_shot(uint32_t slot, uint32_t part, uint32_t target, double gap, AusBlow *blow);
+/* Someone's blow reaches Ilie. `angle` is between his facing and the attacker, radians.
+ * Gives AUS_EV_BLOCK, _PARRY, _EVADED or _HURT. */
+int32_t aus_fight_defend(AusFightState *state, double loss, double angle, AusEvents *events);
+/* Harm a guard cannot stop. Only a shot can be dodged: pass 1. For a car, a fall or fire pass 0. */
+int32_t aus_fight_hurt(AusFightState *state, double loss, uint32_t can_dodge, AusEvents *events);
+/* Food, a doctor or a new day. */
+int32_t aus_fight_heal(AusFightState *state, double amount);
+
+/* ---- Everyone else in a fight ---- */
+
+/* Someone or something of AUS_TARGET_* at full health. */
+int32_t aus_foe_init(uint32_t kind, AusFoeState *state);
+int32_t aus_foe_input_init(AusFoeInput *input);
+int32_t aus_brawl_init(uint32_t seed, AusBrawlState *brawl);
+/* Once per step, before the foes. */
+int32_t aus_brawl_step(AusBrawlState *brawl, double dt);
+int32_t aus_foe_step(AusFoeState *state, const AusFoeInput *input, AusBrawlState *brawl, AusEvents *events, double dt);
+/* Take a blow. `secondary` 1 for the others in the arc of a sweep. */
+int32_t aus_foe_hit(AusFoeState *state, const AusBlow *blow, uint32_t secondary, AusEvents *events);
+/* Ilie turned the blow aside: 1.06 s open. Push the attacker away at 1.54 m/s. */
+int32_t aus_foe_parried(AusFoeState *state);
 
 /* ---- Blood runtime ---- */
 

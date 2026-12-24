@@ -1,0 +1,545 @@
+// Fists, spanner, emitters, guard and dodge, and the people on the other end. The engine
+// aims and traces: timing, damage and what follows are here. Numbers come from
+// src/action.ts, src/combat/ and the officers in src/streets/traffic.ts.
+namespace austerity_sim
+
+const PARRY_WINDOW: f64 = 0.23
+const DODGE_TIME: f64 = 0.36
+const FOE_CONTACT: f64 = 0.46
+/// Blows per second of someone who is not Ilie.
+const FOE_PACE: f64 = 1.32
+/// The signal pistol breaks open 0.2 s after the shot.
+const FLARE_LOAD: f64 = 1.65
+
+@derive(Copy)
+struct Arm { cells: u32, recharge: f64, delay: f64, range: f64 }
+
+fn arm(slot: u32) -> Arm {
+    match slot {
+        AUS_SLOT_PULSE => Arm { cells: 12, recharge: 1.36, delay: 0.225, range: 74.0 },
+        AUS_SLOT_SCATTER => Arm { cells: 5, recharge: 1.65, delay: 0.67, range: 17.0 },
+        AUS_SLOT_ARC => Arm { cells: 7, recharge: 1.8, delay: 0.51, range: 32.0 },
+        AUS_SLOT_SIGNAL => Arm { cells: 0, recharge: FLARE_LOAD, delay: 0.23, range: AUS_FLARE_SPEED * AUS_FLARE_FUSE },
+        AUS_SLOT_BOW => Arm { cells: 1, recharge: 0.86, delay: 0.23, range: 62.0 },
+        AUS_SLOT_SPRAY => Arm { cells: 5, recharge: 4.2, delay: 0.23, range: AUS_SPRAY_REACH },
+        _ => Arm { cells: 0, recharge: 0.0, delay: 0.0, range: 0.0 }
+    }
+}
+fn has(bits: u32, one: u32) -> bool { bits & one != 0 }
+fn emitter(slot: u32) -> bool { slot >= AUS_SLOT_PULSE && slot <= AUS_SLOT_ARC }
+fn less(x: f64, dt: f64) -> f64 { std.f64.max(0.0, x - dt) }
+
+fn fight_new() -> AusFightState {
+    AusFightState {
+        emitter: AUS_SLOT_PULSE, combo: 1, health: 100.0, immune: -10.0, guard_age: 1000.0,
+        ammo: [0, 12, 5, 7, 0, 0, 1, 5],
+        ..AusFightState.zero()
+    }
+}
+
+fn AusFightState.ready(s: AusFightState, u: AusFightInput) -> bool {
+    u.enabled == 1 && s.stunned <= 0.0 && s.down <= 0.0 && s.health > 0.0
+}
+fn AusFightState.evading(s: AusFightState) -> bool { s.dodge > 0.035 && s.dodge < 0.84 }
+fn AusFightState.powerful(s: AusFightState) -> bool { s.blow >= AUS_BLOW_FINISH && s.blow <= AUS_BLOW_SWEEP }
+fn AusFightState.contact(s: AusFightState) -> f64 { if s.blow >= AUS_BLOW_HEAVY { 0.52 } else { 0.43 } }
+fn AusFightState.reach(s: AusFightState) -> f64 {
+    (if s.powerful() { 2.17 } else { 1.94 }) + (if s.iron == 1 { 0.31 } else { 0.0 })
+}
+fn AusFightState.armed(s: AusFightState, u: AusFightInput) -> bool {
+    u.bout == 0 && (emitter(s.slot) || s.slot >= AUS_SLOT_SIGNAL || has(u.held | u.pressed, AUS_FIGHT_AIM))
+}
+/// The attack button fires instead of striking.
+fn AusFightState.fires(s: AusFightState, u: AusFightInput) -> bool { s.guarding == 0 && s.armed(u) }
+fn AusFightState.hand(s: AusFightState, u: AusFightInput) -> u32 {
+    if s.armed(u) && s.slot < AUS_SLOT_SIGNAL { s.emitter } else { s.slot }
+}
+fn AusFightState.aiming(s: AusFightState, u: AusFightInput) -> bool {
+    s.ready(u) && u.bout == 0 && s.guarding == 0 && s.punch == 0.0 && s.dodge == 0.0
+        && (s.fires(u) || s.recoil > 0.15)
+}
+
+fn AusFightState.release(mut s: AusFightState, mut e: AusEvents) {
+    if s.guarding == 1 { e.add(AUS_EV_GUARD, 0, 0, 0.0) }
+    s.guarding = 0
+    s.firing = 0
+    s.fists_held = 0
+    s.buffered = 0
+    s.parry = 0.0
+    s.parry_armed = 0
+}
+fn AusFightState.take(mut s: AusFightState, slot: u32, mut e: AusEvents) {
+    if slot != s.slot { e.add(AUS_EV_SLOT, slot.to_i32(), s.slot.to_i32(), 0.0) }
+    // The pistol, bow and spray leave no wrist pose to blend out of.
+    if s.slot >= AUS_SLOT_SIGNAL && !emitter(slot) && slot < AUS_SLOT_SIGNAL { s.aim = 0.0 }
+    s.slot = slot
+    if emitter(slot) { s.emitter = slot }
+    s.recoil = 0.0
+    s.release(mut e)
+}
+fn owns(u: AusFightInput, slot: u32) -> bool { slot == AUS_SLOT_FISTS || has(u.owned, 1u32 << slot) }
+
+fn AusFightState.belt(mut s: AusFightState, u: AusFightInput, mut e: AusEvents) {
+    // The bow and the spray go back with the pass, everything goes away in the ring.
+    if s.slot > 0 && (!owns(u, s.slot) || u.bout > 0) { s.take(AUS_SLOT_FISTS, mut e) }
+    if !s.ready(u) || u.bout > 0 { return }
+    if u.select >= 0 && u.select < AUS_SLOT_COUNT.to_i32() && owns(u, u.select.to_u32()) {
+        s.take(u.select.to_u32(), mut e)
+    }
+    if u.cycle != 0 {
+        let step = if u.cycle > 0 { 1u32 } else { AUS_SLOT_COUNT - 1 }
+        let next = (s.slot + step) % AUS_SLOT_COUNT
+        while !owns(u, next) { next = (next + step) % AUS_SLOT_COUNT }
+        s.take(next, mut e)
+    }
+}
+
+fn AusFightState.recharge(mut s: AusFightState, slot: u32, mut e: AusEvents) {
+    let i = slot.to_u64()
+    if !(emitter(slot) || slot == AUS_SLOT_SPRAY) || s.reload[i] > 0.0 || s.ammo[i] >= arm(slot).cells { return }
+    s.reload[i] = arm(slot).recharge
+    e.add(AUS_EV_RELOAD, slot.to_i32(), 0, arm(slot).recharge)
+}
+
+/// Runs twice a step: for a fresh press, and later for a press that is still `pending`.
+fn AusFightState.shield(mut s: AusFightState, u: AusFightInput, pending: bool, mut e: AusEvents) {
+    if !pending && has(u.pressed, AUS_FIGHT_GUARD) && s.guarding == 0 {
+        s.guard_age = 0.0
+        s.parry_armed = if s.parry_wait <= 0.0 { 1 } else { 0 }
+    }
+    if u.enabled == 0 || !has(u.held | u.pressed, AUS_FIGHT_GUARD) {
+        if s.guarding == 1 { e.add(AUS_EV_GUARD, 0, 0, 0.0) }
+        s.guarding = 0
+        s.parry = 0.0
+        s.parry_armed = 0
+        return
+    }
+    // Keep a held guard through a landing or a stagger. The parry window belongs to the
+    // press, even if the hands cannot rise yet.
+    if s.guarding == 1 || !s.ready(u) || u.airborne == 1 || s.dodge > 0.0 { return }
+    if !pending && !has(u.pressed, AUS_FIGHT_GUARD) { return }
+    s.guarding = 1
+    s.buffered = 0
+    s.stance = 1.25
+    e.add(AUS_EV_GUARD, 1, 0, 0.0)
+    if s.parry_armed == 1 && s.guard_age < PARRY_WINDOW && (s.punch == 0.0 || s.punch > 0.66) {
+        s.parry = PARRY_WINDOW - s.guard_age
+        s.parry_wait = 0.41 - s.guard_age
+        s.punch = 0.0
+    }
+    s.parry_armed = 0
+}
+
+fn AusFightState.evade(mut s: AusFightState, u: AusFightInput, mut e: AusEvents) {
+    if !s.ready(u) || u.airborne == 1 || s.dodge_wait > 0.0 || (s.punch > 0.0 && s.punch < 0.46) { return }
+    s.dodge_wait = 0.63
+    s.stance = 1.3
+    s.buffered = 0
+    s.punch = 0.0
+    s.dodge = 0.001
+    e.add(AUS_EV_DODGE, 0, 0, DODGE_TIME)
+}
+
+fn swing_seconds(blow: u32, iron: bool) -> f64 {
+    match blow {
+        AUS_BLOW_HIT => if iron { 0.46 } else { 0.35 },
+        AUS_BLOW_SECOND => if iron { 0.44 } else { 0.33 },
+        AUS_BLOW_FINISH => if iron { 0.56 } else { 0.47 },
+        AUS_BLOW_COUNTER => if iron { 0.41 } else { 0.38 },
+        _ => if iron { 0.67 } else { 0.54 }
+    }
+}
+fn AusFightState.begin(mut s: AusFightState, u: AusFightInput, heavy: bool, mut e: AusEvents) {
+    let counter = s.riposte > 0.0
+    s.riposte = 0.0
+    s.combo = if s.connected == 1 && s.sequence > 0.0 && s.combo < 3 { s.combo + 1 } else { 1 }
+    // The blow belongs to the hand that started it, even if another slot is chosen before contact.
+    s.iron = if s.slot == AUS_SLOT_SPANNER && !has(u.held, AUS_FIGHT_AIM) { 1 } else { 0 }
+    s.blow = if counter { AUS_BLOW_COUNTER }
+        else if heavy { if s.iron == 1 { AUS_BLOW_SWEEP } else { AUS_BLOW_HEAVY } }
+        else { s.combo - 1 }
+    s.connected = 0
+    s.buffered = 0
+    s.punch = 0.001
+    s.swing_time = swing_seconds(s.blow, s.iron == 1)
+    s.swing_wait = s.swing_time + (if s.powerful() { 0.11 } else { 0.0 })
+    s.stance = 1.65
+    e.add(AUS_EV_SWING, s.combo.to_i32(), s.blow.to_i32(), s.swing_time)
+}
+
+fn AusFightState.fire(mut s: AusFightState, u: AusFightInput, mut e: AusEvents) {
+    let slot = s.hand(u)
+    let i = slot.to_u64()
+    let pistol = slot == AUS_SLOT_SIGNAL
+    // One shot for each squeeze.
+    if slot >= AUS_SLOT_SIGNAL { s.firing = 0 }
+    if s.shot_wait > 0.0 || s.reload[i] > 0.0 || s.punch > 0.0 { return }
+    if slot == AUS_SLOT_SPRAY {
+        if s.spray_wait > 0.0 { return }
+        s.spray_wait = 0.62
+    }
+    let left = if pistol { u.flares } else { s.ammo[i] }
+    if left == 0 {
+        e.add(AUS_EV_EMPTY, slot.to_i32(), 0, 0.0)
+        s.recharge(slot, mut e)
+        return
+    }
+    let info = arm(slot)
+    s.shot_wait = info.delay
+    s.recoil = 1.0
+    e.add(AUS_EV_FIRE, slot.to_i32(), 0, info.range)
+    if pistol {
+        if left > 1 { s.reload[i] = FLARE_LOAD + 0.2 }
+        return
+    }
+    s.ammo[i] = left - 1
+    if slot == AUS_SLOT_BOW {
+        s.reload[i] = info.recharge
+        e.add(AUS_EV_RELOAD, slot.to_i32(), 0, info.recharge)
+    } else if left == 1 { s.recharge(slot, mut e) }
+}
+
+fn AusFightState.attack(mut s: AusFightState, u: AusFightInput, heavy: bool, mut e: AusEvents) {
+    if !s.ready(u) || s.dodge > 0.0 || u.bout == 1 { return }
+    if !heavy && s.fires(u) {
+        s.fire(u, mut e)
+        return
+    }
+    if u.airborne == 1 { return }
+    if s.punch > 0.0 || s.swing_wait > 0.0 {
+        s.buffered = if heavy { 2 } else { 1 }
+        s.buffer_left = 0.34
+        return
+    }
+    s.begin(u, heavy, mut e)
+}
+
+fn AusFightState.clocks(mut s: AusFightState, u: AusFightInput, mut e: AusEvents, dt: f64) {
+    s.time += dt
+    s.recovery = less(s.recovery, dt)
+    s.recoil = less(s.recoil, 5.8 * dt)
+    s.riposte = less(s.riposte, dt)
+    s.parry = less(s.parry, dt)
+    s.parry_wait = less(s.parry_wait, dt)
+    s.dodge_wait = less(s.dodge_wait, dt)
+    s.sequence = less(s.sequence, dt)
+    s.stance = less(s.stance, dt)
+    s.buffer_left = less(s.buffer_left, dt)
+    s.swing_wait = less(s.swing_wait, dt)
+    s.shot_wait = less(s.shot_wait, dt)
+    s.spray_wait = less(s.spray_wait, dt)
+    s.immune = std.f64.max(-10.0, s.immune - dt)
+    s.guard_age = std.f64.min(1000.0, s.guard_age + dt)
+    for i in 1u64..8u64 {
+        let before = s.reload[i]
+        if before <= 0.0 { continue }
+        let after = less(before, dt)
+        s.reload[i] = after
+        let slot = i.to_u32()
+        if slot == AUS_SLOT_SIGNAL && before > FLARE_LOAD && after <= FLARE_LOAD {
+            e.add(AUS_EV_RELOAD, slot.to_i32(), 0, FLARE_LOAD)
+        }
+        if after == 0.0 {
+            s.ammo[i] = arm(slot).cells
+            e.add(AUS_EV_LOADED, slot.to_i32(), 0, 0.0)
+        }
+    }
+    if s.health <= 0.0 && s.down <= 0.0 && u.bout == 0 {
+        s.take(AUS_SLOT_FISTS, mut e)
+        s.punch = 0.0
+        s.dodge = 0.0
+        s.guard = 0.0
+        s.aim = 0.0
+        s.stance = 0.0
+        s.riposte = 0.0
+        s.health = 100.0
+        e.add(AUS_EV_RESCUED, 0, 0, 0.0)
+    }
+    if u.bout == 0 && s.health > 0.0 && s.immune < -5.0 { s.health = std.f64.min(100.0, s.health + 7.5 * dt) }
+}
+
+fn AusFightState.act(mut s: AusFightState, u: AusFightInput, mut e: AusEvents, dt: f64) {
+    s.belt(u, mut e)
+    if u.enabled == 0 { s.release(mut e) }
+    s.shield(u, false, mut e)
+    if has(u.pressed, AUS_FIGHT_RELOAD) && (s.ready(u) || s.slot == AUS_SLOT_SPRAY) {
+        s.recharge(if s.slot >= AUS_SLOT_SIGNAL { s.slot } else { s.emitter }, mut e)
+    }
+    if has(u.pressed, AUS_FIGHT_DODGE) { s.evade(u, mut e) }
+    if has(u.pressed, AUS_FIGHT_HEAVY) { s.attack(u, true, mut e) }
+    if has(u.pressed, AUS_FIGHT_ATTACK) {
+        s.firing = 1
+        s.fists_held = if s.armed(u) { 0 } else { 1 }
+        s.attack(u, false, mut e)
+    }
+    if !has(u.held, AUS_FIGHT_ATTACK) { s.firing = 0 }
+
+    s.clocks(u, mut e, dt)
+    s.aim += ((if !s.aiming(u) { 0.0 } else if s.slot >= AUS_SLOT_SIGNAL && !has(u.held, AUS_FIGHT_AIM) { 0.18 }
+        else { 1.0 }) - s.aim) * (1.0 - std.f64.exp(-17.0 * dt))
+    if s.dodge > 0.0 {
+        s.dodge += dt / DODGE_TIME
+        if s.dodge >= 1.0 { s.dodge = 0.0 }
+    }
+    // A guard asked for in the air or in a stagger goes up as soon as it can.
+    s.shield(u, true, mut e)
+    let up = s.guarding == 1 && s.ready(u) && s.punch == 0.0 && s.dodge == 0.0 && u.airborne == 0
+    s.guard = unit(s.guard + dt * (if up { 10.0 } else { -13.0 }))
+    if s.punch > 0.0 {
+        let before = s.punch
+        s.punch += dt / s.swing_time
+        if before < s.contact() && s.punch >= s.contact() && s.ready(u) {
+            e.add(AUS_EV_CONTACT, s.combo.to_i32(), s.blow.to_i32(), s.reach())
+        }
+        if s.punch >= 1.0 { s.punch = 0.0 }
+    }
+    if s.buffer_left <= 0.0 || u.bout == 1 { s.buffered = 0 }
+    if s.punch > 0.0 || !s.ready(u) { return }
+    if s.buffered > 0 && s.swing_wait <= 0.0 && u.airborne == 0 {
+        s.begin(u, s.buffered == 2, mut e)
+    } else if s.firing == 1 && s.guarding == 0 && (s.fists_held == 1 || emitter(s.slot) || has(u.held, AUS_FIGHT_AIM))
+        && (s.fists_held == 0 || s.swing_wait <= 0.0) {
+        s.attack(u, false, mut e)
+    }
+}
+fn fight_step(mut s: AusFightState, u: AusFightInput, mut e: AusEvents, dt: f64) {
+    s.act(u, mut e, dt)
+    s.stunned = less(s.stunned, dt)
+    s.down = less(s.down, dt)
+}
+
+fn fight_hurt(mut s: AusFightState, loss: f64, can_dodge: bool, mut e: AusEvents) {
+    if s.health <= 0.0 || s.immune > 0.0 { return }
+    if can_dodge && s.evading() {
+        e.add(AUS_EV_EVADED, 0, 0, 0.0)
+        return
+    }
+    let cost = std.f64.min(loss, s.health)
+    s.buffered = 0
+    s.punch = 0.0
+    s.sequence = 0.0
+    s.connected = 0
+    s.immune = 0.9
+    s.health -= cost
+    s.stunned = 0.22
+    s.recovery = 0.38
+    e.add(AUS_EV_HURT, 0, 0, cost)
+    if s.health <= 0.0 {
+        s.health = 0.0
+        s.down = AUS_DOWN_SECONDS
+        s.release(mut e)
+        e.add(AUS_EV_DOWN, 0, 0, AUS_DOWN_SECONDS)
+    }
+}
+fn fight_defend(mut s: AusFightState, loss: f64, angle: f64, mut e: AusEvents) {
+    if s.health <= 0.0 || s.down > 0.0 { return }
+    if s.evading() {
+        s.riposte = 0.54
+        e.add(AUS_EV_EVADED, 0, 0, 0.0)
+        e.add(AUS_EV_EASE, 0, 0, 0.12)
+        return
+    }
+    if s.guarding == 1 && s.punch == 0.0 && s.dodge == 0.0 && s.stunned <= 0.0 && std.f64.abs(angle) < AUS_GUARD_ARC {
+        if s.parry > 0.0 {
+            s.parry = 0.0
+            s.swing_wait = 0.0
+            s.riposte = 0.9
+            e.add(AUS_EV_PARRY, 0, 0, 0.0)
+            e.add(AUS_EV_EASE, 0, 0, 0.3)
+            return
+        }
+        let cost: f64 = 0.0
+        if s.immune <= 0.0 {
+            s.immune = 0.24
+            cost = clamp(std.f64.ceil(loss * 0.16), 0.0, std.f64.max(0.0, s.health - 1.0))
+        }
+        s.health -= cost
+        e.add(AUS_EV_BLOCK, 0, 0, cost)
+        return
+    }
+    fight_hurt(mut s, loss, false, mut e)
+}
+
+fn person(target: u32) -> bool {
+    match target { AUS_TARGET_CAR | AUS_TARGET_VAN | AUS_TARGET_PROP => false, _ => true }
+}
+fn crime(target: u32, shot: bool) -> i32 {
+    match target {
+        AUS_TARGET_PASSER_BY | AUS_TARGET_FRIEND => AUS_CRIME_ASSAULT.to_i32(),
+        AUS_TARGET_OFFICER => AUS_CRIME_ASSAULT_OFFICER.to_i32(),
+        AUS_TARGET_CAR => if shot { AUS_CRIME_DAMAGE.to_i32() } else { -1 },
+        AUS_TARGET_VAN => if shot { AUS_CRIME_ASSAULT_OFFICER.to_i32() } else { -1 },
+        _ => -1
+    }
+}
+/// What a push of `force` does to something that is not a person.
+fn push(target: u32, force: f64) -> f64 {
+    match target { AUS_TARGET_CAR | AUS_TARGET_VAN => force * 0.17, AUS_TARGET_PROP => force * 1.7, _ => force }
+}
+
+fn fight_land(mut s: AusFightState, target: u32) -> AusBlow {
+    let iron = s.iron == 1
+    let powerful = s.powerful()
+    let blow = AusBlow { kind: s.blow, crime: crime(target, false), shake: if powerful { 0.105 } else { 0.054 }, ..AusBlow.zero() }
+    let weight = if iron { 1.2 } else { 1.0 }
+    if !person(target) {
+        // Fists do nothing to a car. A crate, a sign or a bin takes the same from every blow.
+        if target == AUS_TARGET_PROP {
+            blow.damage = 45.0
+            blow.force = push(target, (if powerful { 5.8 } else { 3.8 }) * weight)
+        }
+        blow.shake = 0.05
+        return blow
+    }
+    s.connected = 1
+    s.sequence = if powerful { 0.0 } else { 0.87 }
+    blow.damage = match s.blow {
+        AUS_BLOW_HIT => if iron { 57.0 } else { 45.0 },
+        AUS_BLOW_SECOND => if iron { 54.0 } else { 32.0 },
+        AUS_BLOW_FINISH => if iron { 78.0 } else { 64.0 },
+        AUS_BLOW_COUNTER => if iron { 102.0 } else { 99.0 },
+        _ => if iron { 93.0 } else { 73.0 }
+    }
+    blow.force = (if powerful { 6.28 } else if s.blow == AUS_BLOW_SECOND { 1.77 } else { 2.35 }) * weight
+    blow.stun = 0.48
+    if s.blow == AUS_BLOW_SWEEP {
+        blow.more = 2
+        blow.more_arc = 1.06
+        blow.more_damage = 53.0
+        blow.more_force = blow.force * 0.67
+    }
+    blow
+}
+
+fn fight_shot(slot: u32, part: u32, target: u32, gap: f64) -> AusBlow {
+    let motor = target == AUS_TARGET_CAR || target == AUS_TARGET_VAN
+    let blow = AusBlow { kind: AUS_BLOW_SHOT, crime: crime(target, true), stun: if motor { 1.75 } else { 0.48 }, ..AusBlow.zero() }
+    let force: f64 = 0.0
+    match slot {
+        AUS_SLOT_PULSE => {
+            blow.damage = 57.0
+            force = 4.4
+            blow.shake = 0.031
+        }
+        AUS_SLOT_SCATTER => {
+            blow.damage = if part == 0 { 86.0 } else if part == 1 { 64.0 } else { 49.0 }
+            force = if part == 0 { 7.5 } else { 6.7 }
+            blow.shake = 0.083
+        }
+        AUS_SLOT_ARC => {
+            blow.damage = if part == 0 { 48.0 } else if part == 1 { 40.0 } else { 34.0 }
+            force = if part == 0 { 4.4 } else { 3.8 }
+            blow.stun = if motor { 3.4 } else { 1.28 }
+            blow.shake = 0.047
+        }
+        AUS_SLOT_BOW => {
+            blow.damage = if part == 1 { 190.0 } else { 112.0 }
+            force = if target == AUS_TARGET_BEAR { 1.2 } else { 2.6 }
+        }
+        AUS_SLOT_SIGNAL => {
+            // Light, not a blow: nobody is hurt or reported.
+            blow.crime = -1
+            blow.stun = if gap <= AUS_FLARE_RADIUS && (motor || target == AUS_TARGET_OFFICER || target == AUS_TARGET_BEAR) {
+                1.3 + 2.9 * (1.0 - std.f64.max(0.0, gap) / AUS_FLARE_RADIUS)
+            } else { 0.0 }
+            blow.shake = 0.071
+        }
+        AUS_SLOT_SPRAY => {
+            blow.crime = -1
+            blow.stun = if target == AUS_TARGET_BEAR { 1.5 } else { 0.0 }
+        }
+        _ => {
+            blow.crime = -1
+            blow.stun = 0.0
+        }
+    }
+    blow.force = push(target, force)
+    blow
+}
+
+fn fight_view(s: AusFightState, u: AusFightInput) -> AusFightView {
+    let ready = s.ready(u)
+    let aiming = s.aiming(u)
+    // A blow belongs to the hand that began it.
+    let slot = if s.slot < AUS_SLOT_SIGNAL && s.punch > 0.0 && s.iron == 1 { AUS_SLOT_SPANNER }
+        else if s.slot == AUS_SLOT_SPANNER && s.punch > 0.0 && !s.armed(u) { AUS_SLOT_FISTS }
+        else { s.hand(u) }
+    let i = slot.to_u64()
+    let info = arm(slot)
+    let fighting = ready && !aiming && (s.stance > 0.0 || s.guarding == 1 || u.bout > 0)
+    let before = s.punch > 0.0 && s.punch < s.contact()
+    let iron = s.iron == 1
+    AusFightView {
+        ready: flag(ready)
+        fighting: flag(fighting)
+        aiming: flag(aiming)
+        riposte: flag(s.riposte > 0.0)
+        evading: flag(s.evading())
+        slot
+        ammo: if slot == AUS_SLOT_SIGNAL { u.flares } else { s.ammo[i] }
+        ammo_max: if slot == AUS_SLOT_SIGNAL { AUS_FLARE_CAPACITY } else { info.cells }
+        loaded: if s.reload[i] <= 0.0 || info.recharge <= 0.0 { 1.0 } else { unit(1.0 - s.reload[i] / info.recharge) }
+        contact: s.contact()
+        reach: s.reach()
+        lunge: if !before { 0.0 } else if s.blow >= AUS_BLOW_HEAVY { 7.3 } else { 8.2 }
+        stand_off: if iron { 1.28 } else { 1.01 }
+        dash: if s.dodge > 0.0 { 9.8 * std.f64.pow(std.f64.sin(std.f64.PI * s.dodge), 0.62) } else { 0.0 }
+        pace: if s.punch > 0.0 || s.guard > 0.1 || s.dodge > 0.0 || fighting { 2.65 - s.guard * 0.78 }
+            else if aiming { 2.36 } else { 0.0 }
+        ..AusFightView.zero()
+    }
+}
+fn flag(b: bool) -> u32 { if b { 1 } else { 0 } }
+
+//# Everyone else
+
+fn foe_new(kind: u32) -> AusFoeState { AusFoeState { kind, health: 100.0, ..AusFoeState.zero() } }
+
+fn foe_hit(mut s: AusFoeState, blow: AusBlow, secondary: bool, mut e: AusEvents) {
+    if s.out == 1 { return }
+    let damage = if secondary { blow.more_damage } else { blow.damage }
+    s.stunned = if damage > 0.0 { blow.stun } else { std.f64.max(s.stunned, blow.stun) }
+    if blow.stun > 0.0 { s.punch = 0.0 }
+    let officer = s.kind == AUS_TARGET_OFFICER
+    if damage <= 0.0 { return }
+    s.panic = 4.5
+    // Fur, fat and muscle take the edge off everything short of a bonnet. A car loses 53
+    // of its 100 for a full crash, which is 200 points of damage.
+    let loss = damage * (match s.kind { AUS_TARGET_BEAR => 0.55, AUS_TARGET_CAR | AUS_TARGET_VAN => 0.265, _ => 1.0 })
+    s.health = std.f64.max(if s.kind == AUS_TARGET_FRIEND { 1.0 } else { 0.0 }, s.health - loss)
+    if s.health <= 0.0 {
+        s.out = 1
+        e.add(AUS_EV_FOE_DOWN, s.kind.to_i32(), 1, 0.0)
+    }
+    if officer { e.add(AUS_EV_EASE, 0, 0, if s.out == 1 { 0.36 } else { 0.12 }) }
+}
+
+@overflow(wrap)
+fn scramble(seed: u32) -> u32 { seed * 1664525 + 1013904223 }
+
+fn foe_step(mut s: AusFoeState, p: AusFoeInput, mut b: AusBrawlState, mut e: AusEvents, dt: f64) {
+    s.stunned = less(s.stunned, dt)
+    s.panic = less(s.panic, dt)
+    s.wait = less(s.wait, dt)
+    if !person(s.kind) { return }
+    s.down = unit(s.down + dt * (if s.out == 1 { 3.9 } else { -1.85 }))
+    if s.out == 1 || s.stunned > 0.0 || s.down > 0.0 {
+        s.punch = 0.0
+        return
+    }
+    if p.can_strike == 1 && p.distance < 1.69 && b.wait <= 0.0 && s.wait <= 0.0 && s.punch == 0.0 {
+        s.punch = 0.001
+        b.wait = 0.92 - p.stars.to_f64() * 0.035
+        b.seed = scramble(b.seed)
+        s.wait = 1.5 + 0.7 * b.seed.to_f64() / 4294967296.0
+        e.add(AUS_EV_FOE_SWING, 0, 0, FOE_CONTACT / FOE_PACE)
+    }
+    if s.punch > 0.0 {
+        let before = s.punch
+        s.punch += dt * FOE_PACE
+        if before < FOE_CONTACT && s.punch >= FOE_CONTACT && p.can_strike == 1 && p.distance < 1.8 && p.lift < 0.85 {
+            e.add(AUS_EV_FOE_CONTACT, 0, 0, 16.0)
+        }
+        if s.punch >= 1.0 { s.punch = 0.0 }
+    }
+}

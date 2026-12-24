@@ -29,7 +29,7 @@ fn offence_stars(stars: i32, offence: u32) -> i32 {
         AUS_CRIME_PATROL_CAR | AUS_CRIME_ASSAULT_OFFICER => most(3, stars),
         AUS_CRIME_RUN_OVER => most(2, stars + 1),
         AUS_CRIME_RUN_OVER_OFFICER => most(3, stars + 1),
-        AUS_CRIME_DAMAGE | AUS_CRIME_POLE => most(1, stars),
+        AUS_CRIME_DAMAGE | AUS_CRIME_POLE | AUS_CRIME_FLARE => most(1, stars),
         AUS_CRIME_CRASH => stars + 1,
         _ => -1
     }

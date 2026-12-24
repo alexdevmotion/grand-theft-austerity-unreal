@@ -9,7 +9,7 @@ namespace austerity_sim
 /// Bumped only when an existing struct changes. Every struct's `version` must equal it.
 pub const AUS_ABI_VERSION: u32 = 1
 /// Bumped when functions, structs or constants are added.
-pub const AUS_ABI_MINOR: u32 = 0
+pub const AUS_ABI_MINOR: u32 = 1
 
 /// The call did its work.
 pub const AUS_OK: i32 = 1
@@ -542,6 +542,48 @@ pub const AUS_EV_AIM_FIXED: u32 = 40
 pub const AUS_EV_SHOT: u32 = 41
 /// The aim was broken. a: officer index.
 pub const AUS_EV_AIM_LOST: u32 = 42
+/// A slot was taken in hand. a: AUS_SLOT_*, b: the old one.
+pub const AUS_EV_SLOT: u32 = 48
+/// A blow starts. a: 1 to 3 in the combo, b: AUS_BLOW_*. value: seconds it lasts.
+pub const AUS_EV_SWING: u32 = 49
+/// The fist or spanner is out. Find who is in reach and call aus_fight_land. a: 1 to 3,
+/// b: AUS_BLOW_*. value: reach, m.
+pub const AUS_EV_CONTACT: u32 = 50
+/// Fire along the reticle. a: AUS_SLOT_*. value: range, m. Take a flare from the pocket for
+/// the signal pistol and report AUS_CRIME_FLARE.
+pub const AUS_EV_FIRE: u32 = 51
+/// Nothing to fire. a: AUS_SLOT_*.
+pub const AUS_EV_EMPTY: u32 = 52
+/// Recharging. a: AUS_SLOT_*. value: seconds.
+pub const AUS_EV_RELOAD: u32 = 53
+/// Ready again. a: AUS_SLOT_*.
+pub const AUS_EV_LOADED: u32 = 54
+/// The guard went up or down. a: 1 or 0.
+pub const AUS_EV_GUARD: u32 = 55
+/// A blow caught on the guard. value: health lost.
+pub const AUS_EV_BLOCK: u32 = 56
+/// A blow turned aside. Pass it to aus_foe_parried. A counter is ready for 0.9 s.
+pub const AUS_EV_PARRY: u32 = 57
+/// A dodge starts.
+pub const AUS_EV_DODGE: u32 = 58
+/// A blow or shot missed because of a dodge.
+pub const AUS_EV_EVADED: u32 = 59
+/// Ilie is hit. value: health lost. Push him back at 2.4 m/s.
+pub const AUS_EV_HURT: u32 = 60
+/// No health left. value: seconds on the ground.
+pub const AUS_EV_DOWN: u32 = 61
+/// The neighbours are here: pass AUS_ACT_DETAINED to the story, then aus_pursuit_detained.
+/// In the ring the bout ends instead.
+pub const AUS_EV_RESCUED: u32 = 62
+/// Pass value to aus_pursuit_ease.
+pub const AUS_EV_EASE: u32 = 63
+/// Someone starts a blow at Ilie. value: seconds until it lands.
+pub const AUS_EV_FOE_SWING: u32 = 64
+/// The blow lands now: call aus_fight_defend unless grace or a transfer protects him.
+/// value: health it costs.
+pub const AUS_EV_FOE_CONTACT: u32 = 65
+/// Someone went down. a: AUS_TARGET_*, b: 1 for good.
+pub const AUS_EV_FOE_DOWN: u32 = 66
 
 //# Story
 
@@ -746,6 +788,8 @@ pub const AUS_CRIME_DAMAGE: u32 = 6
 pub const AUS_CRIME_CRASH: u32 = 7
 /// Brought down a lamp post or traffic light: 1 if there were none.
 pub const AUS_CRIME_POLE: u32 = 8
+/// Fired the signal pistol: 1 if there were none.
+pub const AUS_CRIME_FLARE: u32 = 9
 
 /// What the engine sees of the chase this step.
 @repr(C) @derive(Copy)
@@ -884,4 +928,291 @@ pub struct AusFireState {
     /// Seconds before anyone may aim.
     pub wait: f64
     pub reserved: [f64; 4]
+}
+
+//# Fighting on foot
+
+/// Belt slots, in the order of the number keys 1 to 8.
+pub const AUS_SLOT_FISTS: u32 = 0
+pub const AUS_SLOT_PULSE: u32 = 1
+pub const AUS_SLOT_SCATTER: u32 = 2
+pub const AUS_SLOT_ARC: u32 = 3
+pub const AUS_SLOT_SPANNER: u32 = 4
+pub const AUS_SLOT_SIGNAL: u32 = 5
+/// Lent by mountain rescue, only on the Transfagarasan.
+pub const AUS_SLOT_BOW: u32 = 6
+pub const AUS_SLOT_SPRAY: u32 = 7
+pub const AUS_SLOT_COUNT: u32 = 8
+
+/// Buttons for AusFightInput.held and pressed.
+/// Left mouse. Strikes with fists or spanner, fires anything else. Held fists keep the combo going.
+pub const AUS_FIGHT_ATTACK: u32 = 1
+/// V. A heavy blow with whatever is in hand.
+pub const AUS_FIGHT_HEAVY: u32 = 2
+/// Q. A parry needs a fresh press in the last 0.23 s before contact.
+pub const AUS_FIGHT_GUARD: u32 = 4
+pub const AUS_FIGHT_DODGE: u32 = 8
+/// Right mouse. With fists or spanner it raises the last emitter.
+pub const AUS_FIGHT_AIM: u32 = 16
+pub const AUS_FIGHT_RELOAD: u32 = 32
+
+pub const AUS_BLOW_HIT: u32 = 0
+/// The other hand: quick and light.
+pub const AUS_BLOW_SECOND: u32 = 1
+/// Third of a combo.
+pub const AUS_BLOW_FINISH: u32 = 2
+pub const AUS_BLOW_HEAVY: u32 = 3
+/// After a parry or a dodge.
+pub const AUS_BLOW_COUNTER: u32 = 4
+/// Heavy blow with the spanner. Hits up to two more in an arc.
+pub const AUS_BLOW_SWEEP: u32 = 5
+/// From an emitter, an arrow or a flare.
+pub const AUS_BLOW_SHOT: u32 = 6
+
+pub const AUS_TARGET_PASSER_BY: u32 = 0
+/// Story contacts and shopkeepers. They stagger and never go down.
+pub const AUS_TARGET_FRIEND: u32 = 1
+pub const AUS_TARGET_OFFICER: u32 = 2
+pub const AUS_TARGET_CAR: u32 = 3
+/// Militia or Ministry van.
+pub const AUS_TARGET_VAN: u32 = 4
+pub const AUS_TARGET_PROP: u32 = 5
+/// Opponent in the ring.
+pub const AUS_TARGET_RIVAL: u32 = 6
+pub const AUS_TARGET_BEAR: u32 = 7
+
+/// Top speeds on foot, m/s.
+pub const AUS_PACE_STROLL: f64 = 1.53
+pub const AUS_PACE_JOG: f64 = 4.1
+pub const AUS_PACE_SPRINT: f64 = 7.4
+/// Sprint after coffee, a warm fountain or a hot meal.
+pub const AUS_PACE_ENERGY: f64 = 8.67
+/// With the meter in his arms.
+pub const AUS_PACE_CARRY: f64 = 3.3
+pub const AUS_JUMP_SPEED: f64 = 5.82
+/// Gravity on foot, m/s2. A jump is 1.16 m high and lasts 0.8 s.
+pub const AUS_JUMP_GRAVITY: f64 = 14.55
+/// Seconds on the ground after health runs out.
+pub const AUS_DOWN_SECONDS: f64 = 1.9
+/// Half the arc a guard covers, radians.
+pub const AUS_GUARD_ARC: f64 = 1.99
+
+/// Scatter fires five fronts: part 0 on the reticle, 1 at one step either side, 2 at two.
+/// Someone in several fronts takes only the first, in that order.
+pub const AUS_SCATTER_STEP: f64 = 0.132
+/// Arc hits part 0, then jumps to the nearest officer, vehicle or metal prop in the clear
+/// within this many metres for part 1, and from there for part 2.
+pub const AUS_ARC_HOP: f64 = 8.5
+/// A flare leaves the shoulder at this speed, falls, and bursts on contact or at the fuse.
+pub const AUS_FLARE_SPEED: f64 = 27.0
+pub const AUS_FLARE_GRAVITY: f64 = 11.2
+pub const AUS_FLARE_FUSE: f64 = 1.32
+/// Its light dazzles officers, patrol cars and bears with a clear line this far away, m.
+pub const AUS_FLARE_RADIUS: f64 = 11.5
+pub const AUS_FLARE_CAPACITY: u32 = 12
+pub const AUS_ARROW_SPEED: f64 = 47.0
+pub const AUS_ARROW_GRAVITY: f64 = 9.81
+/// Bear spray: how far it carries, m, and half its cone, radians.
+pub const AUS_SPRAY_REACH: f64 = 7.2
+pub const AUS_SPRAY_ARC: f64 = 0.46
+
+@repr(C) @derive(Copy)
+pub struct AusFightInput {
+    pub size: u32
+    pub version: u32
+    /// On foot and free: no panel, transfer, tumble, water, cutscene or wheel. Otherwise time
+    /// passes and nothing else happens.
+    pub enabled: u32
+    /// AUS_FIGHT_* bits down now, and pressed since the last step. Send a press once.
+    pub held: u32
+    pub pressed: u32
+    /// Bit per slot that may be drawn here. Fists always may.
+    pub owned: u32
+    /// Slot to take in hand, or -1. 0 puts everything away.
+    pub select: i32
+    /// Mouse wheel: 1 next slot, -1 previous.
+    pub cycle: i32
+    /// Off the ground: no blows, guard or dodge. Shooting works.
+    pub airborne: u32
+    /// 0 street, 1 in the ring between rounds, 2 in a live round. Fists only in the ring.
+    pub bout: u32
+    /// Flares in the pocket.
+    pub flares: u32
+    pub reserved_flags: u32
+    pub reserved: [f64; 4]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusFightState {
+    pub size: u32
+    pub version: u32
+    /// AUS_SLOT_* in hand.
+    pub slot: u32
+    /// Emitter that aiming raises, 1 to 3.
+    pub emitter: u32
+    /// Current or last blow: 1 to 3 in the combo, AUS_BLOW_*, and whether it is the spanner.
+    pub combo: u32
+    pub blow: u32
+    pub iron: u32
+    /// The last blow landed on a person, so the next one continues the combo.
+    pub connected: u32
+    pub guarding: u32
+    /// A press waiting for the hands to come free: 0 none, 1 light, 2 heavy.
+    pub buffered: u32
+    /// The attack button is held since a press that counted, and began with the fists.
+    pub firing: u32
+    pub fists_held: u32
+    /// The guard press is fresh enough for a parry.
+    pub parry_armed: u32
+    pub reserved_flags: u32
+    /// Charges per slot: Pulse 12, Scatter 5, Arc 7, bow 1, spray 5.
+    pub ammo: [u32; 8]
+    /// Seconds of recharge left per slot.
+    pub reload: [f64; 8]
+    pub time: f64
+    /// 0 to 100.
+    pub health: f64
+    /// Progress of the blow and of the dodge, 0 when idle to 1.
+    pub punch: f64
+    pub dodge: f64
+    /// Seconds the blow takes from start to end.
+    pub swing_time: f64
+    /// 0 down to 1 up.
+    pub guard: f64
+    /// 0 to 1, for the camera and the arms.
+    pub aim: f64
+    pub recoil: f64
+    /// Seconds without control after a hit.
+    pub stunned: f64
+    /// Seconds before he can jump after a hit.
+    pub recovery: f64
+    /// Seconds left on the ground.
+    pub down: f64
+    /// Seconds in which nothing hurts. Keeps falling: under -5 health returns.
+    pub immune: f64
+    /// Seconds left of each window. Zero or less is over.
+    pub riposte: f64
+    pub parry: f64
+    pub parry_wait: f64
+    pub dodge_wait: f64
+    pub sequence: f64
+    pub stance: f64
+    pub buffer_left: f64
+    pub swing_wait: f64
+    pub shot_wait: f64
+    pub spray_wait: f64
+    /// Seconds since the guard button went down.
+    pub guard_age: f64
+    pub reserved: [f64; 7]
+}
+
+/// What the camera, the arms, the feet and the HUD need.
+@repr(C) @derive(Copy)
+pub struct AusFightView {
+    pub size: u32
+    pub version: u32
+    /// Free to act.
+    pub ready: u32
+    /// Hands up: face the opponent and walk around them.
+    pub fighting: u32
+    /// Something that shoots is raised.
+    pub aiming: u32
+    /// The next blow is a counter.
+    pub riposte: u32
+    /// A dodge avoids blows and shots now.
+    pub evading: u32
+    /// What fires or strikes now: the emitter while aiming with empty hands.
+    pub slot: u32
+    /// Charges left and in all. 0 and 0 for hands and spanner.
+    pub ammo: u32
+    pub ammo_max: u32
+    /// Recharge done, 0 to 1. 1 when ready.
+    pub loaded: f64
+    /// Part of the blow at which it lands, 0.43 or 0.52.
+    pub contact: f64
+    /// How far to look for a target: reach at contact, m.
+    pub reach: f64
+    /// Before contact Ilie steps in at up to this speed, until stand_off metres remain.
+    pub lunge: f64
+    pub stand_off: f64
+    /// Speed of the dodge now, m/s.
+    pub dash: f64
+    /// Top speed while fighting or aiming, m/s. 0 leaves the pace to the legs.
+    pub pace: f64
+    pub reserved: [f64; 5]
+}
+
+/// One hit, worked out. Turn the push away from Ilie.
+@repr(C) @derive(Copy)
+pub struct AusBlow {
+    pub size: u32
+    pub version: u32
+    /// AUS_BLOW_*.
+    pub kind: u32
+    /// AUS_CRIME_* to report, or -1. Not indoors, and not for Ilie's own car.
+    pub crime: i32
+    /// Health it costs a person. Divide by 200 for the severity of a dent.
+    pub damage: f64
+    /// Speed it gives, m/s.
+    pub force: f64
+    /// Seconds without control.
+    pub stun: f64
+    /// Up to more others within more_arc radians either side of the target take this.
+    pub more: u32
+    pub reserved_flags: u32
+    pub more_arc: f64
+    pub more_damage: f64
+    pub more_force: f64
+    /// Camera shake, 0 to 1.
+    pub shake: f64
+    pub reserved: [f64; 4]
+}
+
+/// Health and fists of someone who is not Ilie.
+@repr(C) @derive(Copy)
+pub struct AusFoeState {
+    pub size: u32
+    pub version: u32
+    /// AUS_TARGET_*.
+    pub kind: u32
+    /// Brought down, or a vehicle with no health left. Officers stay down for this pursuit: do not send another in their place.
+    pub out: u32
+    /// 0 to 100.
+    pub health: f64
+    pub stunned: f64
+    /// 0 standing to 1 on the ground.
+    pub down: f64
+    /// Progress of a blow, 0 to 1. It lands at 0.46.
+    pub punch: f64
+    /// Seconds before the next blow.
+    pub wait: f64
+    /// Seconds of fear left: a passer-by runs.
+    pub panic: f64
+    pub reserved: [f64; 4]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusFoeInput {
+    pub size: u32
+    pub version: u32
+    /// Chasing Ilie, who is on foot and up, with a clear line and nobody about to shoot past.
+    pub can_strike: u32
+    pub stars: i32
+    pub distance: f64
+    /// How far Ilie's feet are above the foe's, m.
+    pub lift: f64
+    pub reserved: [f64; 2]
+}
+
+/// Shared by everyone who fights Ilie, so that one commits at a time.
+@repr(C) @derive(Copy)
+pub struct AusBrawlState {
+    pub size: u32
+    pub version: u32
+    /// For the pauses between blows. Any number.
+    pub seed: u32
+    pub reserved_flags: u32
+    /// Seconds before anyone may start a blow. aus_brawl_step counts it down.
+    pub wait: f64
+    pub reserved: [f64; 3]
 }
