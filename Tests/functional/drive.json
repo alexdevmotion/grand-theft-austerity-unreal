@@ -1,0 +1,24 @@
+{
+ "about": "Get in, pull away, brake, reverse and get out, on the keyboard.",
+ "limit": 180,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"teleport": {"anchor": "story.dacia", "dx": -2.2}},
+  {"wait": 1},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": true}, "within": 10, "because": "Ilie gets into the Dacia"},
+  {"wait": 1.5},
+  {"press": ["W"]},
+  {"wait": 5},
+  {"expect": {"speed_min": 15, "engine": true, "moved_min": 0}, "within": 3, "because": "it pulls away"},
+  {"shot": "moving"},
+  {"release": ["W"]},
+  {"press": ["S"]},
+  {"expect": {"speed_max": 2}, "within": 8, "because": "it stops"},
+  {"release": ["S"]},
+  {"wait": 1},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": false}, "within": 8, "because": "Ilie gets out"},
+  {"shot": "out"}
+ ]
+}

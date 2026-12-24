@@ -1,0 +1,16 @@
+{
+ "about": "Five stars bring the Miliția, and they give up when nothing keeps them interested.",
+ "limit": 240,
+ "steps": [
+  {"expect": {"stars": 0}, "within": 20, "because": "the game is running"},
+  {"take": 0},
+  {"wait": 2},
+  {"stars": 5},
+  {"expect": {"actors": {"class": "AusterityCar", "min": 3, "radius": 150}, "stars_min": 5}, "within": 25, "because": "patrols arrive"},
+  {"drive": {"via": ["sites.nicu"], "speed": 80}, "seconds": 40},
+  {"shot": "chase"},
+  {"stars": 0},
+  {"wait": 2},
+  {"expect": {"stars": 0}, "within": 5, "because": "clearing the stars ends the chase"}
+ ]
+}

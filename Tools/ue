@@ -65,7 +65,8 @@ def main():
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])
-        run = [CMD, PROJECT, '-run=pythonscript', f'-script={script} {tail}'.strip(), *QUIET]
+        run = [CMD, PROJECT, '-run=pythonscript', f'-script={script} {tail}'.strip(),
+               '-AllowCommandletRendering', *QUIET]
     elif verb == 'run':
         run = [EDITOR, PROJECT, *rest]
     elif verb == 'game':

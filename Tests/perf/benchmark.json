@@ -1,137 +1,32 @@
 {
- "about": "The standard measurement. Tools/perf/run.sh benchmark",
- "limit": 900,
+ "about": "The standard measurement. Run it with Tools/perf/run.sh benchmark.",
+ "limit": 1200,
  "steps": [
-  {
-   "note": "camera version: replaced by drives once cars and traffic are in the map"
-  },
-  {
-   "wait": 8
-  },
-  {
-   "segment": "afi_dusk",
-   "seconds": 18,
-   "warmup": 3,
-   "camera": {
-    "from": [
-     -290,
-     234
-    ],
-    "via": [
-     "sites.alex",
-     [
-      -200,
-      -200
-     ]
-    ],
-    "speed": 45,
-    "height": 1.4
-   }
-  },
-  {
-   "segment": "centre_high_speed",
-   "seconds": 18,
-   "warmup": 3,
-   "camera": {
-    "from": [
-     -200,
-     -200
-    ],
-    "via": [
-     [
-      200,
-      -200
-     ],
-     [
-      300,
-      300
-     ],
-     [
-      0,
-      300
-     ],
-     [
-      -300,
-      300
-     ]
-    ],
-    "speed": 130,
-    "height": 1.4
-   }
-  },
-  {
-   "segment": "ring_streaming",
-   "seconds": 18,
-   "warmup": 3,
-   "camera": {
-    "from": [
-     -391,
-     -632
-    ],
-    "via": [
-     [
-      -632,
-      -52
-     ],
-     [
-      -632,
-      391
-     ],
-     [
-      -348,
-      632
-     ],
-     [
-      200,
-      632
-     ]
-    ],
-    "speed": 180,
-    "height": 2
-   }
-  },
-  {
-   "segment": "beach",
-   "seconds": 14,
-   "warmup": 4,
-   "camera": {
-    "path": [
-     [
-      1000,
-      1.6,
-      700
-     ],
-     [
-      1010,
-      1.6,
-      800
-     ],
-     [
-      1030,
-      1.6,
-      900
-     ],
-     [
-      1050,
-      1.6,
-      1000
-     ]
-    ],
-    "speed": 60
-   }
-  },
-  {
-   "segment": "hairpins",
-   "seconds": 18,
-   "warmup": 4,
-   "camera": {
-    "pass": [
-     1848,
-     3348
-    ],
-    "speed": 70,
-    "height": 1.4
-   }
-  }
+  {"wait": 10},
+  {"take": 0},
+  {"wait": 2},
+  {"console": "Austerity.Weather wet_dusk"},
+  {"wait": 3},
+  {"segment": "dense_traffic", "warmup": 4, "seconds": 34, "drive": {"via": ["sites.alex", [0, 0], "sites.nicu"], "speed": 50}},
+  {"console": "Austerity.Weather night_rain"},
+  {"keys": ["C"]},
+  {"wait": 3},
+  {"segment": "night_rain_cockpit", "warmup": 4, "seconds": 34, "drive": {"via": [[200, 0], [200, 200], [0, 200], [-200, 200]], "speed": 55}},
+  {"keys": ["C"]},
+  {"keys": ["C"]},
+  {"stars": 5},
+  {"wait": 2},
+  {"segment": "five_star_chase", "warmup": 4, "seconds": 40, "drive": {"via": [[-200, 0], [0, 0], [0, -200], [200, -200]], "speed": 90}},
+  {"stars": 0},
+  {"console": "Austerity.Weather dry_day"},
+  {"wait": 2},
+  {"segment": "destruction", "warmup": 1, "seconds": 20, "camera": {"from": [-290, 234], "via": ["sites.alex"], "speed": 60, "height": 1.4, "leave_player": true}},
+  {"teleport": {"x": -391, "y": 0, "z": -632, "yaw": 1.5708}},
+  {"wait": 4},
+  {"segment": "high_speed_streaming", "warmup": 4, "seconds": 34, "drive": {"via": [[-632, -52], [-632, 391], [-348, 632], [200, 632]], "speed": 130}},
+  {"segment": "station_crowd", "warmup": 5, "seconds": 18, "camera": {"path": [[-262, 1.7, -16], [-250, 1.7, -22], [-236, 1.7, -30], [-225, 1.7, -45]], "speed": 6}},
+  {"segment": "beach", "warmup": 6, "seconds": 18, "camera": {"path": [[1040, 1.7, 760], [1055, 1.7, 850], [1066, 1.7, 930], [1060, 1.7, 1000]], "speed": 25}},
+  {"console": "Austerity.Weather mountain_after_rain"},
+  {"segment": "hairpins", "warmup": 6, "seconds": 34, "camera": {"pass": [1848, 3400], "speed": 80, "height": 1.4}}
  ]
 }

@@ -39,10 +39,8 @@ for area in ${areas[@]+"${areas[@]}"}; do
   fi
   echo "[content] building $area"
   log=$logs/$area.log; start=$SECONDS
-  # Most scripts run in the commandlet. One that edits levels says in its header that it needs the editor itself.
-  if sed -n 1,12p "$script" | grep -q 'ue run -ExecutePythonScript'; then
-    run=(Tools/ue run -ExecutePythonScript="$PWD/$script" -unattended -nullrhi -nosplash -NoSound -stdout -FullStdOutLogOutput)
-  else run=(Tools/ue py "$script"); fi
+  # An area may bring its own runner, for example because it needs the whole editor.
+  if [ -x "Tools/build-$area.sh" ]; then run=("Tools/build-$area.sh"); else run=(Tools/ue py "$script"); fi
   # The engine can exit 0 after a Python exception, so read the log too.
   if "${run[@]}" > "$log" 2>&1 && ! grep -qE 'LogPython: Error|Traceback \(most recent call last\)' "$log"; then
     echo "$print" > "$stamps/$area"
@@ -50,7 +48,7 @@ for area in ${areas[@]+"${areas[@]}"}; do
   else
     rm -f "$stamps/$area"; failed+=("$area")
     echo "[content] $area FAILED, see $log"
-    grep -E 'LogPython: Error|Fatal error|Assertion failed' "$log" | head -20 || true
+    grep -E 'LogPython: Error|Fatal error|Assertion failed|: Error: ' "$log" | grep -v 'LogInit: Display' | sed 's/^\[[^]]*\]\[[ 0-9]*\]//' | tail -12 || true
   fi
 done
 
