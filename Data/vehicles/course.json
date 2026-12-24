@@ -1,0 +1,46 @@
+{
+ "space": "ue-m",
+ "about": "The handling course. Metres in Unreal's own axes: x forward, y right, z up, yaw in degrees to the right. Built at run time by AAusterityCourse, driven by Tests/drive/course.sh.",
+ "blocks": [
+  {"name": "field", "surface": "Asphalt", "centre": [650, -40, -0.5], "size": [1500, 240, 1.0]},
+  {"name": "apron", "surface": "Grass", "centre": [650, 0, -0.6], "size": [1900, 900, 1.0]},
+  {"name": "cobbles", "surface": "Cobble", "centre": [330, 120, -0.49], "size": [340, 16, 1.0]},
+  {"name": "cobble run-up", "surface": "Asphalt", "centre": [30, 120, -0.49], "size": [260, 16, 1.0]},
+  {"name": "kerb road", "surface": "Asphalt", "centre": [200, 160, -0.49], "size": [600, 16, 1.0]},
+  {"name": "pavement", "surface": "Pavement", "centre": [100, 160, 0.07], "size": [12, 16, 0.12]},
+  {"name": "rail left", "surface": "Rail", "centre": [230, 160, 0.004], "size": [70, 0.07, 0.024], "yaw": 12},
+  {"name": "rail right", "surface": "Rail", "centre": [230, 161.47, 0.004], "size": [70, 0.07, 0.024], "yaw": 12},
+  {"name": "shoulder", "surface": "Gravel", "centre": [380, 163.5, -0.47], "size": [140, 3.4, 1.0]},
+  {"name": "hill foot", "surface": "Asphalt", "centre": [-15, 205, -0.5], "size": [60, 12, 1.02]}
+ ],
+ "holes": [
+  {"centre": [160, 159.2, 0.012], "radius": 0.45, "depth": 0.075},
+  {"centre": [172, 160.8, 0.012], "radius": 0.5, "depth": 0.09}
+ ],
+ "puddles": [
+  {"centre": [330, 119, 0.01], "radius": 6, "depth": 0.012},
+  {"centre": [900, 8, 0.0], "radius": 9, "depth": 0.016},
+  {"centre": [915, 11, 0.0], "radius": 9, "depth": 0.016}
+ ],
+ "roads": [
+  {"name": "hill", "surface": "Asphalt", "width": 9, "start": [15, 205, 0.011], "yaw": 0, "path": [{"straight": 10, "grade": 0}, {"straight": 14, "grade": 0.18, "ease": true}, {"straight": 130, "grade": 0.18}, {"straight": 20, "grade": 0, "ease": true}, {"straight": 40, "grade": 0}]},
+  {"name": "pass", "surface": "Asphalt", "width": 7.4, "start": [0, 330, 26], "yaw": 0, "path": [{"straight": 40, "grade": 0}, {"straight": 10, "grade": -0.08, "ease": true}, {"straight": 75, "grade": -0.08}, {"turn": 180, "radius": 10.5, "grade": -0.05}, {"straight": 80, "grade": -0.08}, {"turn": -180, "radius": 11.5, "grade": -0.05}, {"straight": 45, "grade": -0.08}, {"turn": 55, "radius": 38, "grade": -0.06}, {"straight": 30, "grade": -0.05}, {"straight": 12, "grade": 0, "ease": true}, {"straight": 50, "grade": 0}]}
+ ],
+ "sections": [
+  {"id": "parking", "title": "Parking", "start": [0, -30, 0], "yaw": 0, "time": 34, "drive": "path", "pace": 9, "path": [{"straight": 16}, {"turn": 90, "radius": 6.4}, {"straight": 4}, {"turn": 90, "radius": 6.4}, {"straight": 14}, {"turn": 90, "radius": 6.4}, {"straight": 9}], "stop": true},
+  {"id": "turning", "title": "Turning circle at full lock", "start": [60, -110, 0], "yaw": 0, "time": 16, "drive": "tape", "tape": [[0, 0, 0.35, 0], [1.6, 0, 0.12, 0], [2.0, 1, 0.16, 0], [16, 1, 0.16, 0]]},
+  {"id": "launch", "title": "Standing start to 100 km/h", "start": [0, 0, 0], "yaw": 0, "time": 34, "until": "kmh>100", "drive": "tape", "tape": [[0, 0, 1, 0]]},
+  {"id": "stop50", "title": "Emergency stop from 50 km/h", "start": [0, 0, 0], "yaw": 0, "time": 40, "drive": "stop", "pace": 50},
+  {"id": "stop90", "title": "Emergency stop from 90 km/h", "start": [0, 0, 0], "yaw": 0, "time": 60, "drive": "stop", "pace": 90},
+  {"id": "slalom", "title": "Slalom, 18 m cones", "start": [0, -20, 0], "yaw": 0, "time": 45, "drive": "slalom", "pace": 52, "first": 90, "gap": 18, "cones": 8, "swing": 1.5},
+  {"id": "cobbles", "title": "Wet cobbles, stop from 50 km/h", "start": [-60, 120, 0.01], "yaw": 0, "time": 40, "drive": "stop", "pace": 50, "at": 240, "film": 0.0012},
+  {"id": "kerb", "title": "Kerb strike at 30 km/h, potholes, tram rails, loose shoulder", "start": [20, 160, 0.01], "yaw": 0, "time": 40, "drive": "path", "pace": 30, "tight": 0.6, "path": [{"straight": 290}, {"turn": 4, "radius": 60}, {"straight": 20}, {"turn": -4, "radius": 60}, {"straight": 60}]},
+  {"id": "liftoff", "title": "Lift off in a 55 m bend", "start": [700, -150, 0], "yaw": 0, "time": 40, "drive": "liftoff", "radius": 55, "pace": 73},
+  {"id": "handbrake", "title": "Handbrake turn at 45 km/h", "start": [200, -100, 0], "yaw": 0, "time": 24, "drive": "handbrake", "pace": 45},
+  {"id": "hill1", "title": "Hill restart on 18 %, first gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 1},
+  {"id": "hill3", "title": "Hill restart on 18 %, third gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 3},
+  {"id": "climb", "title": "Run at the hill in fourth", "start": [-40, 205, 0.01], "yaw": 0, "time": 26, "drive": "climb"},
+  {"id": "hairpin", "title": "Hairpin descent", "start": [2, 330, 26], "yaw": 0, "time": 75, "drive": "road", "road": "pass", "pace": 62},
+  {"id": "highspeed", "title": "High speed, two lane changes and a stop", "start": [-60, 8, 0], "yaw": 0, "time": 75, "drive": "path", "pace": 112, "path": [{"straight": 760}, {"turn": -7, "radius": 230}, {"turn": 7, "radius": 230}, {"straight": 90}, {"turn": 7, "radius": 230}, {"turn": -7, "radius": 230}, {"straight": 260}], "stop": true}
+ ]
+}

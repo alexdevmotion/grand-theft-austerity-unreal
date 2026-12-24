@@ -20,7 +20,6 @@ UAusterityChassis::UAusterityChassis()
 	BodyInstance.bUseCCD = true;
 	BodyInstance.LinearDamping = 0;
 	BodyInstance.AngularDamping = 0;
-	BodyInstance.SetUseAsyncScene(false);
 }
 
 void UAusterityChassis::Shape(const FAusterityCarModel& Model)

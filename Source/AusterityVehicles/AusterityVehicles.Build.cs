@@ -6,6 +6,6 @@ public class AusterityVehicles : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "AusterityCore", "AusteritySim", "EnhancedInput", "InputCore", "PhysicsCore", "Chaos", "ChaosVehicles", "ChaosVehiclesCore" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Json" });
+		PrivateDependencyModuleNames.AddRange(new[] { "Json", "ProceduralMeshComponent", "RenderCore" });
 	}
 }

@@ -3,6 +3,7 @@
 #include "AusterityCar.h"
 #include "AusterityCarMeshes.h"
 #include "AusterityCarSim.h"
+#include "AusterityCourse.h"
 #include "AusterityData.h"
 #include "AusterityLog.h"
 #include "AusterityStandIn.h"
@@ -155,7 +156,7 @@ void UAusterityVehicleWorld::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (!Road) Road = MakeShared<FAusterityRoad, ESPMode::ThreadSafe>();
-	Pending = MakeUnique<FPending>();
+	Pending = MakeShared<FPending>();
 	// One step of look-behind is enough to interpolate between, and keeps the steering prompt.
 	if (IConsoleVariable* Behind = IConsoleManager::Get().FindConsoleVariable(TEXT("p.AsyncInterpolationMultiplier")))
 		Behind->Set(1.0f, ECVF_SetByGameSetting);
@@ -167,6 +168,7 @@ void UAusterityVehicleWorld::OnWorldBeginPlay(UWorld& InWorld)
 		PreTick = Scene->OnPhysScenePreTick.AddUObject(this, &UAusterityVehicleWorld::BeforePhysics);
 		PostTick = Scene->OnPhysScenePostTick.AddUObject(this, &UAusterityVehicleWorld::AfterPhysics);
 	}
+	AAusterityCourse::StartFromCommandLine(InWorld);
 }
 
 void UAusterityVehicleWorld::Unhook()

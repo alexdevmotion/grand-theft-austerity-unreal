@@ -73,7 +73,7 @@ private:
 	FAusterityCarsCallback* Callback = nullptr;
 	FDelegateHandle PreTick, PostTick;
 	TSharedPtr<FAusterityRoad, ESPMode::ThreadSafe> Road;
-	TUniquePtr<FPending> Pending;
+	TSharedPtr<FPending> Pending;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAusterityCar>> Fleet;
 	int32 KnownMaterials = 0;
 	double NextSurvey = 0;
