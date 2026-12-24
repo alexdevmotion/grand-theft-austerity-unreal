@@ -5,13 +5,12 @@
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
-#include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
-#include "Kismet/GameplayStatics.h"
+#include "GameFramework/Pawn.h"
 #include "StoryActors.h"
 #include "StoryScript.h"
 #include "StorySet.h"
+#include "StoryWorld.h"
 
 namespace
 {
@@ -19,25 +18,6 @@ namespace
 	/** The office floor over the lobby. */
 	constexpr double Upstairs = 510;
 	constexpr float LineSeconds = 7.4f;
-	/** Give up on ground that never loads. */
-	constexpr float Patience = 12;
-
-	StoryJson::FObject SavePose(const FVector& At, const FRotator& Turn)
-	{
-		return StoryJson::Make({ { TEXT("x"), At.X }, { TEXT("y"), At.Y }, { TEXT("z"), At.Z }, { TEXT("pitch"), Turn.Pitch },
-			{ TEXT("yaw"), Turn.Yaw }, { TEXT("roll"), Turn.Roll } });
-	}
-
-	/** No value when any number is missing or not finite, or the place is not in Romania. */
-	TOptional<FTransform> LoadPose(const TSharedPtr<FJsonObject>& Json)
-	{
-		if (!Json) return {};
-		double V[6];
-		const TCHAR* const Names[] = { TEXT("x"), TEXT("y"), TEXT("z"), TEXT("pitch"), TEXT("yaw"), TEXT("roll") };
-		for (int32 I = 0; I < 6; I++)
-			if (!Json->TryGetNumberField(Names[I], V[I]) || !FMath::IsFinite(V[I]) || FMath::Abs(V[I]) > 2e6) return {};
-		return FTransform(FRotator(V[3], V[4], V[5]), FVector(V[0], V[1], V[2]));
-	}
 }
 
 UAusterityStory* UAusterityStory::Get(const UObject* Context)
@@ -87,15 +67,16 @@ void UAusterityStory::Begin()
 	Stop();
 	const FStoryPlaces& Places = FStoryPlaces::Get();
 	const FStoryPose Home = Places.Read(TEXT("story"), TEXT("hero"));
-	ArriveAt(Home.At, [this, Home] {
+	Arrival.Start(this, Home.At, [this, Home] {
 		Rules.Reset();
+		Coda.Reset(false);
 		State()->SetMoney(FStoryScript::Get().StartingLei);
 		State()->SetHeat(0);
-		Yellow = SpawnCar(0, FStoryPlaces::Get().Read(TEXT("story"), TEXT("dacia")).Transform());
+		Yellow = StoryWorld::SpawnCar(this, 0, FStoryPlaces::Get().Read(TEXT("story"), TEXT("dacia")).Transform());
 		State()->StoryVehicle = Yellow;
 		Car = Yellow;
 		BuildSet();
-		PutOnFoot(Home.At, Home.Yaw);
+		StoryWorld::PutOnFoot(this, Home.At, Home.Yaw);
 		Present(false);
 	});
 }
@@ -112,15 +93,15 @@ bool UAusterityStory::Continue()
 	const TSharedPtr<FJsonObject> Saved = Save ? Save->Section(EAusteritySlot::Campaign, SaveSection) : nullptr;
 	if (!Saved) return false;
 	Stop();
-	const TOptional<FTransform> Hero = LoadPose(StoryJson::Child(*Saved, TEXT("hero")));
+	const TOptional<FTransform> Hero = StoryWorld::LoadPose(StoryJson::Child(*Saved, TEXT("hero")));
 	const FVector At = Hero ? Hero->GetLocation() : FStoryPlaces::Get().Read(TEXT("story"), TEXT("hero")).At;
-	ArriveAt(At, [this, Saved] { Restore(*Saved); });
+	Arrival.Start(this, At, [this, Saved] { Restore(*Saved); });
 	return true;
 }
 
 void UAusterityStory::Stop()
 {
-	Arrival.Reset();
+	Arrival.Cancel();
 	Notice.Reset();
 	if (bRunning && State())
 	{
@@ -135,14 +116,6 @@ void UAusterityStory::Stop()
 	Car.Reset();
 }
 
-/** Hold the player at the place until the ground under it exists, then go on. */
-void UAusterityStory::ArriveAt(const FVector& At, TFunction<void()> Then)
-{
-	State()->bPlayerLocked = true;
-	Arrival = FArrival{ At, 0, MoveTemp(Then) };
-	PutOnFoot(At, 0);
-}
-
 void UAusterityStory::BuildSet()
 {
 	ClearSet();
@@ -152,7 +125,7 @@ void UAusterityStory::BuildSet()
 	Marker = AAusterityStoryPoint::Spawn(World, TEXT("objective"), FVector::ZeroVector,
 		[this] {
 			const uint32 Now = Rules.State.stage;
-			return IsDriving() || State()->HasPanel() ? FString() : FStoryScript::Get().Beat(Now, Rules.State.supply).Verb;
+			return StoryWorld::IsDriving(this) || State()->HasPanel() ? FString() : FStoryScript::Get().Beat(Now, Rules.State.supply).Verb;
 		},
 		[this] { Use(); });
 	Points.Add(Marker);
@@ -162,7 +135,7 @@ void UAusterityStory::BuildSet()
 	for (int32 I = 0; I < Kiosks.Num(); I++)
 	{
 		AAusterityStoryPoint* Point = AAusterityStoryPoint::Spawn(World, FName(TEXT("relay"), I + 1), Kiosks[I].At + FVector(0, 0, 110),
-			[this, I] { return IsDriving() || Rules.Took(I) ? FString() : FString(TEXT("Pirate the radio relay")); },
+			[this, I] { return StoryWorld::IsDriving(this) || Rules.Took(I) ? FString() : FString(TEXT("Pirate the radio relay")); },
 			[this, I] { TakeRelay(I); });
 		Point->Reach = 330;
 		Point->Priority = 40;
@@ -189,7 +162,7 @@ void UAusterityStory::BuildSet()
 
 	Points.Add(AAusterityStoryPoint::Spawn(World, TEXT("noticeboard"), Places.Read(TEXT("stations"), TEXT("landing")).At + FVector(0, 0, 130),
 		[this] {
-			if (Rules.State.stage != AUS_STAGE_FREE || IsDriving()) return FString();
+			if (Rules.State.stage != AUS_STAGE_FREE || StoryWorld::IsDriving(this)) return FString();
 			return FString(Rules.State.supply == AUS_SUPPLY_BLOCK && Rules.RelayCount() >= 3 ? TEXT("Dă și la vecini") : TEXT("Warm up"));
 		},
 		[this] {
@@ -201,7 +174,7 @@ void UAusterityStory::BuildSet()
 	{
 		AAusterityStoryPoint* Point = AAusterityStoryPoint::Spawn(World, FName(TEXT("fountain"), I + 1), Fountains[I].At + FVector(0, 0, 100),
 			[this] {
-				const bool bWarm = Rules.State.stage == AUS_STAGE_FREE && Rules.State.supply == AUS_SUPPLY_CITY && !IsDriving() && SipWait <= 0;
+				const bool bWarm = Rules.State.stage == AUS_STAGE_FREE && Rules.State.supply == AUS_SUPPLY_CITY && !StoryWorld::IsDriving(this) && SipWait <= 0;
 				return bWarm ? FString(TEXT("Warm up")) : FString();
 			},
 			// Two banks share each of the four fountains.
@@ -227,12 +200,12 @@ void UAusterityStory::Present(bool bLoaded)
 {
 	const FStoryBeat& Beat = FStoryScript::Get().Beat(Rules.State.stage, Rules.State.supply);
 	Set->Show(Rules);
-	Set->PlaceMeter(Rules.State.stage, Player(), Car.Get());
+	Set->PlaceMeter(Rules.State.stage, StoryWorld::Player(this), Car.Get());
 	PlaceMarker();
 	UpdateObjective();
 	UAusterityEvents::Send(this, TEXT("story.stage"), Stage());
 	SayLine(Beat.Line);
-	Cue(TEXT("start"));
+	StoryWorld::Cue(this, TEXT("start"));
 	if (bLoaded) UAusterityEvents::Send(this, TEXT("pursuit.calm"), NAME_None, 6);
 	State()->bPlayerLocked = false;
 }
@@ -242,20 +215,7 @@ void UAusterityStory::Present(bool bLoaded)
 void UAusterityStory::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
-	if (Arrival)
-	{
-		Arrival->Waited += Seconds;
-		TArray<const AActor*> Ignore{ Player() };
-		if (!StoryActors::Ground(GetWorld(), Arrival->At, Ignore) && Arrival->Waited < Patience)
-		{
-			PutOnFoot(Arrival->At, 0);
-			return;
-		}
-		if (Arrival->Waited >= Patience) UE_LOG(LogAusterity, Error, TEXT("No ground at %s after %.0f s"), *Arrival->At.ToString(), Patience);
-		const TFunction<void()> Then = MoveTemp(Arrival->Then);
-		Arrival.Reset();
-		Then();
-	}
+	if (Arrival.Tick(this, Seconds)) return;
 	if (!bRunning) return;
 
 	LineLeft = FMath::Max(0.f, LineLeft - Seconds);
@@ -277,7 +237,8 @@ void UAusterityStory::Tick(float Seconds)
 			UAusterityEvents::Send(this, TEXT("water.rise"), NAME_None, 0, FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At);
 		}
 	}
-	if (Notice && !State()->HasPanel() && !IsDriving())
+	PlayCoda(Seconds);
+	if (Notice && !State()->HasPanel() && !StoryWorld::IsDriving(this))
 	{
 		Revision = 1;
 		State()->OpenPanel(TEXT("accounting"), StoryJson::Text(StoryPanels::Accounting(Rules, Notice->Minutes, Notice->Fines, 0, 0, Revision)),
@@ -288,7 +249,7 @@ void UAusterityStory::Tick(float Seconds)
 
 	// The gate opens to a car at 25 km/h.
 	RamSpeed = FMath::Max(0.0, RamSpeed - Seconds * 30);
-	if (IsDriving())
+	if (StoryWorld::IsDriving(this))
 		if (AActor* Vehicle = State()->PlayerVehicle.Get())
 		{
 			const IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle);
@@ -301,8 +262,8 @@ void UAusterityStory::Tick(float Seconds)
 		}
 
 	// Flat on the ground is an arrest too. Nobody is left lying in the street.
-	const IAusterityPerson* Body = Cast<IAusterityPerson>(Player());
-	DownFor = Body && !IsDriving() && Body->Health() <= 0 ? DownFor + Seconds : 0;
+	const IAusterityPerson* Body = Cast<IAusterityPerson>(StoryWorld::Player(this));
+	DownFor = Body && !StoryWorld::IsDriving(this) && Body->Health() <= 0 ? DownFor + Seconds : 0;
 	if (DownFor > 2.5f)
 	{
 		DownFor = 0;
@@ -311,22 +272,67 @@ void UAusterityStory::Tick(float Seconds)
 	UpdateObjective();
 }
 
+/** Nothing points at it. The notice only says where home is. */
+void UAusterityStory::PlayCoda(float Seconds)
+{
+	if (Coda.IsDone() || Rules.State.stage != AUS_STAGE_FREE) return;
+	const FVector Landing = FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At;
+	const FVector Door = Landing + AusterityAxes::FromRef(2.2, 0, 0);
+	IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Car.Get());
+	FStoryCoda::FSeen Seen;
+	Seen.bWater = bFlowing && State()->Stars() == 0;
+	Seen.bOnFoot = !StoryWorld::IsDriving(this);
+	Seen.PlayerToDoor = FVector::Dist2D(StoryWorld::Where(this), Door) / 100;
+	if (Wheel)
+	{
+		const FAusterityVehicleStatus Status = Wheel->VehicleStatus();
+		Seen.bEngineOn = Status.bEngineOn;
+		Seen.SpeedKmh = FMath::Abs(Status.SpeedKmh);
+		Seen.CarToDoor = FVector::Dist2D(Car->GetActorLocation(), Door) / 100;
+	}
+	switch (Coda.Tick(Seconds, Seen))
+	{
+	case FStoryCoda::EBeat::Parked:
+		if (Seen.bOnFoot) Wheel->SetEngine(false);
+		UAusterityEvents::Send(this, TEXT("vehicle.cooling"), NAME_None, 40, Car->GetActorLocation(), Car.Get());
+		UAusterityEvents::Send(this, TEXT("pursuit.calm"), NAME_None, 60);
+		break;
+	case FStoryCoda::EBeat::Water:
+	{
+		UAusterityEvents::Send(this, TEXT("water.rise"), NAME_None, 0, Landing);
+		FAusterityLine Line = FStoryScript::Get().Water;
+		Line.SpeakerActor = Set->OpenWindow(true);
+		SayLine(Line);
+		break;
+	}
+	case FStoryCoda::EBeat::Shut:
+	{
+		FAusterityLine Line = FStoryScript::Get().Shut;
+		Line.SpeakerActor = Set->OpenWindow(false);
+		SayLine(Line);
+		bSaveDue = true;
+		break;
+	}
+	default: break;
+	}
+}
+
 void UAusterityStory::LookAround()
 {
 	AusStoryWorld& Seen = Rules.World;
-	Seen.driving = IsDriving() ? 1 : 0;
+	Seen.driving = StoryWorld::IsDriving(this) ? 1 : 0;
 	Seen.in_transfer = 0;
 	Seen.at_marker = 0;
 	Seen.at_lift = 0;
 	Seen.stars = State()->Stars();
 	Seen.ministry_distance = Metres(TEXT("brief"));
 	Seen.tower_distance = Metres(TEXT("tower"));
-	const IAusterityPerson* Body = Cast<IAusterityPerson>(Player());
+	const IAusterityPerson* Body = Cast<IAusterityPerson>(StoryWorld::Player(this));
 	Seen.health = Body ? Body->Health() : 100;
 	if (AActor* Vehicle = State()->PlayerVehicle.Get(); Vehicle && Vehicle != Car)
 	{
 		Car = Vehicle;
-		if (Set) Set->PlaceMeter(Rules.State.stage, Player(), Vehicle);
+		if (Set) Set->PlaceMeter(Rules.State.stage, StoryWorld::Player(this), Vehicle);
 	}
 }
 
@@ -374,7 +380,7 @@ void UAusterityStory::Apply(const TArray<AusEvent>& Events)
 				}
 				Reply.bBad = true;
 				Reply.Struck[FMath::Clamp(Event.a, 0, 2)] = true;
-				Cue(TEXT("fail"));
+				StoryWorld::Cue(this, TEXT("fail"));
 				break;
 			}
 			case AUS_EV_PIPE:
@@ -386,7 +392,7 @@ void UAusterityStory::Apply(const TArray<AusEvent>& Events)
 				Reply.English.Empty();
 				// Rules have already moved on when the knock finished a floor.
 				const bool bFinished = Events.ContainsByPredicate([](const AusEvent& Other) { return Other.kind == AUS_EV_FLOOR; });
-				UAusterityEvents::Send(this, TEXT("pipes.tap"), Event.a ? TEXT("right") : TEXT("left"), Rules.State.floor + (bFinished ? 0 : 1), Where());
+				UAusterityEvents::Send(this, TEXT("pipes.tap"), Event.a ? TEXT("right") : TEXT("left"), Rules.State.floor + (bFinished ? 0 : 1), StoryWorld::Where(this));
 				if (!Reply.bKnockOk)
 					if (const TSharedPtr<FJsonObject> Risers = StoryJson::Child(*Script.Root, TEXT("risers")))
 						if (const TSharedPtr<FJsonObject> Wrong = StoryJson::Child(*Risers, TEXT("wrong")))
@@ -401,55 +407,54 @@ void UAusterityStory::Apply(const TArray<AusEvent>& Events)
 				UAusterityEvents::Send(this, TEXT("pipes.floor"), FName(*FString::FromInt(Event.a + 1)), 0);
 				if (Event.a + 1 < int32(AUS_FLOOR_COUNT))
 				{
-					Cue(TEXT("pipeReply"));
+					StoryWorld::Cue(this, TEXT("pipeReply"));
 					UAusterityEvents::Send(this, TEXT("pipes.floor"), FName(*FString::FromInt(Event.a + 2)), 1);
 				}
 				break;
 			case AUS_EV_FEED:
 				Reply.Message.Empty();
 				Reply.English.Empty();
-				Cue(TEXT("ping"));
+				StoryWorld::Cue(this, TEXT("ping"));
 				break;
 			case AUS_EV_OFF_BAND:
 				Reply.Message = TEXT("Purici pe tot ecranul. Mai încearcă.");
 				Reply.English = TEXT("Off frequency");
 				Reply.bBad = true;
-				Cue(TEXT("partMiss"));
-				Toast(TEXT("Off frequency"), 0.7f);
+				StoryWorld::Cue(this, TEXT("partMiss"));
+				StoryWorld::Toast(this, TEXT("Off frequency"), 0.7f);
 				break;
 			case AUS_EV_RELAY:
 				Set->Show(Rules);
-				Cue(TEXT("ping"));
-				Toast(Event.b == 6 ? FString(TEXT("Airwaves liberated  /  6 of 6")) : FString::Printf(TEXT("Relay pirated  /  %d of 6"), Event.b));
+				StoryWorld::Cue(this, TEXT("ping"));
+				StoryWorld::Toast(this, Event.b == 6 ? FString(TEXT("Airwaves liberated  /  6 of 6")) : FString::Printf(TEXT("Relay pirated  /  %d of 6"), Event.b));
 				UAusterityEvents::Send(this, TEXT("story.relay"), FName(*FString::FromInt(Event.a)), Event.b);
 				break;
 			case AUS_EV_SHARED:
-				if (Slips) Receipt(StoryJson::Child(*Slips, TEXT("redone")), 12);
+				if (Slips) StoryWorld::Receipt(this, StoryJson::Child(*Slips, TEXT("redone")), 12);
 				Set->Show(Rules);
-				Cue(TEXT("waterOn"));
+				StoryWorld::Cue(this, TEXT("waterOn"));
 				UAusterityEvents::Send(this, TEXT("story.ending"), TEXT("city"), 1);
 				break;
 			case AUS_EV_SPRINT:
-				if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player())) Body->Warm(Event.value);
+				if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(StoryWorld::Player(this))) Body->Warm(Event.value);
 				UAusterityEvents::Send(this, TEXT("player.warm"), NAME_None, Event.value);
 				break;
 			case AUS_EV_FINE:
-				Cue(TEXT("arrest"));
-				Toast(TEXT("Detained   /   The neighbours paid your fine"), 4);
+				StoryWorld::Cue(this, TEXT("arrest"));
+				StoryWorld::Toast(this, TEXT("Detained   /   The neighbours paid your fine"), 4);
 				if (Slips)
 				{
 					const TArray<TSharedPtr<FJsonObject>> Fines = StoryJson::Children(*Slips, TEXT("fines"));
-					if (!Fines.IsEmpty()) Receipt(Fines[FMath::Clamp(Event.a - 1, 0, Fines.Num() - 1)], 9);
+					if (!Fines.IsEmpty()) StoryWorld::Receipt(this, Fines[FMath::Clamp(Event.a - 1, 0, Fines.Num() - 1)], 9);
 				}
 				break;
 			case AUS_EV_ACCOUNTS: Notice = FNotice{ Event.a, Event.b }; break;
 			case AUS_EV_LIFT:
 			{
 				const FStoryPose Exit = FStoryPlaces::Get().Site(Event.a ? TEXT("down") : TEXT("lift"));
-				if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController(); Controller && Controller->PlayerCameraManager)
-					Controller->PlayerCameraManager->StartCameraFade(1, 0, 0.9f, FLinearColor::Black);
-				PutOnFoot(Exit.At + FVector(0, 0, Event.a ? Upstairs : 0), AusterityAxes::YawFromRef(Event.a ? -UE_HALF_PI : UE_HALF_PI));
-				Cue(TEXT("door"));
+				StoryWorld::Fade(this, 0.9f);
+				StoryWorld::PutOnFoot(this, Exit.At + FVector(0, 0, Event.a ? Upstairs : 0), AusterityAxes::YawFromRef(Event.a ? -UE_HALF_PI : UE_HALF_PI));
+				StoryWorld::Cue(this, TEXT("door"));
 				break;
 			}
 			default: break;
@@ -468,18 +473,18 @@ void UAusterityStory::EnterStage(uint32 Old, uint32 Next)
 	const TSharedPtr<FJsonObject> Slips = StoryJson::Child(*Script.Root, TEXT("receipts"));
 	const uint32 Supply = Rules.State.supply;
 	UE_LOG(LogAusterity, Display, TEXT("Story: %s -> %s"), *FStoryScript::StageName(Old).ToString(), *Stage().ToString());
-	if (Old == AUS_STAGE_METER) Cue(TEXT("seal"));
+	if (Old == AUS_STAGE_METER) StoryWorld::Cue(this, TEXT("seal"));
 	Set->Show(Rules);
-	Set->PlaceMeter(Next, Player(), Car.Get());
+	Set->PlaceMeter(Next, StoryWorld::Player(this), Car.Get());
 	PlaceMarker();
 	if (Script.Beat(Next, Supply).Act != Script.Beat(Old, 0).Act && Next != AUS_STAGE_FREE)
 		UAusterityEvents::Send(this, TEXT("story.act"), FName(*FString::FromInt(Script.Beat(Next, Supply).Act + 1)));
 	UAusterityEvents::Send(this, TEXT("story.stage"), Stage());
-	Cue(Next == AUS_STAGE_FREE ? TEXT("waterOn") : Next == AUS_STAGE_TOWER ? TEXT("pipeVote") : TEXT("mission"));
-	if (Next == AUS_STAGE_NICU && Slips) Receipt(StoryJson::Child(*Slips, TEXT("overleaf")), 12);
-	if (Next == AUS_STAGE_TOWER) Toast(TEXT("Scara B   /   32 de semnături, 31 de locatari"), 4.5f);
-	if (Next == AUS_STAGE_GATE) Toast(TEXT("Bazinul de protocol  /  Transmis în direct"));
-	if (Next == AUS_STAGE_DESK) Toast(TEXT("Etajul 01  /  Dispecerat termic"));
+	StoryWorld::Cue(this, Next == AUS_STAGE_FREE ? TEXT("waterOn") : Next == AUS_STAGE_TOWER ? TEXT("pipeVote") : TEXT("mission"));
+	if (Next == AUS_STAGE_NICU && Slips) StoryWorld::Receipt(this, StoryJson::Child(*Slips, TEXT("overleaf")), 12);
+	if (Next == AUS_STAGE_TOWER) StoryWorld::Toast(this, TEXT("Scara B   /   32 de semnături, 31 de locatari"), 4.5f);
+	if (Next == AUS_STAGE_GATE) StoryWorld::Toast(this, TEXT("Bazinul de protocol  /  Transmis în direct"));
+	if (Next == AUS_STAGE_DESK) StoryWorld::Toast(this, TEXT("Etajul 01  /  Dispecerat termic"));
 	if (Next == AUS_STAGE_FREE)
 	{
 		bFlowing = false;
@@ -506,9 +511,9 @@ void UAusterityStory::Detained()
 {
 	if (!bRunning || Rules.State.upstairs) return;
 	LookAround();
-	const FVector Here = Footing(Where());
-	const APawn* Pawn = Player();
-	PutOnFoot(Here, Pawn ? Pawn->GetActorRotation().Yaw : 0);
+	const FVector Here = StoryWorld::Footing(this, StoryWorld::Where(this));
+	const APawn* Pawn = StoryWorld::Player(this);
+	StoryWorld::PutOnFoot(this, Here, Pawn ? Pawn->GetActorRotation().Yaw : 0);
 	UAusterityEvents::Send(this, TEXT("pursuit.calm"), TEXT("detained"), 9);
 	Apply(Rules.Act(AUS_ACT_DETAINED));
 }
@@ -522,8 +527,8 @@ void UAusterityStory::Use()
 	if (Rules.State.stage == AUS_STAGE_LOAD)
 	{
 		// E belongs to the marker, so it means the story's car even when another one is closer.
-		if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player())) Body->Board(Yellow.Get());
-		else PutInCar(Yellow.Get());
+		if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(StoryWorld::Player(this))) Body->Board(Yellow.Get());
+		else StoryWorld::PutInCar(this, Yellow.Get());
 		return;
 	}
 	Rules.World.at_marker = 1;
@@ -562,7 +567,7 @@ void UAusterityStory::WarmUp(int32 Fountain)
 	const TArray<AusEvent> Events = Rules.Act(AUS_ACT_WARM, Fountain);
 	if (Events.IsEmpty()) return;
 	SipWait = 3.2f;
-	Toast(FString::Printf(TEXT("Warm   /   %d s of sprint"), FMath::RoundToInt32(Events[0].value)));
+	StoryWorld::Toast(this, FString::Printf(TEXT("Warm   /   %d s of sprint"), FMath::RoundToInt32(Events[0].value)));
 	Apply(Events);
 }
 
@@ -585,9 +590,9 @@ void UAusterityStory::OpenPanel(int32 Panel)
 	State()->PanelDial = 0;
 	State()->bPlayerLocked = true;
 	State()->OpenPanel(StoryPanels::Name(Panel), StoryJson::Text(StoryPanels::Campaign(Rules, Reply, Revision)), FAusterityPanelResult());
-	if (Panel == AUS_PANEL_TUNER) Cue(TEXT("tune"));
+	if (Panel == AUS_PANEL_TUNER) StoryWorld::Cue(this, TEXT("tune"));
 	else if (Panel == AUS_PANEL_PIPES) UAusterityEvents::Send(this, TEXT("pipes.floor"), FName(*FString::FromInt(Rules.State.floor + 1)), 1);
-	else Cue(TEXT("paper"));
+	else StoryWorld::Cue(this, TEXT("paper"));
 }
 
 void UAusterityStory::RefreshPanel()
@@ -618,13 +623,13 @@ void UAusterityStory::OnPanelAction(FName Panel, const FString& ActionJson)
 	else if (Panel == TEXT("bill") && Id == TEXT("take"))
 	{
 		Answer = TEXT("take");
-		Cue(TEXT("stamp"));
+		StoryWorld::Cue(this, TEXT("stamp"));
 		Apply(Rules.Act(AUS_ACT_TAKE_BILL));
 	}
 	else if (Panel == TEXT("meter_register") && Act == TEXT("choose"))
 	{
 		const int32 Row = Id == TEXT("pool") ? 1 : Id == TEXT("laundry") ? 2 : 0;
-		if (Row == 1) Cue(TEXT("stamp"));
+		if (Row == 1) StoryWorld::Cue(this, TEXT("stamp"));
 		Answer = TEXT("match");
 		Apply(Rules.Act(AUS_ACT_REGISTER, Row));
 	}
@@ -641,7 +646,7 @@ void UAusterityStory::OnPanelAction(FName Panel, const FString& ActionJson)
 	else if (Panel == TEXT("valves") && (Id == TEXT("city") || Id == TEXT("block")))
 	{
 		Answer = Id;
-		Cue(TEXT("stamp"));
+		StoryWorld::Cue(this, TEXT("stamp"));
 		Apply(Rules.Act(AUS_ACT_VALVES, Id == TEXT("block") ? AUS_SUPPLY_BLOCK : AUS_SUPPLY_CITY));
 	}
 }
@@ -650,13 +655,13 @@ void UAusterityStory::AnswerNotice(const FString& Choice)
 {
 	State()->bPlayerLocked = false;
 	State()->ClosePanel(StoryJson::Text(StoryJson::Make({ { TEXT("result"), Choice } })));
-	Cue(TEXT("ping"));
+	StoryWorld::Cue(this, TEXT("ping"));
 	if (Choice == TEXT("home"))
 		UAusterityEvents::Send(this, TEXT("map.pin"), TEXT("home"), 1, FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At);
 	else if (Choice == TEXT("share"))
 	{
 		const TArray<FStoryPose> Kiosks = FStoryPlaces::Get().List(TEXT("kiosks"));
-		const FVector Here = Where();
+		const FVector Here = StoryWorld::Where(this);
 		int32 Best = INDEX_NONE;
 		for (int32 I = 0; I < Kiosks.Num(); I++)
 			if (!Rules.Took(I) && (Best < 0 || FVector::Dist2D(Kiosks[I].At, Here) < FVector::Dist2D(Kiosks[Best].At, Here))) Best = I;
@@ -716,13 +721,13 @@ void UAusterityStory::UpdateObjective()
 		Next.Marker = *At;
 	}
 	if (Now == AUS_STAGE_ESCAPE)
-		Next.Hint = IsDriving() ? FString::Printf(TEXT("%d m to clear the cordon. Head for Victoriei."),
+		Next.Hint = StoryWorld::IsDriving(this) ? FString::Printf(TEXT("%d m to clear the cordon. Head for Victoriei."),
 				FMath::Max(0, FMath::CeilToInt32(AUS_ESCAPE_DISTANCE - Rules.World.ministry_distance)))
 			: FString(TEXT("Get back in a car to clear the cordon."));
 	else if (Now == AUS_STAGE_HOLD)
 		Next.Hint = FString::Printf(TEXT("%d / 25 s   ·   %s"), FMath::FloorToInt32(Rules.State.signal),
 			Rules.World.tower_distance > AUS_HOLD_RADIUS ? TEXT("Return to the tower!") : TEXT("Stay within 55 m. Dodge shots or use cover."));
-	else if (Now == AUS_STAGE_PETITION && IsDriving())
+	else if (Now == AUS_STAGE_PETITION && StoryWorld::IsDriving(this))
 		Next.Hint = TEXT("Drive to Alimentara. Or park, get out with F and press B for the bus.");
 	const FAusterityObjective& Shown = State()->Objective();
 	if (Shown.Id == Next.Id && Shown.Title == Next.Title && Shown.Hint == Next.Hint && FMath::Abs(Shown.Progress - Next.Progress) < 0.004f
@@ -736,27 +741,21 @@ void UAusterityStory::UpdateObjective()
 TSharedRef<FJsonObject> UAusterityStory::Capture() const
 {
 	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
-	const APawn* Pawn = Player();
+	const APawn* Pawn = StoryWorld::Player(this);
 	Out->SetObjectField(TEXT("rules"), Rules.Save());
+	Out->SetBoolField(TEXT("coda"), Coda.IsDone());
 	Out->SetNumberField(TEXT("lei"), State()->Money());
 	Out->SetNumberField(TEXT("stars"), State()->Stars());
-	Out->SetBoolField(TEXT("driving"), IsDriving());
-	Out->SetObjectField(TEXT("hero"), SavePose(Where(), FRotator(0, Pawn ? Pawn->GetActorRotation().Yaw : 0, 0)));
+	Out->SetBoolField(TEXT("driving"), StoryWorld::IsDriving(this));
+	Out->SetObjectField(TEXT("hero"), StoryWorld::SavePose(StoryWorld::Where(this), FRotator(0, Pawn ? Pawn->GetActorRotation().Yaw : 0, 0)));
 	if (const IAusterityPersistent* Body = Cast<IAusterityPersistent>(Pawn))
 	{
 		const TSharedRef<FJsonObject> Kept = MakeShared<FJsonObject>();
 		Body->SaveState(*Kept);
 		Out->SetObjectField(TEXT("body"), Kept);
 	}
-	const auto SaveCar = [](const AActor* Vehicle) {
-		const TSharedRef<FJsonObject> Kept = MakeShared<FJsonObject>();
-		if (const IAusterityPersistent* Keeper = Cast<IAusterityPersistent>(Vehicle)) Keeper->SaveState(*Kept);
-		const IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle);
-		return StoryJson::Make({ { TEXT("style"), Wheel ? Wheel->VehicleStatus().Style : 0 },
-			{ TEXT("pose"), SavePose(Vehicle->GetActorLocation(), Vehicle->GetActorRotation()) }, { TEXT("state"), Kept } });
-	};
-	if (Yellow.IsValid()) Out->SetObjectField(TEXT("dacia"), SaveCar(Yellow.Get()));
-	if (Car.IsValid() && Car != Yellow) Out->SetObjectField(TEXT("car"), SaveCar(Car.Get()));
+	if (Yellow.IsValid()) Out->SetObjectField(TEXT("dacia"), StoryWorld::SaveCar(Yellow.Get()));
+	if (Car.IsValid() && Car != Yellow) Out->SetObjectField(TEXT("car"), StoryWorld::SaveCar(Car.Get()));
 	return Out;
 }
 
@@ -777,34 +776,27 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 	Rules.Load(Kept ? *Kept : *MakeShared<FJsonObject>());
 	State()->SetMoney(FMath::Clamp(StoryJson::Number(Saved, TEXT("lei"), FStoryScript::Get().StartingLei), 0.0, 1e6));
 	bFlowing = Rules.State.stage == AUS_STAGE_FREE;
+	Coda.Reset(StoryJson::Flag(Saved, TEXT("coda")));
 
 	// The Dacia first: another car may have been parked on its old place.
-	const auto LoadCar = [this](const TSharedPtr<FJsonObject>& Json, const FTransform& Otherwise) {
-		const TOptional<FTransform> Pose = LoadPose(Json ? StoryJson::Child(*Json, TEXT("pose")) : nullptr);
-		const int32 Style = Json ? FMath::Clamp(FMath::RoundToInt32(StoryJson::Number(*Json, TEXT("style"))), 0, 31) : 0;
-		AActor* Vehicle = SpawnCar(Style, Pose.Get(Otherwise), !Pose.IsSet());
-		const TSharedPtr<FJsonObject> Condition = Json ? StoryJson::Child(*Json, TEXT("state")) : nullptr;
-		if (IAusterityPersistent* Keeper = Cast<IAusterityPersistent>(Vehicle); Keeper && Condition) Keeper->LoadState(*Condition);
-		return Vehicle;
-	};
 	const FTransform Kerb = Places.Read(TEXT("story"), TEXT("dacia")).Transform();
-	Yellow = LoadCar(StoryJson::Child(Saved, TEXT("dacia")), Kerb);
+	Yellow = StoryWorld::LoadCar(this, StoryJson::Child(Saved, TEXT("dacia")), Kerb);
 	State()->StoryVehicle = Yellow;
 	const TSharedPtr<FJsonObject> Other = StoryJson::Child(Saved, TEXT("car"));
-	Car = Other && LoadPose(StoryJson::Child(*Other, TEXT("pose"))) ? LoadCar(Other, Kerb) : Yellow.Get();
+	Car = Other && StoryWorld::LoadPose(StoryJson::Child(*Other, TEXT("pose"))) ? StoryWorld::LoadCar(this, Other, Kerb) : Yellow.Get();
 	if (Car != Yellow) Car->Tags.Add(TEXT("StoryCar"));
 	BuildSet();
 
-	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(Player()))
+	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(StoryWorld::Player(this)))
 		if (const TSharedPtr<FJsonObject> Condition = StoryJson::Child(Saved, TEXT("body"))) Body->LoadState(*Condition);
-	const TOptional<FTransform> Hero = LoadPose(StoryJson::Child(Saved, TEXT("hero")));
+	const TOptional<FTransform> Hero = StoryWorld::LoadPose(StoryJson::Child(Saved, TEXT("hero")));
 	const FStoryPose Home = Places.Read(TEXT("story"), TEXT("hero"));
 	const FStoryPose Office = Places.Site(TEXT("down"));
 	const bool bUp = Rules.State.upstairs == 1;
-	if (StoryJson::Flag(Saved, TEXT("driving")) && !bUp && Car.IsValid() && Hero) PutInCar(Car.Get());
-	else if (Hero && (!bUp || Hero->GetLocation().Z > Upstairs - 200)) PutOnFoot(Hero->GetLocation(), Hero->Rotator().Yaw);
-	else if (bUp) PutOnFoot(Office.At + FVector(0, 0, Upstairs), AusterityAxes::YawFromRef(-UE_HALF_PI));
-	else PutOnFoot(Home.At, Home.Yaw);
+	if (StoryJson::Flag(Saved, TEXT("driving")) && !bUp && Car.IsValid() && Hero) StoryWorld::PutInCar(this, Car.Get());
+	else if (Hero && (!bUp || Hero->GetLocation().Z > Upstairs - 200)) StoryWorld::PutOnFoot(this, Hero->GetLocation(), Hero->Rotator().Yaw);
+	else if (bUp) StoryWorld::PutOnFoot(this, Office.At + FVector(0, 0, Upstairs), AusterityAxes::YawFromRef(-UE_HALF_PI));
+	else StoryWorld::PutOnFoot(this, Home.At, Home.Yaw);
 	LookAround();
 	{
 		TGuardValue<bool> Applying(bApplying, true);
@@ -816,81 +808,7 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 
 // ---- Helpers ----
 
-APawn* UAusterityStory::Player() const
-{
-	if (const UAusterityState* Shared = State(); Shared && Shared->PlayerOnFoot.IsValid()) return Shared->PlayerOnFoot.Get();
-	return UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-}
-
-bool UAusterityStory::IsDriving() const { return State() && State()->PlayerVehicle.IsValid(); }
-
-FVector UAusterityStory::Where() const
-{
-	if (IsDriving()) return State()->PlayerVehicle->GetActorLocation();
-	const APawn* Pawn = Player();
-	return Pawn ? Pawn->GetActorLocation() - FVector(0, 0, Pawn->GetSimpleCollisionHalfHeight()) : FVector::ZeroVector;
-}
-
-double UAusterityStory::Metres(const TCHAR* Site) const { return FVector::Dist2D(Where(), FStoryPlaces::Get().Site(Site).At) / 100; }
-
-void UAusterityStory::PutOnFoot(const FVector& Ground, float Yaw)
-{
-	APawn* Pawn = Player();
-	if (!Pawn) return;
-	if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Pawn))
-	{
-		Body->PlaceOnFoot(Ground, Yaw);
-		return;
-	}
-	if (AActor* Vehicle = State()->PlayerVehicle.Get())
-		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle)) Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
-	State()->PlayerVehicle = nullptr;
-	Pawn->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	Pawn->SetActorLocationAndRotation(Ground + FVector(0, 0, Pawn->GetSimpleCollisionHalfHeight()), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
-	if (AController* Controller = Pawn->GetController()) Controller->SetControlRotation(FRotator(0, Yaw, 0));
-}
-
-void UAusterityStory::PutInCar(AActor* Vehicle)
-{
-	APawn* Pawn = Player();
-	IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle);
-	if (!Wheel || !Pawn) return;
-	if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Pawn))
-	{
-		Body->PlaceInVehicle(Vehicle);
-		return;
-	}
-	Wheel->SetDriver(EAusterityDriver::Player, Pawn);
-	State()->PlayerVehicle = Vehicle;
-	Pawn->AttachToActor(Vehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-}
-
-/** The nearest place a person fits, as the original searches in growing rings. */
-FVector UAusterityStory::Footing(const FVector& Ground) const
-{
-	const FCollisionShape Body = FCollisionShape::MakeCapsule(34, 88);
-	FCollisionQueryParams Parameters(SCENE_QUERY_STAT(StoryFooting), false, Player());
-	const FCollisionObjectQueryParams Solid(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Pawn));
-	for (int32 Ring = 0; Ring < 30; Ring++)
-		for (int32 I = 0, Count = 1 + Ring * 3; I < Count; I++)
-		{
-			const double Angle = UE_DOUBLE_TWO_PI * I / Count;
-			FVector Try = Ground + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * Ring * 36;
-			const TOptional<double> Floor = StoryActors::Ground(GetWorld(), Try, { Player() });
-			if (!Floor) continue;
-			Try.Z = *Floor;
-			if (!GetWorld()->OverlapAnyTestByObjectType(Try + FVector(0, 0, 96), FQuat::Identity, Solid, Body, Parameters)) return Try;
-		}
-	return Ground;
-}
-
-AActor* UAusterityStory::SpawnCar(int32 Style, const FTransform& At, bool bSettle)
-{
-	FTransform Stand = At;
-	if (bSettle)
-		if (const TOptional<double> Floor = StoryActors::Ground(GetWorld(), At.GetLocation())) Stand.SetTranslation(FVector(At.GetLocation().X, At.GetLocation().Y, *Floor + 2));
-	return StoryActors::SpawnCar(GetWorld(), Style, Stand);
-}
+double UAusterityStory::Metres(const TCHAR* Site) const { return FVector::Dist2D(StoryWorld::Where(this), FStoryPlaces::Get().Site(Site).At) / 100; }
 
 void UAusterityStory::SayLine(const FAusterityLine& Line)
 {
@@ -900,29 +818,8 @@ void UAusterityStory::SayLine(const FAusterityLine& Line)
 	for (const auto& Voice : Voices)
 		if (Line.Speaker.StartsWith(Voice.Key) && Set)
 			// Across the city they are on the radio instead.
-			if (AActor* Person = Set->Contact(Voice.Value); Person && !Person->IsHidden() && FVector::Dist(Person->GetActorLocation(), Where()) < 1800)
+			if (AActor* Person = Set->Contact(Voice.Value); Person && !Person->IsHidden() && FVector::Dist(Person->GetActorLocation(), StoryWorld::Where(this)) < 1800)
 				Spoken.SpeakerActor = Person;
 	LineLeft = LineSeconds;
 	State()->Say(Spoken);
 }
-
-void UAusterityStory::Toast(const FString& Text, float Seconds) const
-{
-	FAusterityEvent Event;
-	Event.Name = TEXT("toast");
-	Event.Text = Text;
-	Event.Value = Seconds;
-	UAusterityEvents::Send(this, Event);
-}
-
-void UAusterityStory::Receipt(const TSharedPtr<FJsonObject>& Slip, float Seconds) const
-{
-	if (!Slip) return;
-	FAusterityEvent Event;
-	Event.Name = TEXT("receipt");
-	Event.Text = StoryJson::Text(Slip.ToSharedRef());
-	Event.Value = Seconds;
-	UAusterityEvents::Send(this, Event);
-}
-
-void UAusterityStory::Cue(FName Id) const { UAusterityEvents::Send(this, TEXT("cue"), Id); }

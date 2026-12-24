@@ -24,6 +24,8 @@ public:
 	void TurnWheel(bool bBlock, float Open);
 
 	AActor* Contact(FName Id) const;
+	/** A window of Scara B opens and somebody leans out. The high one first, then the low one. */
+	AActor* OpenWindow(bool bHigh);
 
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -35,6 +37,7 @@ private:
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Console;
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Wheels[2];
 	UPROPERTY() TArray<TObjectPtr<AAusterityStoryProp>> Lamps;
+	UPROPERTY() TObjectPtr<AAusterityStoryProp> Windows[2];
 
 	AAusterityStoryProp* Prop(const FVector& At, float Yaw = 0);
 };

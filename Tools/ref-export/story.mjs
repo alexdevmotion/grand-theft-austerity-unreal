@@ -106,6 +106,11 @@ const data = {
   heat: story.reports.map(line),
   retry: line('Mara|Am strâns bani de amendă. Hai, Ilie, încă o dată!'),
   shared: line('Tanti Anica|E caldă până-n Militari! Să vezi acum ce ne vine la întreținere.'),
+  // New in the remake: no recording yet, see docs/parity/story.md.
+  coda: {
+    water: { speaker: 'O fereastră de la etajul 3', text: 'S-a dat apă!', english: 'The water’s on!', cue: 'codaWater' },
+    shut: { speaker: 'O fereastră de la etajul 1', text: 'Închide, că se duce!', english: 'Turn it off before it runs out!', cue: 'codaShut' },
+  },
   bill, register, rejections, valves, aviz,
   risers: {
     floors, codes: [[0, 1], [1, 1, 0], [0, 0, 1, 0]],

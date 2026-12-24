@@ -15,6 +15,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "StoryActors.h"
+#include "StoryCoda.h"
 #include "StoryJson.h"
 #include "StoryRunner.h"
 #include "StoryScript.h"
@@ -122,8 +123,56 @@ bool FStoryScriptTest::RunTest(const FString&)
 	CheckLine(Script.Retry, TEXT("Detained"));
 	TestEqual(TEXT("On-air cuts"), Script.OnAir.Num(), 3);
 	TestEqual(TEXT("Heat reports"), Script.Heat.Num(), 6);
+	TestEqual(TEXT("The last beat"), Script.Water.Text, FString(TEXT("S-a dat apă!")));
+	TestEqual(TEXT("The answer"), Script.Shut.Text, FString(TEXT("Închide, că se duce!")));
 	for (const FAusterityLine& Line : Script.OnAir) CheckLine(Line, TEXT("On air"));
 	for (const FAusterityLine& Line : Script.Heat) CheckLine(Line, TEXT("Radio Bloc"));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryCodaTest, "Austerity.Story.Coda", Flags)
+bool FStoryCodaTest::RunTest(const FString&)
+{
+	using EBeat = FStoryCoda::EBeat;
+	FStoryCoda Coda;
+	FStoryCoda::FSeen Seen;
+	Seen.bWater = true;
+	Seen.bEngineOn = true;
+	Seen.CarToDoor = 24;
+	Seen.PlayerToDoor = 24;
+	const auto Until = [&](double Limit) {
+		for (double T = 0; T < Limit; T += 0.05)
+			if (const EBeat Beat = Coda.Tick(0.05, Seen); Beat != EBeat::None) return Beat;
+		return EBeat::None;
+	};
+	TestTrue(TEXT("A running engine ends nothing"), Until(30) == EBeat::None);
+	Seen.bEngineOn = false;
+	TestTrue(TEXT("Parked"), Until(1) == EBeat::Parked);
+	TestTrue(TEXT("Silence first"), Until(4) == EBeat::None);
+	Seen.SpeedKmh = 20;
+	TestTrue(TEXT("Driving off takes it back"), Until(10) == EBeat::None && Coda.Now() == FStoryCoda::EStep::Waiting);
+	Seen.SpeedKmh = 0;
+	TestTrue(TEXT("Parked again"), Until(1) == EBeat::Parked);
+	Seen.bOnFoot = true;
+	TestTrue(TEXT("The first window"), Until(5) == EBeat::Water);
+	TestTrue(TEXT("The second one takes its time"), Until(3) == EBeat::None);
+	Seen.PlayerToDoor = 8;
+	TestTrue(TEXT("and answers near the door"), Until(1) == EBeat::Shut);
+	TestTrue(TEXT("Once is enough"), Until(60) == EBeat::None && Coda.IsDone());
+
+	// Somebody in a hurry still hears both before the door.
+	Coda.Reset(false);
+	Seen.PlayerToDoor = 23;
+	TArray<double> At;
+	for (; Seen.PlayerToDoor > 0; Seen.PlayerToDoor -= 6.4 * 0.05)
+		if (const EBeat Beat = Coda.Tick(0.05, Seen); Beat == EBeat::Water || Beat == EBeat::Shut) At.Add(Seen.PlayerToDoor);
+	TestTrue(TEXT("Sprinting: both before the door"), At.Num() == 2 && At.Last() > 1.5);
+
+	Seen = {};
+	Seen.CarToDoor = 20;
+	Seen.bOnFoot = true;
+	Coda.Reset(false);
+	TestTrue(TEXT("Not before there is water"), Until(30) == EBeat::None);
 	return true;
 }
 

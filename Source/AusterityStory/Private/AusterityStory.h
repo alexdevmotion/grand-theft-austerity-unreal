@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "AusterityState.h"
+#include "StoryCoda.h"
 #include "StoryPanels.h"
 #include "StoryPlaces.h"
 #include "StoryRules.h"
+#include "StoryWorld.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "AusterityStory.generated.h"
 
@@ -40,8 +42,9 @@ public:
 	void Stop();
 	bool IsRunning() const { return bRunning; }
 	/** Still waiting for the level around the starting point. */
-	bool IsArriving() const { return Arrival.IsSet(); }
+	bool IsArriving() const { return Arrival.IsActive(); }
 	const FStoryRules& Campaign() const { return Rules; }
+	const FStoryCoda& Ending() const { return Coda; }
 	FName Stage() const;
 
 	/** E at the marker of this stage. */
@@ -59,8 +62,6 @@ public:
 	/** Where the campaign wants the player now. */
 	TOptional<FVector> Target() const;
 	AActor* Dacia() const { return Yellow.Get(); }
-	/** Straight behind the wheel. */
-	void Seat(AActor* Vehicle) { PutInCar(Vehicle); }
 
 	TSharedRef<FJsonObject> Capture() const;
 	void Restore(const FJsonObject& Saved);
@@ -85,13 +86,8 @@ private:
 	float DownFor = 0;
 	float SipWait = 0;
 
-	struct FArrival
-	{
-		FVector At;
-		float Waited = 0;
-		TFunction<void()> Then;
-	};
-	TOptional<FArrival> Arrival;
+	FStoryArrival Arrival;
+	FStoryCoda Coda;
 
 	UPROPERTY() TObjectPtr<AAusterityCampaignSet> Set;
 	UPROPERTY() TObjectPtr<AAusterityStoryPoint> Marker;
@@ -115,21 +111,10 @@ private:
 	void UpdateObjective();
 	void PlaceMarker();
 	void LookAround();
-	void ArriveAt(const FVector& At, TFunction<void()> Then);
+	void PlayCoda(float Seconds);
 	void BuildSet();
 	void ClearSet();
-	void Toast(const FString& Text, float Seconds = 2.7f) const;
-	void Receipt(const TSharedPtr<FJsonObject>& Slip, float Seconds) const;
-	void Cue(FName Id) const;
 
 	UAusterityState* State() const { return UAusterityState::Get(this); }
-	APawn* Player() const;
-	/** Soles or tyres. */
-	FVector Where() const;
-	bool IsDriving() const;
-	void PutOnFoot(const FVector& Ground, float Yaw);
-	void PutInCar(AActor* Vehicle);
-	FVector Footing(const FVector& Ground) const;
-	AActor* SpawnCar(int32 Style, const FTransform& At, bool bSettle = true);
 	double Metres(const TCHAR* Site) const;
 };

@@ -17,4 +17,5 @@ Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `
 | Noticeboard, fountains | partial | Warm up and share work. The menu on the landing is missing |
 | București ’89, jobs, night events, tapes, achievements, portrait | missing | |
 | 1989 repair behind the 2039 panel, consequences to visit | missing | |
-| Closing beat outside Scara B | missing | |
+| Closing beat outside Scara B: park, engine off, the metal ticks, „S-a dat apă!” from the third floor, „Închide, că se duce!” from the first before the stairwell | verified headless | `Austerity.Story.Coda` for the timing, the end of both `Campaign` tests drives home, walks to the door and hears both. The two shouts are captions, cues `codaWater` and `codaShut` have no recording |
+| Rules of the țambal, the dance, the typewriter, the junction box and the chess studies | partial | Panel contracts are in `docs/panels.md`, the rules follow with the 1989 life |

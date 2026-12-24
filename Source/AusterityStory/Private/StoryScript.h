@@ -34,6 +34,9 @@ public:
 	TArray<FAusterityLine> Heat;
 	FAusterityLine Retry;
 	FAusterityLine Shared;
+	/** Shouted from the windows of Scara B once there is water. */
+	FAusterityLine Water;
+	FAusterityLine Shut;
 	int32 StartingLei = 75;
 	/** The papers, the pipes and the slips keep their JSON shape. */
 	TSharedPtr<FJsonObject> Root;

@@ -63,6 +63,11 @@ FStoryScript::FStoryScript()
 	}
 	Retry = ReadLine(StoryJson::Child(*Root, TEXT("retry")));
 	Shared = ReadLine(StoryJson::Child(*Root, TEXT("shared")));
+	if (const TSharedPtr<FJsonObject> Coda = StoryJson::Child(*Root, TEXT("coda")))
+	{
+		Water = ReadLine(StoryJson::Child(*Coda, TEXT("water")));
+		Shut = ReadLine(StoryJson::Child(*Coda, TEXT("shut")));
+	}
 	if (const TSharedPtr<FJsonObject> Numbers = StoryJson::Child(*Root, TEXT("numbers")))
 		StartingLei = FMath::RoundToInt32(StoryJson::Number(*Numbers, TEXT("startingLei"), StartingLei));
 }

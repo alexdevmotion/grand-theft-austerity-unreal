@@ -14,6 +14,7 @@
 #include "StoryJson.h"
 #include "StoryPlaces.h"
 #include "StoryScript.h"
+#include "StoryWorld.h"
 #include "UnrealClient.h"
 
 namespace
@@ -69,10 +70,7 @@ FStoryRunner::~FStoryRunner()
 
 UAusterityStory* FStoryRunner::Story() const { return UAusterityStory::Get(World.Get()); }
 UAusterityState* FStoryRunner::State() const { return UAusterityState::Get(World.Get()); }
-APawn* FStoryRunner::Player() const
-{
-	return State()->PlayerOnFoot.IsValid() ? State()->PlayerOnFoot.Get() : UGameplayStatics::GetPlayerPawn(World.Get(), 0);
-}
+APawn* FStoryRunner::Player() const { return StoryWorld::Player(World.Get()); }
 
 void FStoryRunner::OnEvent(const FAusterityEvent& Event)
 {
@@ -138,19 +136,10 @@ bool FStoryRunner::Tick(float Seconds)
 	return false;
 }
 
-void FStoryRunner::MoveOnFoot(const FVector& Ground)
+void FStoryRunner::MoveOnFoot(const FVector& Ground, float Yaw)
 {
 	Shortcuts.Add(TEXT("walks between places by teleport"));
-	if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player()))
-	{
-		Body->PlaceOnFoot(Ground, 0);
-		return;
-	}
-	if (AActor* Vehicle = State()->PlayerVehicle.Get())
-		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle)) Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
-	State()->PlayerVehicle = nullptr;
-	Player()->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	Player()->SetActorLocation(Ground + FVector(0, 0, Player()->GetSimpleCollisionHalfHeight()), false, nullptr, ETeleportType::TeleportPhysics);
+	StoryWorld::PutOnFoot(World.Get(), Ground, Yaw);
 }
 
 void FStoryRunner::MoveCar(const FVector& Ground, float Yaw)
@@ -332,8 +321,7 @@ void FStoryRunner::Script()
 	{
 		Add(TEXT("gate: take the car"), [this] {
 			Shortcuts.Add(TEXT("the car is brought to the gate"));
-			if (IAusterityPlayerBody* Body = Cast<IAusterityPlayerBody>(Player())) Body->PlaceInVehicle(Story()->Dacia());
-			else Story()->Seat(Story()->Dacia());
+			StoryWorld::PutInCar(World.Get(), Story()->Dacia());
 		}, [this] { return State()->PlayerVehicle.IsValid(); });
 		Add(TEXT("gate: too slow"), [this, Site] {
 			MoveCar(Site(TEXT("gate")) + FVector(0, -800, 0), 90);
@@ -380,7 +368,48 @@ void FStoryRunner::Script()
 		Story()->WarmUp();
 		Check(Heard.Contains(TEXT("player.warm:None")), TEXT("the hot water warms him"));
 	});
+	AddHomecoming();
 	if (Options.bReload) AddReload(TEXT("free"));
+}
+
+/** Parks at Scara B, turns the engine off and walks to the door. Both windows must have shouted before he gets there. */
+void FStoryRunner::AddHomecoming()
+{
+	const FStoryPlaces& Places = FStoryPlaces::Get();
+	const FVector Door = Places.Read(TEXT("stations"), TEXT("landing")).At + FVector(0, 220, 0);
+	FStoryPose Kerb;
+	for (const TSharedPtr<FJsonObject>& Outing : StoryJson::Children(*Places.Root, TEXT("outings")))
+		if (StoryJson::String(*Outing, TEXT("id")) == TEXT("line"))
+			if (const TSharedPtr<FJsonObject> Spot = StoryJson::Child(*Outing, TEXT("car"))) Kerb = FStoryPlaces::Pose(*Spot);
+	Add(TEXT("home: drive"), [this, Kerb] {
+		StoryWorld::PutInCar(World.Get(), Story()->Dacia());
+		MoveCar(Kerb.At, Kerb.Yaw);
+		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Story()->Dacia())) Wheel->SetEngine(true);
+	}, [this] { return Spent > 3; });
+	Add(TEXT("home: engine off"), [this] {
+		Check(!Lines.Contains(TEXT("codaWater")), TEXT("nobody shouts while the engine runs"));
+		Cast<IAusterityVehicle>(Story()->Dacia())->SetEngine(false);
+	}, [this] { return Spent > 1; });
+	Add(TEXT("home: step out"), [this, Kerb] {
+		Check(Story()->Ending().Now() == FStoryCoda::EStep::Quiet, TEXT("the metal ticks before anybody speaks"));
+		MoveOnFoot(Kerb.At + FVector(0, -190, 0), -90);
+	});
+	Add(TEXT("home: walk to the stairwell"), [this] { Walked = -1; Paced = 0; }, [this, Door] {
+		const FVector Here = StoryWorld::Where(World.Get());
+		const double Left = FVector::Dist2D(Here, Door);
+		if (Lines.Contains(TEXT("codaShut")) && Walked < 0) Walked = Left / 100;
+		if (Left < 60) return true;
+		const double Step = 190 * (Spent - Paced);
+		Paced = Spent;
+		const FVector Way = (Door - Here).GetSafeNormal2D();
+		if (Step > 0) StoryWorld::PutOnFoot(World.Get(), Here + Way * FMath::Min(Step, Left), Way.Rotation().Yaw);
+		return false;
+	}, 40);
+	Add(TEXT("home: both windows"), [this] {
+		Check(Lines.Contains(TEXT("codaWater")), TEXT("a window shouts that there is water"));
+		Check(Lines.Contains(TEXT("codaShut")) && Walked > 1, FString::Printf(TEXT("another one answers before the stairwell (%.1f m from the door)"), Walked));
+		Check(Lines.Find(TEXT("codaWater")) < Lines.Find(TEXT("codaShut")), TEXT("in that order"));
+	});
 }
 
 // ---- In the running game ----

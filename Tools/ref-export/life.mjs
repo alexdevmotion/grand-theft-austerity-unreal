@@ -35,7 +35,9 @@ const waters = await load('litoral/waters.ts')
 const { courses } = await load('carpati/rally.ts')
 const desks = await load('carpati/desks.ts')
 const { signs } = await load('carpati/mountain.ts')
-const { concertTitle } = await load('life/concert.ts')
+const { concertTitle, chart, concertDuration, windowSeconds } = await load('life/concert.ts')
+const { choreography, stepTime } = await load('litoral/ring.ts')
+const beats = (list) => list.map((n) => ({ at: Math.round(n.time * 1e4) / 1e4, lane: n.lane }))
 
 const at = ({ x, z, yaw = 0 }) => ({ x: +x.toFixed(3), z: +z.toFixed(3), yaw: +yaw.toFixed(4) })
 const said = (text) => ({ text, english: inEnglish(text) ?? '' })
@@ -74,6 +76,8 @@ const life = {
   desks: places.countersOnMap.map(({ id, key, label, name }) => ({ id, key, label, name })),
   metro: metroStops.map((s) => ({ key: s.key, name: s.name, ...at(s.landing) })),
   concertTitle,
+  concert: { length: concertDuration, window: windowSeconds, perfect: 0.098, notes: beats(chart) },
+  dance: { length: 64 * stepTime, window: 0.213, perfect: 0.096, notes: beats(choreography) },
   circusSeconds: circus.duration,
 
   jobs: plan.jobs.map((id) => ({

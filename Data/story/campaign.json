@@ -377,6 +377,20 @@
   "text": "E caldă până-n Militari! Să vezi acum ce ne vine la întreținere.",
   "english": "It’s hot all the way to Militari! Just wait till you see the bill."
  },
+ "coda": {
+  "water": {
+   "speaker": "O fereastră de la etajul 3",
+   "text": "S-a dat apă!",
+   "english": "The water’s on!",
+   "cue": "codaWater"
+  },
+  "shut": {
+   "speaker": "O fereastră de la etajul 1",
+   "text": "Închide, că se duce!",
+   "english": "Turn it off before it runs out!",
+   "cue": "codaShut"
+  }
+ },
  "bill": {
   "issuer": "Blocul 32  /  Scara B  /  20 XII 2039",
   "title": "Lista de întreținere",

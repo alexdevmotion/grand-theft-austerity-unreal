@@ -225,7 +225,7 @@ Result: `{"result":"<choice id>"}`.
 
 ## `form`
 
-Every counter, desk, kitchen table and noticeboard in București ’89 and after the campaign. The shared model with `print` as one of the following, or empty. `page` says which place it is, so UI can pick the paper: `ration`, `fruit`, `shelf`, `returns`, `basket`, `neighbour`, `landing`, `stove`, `television`, `wireless`, `phone`, `foreman`, `slip`, `cafe`, `parts`, `hire`, `bank`, `paper`, `clothes`, `electro`, `pots`, `host`, `pen`, `confirm`, `table`, `bag`, `bottles`, `relay`, `panel1989`, `job` and more later. Draw an unknown page as a plain typed form.
+Every counter, desk, kitchen table and noticeboard in București ’89 and after the campaign. The shared model with `print` as one of the following, or empty. `page` says which place it is, so UI can pick the paper: `ration`, `fruit`, `shelf`, `returns`, `basket`, `neighbour`, `landing`, `stove`, `television`, `wireless`, `phone`, `foreman`, `slip`, `cafe`, `parts`, `hire`, `bank`, `paper`, `clothes`, `electro`, `pots`, `host`, `pen`, `confirm`, `table`, `bag`, `bottles`, `relay`, `panel1989`, `job`, `bus`, `metro`, `broadcast` (the television itself: `print` has `programme`, `clock` and `signal` 0 to 1) and more later. Draw an unknown page as a plain typed form.
 
 ```json
 "page": "ration",
@@ -247,6 +247,91 @@ The factory line. `PanelDial` is the press pointer.
 ```
 
 Actions: `{"act":"pass"}` (A), `{"act":"return"}` (D) on `inspection`, `{"act":"strike"}` (Space) on `press`, `{"act":"cancel"}` leaves without pay. `remaining` is refreshed with each model and runs down in `seconds` seconds. `last` is `{"ok": true, "seq": 3}`.
+
+## `rhythm`
+
+Two songs on the same panel: țambal with the tram drivers' orchestra at Sala Palatului (`kind` is `concert`) and the summer dance at Costinești (`dance`). Four lanes, notes fall to the line, the song never waits.
+
+`PanelDial` is the position in the song **in seconds**. Draw every note from it, each frame.
+
+```json
+"print": {
+  "kind": "concert", "length": 44.0, "window": 0.22, "perfect": 0.098,
+  "lanes": [{"label": "A"}, {"label": "S"}, {"label": "D"}, {"label": "Space"}],
+  "notes": [{"at": 2.0, "lane": 0, "grade": 0}],
+  "score": 0, "hits": 0, "total": 80, "streak": 0,
+  "last": {"lane": 0, "text": "Perfect!", "tone": "good", "seq": 1}
+}
+```
+
+- `grade` is 0 not played yet, 1 good, 2 perfect, -1 missed.
+- `concert` lanes are A, S, D, Space (pad: LB, X, B, A). `dance` lanes are ←, ↑, ↓, → (pad: the d-pad).
+- Action: `{"act":"hit","lane":0}`. Send it on the press itself, the timing is judged on arrival.
+
+Result: `{"result":"done","score":85}` or `{"result":"cancel"}`.
+
+## `typewriter`
+
+The clandestine front page at Tipografia: type the three words the censor blacked out, without accents.
+
+```json
+"print": {
+  "row": 0, "letters": 2, "strikes": 1, "word": "PAINE",
+  "masthead": "SCÂNTEIUȚA", "motto": "ORGAN NEAUTORIZAT AL SCĂRII B",
+  "headlines": [{"lie": "EXCEDENT AGRICOL", "text": "La patru dimineața, la coadă după", "word": "PÂINE", "typed": 2, "done": false}],
+  "last": {"key": "A", "ok": true, "seq": 3}
+}
+```
+
+`PanelDial` is what is left of the ribbon, 1 to 0. It waits at 1 until the first letter of a line. Letters of `word` past `letters` are blacked out on the page. Action: `{"act":"type","key":"P"}` for each letter key. On a pad, show the next letters of the word mixed with three wrong ones, or send the letter under the cursor of an on-screen keyboard.
+
+Result: `{"result":"done"}` or `{"result":"cancel"}`.
+
+## `switchboard`
+
+The block's junction box at Electrica: four columns and three rows of contacts. The feed enters row 2 from the left, the three bulbs hang on the right.
+
+```json
+"print": {
+  "columns": 4, "rows": 3, "selected": 4, "moves": 0,
+  "cells": [{"mask": 6, "live": false}],
+  "bulbs": [{"label": "Lift", "lit": false}, {"label": "Bucătărie", "lit": false}, {"label": "TV", "lit": false}]
+}
+```
+
+`cells` run along the rows. `mask` has a wire to the north 1, east 2, south 4, west 8. Actions: `{"act":"focus","dx":1,"dy":0}` for the arrows and `{"act":"turn","cell":4}` for a click, or without `cell` for E on the selected one. A turn is a quarter clockwise.
+
+Result: `{"result":"done"}` or `{"result":"cancel"}`.
+
+## `chess`
+
+Three studies on the stone tables at Costinești. White is ivory, black is blue.
+
+```json
+"print": {
+  "study": 0, "studies": 3, "movesLeft": 1, "cursor": 0, "selected": -1,
+  "pieces": [{"id": 0, "kind": "k", "white": true, "at": 4}],
+  "targets": [56], "previous": {"from": 0, "to": 56}, "hint": {"from": -1, "to": -1}, "won": false
+}
+```
+
+A square is `file + 8 * rank`, a1 is 0. A piece keeps its `id`, so slide it when `at` changes. Actions: `{"act":"square","at":56}` for a click, `{"act":"focus","dx":1,"dy":0}` for the arrows, `{"act":"square"}` for E on the cursor, `{"act":"hint"}` (H), `{"act":"restart"}` (R).
+
+Result: `{"result":"done"}` or `{"result":"cancel"}`.
+
+## `cinema`
+
+A tape from the archive, on the television at the crate, or on the wall facing the Palace. `tuning` is true while the tracking is off: `←` and `→` bring `offset` to 0.
+
+```json
+"print": {
+  "place": "crate", "number": 1, "label": "LOTO 6/49", "voice": "Tanti Geta",
+  "transcript": "În fiecare joi puneam aceleași șase numere…", "transcriptEnglish": "Every Thursday I played…",
+  "tuning": false, "offset": 0
+}
+```
+
+`PanelDial` is the playback time in seconds. Actions: `{"act":"track","step":-1}` or `1`, and `{"act":"cancel"}` to eject.
 
 ## HUD values that are not panels
 

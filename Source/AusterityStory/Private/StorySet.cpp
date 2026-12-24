@@ -1,6 +1,7 @@
 #include "StorySet.h"
 
 #include "AusterityAxes.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -162,6 +163,36 @@ void AAusterityCampaignSet::TurnWheel(bool bBlock, float Open)
 		if (Wheels[I]) Wheels[I]->SetActorRotation(FRotator(0, 0, (I == 1) == bBlock ? FMath::InterpEaseInOut(0.f, 540.f, Open, 2.f) : 0));
 }
 
+AActor* AAusterityCampaignSet::OpenWindow(bool bHigh)
+{
+	TObjectPtr<AAusterityStoryProp>& Window = Windows[bHigh ? 0 : 1];
+	if (Window) return Window;
+	// The thirteenth and twelfth rows of the block's front, third and first floor. Its wall stands at x 604.26.
+	Window = Prop(At(604.36, bHigh ? 12.17 : 6.41, bHigh ? -4.8 : -1.44));
+	const FLinearColor Glow(1, 0.62f, 0.28f), Frame(0.12f, 0.19f, 0.2f), Shade(0.02f, 0.015f, 0.012f);
+	Window->Part(EShape::Box, FVector::ZeroVector, Size(0.04, 1.48, 1.98), Glow);
+	for (const double Side : { -1.0, 1.0 })
+	{
+		// Both leaves stand open against the wall.
+		Window->Part(EShape::Box, At(0.42, 0, Side * 0.98), Size(0.84, 1.48, 0.05), Frame);
+		Window->Part(EShape::Box, At(0.05, Side * 0.74, 0), Size(0.09, 0.07, 1.98), Frame);
+	}
+	// Somebody in the light, leaning on the sill.
+	Window->Part(EShape::Cylinder, At(0.16, -0.38, 0.1), FVector(34, 46, 62), Shade, FRotator(-14, 0, 0));
+	Window->Part(EShape::Sphere, At(0.3, 0.08, 0.1), FVector(22, 20, 26), Shade);
+	UPointLightComponent* Lamp = NewObject<UPointLightComponent>(Window);
+	Lamp->SetupAttachment(Window->GetRootComponent());
+	Lamp->SetRelativeLocation(At(0.7, 0.2, 0));
+	Lamp->SetIntensityUnits(ELightUnits::Lumens);
+	Lamp->SetIntensity(900);
+	Lamp->SetLightColor(FLinearColor(1, 0.68f, 0.36f));
+	Lamp->SetAttenuationRadius(1100);
+	Lamp->SetCastShadows(false);
+	Lamp->RegisterComponent();
+	Window->AddInstanceComponent(Lamp);
+	return Window;
+}
+
 AActor* AAusterityCampaignSet::Contact(FName Id) const
 {
 	const TObjectPtr<AActor>* Found = People.Find(Id);
@@ -172,7 +203,7 @@ void AAusterityCampaignSet::EndPlay(const EEndPlayReason::Type Reason)
 {
 	for (const TPair<FName, TObjectPtr<AActor>>& Person : People)
 		if (Person.Value) Person.Value->Destroy();
-	for (AAusterityStoryProp* Item : { Stand.Get(), Meter.Get(), Barrier.Get(), Console.Get(), Wheels[0].Get(), Wheels[1].Get() })
+	for (AAusterityStoryProp* Item : { Stand.Get(), Meter.Get(), Barrier.Get(), Console.Get(), Wheels[0].Get(), Wheels[1].Get(), Windows[0].Get(), Windows[1].Get() })
 		if (Item) Item->Destroy();
 	for (AAusterityStoryProp* Lamp : Lamps)
 		if (Lamp) Lamp->Destroy();
