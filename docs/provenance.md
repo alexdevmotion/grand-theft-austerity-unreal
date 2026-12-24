@@ -1,0 +1,43 @@
+# Provenance
+
+Every third-party or generated asset, with its licence and source. Each area owns a section.
+
+## Audio
+
+`Data/audio/cues.json` carries `licence` and `source` for each of the 528 cues. This is the summary. The files are cut from the banks of the original game at revision `d50079d` by `Tools/ref-export/audio-cues.mjs`. The original's own credits are its `public/audio/NOTICES.txt`.
+
+| Recordings | Licence | Source |
+| --- | --- | --- |
+| 216 Romanian lines, the shortwave bulletin and the voices in the family photograph | Made for the original game | Google Gemini 3.8 Flash, 3.8 Flash Lite, 3.1 Flash Preview and 2.5 Flash Preview TTS |
+| Music, songs and stings | Made for the original game | ElevenLabs Music v2.5 |
+| Street, weather, action, transport and household effects | Made for the original game | ElevenLabs Sound Effects v3 |
+| *Cântecul tricolorului* | CC0 instruments, new arrangement | Melody by Ciprian Porumbescu, 1880, public domain. Notes from the Versilian libraries |
+| Engines, till, paper, glass, animals and crowd | CC0 1.0 | Freesound recordings listed below |
+| Instrument notes behind the character motifs | CC0 1.0 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), [Versilian Community Sample Library](https://github.com/sgossner/VCSL) |
+| Turbo whistle, pulse layers of the Lăstun, the Trabant and the six performance cars | Made for the original game | Synthesis, over CC0 intake recordings |
+| Everything in `SourceArt/Audio/foley` | Made for this project | Rendered by `Tools/ref-export/audio-foley.mjs` from the cues above and from synthesis |
+
+Freesound recordings in use, all CC0 1.0: [67041](https://freesound.org/s/67041/), [170744](https://freesound.org/s/170744/), [189895](https://freesound.org/s/189895/), [362069](https://freesound.org/s/362069/), [401551](https://freesound.org/s/401551/), [401552](https://freesound.org/s/401552/), [401555](https://freesound.org/s/401555/), [401556](https://freesound.org/s/401556/), [435656](https://freesound.org/s/435656/), [445783](https://freesound.org/s/445783/), [452572](https://freesound.org/s/452572/), [468080](https://freesound.org/s/468080/), [520998](https://freesound.org/s/520998/), [543559](https://freesound.org/s/543559/), [558146](https://freesound.org/s/558146/), [584878](https://freesound.org/s/584878/), [612677](https://freesound.org/s/612677/), [612680](https://freesound.org/s/612680/), [680686](https://freesound.org/s/680686/), [811952](https://freesound.org/s/811952/), [813116](https://freesound.org/s/813116/), [859009](https://freesound.org/s/859009/).
+
+The generated recordings are already public in the original repository. Nobody has checked the providers' terms for offering them as standalone files, which is what a repository of WAVs does. The owner should confirm that before the first release.
+
+### Ce Ne Enervează
+
+58 extracts from Recorder Talks were approved for the original game. Use in the remake is **not confirmed**, so the recordings are not in this repository or in a public build. Their captions are in `cues.json`, marked `"local": true`.
+
+To use them locally:
+
+1. Run `node --experimental-transform-types Tools/ref-export/audio-cues.mjs` with `GTA_REFERENCE` pointing at a copy of the original game. The extracts land in `Local/Audio/recorder`, which Git ignores.
+2. Run `Tools/ue py Tools/unreal/build_audio.py`. It imports them to `/Game/Audio/Recorder` when the folder exists.
+
+Without them the station is on the dial and plays its music bed. It skips the extracts and shows no captions.
+
+## Register of missing recordings
+
+| Line | Where | State |
+| --- | --- | --- |
+| „S-a dat apă!” | The quiet ending outside Scara B | No recording exists. The closest is `storyFree`, Mama's „A venit, mamă! Închid, că se duce.”, which is a telephone line with a different meaning. The game shows the caption. |
+| „Închide, că se duce!” | The answer from the stairwell | No recording exists. The game shows the caption. |
+| Ilie, Mara and the others beyond the 25 campaign lines | Panels, postgame, 1989 | The original has text only. See `written` in `src/audio/english.ts`. |
+| Miliția chatter during a pursuit | Patrol radio | Three recorded calls: `left`, `right`, `chase`. |
+| Engines | All 31 vehicles | Four petrol, two diesel and two three-cylinder recordings exist. The other voices are built from them and synthesis. No model was recorded for the game. |
