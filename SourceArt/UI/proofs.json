@@ -1,0 +1,725 @@
+{
+ "about": "Sample models for the interface proofs: Tools/ue game -UiGallery=<folder>. Not shipped.",
+ "dial": 0.36,
+ "panels": {
+  "bill": {
+   "panel": "bill",
+   "rev": 1,
+   "issuer": "Blocul 32  /  Scara B  /  20 XII 2039",
+   "title": "Lista de întreținere",
+   "titleEnglish": "Maintenance list",
+   "speaker": "Mara Scărescu · administrator de bloc",
+   "text": "Am făcut contestație în aplicație. Mi-au trimis o poză cu robinetul deschis. Al lor.",
+   "english": "I appealed in the app. They sent me a photo of a running tap. Theirs.",
+   "stamp": "Consum normal",
+   "balance": "De plată 14 580 lei",
+   "message": "",
+   "messageEnglish": "",
+   "messageTone": "",
+   "cancel": true,
+   "arm": false,
+   "choices": [
+    {
+     "id": "take",
+     "title": "Ia lista de la avizier",
+     "titleEnglish": "Take the list off the notice board",
+     "detail": "Find the matching water meter under the Ministry stairs.",
+     "badge": "Ap. 16",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "consumption": [
+     {
+      "label": "Apă caldă",
+      "value": "972",
+      "unit": "m³"
+     },
+     {
+      "label": "Persoane",
+      "value": "1",
+      "unit": ""
+     },
+     {
+      "label": "Serie",
+      "value": "2436",
+      "unit": ""
+     }
+    ],
+    "notes": [
+     {
+      "label": "Sesizare nr. 16",
+      "value": "Apa e rece."
+     },
+     {
+      "label": "Răspuns",
+      "value": "Actualizați aplicația."
+     },
+     {
+      "label": "Penalități",
+      "value": "De la naștere. Aprobat: Indescifrabil."
+     }
+    ],
+    "notesEnglish": "Complaint: the water is cold. Reply: please update the app. Late fees: from birth. Approved: Illegible.",
+    "pencil": "Ne trebuie apometrul, nu poza lui. Seria e și în registrul lor.",
+    "pencilEnglish": "We need the meter, not a photo of it. The number is in their register too.",
+    "pencilSigned": "Mara",
+    "rows": [
+     {
+      "ap": "1",
+      "name": "Ionescu D.",
+      "persons": 1,
+      "water": "2",
+      "due": "140"
+     },
+     {
+      "ap": "2",
+      "name": "Vasile M.",
+      "persons": 4,
+      "water": "7",
+      "due": "193"
+     },
+     {
+      "ap": "3",
+      "name": "Toderescu A.",
+      "persons": 3,
+      "water": "6",
+      "due": "246"
+     },
+     {
+      "ap": "4",
+      "name": "Stanciu P.",
+      "persons": 2,
+      "water": "5",
+      "due": "299"
+     },
+     {
+      "ap": "5",
+      "name": "Dumitru E.",
+      "persons": 1,
+      "water": "4",
+      "due": "162"
+     },
+     {
+      "ap": "6",
+      "name": "Enache C.",
+      "persons": 4,
+      "water": "3",
+      "due": "215"
+     },
+     {
+      "ap": "7",
+      "name": "Georgescu I.",
+      "persons": 3,
+      "water": "2",
+      "due": "268"
+     },
+     {
+      "ap": "8",
+      "name": "Marin S.",
+      "persons": 2,
+      "water": "7",
+      "due": "321"
+     },
+     {
+      "ap": "9",
+      "name": "Oprea V.",
+      "persons": 1,
+      "water": "6",
+      "due": "184"
+     },
+     {
+      "ap": "10",
+      "name": "Radu T.",
+      "persons": 4,
+      "water": "5",
+      "due": "237"
+     },
+     {
+      "ap": "11",
+      "name": "Scărescu M.",
+      "persons": 3,
+      "water": "4",
+      "due": "290"
+     },
+     {
+      "ap": "12",
+      "name": "Tudor G.",
+      "persons": 2,
+      "water": "3",
+      "due": "153"
+     },
+     {
+      "ap": "13",
+      "name": "Pavel N.",
+      "persons": 1,
+      "water": "2",
+      "due": "206"
+     },
+     {
+      "ap": "14",
+      "name": "Sandu L.",
+      "persons": 4,
+      "water": "7",
+      "due": "259"
+     },
+     {
+      "ap": "15",
+      "name": "Popescu R.",
+      "persons": 2,
+      "water": "3",
+      "due": "214"
+     },
+     {
+      "ap": "16",
+      "name": "Bolojănescu I.",
+      "persons": 1,
+      "water": "972",
+      "due": "14 580",
+      "marked": true
+     }
+    ]
+   }
+  },
+  "meter_register": {
+   "panel": "meter_register",
+   "rev": 2,
+   "cancel": true,
+   "arm": false,
+   "stamp": "",
+   "balance": "",
+   "titleEnglish": "Who had a bath?",
+   "message": "Aici au spălat vasele. Mai uită-te la ultimele două cifre.",
+   "messageEnglish": "That’s where they did the dishes. Look at the last two digits again.",
+   "messageTone": "bad",
+   "issuer": "M.N.D.  /  Registru de consum  /  Ex. 2",
+   "title": "Cine a făcut baie?",
+   "speaker": "Alex Socotescu · contabil",
+   "text": "Vezi unde apare seria de pe apometru. Prima coloană e cine consumă. Cine plătește scrie pe verso.",
+   "english": "Find the serial number from your meter. The first column is who uses the water. Who pays is on the back.",
+   "choices": [
+    {
+     "id": "kitchen",
+     "title": "Cantina Ministerului",
+     "badge": "2463",
+     "enabled": false
+    },
+    {
+     "id": "pool",
+     "title": "Bazinul de protocol",
+     "badge": "2436",
+     "enabled": true
+    },
+    {
+     "id": "laundry",
+     "title": "Spălătoria Miliției",
+     "badge": "2346",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "counterfoil": {
+     "label": "Apometru  /  Scara B",
+     "serial": "2436"
+    },
+    "entries": [
+     {
+      "id": "kitchen",
+      "consumer": "Cantina Ministerului",
+      "volume": "12 m³",
+      "serial": "2463",
+      "struck": true
+     },
+     {
+      "id": "pool",
+      "consumer": "Bazinul de protocol",
+      "volume": "972 m³",
+      "serial": "2436",
+      "struck": false
+     },
+     {
+      "id": "laundry",
+      "consumer": "Spălătoria Miliției",
+      "volume": "31 m³",
+      "serial": "2346",
+      "struck": false
+     }
+    ]
+   }
+  },
+  "pipes": {
+   "panel": "pipes",
+   "rev": 3,
+   "cancel": true,
+   "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+   "title": "Cine e de acord bate în țeavă",
+   "titleEnglish": "If you agree, bang on the pipe",
+   "speaker": "Tanti Anica Toderescu",
+   "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+   "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+   "choices": [],
+   "print": {
+    "floor": 0,
+    "note": 1,
+    "floors": [
+     {
+      "label": "Etajul 1",
+      "state": "asking",
+      "code": [
+       0,
+       1
+      ],
+      "character": "cast iron, bright",
+      "hz": [
+       293.66,
+       440.0
+      ]
+     },
+     {
+      "label": "Etajul 2",
+      "state": "waiting",
+      "code": [
+       1,
+       1,
+       0
+      ],
+      "character": "painted steel, damped",
+      "hz": [
+       261.63,
+       392.0
+      ]
+     },
+     {
+      "label": "Etajul 3",
+      "state": "waiting",
+      "code": [
+       0,
+       0,
+       1,
+       0
+      ],
+      "character": "long riser, hollow",
+      "hz": [
+       220.0,
+       329.63
+      ]
+     }
+    ],
+    "pipes": [
+     {
+      "side": 0,
+      "title": "Tur",
+      "detail": "Left pipe"
+     },
+     {
+      "side": 1,
+      "title": "Retur",
+      "detail": "Right pipe"
+     }
+    ],
+    "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+    "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+    "last": {
+     "side": 0,
+     "ok": true,
+     "seq": 1
+    }
+   }
+  },
+  "tuner": {
+   "panel": "tuner",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Turnul TV  /  Antena 3  /  Releu",
+   "title": "Canal 0",
+   "titleEnglish": "Channel 0",
+   "speaker": "Nicușor Dănescu · antenist",
+   "text": "Prinde întâi ședința. După aia, vestiarul.",
+   "english": "Get the meeting first. Then the changing room.",
+   "choices": [],
+   "print": {
+    "channel": 0,
+    "channels": [
+     {
+      "name": "Ședința de partid",
+      "caption": "CANAL 1",
+      "band": 0.22,
+      "locked": false,
+      "picture": "meeting"
+     },
+     {
+      "name": "Vestiarul",
+      "caption": "CANAL 2",
+      "band": 0.72,
+      "locked": false,
+      "picture": "changing"
+     },
+     {
+      "name": "Bazinul de protocol",
+      "caption": "CANAL 3",
+      "band": 0.44,
+      "locked": false,
+      "picture": "pool"
+     }
+    ],
+    "halfWidth": 0.085
+   }
+  },
+  "valves": {
+   "panel": "valves",
+   "rev": 1,
+   "cancel": true,
+   "arm": true,
+   "titleEnglish": "Who gets water?",
+   "issuer": "Dispecerat central  /  Sector 6  /  Etaj 01",
+   "title": "Cine prinde apă?",
+   "speaker": "e-Căldură · repartizare manuală",
+   "text": "Apa din bazin ajunge pentru un bloc întreg. Sau, dacă nu țineți morțiș să vă opăriți, pentru tot Bucureștiul.",
+   "english": "There’s enough water in the pool for one whole block. Or, if you don’t insist on scalding yourselves, for all of Bucharest.",
+   "choices": [
+    {
+     "id": "city",
+     "title": "38 °C pentru București",
+     "titleEnglish": "38 °C for all of Bucharest",
+     "detail": "Everyone gets lukewarm water.",
+     "badge": "38 °C",
+     "enabled": true
+    },
+    {
+     "id": "block",
+     "title": "60 °C pentru Scara B",
+     "titleEnglish": "60 °C for Scara B",
+     "detail": "Your block gets a proper hot bath.",
+     "badge": "60 °C",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "source": {
+     "label": "Bazin",
+     "state": "închis"
+    },
+    "prompt": "Deschide circuitul",
+    "circuits": [
+     {
+      "id": "city",
+      "label": "București",
+      "celsius": 38,
+      "wheel": 0
+     },
+     {
+      "id": "block",
+      "label": "Scara B",
+      "celsius": 60,
+      "wheel": 1
+     }
+    ]
+   }
+  },
+  "accounting": {
+   "panel": "accounting",
+   "rev": 1,
+   "cancel": false,
+   "arm": true,
+   "stamp": "S-a dat apă",
+   "titleEnglish": "Notice",
+   "issuer": "Blocul 32  /  Scara B  /  Avizier",
+   "title": "Aviz",
+   "text": "S-a dat apă la toată lumea. Rugăm locatarii să nu facă baie toți deodată.",
+   "english": "The water is on for everyone. Residents are kindly asked not to bathe all at once.",
+   "choices": [
+    {
+     "id": "tapes",
+     "title": "Casetele lipsă",
+     "titleEnglish": "The missing tapes",
+     "detail": "Nine VHS tapes are still out there.",
+     "badge": "",
+     "enabled": true
+    },
+    {
+     "id": "jobs",
+     "title": "Planul cincinal",
+     "titleEnglish": "The five-year plan",
+     "detail": "Four offices are hiring.",
+     "badge": "",
+     "enabled": true
+    },
+    {
+     "id": "walk",
+     "title": "Ieși la plimbare",
+     "titleEnglish": "Go for a walk",
+     "detail": "",
+     "badge": "",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "supply": "city",
+    "figures": [
+     {
+      "label": "Apă caldă",
+      "value": "38",
+      "unit": "°C"
+     },
+     {
+      "label": "Rezolvat în",
+      "value": "41",
+      "unit": "min"
+     },
+     {
+      "label": "Amenzi",
+      "value": "2",
+      "unit": ""
+     }
+    ],
+    "approved": "Aprobat: I. Bolojănescu, ap. 16",
+    "signature": "Citeț",
+    "signatureEnglish": "Signed: legibly"
+   }
+  },
+  "dispatch": {
+   "panel": "dispatch",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "e-Căldură  /  Dispecerat  /  Sector 6",
+   "title": "Situația agentului termic",
+   "titleEnglish": "State of the heating network",
+   "text": "",
+   "choices": [],
+   "print": {
+    "supply": "",
+    "nodes": [
+     {
+      "id": "source",
+      "label": "Punct termic S6",
+      "x": 0.08,
+      "y": 0.5,
+      "celsius": 92,
+      "flow": 1,
+      "kind": "pump"
+     },
+     {
+      "id": "cota",
+      "label": "Casa Poporului",
+      "x": 0.36,
+      "y": 0.3,
+      "celsius": 64,
+      "flow": 1,
+      "kind": "demand"
+     },
+     {
+      "id": "mil",
+      "label": "Miliția Sector 6",
+      "x": 0.42,
+      "y": 0.72,
+      "celsius": 52,
+      "flow": 1,
+      "kind": "demand"
+     },
+     {
+      "id": "scara-a",
+      "label": "Blocul 32 · Scara A",
+      "x": 0.72,
+      "y": 0.52,
+      "celsius": 14,
+      "flow": 0.1,
+      "kind": "demand"
+     },
+     {
+      "id": "pool",
+      "label": "Primăverii · bazin de protocol",
+      "x": 0.55,
+      "y": 0.12,
+      "celsius": 34,
+      "flow": 1,
+      "kind": "demand",
+      "note": "ap. 16 plătește"
+     },
+     {
+      "id": "scara-b",
+      "label": "Blocul 32 · Scara B",
+      "x": 0.85,
+      "y": 0.8,
+      "celsius": 11,
+      "flow": 0,
+      "kind": "demand"
+     }
+    ],
+    "pipes": [
+     {
+      "from": "source",
+      "to": "cota",
+      "open": true,
+      "warm": 0.9
+     },
+     {
+      "from": "cota",
+      "to": "pool",
+      "open": true,
+      "warm": 0.7
+     },
+     {
+      "from": "source",
+      "to": "mil",
+      "open": true,
+      "warm": 0.6
+     },
+     {
+      "from": "mil",
+      "to": "scara-a",
+      "open": true,
+      "warm": 0.15
+     },
+     {
+      "from": "scara-a",
+      "to": "scara-b",
+      "open": false,
+      "warm": 0
+     }
+    ],
+    "log": [
+     {
+      "time": "03:10",
+      "text": "Presiune scăzută la scara B. Cauză: apometru.",
+      "english": "Low pressure at entrance B. Cause: water meter."
+     },
+     {
+      "time": "03:12",
+      "text": "Sesizare ap. 16: apa e rece. Răspuns: actualizați aplicația.",
+      "english": "Complaint from no. 16: cold water. Reply: update the app."
+     },
+     {
+      "time": "04:00",
+      "text": "Bazin de protocol: temperatură optimă.",
+      "english": "Protocol pool: optimal temperature."
+     }
+    ]
+   }
+  },
+  "form": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Alimentara  /  Rația pe decembrie",
+   "title": "Cartela de alimente",
+   "titleEnglish": "Ration card",
+   "speaker": "Doina · vânzătoare",
+   "text": "Unt nu mai e. A fost săptămâna trecută, zece minute.",
+   "english": "There’s no butter. We had some last week, for ten minutes.",
+   "stamp": "Ridicat",
+   "balance": "11 lei",
+   "choices": [
+    {
+     "id": "take",
+     "title": "Ia pâinea și laptele",
+     "detail": "Stamps two coupons for today.",
+     "badge": "11 lei",
+     "enabled": true
+    },
+    {
+     "id": "butter",
+     "title": "Cere unt",
+     "detail": "There is none.",
+     "badge": "",
+     "enabled": false
+    }
+   ],
+   "page": "ration",
+   "print": {
+    "page": "ration",
+    "slips": [
+     {
+      "label": "Pâine",
+      "value": "1"
+     },
+     {
+      "label": "Lapte",
+      "value": "1 L"
+     },
+     {
+      "label": "Unt",
+      "value": "0"
+     }
+    ]
+   }
+  },
+  "shift": {
+   "panel": "shift",
+   "rev": 4,
+   "cancel": true,
+   "issuer": "Uzina 23 August  /  Hala 4  /  Schimbul II",
+   "title": "Control final",
+   "titleEnglish": "Final inspection",
+   "text": "",
+   "choices": [],
+   "print": {
+    "line": "inspection",
+    "index": 3,
+    "count": 8,
+    "passed": 2,
+    "quota": 6,
+    "correct": 3,
+    "part": {
+     "diameter": 64,
+     "holes": 4
+    },
+    "limits": [
+     62,
+     66
+    ],
+    "holes": 4,
+    "target": 0.5,
+    "tolerance": 0.1,
+    "remaining": 0.6,
+    "seconds": 6,
+    "last": {
+     "ok": true,
+     "seq": 3
+    }
+   }
+  },
+  "press": {
+   "panel": "shift",
+   "rev": 4,
+   "cancel": true,
+   "issuer": "Uzina 23 August  /  Hala 4  /  Schimbul II",
+   "title": "Linia de presare",
+   "titleEnglish": "The press",
+   "text": "",
+   "choices": [],
+   "print": {
+    "line": "press",
+    "index": 3,
+    "count": 8,
+    "passed": 2,
+    "quota": 6,
+    "correct": 3,
+    "part": {
+     "diameter": 64,
+     "holes": 4
+    },
+    "limits": [
+     62,
+     66
+    ],
+    "holes": 4,
+    "target": 0.5,
+    "tolerance": 0.1,
+    "remaining": 0.6,
+    "seconds": 6,
+    "last": {
+     "ok": true,
+     "seq": 3
+    }
+   }
+  }
+ },
+ "receipt": {
+  "office": "REGISTRU DE CONSUM  •  VERSO",
+  "id": "2436",
+  "name": "BAZIN DE PROTOCOL",
+  "copy": "Consumă: Primăverii. Plătește: Scara B, ap. 16. Motivare: are apometru.",
+  "stamp": "INDESCIFRABIL",
+  "english": "Used by: Primăverii. Paid by: Scara B, No. 16. Grounds: has a meter."
+ }
+}

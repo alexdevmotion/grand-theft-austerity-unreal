@@ -1,0 +1,100 @@
+#pragma once
+
+#include "AusterityInterfaces.h"
+#include "AusterityState.h"
+#include "UiStage.h"
+
+struct FAusterityEvent;
+class FJsonObject;
+
+/** What is on the glass while playing. Everything it shows is a copy, so a proof can fill it in by hand. */
+class FUiHud : public FUiScreen
+{
+public:
+	virtual FName Name() const override { return TEXT("hud"); }
+	virtual void Open() override;
+	virtual void Tick(float Seconds) override;
+	virtual void Paint(FUi& Ui) override;
+	virtual bool Locks() const override { return false; }
+	virtual ~FUiHud() override;
+
+	struct FMark
+	{
+		/** Design units. */
+		FVector2f At = FVector2f::ZeroVector;
+		float Metres = 0;
+		bool bEdge = false;
+		float Turn = 0;
+	};
+
+	// The slip at the top left.
+	FAusterityObjective Objective;
+	float ObjectiveAge = 100;
+	FString Solved;
+	float SolvedAge = 100;
+	TOptional<FMark> Mark;
+
+	// Miliția.
+	int32 Stars = 0;
+	bool bSearching = false;
+	float StarsAge = 100;
+
+	int32 Lei = 0;
+	int32 LeiDelta = 0;
+	FString LeiReason;
+	float LeiAge = 100;
+
+	FString Prompt;
+	float PromptAge = 0;
+	FString Toast;
+	float ToastAge = 0, ToastFor = 0;
+
+	FAusterityLine Line;
+	float LineAge = 0, LineFor = 0;
+	/** "[ciocănitură în țeavă]" and the like, for playing without sound. */
+	FString Sound;
+	float SoundAge = 100;
+
+	TSharedPtr<FJsonObject> Receipt;
+	float ReceiptAge = 0, ReceiptFor = 0;
+
+	bool bDriving = false;
+	/** The cockpit has its own dials. */
+	bool bInCockpit = false;
+	FAusterityVehicleStatus Vehicle;
+	float Health = 1;
+	float HealthAge = 100;
+
+	// The map in the corner, original metres and radians.
+	FVector2f Here = FVector2f(-289.7f, 234);
+	float Heading = 0;
+	float Facing = 0;
+	FString District;
+	TArray<FVector2f> Militia;
+	TArray<FVector2f> Route;
+	TOptional<FVector2f> Pin;
+	float Fps = 0;
+	/** Filled in by hand and not by the game. */
+	bool bPosed = false;
+
+private:
+	float NextLook = 0;
+	FDelegateHandle Handles[8];
+
+	void Look();
+	void Aim(FUi& Ui);
+	void OnObjective(const FAusterityObjective& Next);
+	void OnLine(const FAusterityLine& Next);
+	void OnEvent(const FAusterityEvent& Event, FName Name);
+
+	void PaintObjective(FUi& Ui);
+	void PaintMark(FUi& Ui);
+	void PaintStars(FUi& Ui);
+	void PaintMoney(FUi& Ui);
+	void PaintMap(FUi& Ui);
+	void PaintDials(FUi& Ui);
+	void PaintPrompt(FUi& Ui);
+	void PaintToast(FUi& Ui);
+	void PaintSubtitle(FUi& Ui);
+	void PaintReceipt(FUi& Ui);
+};

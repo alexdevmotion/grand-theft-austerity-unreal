@@ -1,0 +1,155 @@
+<!-- Every printed, enamelled and Bakelite part of the interface, drawn in CSS and SVG.
+     bake.mjs photographs each data-art element with a transparent background at the scale in data-scale. -->
+<style>
+  @font-face { font-family: Typed; src: url(/@fonts/CourierPrime-Bold.ttf); }
+  @font-face { font-family: Hand; src: url(/@fonts/Mansalva-Regular.ttf); }
+  @font-face { font-family: Big; font-weight: 900; src: url(/@fonts/BarlowCondensed-900.ttf); }
+  @font-face { font-family: Big; font-weight: 700; src: url(/@fonts/BarlowCondensed-700.ttf); }
+  body { margin: 0; background: transparent; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; width: 2600px }
+  [data-art] { display: block; position: relative; box-sizing: border-box; flex: none; overflow: hidden }
+  svg { display: block; overflow: visible }
+  .icon { width: 48px; height: 48px }
+  .icon svg { width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+</style>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="fibre" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".9 .75" numOctaves="3" seed="11" stitchTiles="stitch" result="a"/>
+      <feColorMatrix in="a" values="0 0 0 0 .93  0 0 0 0 .915  0 0 0 0 .88  .55 .3 0 0 -.18" result="fine"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .021" numOctaves="4" seed="4" stitchTiles="stitch" result="b"/>
+      <feColorMatrix in="b" values="0 0 0 0 .74  0 0 0 0 .66  0 0 0 0 .52  0 0 .8 0 -.36" result="stain"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".12 .42" numOctaves="2" seed="23" stitchTiles="stitch" result="c"/>
+      <feColorMatrix in="c" values="0 0 0 0 .58  0 0 0 0 .5  0 0 0 0 .38  1.3 0 0 0 -.86" result="hair"/>
+      <feFlood flood-color="#fffdf6"/><feMerge><feMergeNode/><feMergeNode in="stain"/><feMergeNode in="fine"/><feMergeNode in="hair"/></feMerge>
+    </filter>
+    <filter id="flecks" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".34 .52" numOctaves="4" seed="27" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 7 -3.95"/>
+    </filter>
+    <filter id="wear" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".41 .73" numOctaves="4" seed="27"/>
+      <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 5 -.7" result="n"/>
+      <feComposite in="SourceGraphic" in2="n" operator="in"/>
+    </filter>
+    <filter id="inkbleed" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="5"/>
+      <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 6 -1.2" result="h"/>
+      <feComposite in="d" in2="h" operator="in"/>
+    </filter>
+    <filter id="graphite" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".85 .6" numOctaves="3" seed="15"/>
+      <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 5 -1.75" result="h"/>
+      <feComposite in="d" in2="h" operator="in"/>
+    </filter>
+    <filter id="hammer" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="9" stitchTiles="stitch" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="2.4" diffuseConstant="1.05" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>
+      <feComposite in="l" in2="SourceGraphic" operator="arithmetic" k1="1.06"/>
+    </filter>
+    <filter id="marble" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency=".006 .017" numOctaves="5" seed="31" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" values="0 0 0 0 .36  0 0 0 0 .13  0 0 0 0 .075  2.6 0 0 0 -.62" result="v"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="2" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1 0 0 0 0 .8 0 0 0 0 .6 0 0 .5 0 -.24" result="g"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="v"/><feMergeNode in="g"/></feMerge>
+    </filter>
+    <filter id="rust" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="5" seed="17" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 .42  0 0 0 0 .2  0 0 0 0 .09  0 4 0 0 -2.15" result="r"/>
+      <feComposite in="r" in2="SourceAlpha" operator="in" result="rr"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rr"/></feMerge>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="soft4"><feGaussianBlur stdDeviation="4"/></filter>
+    <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2f0e6"/><stop offset=".5" stop-color="#9aa09b"/><stop offset="1" stop-color="#4b5252"/></linearGradient>
+    <radialGradient id="bake" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#8a4a2e"/><stop offset=".34" stop-color="#5b2817"/><stop offset=".78" stop-color="#34140b"/><stop offset="1" stop-color="#1d0a05"/></radialGradient>
+    <radialGradient id="ebony" cx=".36" cy=".26" r=".95"><stop offset="0" stop-color="#565350"/><stop offset=".35" stop-color="#2b2a29"/><stop offset=".8" stop-color="#121212"/><stop offset="1" stop-color="#060606"/></radialGradient>
+    <radialGradient id="enamel" cx=".34" cy=".24" r="1"><stop offset="0" stop-color="#ff8a6d"/><stop offset=".3" stop-color="#d63b25"/><stop offset=".75" stop-color="#8f1d10"/><stop offset="1" stop-color="#560d07"/></radialGradient>
+    <radialGradient id="dialface" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#fbf3d9"/><stop offset=".7" stop-color="#eadcb4"/><stop offset="1" stop-color="#b9a478"/></radialGradient>
+  </defs>
+</svg>
+
+<!-- Paper and ink. Paper is nearly white so that the game can tint it. -->
+<div data-art="paper" data-scale="1" style="width:1024px;height:1024px"><svg width="1024" height="1024"><rect width="1024" height="1024" filter="url(#fibre)"/></svg></div>
+<div data-art="flecks" data-scale="1" style="width:512px;height:512px"><svg width="512" height="512"><rect width="512" height="512" filter="url(#flecks)"/></svg></div>
+<div data-art="shadow" data-scale="1" style="width:192px;height:192px"><svg width="192" height="192"><rect x="48" y="48" width="96" height="96" filter="url(#soft)"/></svg></div>
+<div data-art="glow" data-scale="1" style="width:256px;height:256px;background:radial-gradient(closest-side,#fff 0,#ffffffa8 18%,#ffffff40 46%,#fff0 100%)"></div>
+<div data-art="vignette" data-scale="1" style="width:512px;height:288px;background:radial-gradient(ellipse at center,#fff0 45%,#ffffff8c 88%,#fff 100%)"></div>
+
+<div data-art="logo" data-scale="2" style="width:760px;height:420px">
+  <div style="position:absolute;left:36px;top:36px;width:680px;transform:rotate(-3.2deg) skewX(-6deg);filter:drop-shadow(1px 4px 0 #09151a) drop-shadow(0 0 14px #021018aa)">
+    <div style="aspect-ratio:700/338;background:url(/src/materials/austerity.svg) center/contain no-repeat;filter:url(#wear)"></div>
+  </div>
+</div>
+<div data-art="strip" data-scale="2" style="width:720px;height:84px">
+  <svg width="720" height="84" viewBox="0 0 720 84" preserveAspectRatio="none"><path filter="url(#wear)" fill="#fff" d="M14 6 200 3 186 1 716 2 704 9 714 8 703 31 712 28 690 80 468 83 500 80 3 82 8 64 5 68Z"/></svg>
+</div>
+<div data-art="slash" data-scale="2" style="width:420px;height:72px">
+  <svg width="420" height="72" preserveAspectRatio="none"><path filter="url(#wear)" fill="#fff" d="M10 12 64 9 50 5 414 2 402 10 418 9 398 30 412 29 390 62 292 66 318 70 4 70 16 60 2 58 14 40 6 38Z"/></svg>
+</div>
+
+<!-- Rubber stamps and pencil. White, tinted by the game. -->
+<div data-art="stamp_block" data-scale="2" style="width:230px;height:230px">
+  <svg width="230" height="230" viewBox="-115 -115 230 230" filter="url(#inkbleed)">
+    <defs><path id="arcTop" d="M-83 0A83 83 0 0 1 83 0"/><path id="arcLow" d="M-93 0A93 93 0 0 0 93 0"/></defs>
+    <g fill="none" stroke="#fff"><circle r="107" stroke-width="5"/><circle r="99" stroke-width="1.6"/><circle r="70" stroke-width="2"/></g>
+    <g fill="#fff" font-family="Big" font-weight="900" text-anchor="middle">
+      <text font-size="21" letter-spacing="2.2"><textPath href="#arcTop" startOffset="50%">ASOCIAȚIA DE LOCATARI</textPath></text>
+      <text font-size="19" letter-spacing="2"><textPath href="#arcLow" startOffset="50%">★ BUCUREȘTI · SECTOR 6 ★</textPath></text>
+      <text y="-13" font-size="22" letter-spacing="3">BLOC 32</text><text y="28" font-size="47" letter-spacing="1">SC. B</text>
+      <text y="50" font-size="13" letter-spacing="2">FĂRĂ APĂ CALDĂ</text>
+    </g>
+  </svg>
+</div>
+<div data-art="stamp_state" data-scale="2" style="width:230px;height:230px">
+  <svg width="230" height="230" viewBox="-115 -115 230 230" filter="url(#inkbleed)">
+    <defs><path id="arcTop2" d="M-83 0A83 83 0 0 1 83 0"/><path id="arcLow2" d="M-93 0A93 93 0 0 0 93 0"/></defs>
+    <g fill="none" stroke="#fff"><circle r="107" stroke-width="5"/><circle r="70" stroke-width="2.4"/></g>
+    <path fill="#fff" d="m0-56 13 38h41L21 6l12 40L0 22l-33 24L-21 6l-33-24h41Z"/>
+    <g fill="#fff" font-family="Big" font-weight="900" text-anchor="middle">
+      <text font-size="20" letter-spacing="1.6"><textPath href="#arcTop2" startOffset="50%">MINISTERUL TERMOFICĂRII</textPath></text>
+      <text font-size="19" letter-spacing="2.4"><textPath href="#arcLow2" startOffset="50%">REPARTIZARE · 2039</textPath></text>
+    </g>
+  </svg>
+</div>
+<div data-art="stamp_box" data-scale="2" style="width:360px;height:104px"><svg width="360" height="104" preserveAspectRatio="none" filter="url(#inkbleed)"><rect x="6" y="6" width="348" height="92" rx="7" fill="none" stroke="#fff" stroke-width="6"/><rect x="14" y="14" width="332" height="76" rx="3" fill="none" stroke="#fff" stroke-width="2"/></svg></div>
+<div data-art="pencil_ring" data-scale="2" style="width:560px;height:86px"><svg width="560" height="86" filter="url(#graphite)"><path fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" d="M74 18C190 4 402 2 492 14c66 9 64 40 12 53-96 22-330 20-440 6C4 65-6 38 48 22 130 0 330 4 470 9"/></svg></div>
+<div data-art="pencil_line" data-scale="2" style="width:420px;height:22px"><svg width="420" height="22" filter="url(#graphite)"><path fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" d="M8 12c80-7 150 6 230-1s120-4 172 2M60 17c90-3 210 1 300-3"/></svg></div>
+<div data-art="pencil_arrow" data-scale="2" style="width:120px;height:90px"><svg width="120" height="90" filter="url(#graphite)"><path fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M108 74C70 78 36 58 20 18m-9 22 8-24 22 13"/></svg></div>
+<div data-art="signature" data-scale="2" style="width:300px;height:80px"><svg width="300" height="80" filter="url(#graphite)"><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 50C28 10 46 6 40 32S18 66 30 62s26-34 30-30-8 24 0 22 14-20 20-20-4 20 4 18 12-20 18-18 0 18 8 16 10-28 20-40 16-4 8 14-20 36-12 36 22-26 32-26 0 22 10 20 16-22 26-20 4 18 16 14 26-14 50-20M36 72c80-10 160-8 236-18"/></svg></div>
+<div data-art="stain" data-scale="1" style="width:360px;height:360px"><svg width="360" height="360" viewBox="-180 -180 360 360" filter="url(#inkbleed)"><g fill="none" stroke="#fff"><circle r="142" stroke-width="7" stroke-opacity=".5"/><circle r="138" stroke-width="3"/><path d="M-120-60a134 134 0 0 0 60 180" stroke-width="13" stroke-opacity=".55"/></g></svg></div>
+<div data-art="tape" data-scale="2" style="width:150px;height:46px"><svg width="150" height="46"><path d="M3 2 8 6 2 11 8 16 3 22 9 27 3 33 8 38 4 44H147l-5-5 5-6-6-5 6-6-5-5 5-6-6-5 5-4Z" fill="#e8d6a0" fill-opacity=".72"/><path d="M8 4H142V13H8Z" fill="#fff" fill-opacity=".22"/><path d="M8 34H142V44H8Z" fill="#6d5522" fill-opacity=".12"/></svg></div>
+<div data-art="clip" data-scale="2" style="width:62px;height:150px"><svg width="62" height="150"><path d="M42 34v82a17 17 0 0 1-34 0V26a12 12 0 0 1 24 0v78a6 6 0 0 1-12 0V38" transform="translate(4 6)" fill="none" stroke="#0005" stroke-width="7" stroke-linecap="round"/><path d="M42 34v82a17 17 0 0 1-34 0V26a12 12 0 0 1 24 0v78a6 6 0 0 1-12 0V38" fill="none" stroke="#7f8582" stroke-width="5.4" stroke-linecap="round"/><path d="M42 34v82a17 17 0 0 1-34 0V26a12 12 0 0 1 24 0v78a6 6 0 0 1-12 0V38" transform="translate(-1 -1)" fill="none" stroke="#eef0ea" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+<div data-art="pushpin" data-scale="2" style="width:56px;height:56px"><svg width="56" height="56"><ellipse cx="33" cy="35" rx="17" ry="13" fill="#0007" filter="url(#soft4)"/><circle cx="26" cy="25" r="17" fill="url(#enamel)"/><circle cx="26" cy="24" r="9" fill="#ab2414"/><ellipse cx="21" cy="19" rx="6" ry="4" fill="#ffd8c9" fill-opacity=".85" transform="rotate(-30 21 19)"/></svg></div>
+<div data-art="barcode" data-scale="2" style="width:260px;height:34px;background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 4px,#fff 4px 6px,transparent 6px 8px,#fff 8px 13px,transparent 13px 15px,#fff 15px 16px,transparent 16px 21px,#fff 21px 24px,transparent 24px 25px)"></div>
+
+<!-- Bakelite, enamel and glass -->
+<div data-art="bakelite" data-scale="1" style="width:1024px;height:512px"><svg width="1024" height="512"><rect width="1024" height="512" fill="#4d2014" filter="url(#marble)"/></svg></div>
+<div data-art="hammered" data-scale="1" style="width:512px;height:512px"><svg width="512" height="512"><rect width="512" height="512" fill="#d9ddd6" filter="url(#hammer)"/></svg></div>
+<div data-art="wood" data-scale="1" style="width:1024px;height:512px"><svg width="1024" height="512"><filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="5" seed="12" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .13 0 0 0 0 .055 0 0 0 0 .02 0 2.8 0 0 -1.05"/></filter><rect width="1024" height="512" fill="#7a4524"/><rect width="1024" height="512" filter="url(#grain)"/><rect width="1024" height="512" fill="#ff9d50" fill-opacity=".06"/></svg></div>
+<div data-art="knob" data-scale="2" style="width:200px;height:200px"><svg width="200" height="200" viewBox="-100 -100 200 200">
+  <ellipse cx="6" cy="12" rx="84" ry="82" fill="#000a" filter="url(#soft4)"/>
+  <circle r="84" fill="url(#ebony)"/><g id="ridge" stroke="#000" stroke-opacity=".75" stroke-width="3"></g>
+  <circle r="66" fill="url(#ebony)" stroke="#000" stroke-width="1.5"/><circle r="52" fill="#1b1a19"/><circle r="52" fill="none" stroke="#6b6762" stroke-opacity=".6"/>
+  <ellipse cx="-20" cy="-28" rx="25" ry="14" fill="#fff" fill-opacity=".15" transform="rotate(-34 -20 -28)"/><path d="M-3-80H3V-40H-3Z" fill="#fff3d0"/></svg></div>
+<div data-art="screw" data-scale="2" style="width:32px;height:32px"><svg width="32" height="32"><circle cx="17" cy="18" r="13" fill="#0008"/><circle cx="16" cy="16" r="13" fill="url(#steel)"/><path d="M6 20 26 12" stroke="#2b2f2e" stroke-width="3.4"/></svg></div>
+<div data-art="lamp" data-scale="2" style="width:64px;height:64px"><svg width="64" height="64"><circle cx="32" cy="32" r="28" fill="#1a1b1a"/><circle cx="32" cy="32" r="26" fill="url(#steel)"/><circle cx="32" cy="32" r="20" fill="#141414"/><circle cx="32" cy="32" r="18" fill="#fff" fill-opacity=".8"/><ellipse cx="25" cy="24" rx="7" ry="4.6" fill="#fff" transform="rotate(-32 25 24)"/></svg></div>
+<div data-art="gauge" data-scale="2" style="width:300px;height:300px"><svg id="gaugeArt" width="300" height="300" viewBox="-150 -150 300 300">
+  <ellipse cx="6" cy="12" rx="132" ry="131" fill="#000a" filter="url(#soft4)"/><circle r="136" fill="url(#steel)"/><circle r="126" fill="#22221f"/><circle r="120" fill="url(#dialface)"/></svg></div>
+<div data-art="glass" data-scale="2" style="width:300px;height:300px"><svg width="300" height="300" viewBox="-150 -150 300 300"><path d="M-104-46A114 114 0 0 1 60-97Q-18-66-44 8Q-92 4-104-46Z" fill="#fff" fill-opacity=".2"/><circle r="118" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="5"/></svg></div>
+<div data-art="wheel" data-scale="2" style="width:400px;height:400px"><svg id="wheelArt" width="400" height="400" viewBox="-200 -200 400 400"></svg></div>
+<div data-art="crt" data-scale="2" style="width:520px;height:300px;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 4px),radial-gradient(ellipse at 50% 46%,#0000 52%,#000000b8 100%)"><svg width="520" height="300" style="position:absolute"><path d="M22 18Q240 2 470 12L330 150Q120 120 26 190Z" fill="#fff" fill-opacity=".05"/></svg></div>
+<div data-art="snow" data-scale="1" style="width:512px;height:512px"><canvas width="512" height="512" id="snowArt"></canvas></div>
+
+<!-- The three risers, one material per floor. Tile vertically. -->
+<div data-art="pipe_iron" data-scale="2" style="width:64px;height:256px"><svg width="64" height="256"><defs><linearGradient id="tubeA"><stop offset="0" stop-color="#1c1a18"/><stop offset=".28" stop-color="#8c8174"/><stop offset=".42" stop-color="#cabda6"/><stop offset=".62" stop-color="#6d6257"/><stop offset="1" stop-color="#151311"/></linearGradient></defs><rect width="64" height="256" fill="url(#tubeA)" filter="url(#rust)"/></svg></div>
+<div data-art="pipe_steel" data-scale="2" style="width:64px;height:256px"><svg width="64" height="256"><defs><linearGradient id="tubeB"><stop offset="0" stop-color="#1e2e2c"/><stop offset=".3" stop-color="#5f8f83"/><stop offset=".42" stop-color="#b9dccd"/><stop offset=".62" stop-color="#467367"/><stop offset="1" stop-color="#142321"/></linearGradient></defs><rect width="64" height="256" fill="url(#tubeB)" filter="url(#rust)"/><path d="M0 64Q32 72 64 64M0 188Q32 196 64 188" stroke="#0003" stroke-width="2" fill="none"/></svg></div>
+<div data-art="pipe_long" data-scale="2" style="width:64px;height:256px"><svg width="64" height="256"><defs><linearGradient id="tubeC"><stop offset="0" stop-color="#2a1a12"/><stop offset=".28" stop-color="#a8623b"/><stop offset=".42" stop-color="#f0b58a"/><stop offset=".62" stop-color="#834624"/><stop offset="1" stop-color="#1d100a"/></linearGradient></defs><rect width="64" height="256" fill="url(#tubeC)" filter="url(#rust)"/></svg></div>
+<div data-art="flange" data-scale="2" style="width:96px;height:40px"><svg width="96" height="40"><defs><linearGradient id="fl"><stop offset="0" stop-color="#161412"/><stop offset=".3" stop-color="#8a8276"/><stop offset=".42" stop-color="#d6cbb6"/><stop offset=".64" stop-color="#655c50"/><stop offset="1" stop-color="#100e0d"/></linearGradient></defs><rect x="4" y="6" width="88" height="28" rx="4" fill="#0007"/><rect x="4" y="3" width="88" height="28" rx="4" fill="url(#fl)"/><path d="M4 17H92" stroke="#0007" stroke-width="2"/><circle cx="16" cy="10" r="4" fill="#38332c"/><circle cx="80" cy="10" r="4" fill="#38332c"/></svg></div>
+<div data-art="terrazzo" data-scale="1" style="width:512px;height:128px"><canvas width="512" height="128" id="terrazzoArt"></canvas></div>
+<div data-art="plaster" data-scale="1" style="width:512px;height:512px"><svg width="512" height="512"><filter id="wall" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="6" seed="21" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .08 0 0 2.6 0 -1.2"/></filter><rect width="512" height="512" fill="#fff"/><rect width="512" height="512" filter="url(#wall)" opacity=".55"/><rect width="512" height="512" filter="url(#fibre)" opacity=".5"/></svg></div>
+<div id="icons" style="display:contents"></div>

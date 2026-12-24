@@ -42,3 +42,13 @@ Without them the station is on the dial and plays its music bed. It skips the ex
 | Ilie, Mara and the others beyond the 25 campaign lines | Panels, postgame, 1989 | The original has text only. See `written` in `src/audio/english.ts`. |
 | Miliția chatter during a pursuit | Patrol radio | Three recorded calls: `left`, `right`, `chase`. |
 | Engines | All 31 vehicles | Four petrol, two diesel and two three-cylinder recordings exist. The other voices are built from them and synthesis. No model was recorded for the game. |
+
+## Interface
+
+| Asset | Licence | Source |
+| --- | --- | --- |
+| Barlow and Barlow Condensed | SIL OFL 1.1 | `@fontsource/barlow` and `@fontsource/barlow-condensed`, as shipped with the original game |
+| Courier Prime, Mansalva, Inter | SIL OFL 1.1 | The matching `@fontsource` packages of the original game. Licence texts are in `Data/ui/fonts` |
+| Key art, medals, icons, vehicle prints and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
+| Map sheets in `SourceArt/UI/art` | Made for the original game | Drawn from the original's street data by the same script |
+| Paper, ration cards, stamps, Bakelite and tape in `SourceArt/UI/art` | Made for this project | Drawn by `SourceArt/UI/art.html` |

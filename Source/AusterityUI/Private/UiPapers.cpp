@@ -1,0 +1,440 @@
+#include "UiConsoles.h"
+#include "UiPages.h"
+#include "UiPanel.h"
+
+using namespace UiPrint;
+
+namespace
+{
+	struct FFigure
+	{
+		FString Label, Value, Unit;
+	};
+
+	TArray<FFigure> Figures(const UiJson::FObject& Print, const TCHAR* Field)
+	{
+		TArray<FFigure> Out;
+		for (const UiJson::FObject& Each : UiJson::List(Print, Field))
+			Out.Add({UiJson::Str(Each, TEXT("label")), UiJson::Str(Each, TEXT("value")), UiJson::Str(Each, TEXT("unit"))});
+		return Out;
+	}
+
+	/** Ruled boxes with a label and a figure in each. */
+	float Cells(FUi& Ui, float X, float Y, float Width, const TArray<FFigure>& Row, float Size, bool bDraw = true)
+	{
+		const float Tall = Size * 1.02f + 50;
+		if (!bDraw || !Row.Num()) return Row.Num() ? Tall : 0;
+		Rule(Ui, X, Y, Width, UiInk::Print, 2.4f);
+		Rule(Ui, X, Y + Tall, Width, UiInk::Print, 2.4f);
+		const float Each = Width / Row.Num();
+		for (int32 At = 0; At < Row.Num(); ++At)
+		{
+			const float Middle = X + Each * (At + 0.5f);
+			if (At) Ui.Box(X + Each * At - 0.8f, Y, 1.6f, Tall, Ink(0x182f36, 0.6f));
+			Ui.Text(Middle, Y + 25, Upper(Row[At].Label), Caps(13.5f, UiInk::Print).Centre());
+			const FUiText Figure = Head(Size), Unit = Head(Size * 0.46f);
+			const float Gap = Row[At].Unit.IsEmpty() ? 0 : 7;
+			const float Wide = Ui.Measure(Row[At].Value, Figure) + Gap + Ui.Measure(Row[At].Unit, Unit);
+			const float Fit = FMath::Min(1.f, (Each - 20) / Wide);
+			const float Start = Middle - Wide * Fit / 2, Base = Y + 34 + Size * 0.86f;
+			const float Used = Ui.Text(Start, Base, Row[At].Value, Head(Size * Fit));
+			if (Gap) Ui.Text(Start + Used + Gap * Fit, Base, Row[At].Unit, Head(Size * 0.46f * Fit));
+		}
+		return Tall;
+	}
+
+	/** Fan-fold paper from the block's only printer. */
+	void FanFold(FUi& Ui, float X, float Y, float Width, float Height, float Seed)
+	{
+		Sheet(Ui, X, Y, Width, Height, Seed, 1, Ink(0xf1efdf));
+		for (float At = 12; At < Height - 6; At += 24)
+		{
+			Ui.Disc(X + 13, Y + At, 4.6f, Ink(0x2a2f2c, 0.75f));
+			Ui.Disc(X + Width - 13, Y + At, 4.6f, Ink(0x2a2f2c, 0.75f));
+		}
+		for (float At = 4; At < Height; At += 9)
+		{
+			Ui.Box(X + 27, Y + At, 1.2f, 4.5f, Ink(0x7d7455, 0.5f));
+			Ui.Box(X + Width - 28, Y + At, 1.2f, 4.5f, Ink(0x7d7455, 0.5f));
+		}
+	}
+
+	/** Mara's bill. */
+	class FBill : public FUiPanel
+	{
+	public:
+		using FUiPanel::FUiPanel;
+
+	private:
+		virtual float Dim() const override { return 0.72f; }
+
+		virtual void Draw(FUi& Ui) override
+		{
+			constexpr float Width = 700, Pad = 46;
+			const float Inner = Width - 2 * Pad;
+			const TArray<FFigure> Row = Figures(Print, TEXT("consumption")), Notes = Figures(Print, TEXT("notes"));
+			const FString Pencil = UiJson::Str(Print, TEXT("pencil")), PencilEnglish = UiJson::Str(Print, TEXT("pencilEnglish"));
+			const FString NotesEnglish = UiJson::Str(Print, TEXT("notesEnglish"));
+			const FUiText Lead = FUiText(EUiFace::Hand, 27, UiInk::Pencil).Spaced(1.12f);
+			const FUiText Small = Copy(15.5f, Fade(UiInk::Print, 0.66f)).Spaced(1.28f);
+
+			const float LeftSide = Inner * 0.55f, RightSide = Inner * 0.4f;
+			float NotesTall = Notes.Num() * 49.f;
+			if (bEnglish && !NotesEnglish.IsEmpty()) NotesTall += Ui.Block(0, 0, LeftSide, NotesEnglish, Small, false) + 6;
+			float PencilTall = Ui.Block(0, 0, RightSide, Pencil, Lead, false) + 34;
+			if (bEnglish) PencilTall += Ui.Block(0, 0, RightSide, PencilEnglish, Small, false);
+			const float Middle = FMath::Max(NotesTall, PencilTall) + 8;
+
+			const float HeadTall = PaintHead(Ui, 0, 0, Inner, 74, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 22, false);
+			const float CellsTall = Cells(Ui, 0, 0, Inner, Row, 62, false), MessageTall = PaintMessage(Ui, 0, 0, Inner, false);
+			const float ChoiceTall = PaintChoices(Ui, 0, 0, Inner, false);
+			const float Height = 36 + HeadTall + 12 + SpeechTall + 14 + CellsTall + 18 + Middle + 66 + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 34;
+
+			const float X = Ui.W - Width - 84;
+			const float Y = FMath::Max(24.f, (Ui.H - 46 - Height) / 2);
+
+			PaintTable(Ui, X - 586, Y + 10);
+
+			const float In = Drop(0.1f);
+			Ui.Push(X + Width / 2 + Shake(), Y + Height / 2 + (1 - In) * 700, (1 - In) * 9 + 0.45f);
+			Ui.Push(-Width / 2, -Height / 2);
+			Pile(Ui, 0, 0, Width, Height, 2, 5);
+			Sheet(Ui, 0, 0, Width, Height, 1);
+			Ui.Image(TEXT("stain"), Width - 250, Height - 470, 300, 300, Ink(0x8a5a2c, 0.2f));
+
+			float Pen = 36;
+			Pen += PaintHead(Ui, Pad, Pen, Inner, 74) + 12;
+			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 22) + 14;
+			const float CellTop = Pen;
+			Pen += Cells(Ui, Pad, Pen, Inner, Row, 62) + 18;
+
+			// The complaint and what the app said.
+			float Down = Pen;
+			for (const FFigure& Note : Notes)
+			{
+				Ui.Text(Pad, Down + 13, Upper(Note.Label), Caps(12.5f));
+				Ui.Fit(Pad, Down + 35, LeftSide, Note.Value, Typed(20));
+				Down += 49;
+			}
+			if (bEnglish && !NotesEnglish.IsEmpty()) Ui.Block(Pad, Down, LeftSide, NotesEnglish, Small);
+
+			// Mara's pencil. The number they need is ringed.
+			const float Wrote = Stage->IsReduced() ? 1 : UiMath::Ramp(Age, 0.55f, 0.95f);
+			if (Wrote > 0 && Row.Num())
+			{
+				Ui.PushFade(Wrote);
+				const float Each = Inner / Row.Num();
+				Ui.Sprite(TEXT("pencil_ring"), Pad + Inner - Each / 2, CellTop + CellsTall * 0.63f, Each * 0.98f, 92, -3, UiInk::Pencil);
+				Ui.Push(Pad + Inner - RightSide, Pen + 4, -2.2f);
+				const float Used = Ui.Block(0, 0, RightSide, Pencil, Lead);
+				Ui.Text(RightSide - 6, Used + 22, UiJson::Str(Print, TEXT("pencilSigned")), Lead.At(30).Right());
+				if (bEnglish) Ui.Block(0, Used + 32, RightSide, PencilEnglish, Small.In(Fade(UiInk::Pencil, 0.85f)));
+				Ui.Pop();
+				Ui.PopFade();
+			}
+			Pen += Middle;
+
+			Rule(Ui, Pad, Pen + 2, Inner, UiInk::Print, 2.4f);
+			Ui.Text(Pad + Inner, Pen + 47, Balance, Head(46, UiInk::PrintRed).Right());
+			Stamp(Ui, Pad + 138, Pen + 32, Struck, 33, -5, Age - 0.75f);
+			Pen += 66;
+			if (MessageTall) Pen += PaintMessage(Ui, Pad, Pen, Inner) + 12;
+			PaintChoices(Ui, Pad, Pen, Inner);
+			Ui.Pop();
+			Ui.Pop();
+			PaintKeys(Ui, X + Width, Y + Height + 34, EUiAlign::Right);
+		}
+
+		/** The whole entrance, one line each. */
+		void PaintTable(FUi& Ui, float X, float Y)
+		{
+			const TArray<UiJson::FObject> Rows = UiJson::List(Print, TEXT("rows"));
+			if (!Rows.Num()) return;
+			constexpr float Width = 640;
+			const float Row = FMath::Clamp(620.f / Rows.Num(), 26.f, 38.f);
+			const float Height = 172 + Rows.Num() * Row + 130;
+			const float In = Drop();
+			Ui.Push(X + Width / 2, Y + Height / 2 + (1 - In) * 760, -1.9f - (1 - In) * 6);
+			Ui.Push(-Width / 2, -Height / 2);
+			FanFold(Ui, 0, 0, Width, Height, 31);
+			const FUiText Type = Typed(18.5f);
+			const float Columns[] = {46, 104, 336, 432, 560};
+			Ui.Text(46, 48, TEXT("ASOCIAȚIA DE LOCATARI BLOC 32"), Typed(20));
+			Ui.Text(46, 74, TEXT("SCARA B     PAG. 1 DIN 1     TOTAL OBLIGATORIU"), Typed(15, Fade(UiInk::Print, 0.75f)));
+			Rule(Ui, 46, 96, Width - 126, UiInk::Print, 2);
+			const TCHAR* Heads[] = {TEXT("AP."), TEXT("TITULAR"), TEXT("PERS."), TEXT("APĂ M³"), TEXT("DE PLATĂ")};
+			for (int32 At = 0; At < 5; ++At)
+				Ui.Text(Columns[At], 119, Heads[At], At < 2 ? Typed(15.5f) : Typed(15.5f).Right());
+			Rule(Ui, 46, 132, Width - 126, UiInk::Print, 2);
+			float Pen = 140;
+			float Ringed = -1;
+			for (int32 At = 0; At < Rows.Num(); ++At)
+			{
+				if (At % 2) Ui.Box(38, Pen, Width - 110, Row, Ink(0x5f9a7c, 0.13f));
+				const bool bOurs = UiJson::Flag(Rows[At], TEXT("marked"));
+				const float Base = Pen + Row * 0.5f + 6;
+				const FUiText Tone = bOurs ? Type.In(UiInk::PrintRed) : Type;
+				Ui.Text(Columns[0], Base, UiJson::Str(Rows[At], TEXT("ap")), Tone);
+				Ui.Fit(Columns[1], Base, 178, UiJson::Str(Rows[At], TEXT("name")), Tone);
+				FString Persons = UiJson::Str(Rows[At], TEXT("persons"));
+				Ui.Text(Columns[2], Base, Persons, Tone.Right());
+				Ui.Text(Columns[3], Base, UiJson::Str(Rows[At], TEXT("water")), Tone.Right());
+				Ui.Text(Columns[4], Base, UiJson::Str(Rows[At], TEXT("due")), Tone.Right());
+				if (bOurs) Ringed = Pen + Row / 2;
+				Pen += Row;
+			}
+			Rule(Ui, 46, Pen + 8, Width - 126, UiInk::Print, 2);
+			const float Wrote = Stage->IsReduced() ? 1 : UiMath::Ramp(Age, 0.35f, 0.6f);
+			if (Ringed > 0) Ui.Sprite(TEXT("pencil_ring"), 302, Ringed, 566, Row * 1.9f, -0.6f, Fade(UiInk::Pencil, Wrote));
+			Ui.Text(46, Pen + 42, TEXT("Administrator,"), Typed(16));
+			Ui.Image(TEXT("signature"), 60, Pen + 44, 190, 70, Fade(UiInk::Pencil, 0.9f));
+			Ui.Sprite(TEXT("stamp_block"), 440, Pen + 70, 140, 140, -11, Ink(0x3a4a86, 0.72f));
+			Ui.Pop();
+			Ui.Pop();
+		}
+	};
+
+	/** The Ministry's register, with Ilie's slip lying on it. */
+	class FRegister : public FUiPanel
+	{
+	public:
+		using FUiPanel::FUiPanel;
+
+	private:
+		virtual float Dim() const override { return 0.8f; }
+
+		virtual void Draw(FUi& Ui) override
+		{
+			constexpr float Width = 1060, Pad = 58;
+			const float Inner = Width - 2 * Pad;
+			const TArray<UiJson::FObject> Entries = UiJson::List(Print, TEXT("entries"));
+			const float HeadTall = PaintHead(Ui, 0, 0, Inner * 0.62f, 62, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 21, false);
+			const float MessageTall = PaintMessage(Ui, 0, 0, Inner, false);
+			const float Height = 40 + HeadTall + 10 + SpeechTall + 24 + 40 + Entries.Num() * 82 + (MessageTall ? MessageTall + 20 : 16) + 34;
+			const float X = FMath::Max(430.f, FMath::Min((Ui.W - Width) / 2 + 220, Ui.W - Width - 90));
+			const float Y = FMath::Max(24.f, (Ui.H - 40 - Height) / 2);
+			const float In = Drop();
+			Ui.Push(X + Width / 2 + Shake(), Y + Height / 2 + (1 - In) * 760, (1 - In) * 5 - 0.3f);
+			Ui.Push(-Width / 2, -Height / 2);
+
+			// Boards, the block of pages and the open one.
+			Ui.Shadow(-26, -16, Width + 52, Height + 40, 46, 0.7f);
+			Ui.Round(-22, -16, Width + 44, Height + 36, 9, Ink(0x4d1f1c));
+			Ui.Round(-18, -12, Width + 36, Height + 28, 7, Ink(0x6a2a25));
+			for (int32 At = 5; At > 0; --At) Ui.Box(At * 1.6f, At * 2.2f, Width, Height, At % 2 ? Ink(0xcfc3a2) : Ink(0xe4d9ba));
+			Sheet(Ui, 0, 0, Width, Height, 12);
+			Ui.WashAcross(0, 0, 70, Height, Ink(0x5b4824, 0.38f), Ink(0x5b4824, 0));
+			Ui.Box(Pad - 14, 0, 1.6f, Height, Ink(0xa4352a, 0.5f));
+
+			float Pen = 40;
+			Pen += PaintHead(Ui, Pad, Pen, Inner * 0.62f, 62) + 10;
+			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 21) + 24;
+
+			const float Serial = Pad + Inner - 24;
+			Ui.Text(Pad + 60, Pen + 22, TEXT("CONSUMATOR"), Caps(13.5f, UiInk::Print));
+			Ui.Text(Pad + Inner * 0.66f, Pen + 22, TEXT("CONSUM"), Caps(13.5f, UiInk::Print).Right());
+			Ui.Text(Serial, Pen + 22, TEXT("SERIE APOMETRU"), Caps(13.5f, UiInk::Print).Right());
+			Pen += 34;
+			Rule(Ui, Pad, Pen, Inner, UiInk::Print, 2.4f);
+			for (int32 At = 0; At < Entries.Num(); ++At)
+			{
+				const UiJson::FObject& Entry = Entries[At];
+				const FString Id = UiJson::Str(Entry, TEXT("id"));
+				const FChoice* Choice = Choices.FindByPredicate([&](const FChoice& Each) { return Each.Id == Id; });
+				const bool bStruck = UiJson::Flag(Entry, TEXT("struck"));
+				const bool bOn = Choice && Ui.Item(Choice->Item, Pad, Pen, Inner, 82, Choice->bEnabled && !bStruck);
+				if (bOn)
+				{
+					// The clerk's ruler, laid under the line.
+					Ui.Box(Pad, Pen + 1, Inner, 80, Ink(0xffd564, 0.42f));
+					Ui.Box(Pad, Pen + 76, Inner, 5, Ink(0xa4352a, 0.9f));
+				}
+				Rule(Ui, Pad, Pen + 82, Inner, Ink(0x5a7fa0, 0.6f), 1.4f);
+				Ui.PushFade(bStruck ? 0.5f : 1);
+				Ui.RoundFrame(Pad + 10, Pen + 25, 32, 32, 3, 1.8f, UiInk::Print);
+				Ui.Text(Pad + 26, Pen + 48.5f, FString::FromInt(At + 1), FUiText(EUiFace::Heavy, 20, UiInk::Print).Centre());
+				Ui.Fit(Pad + 60, Pen + 52, Inner * 0.4f, UiJson::Str(Entry, TEXT("consumer")), FUiText(EUiFace::Big, 31, UiInk::Print));
+				Ui.Text(Pad + Inner * 0.66f, Pen + 51, UiJson::Str(Entry, TEXT("volume")), Typed(26).Right());
+				Digits(Ui, Serial, Pen + 41, UiJson::Str(Entry, TEXT("serial")), 40);
+				Ui.PopFade();
+				if (bStruck)
+				{
+					Ui.Image(TEXT("pencil_line"), Pad + 52, Pen + 32, Inner * 0.32f, 20, UiInk::PrintRed);
+					Stamp(Ui, Pad + Inner * 0.47f, Pen + 41, TEXT("Alt consumator"), 23, -4, FMath::Min(Age, ModelAge + 0.2f));
+				}
+				Pen += 82;
+			}
+			Pen += 18;
+			if (MessageTall) PaintMessage(Ui, Pad, Pen, Inner);
+			Ui.Sprite(TEXT("stamp_state"), Width - 130, 96, 150, 150, 12, Ink(0xa4352a, 0.55f));
+			Ui.Pop();
+			Ui.Pop();
+
+			// The slip.
+			const UiJson::FObject Slip = UiJson::Obj(Print, TEXT("counterfoil"));
+			const float Late = Drop(0.18f);
+			Ui.Push(X - 182 - (1 - Late) * 500, Y + Height * 0.5f, -7 - (1 - Late) * 20);
+			Sheet(Ui, -200, -150, 400, 290, 44, 1, Ink(0xe9e3c9));
+			Ui.Image(TEXT("tape"), -58, -172, 116, 40, Ink(0xffffff, 0.8f));
+			Ui.Text(-168, -104, Upper(UiJson::Str(Slip, TEXT("label"))), Caps(14));
+			Rule(Ui, -168, -90, 336, UiInk::PrintRed, 1.6f);
+			Ui.Text(-168, -56, TEXT("SERIA"), Caps(13, UiInk::Print));
+			Digits(Ui, 168, 6, UiJson::Str(Slip, TEXT("serial")), 74);
+			Ui.Image(TEXT("barcode"), -168, 64, 190, 46, Ink(0x182f36, 0.8f));
+			Ui.Text(168, 102, TEXT("ap. 16"), Hand(32).Right());
+			Ui.Pop();
+
+			PaintKeys(Ui, X + Width, Y + Height + 40, EUiAlign::Right, TEXT("Match"));
+		}
+
+		/** Number wheels, as on the meter itself. Right-aligned, centred on Y. */
+		static void Digits(FUi& Ui, float Right, float Y, const FString& Serial, float Size)
+		{
+			const float Cell = Size * 0.86f;
+			const float Left = Right - Cell * Serial.Len();
+			Ui.Round(Left - 5, Y - Size * 0.62f - 4, Cell * Serial.Len() + 10, Size * 1.24f + 8, 4, Ink(0x2a2f2c));
+			for (int32 At = 0; At < Serial.Len(); ++At)
+			{
+				const float X = Left + Cell * At;
+				const bool bLast = At == Serial.Len() - 1;
+				Ui.WashDown(X + 2, Y - Size * 0.62f, Cell - 4, Size * 0.62f, Ink(bLast ? 0x7d1d15 : 0x0c1012), Ink(bLast ? 0xb3301f : 0x2b3235));
+				Ui.WashDown(X + 2, Y, Cell - 4, Size * 0.62f, Ink(bLast ? 0xb3301f : 0x2b3235), Ink(bLast ? 0x7d1d15 : 0x0c1012));
+				Ui.Text(X + Cell / 2, Y + Size * 0.36f, Serial.Mid(At, 1), FUiText(EUiFace::Big, Size, UiInk::Cream).Centre());
+			}
+		}
+	};
+
+	/** The notice on the board when it is all over. */
+	class FAccounting : public FUiPanel
+	{
+	public:
+		using FUiPanel::FUiPanel;
+
+	private:
+		virtual float Dim() const override { return 0.78f; }
+
+		virtual void Draw(FUi& Ui) override
+		{
+			constexpr float Width = 760, Pad = 54;
+			const float Inner = Width - 2 * Pad;
+			const TArray<FFigure> Row = Figures(Print, TEXT("figures"));
+			const float HeadTall = PaintHead(Ui, 0, 0, Inner, 72, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 22, false);
+			const float CellsTall = Cells(Ui, 0, 0, Inner, Row, 66, false), MessageTall = PaintMessage(Ui, 0, 0, Inner, false);
+			const float ChoiceTall = PaintChoices(Ui, 0, 0, Inner, false);
+			const float Height = 58 + HeadTall + 10 + SpeechTall + 14 + CellsTall + 92 + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 40;
+			const float X = Ui.W * 0.56f - Width * 0.3f, Y = FMath::Max(20.f, (Ui.H - 40 - Height) / 2);
+			const float In = Drop();
+
+			// The board behind it: wood, felt and what the neighbours left.
+			Ui.PushFade(Entered(0.3f));
+			const float Left = X - 330, Wide = Width + 470;
+			Ui.Shadow(Left, Y - 50, Wide, Height + 80, 40, 0.7f);
+			Ui.Cover(TEXT("wood"), Left, Y - 50, Wide, Height + 80, Ink(0xb59a86));
+			Ui.Box(Left + 24, Y - 26, Wide - 48, Height + 32, Ink(0x2b4a40));
+			Ui.Cover(TEXT("plaster"), Left + 24, Y - 26, Wide - 48, Height + 32, Ink(0x274a3e, 0.75f));
+			Ui.PopFade();
+			Note(Ui, X - 172, Y + 130, -5, 0xe8d9a8, TEXT("VÂND"), TEXT("reșou, puțin folosit. Iarna."), TEXT("ap. 7"));
+			Note(Ui, X - 158, Y + 400, 3.5f, 0xdfe4da, TEXT("ANUNȚ"), TEXT("Vineri se fac probe la apa caldă. Se participă."), TEXT("Comitetul"));
+
+			Ui.Push(X + Width / 2 + Shake(), Y + Height / 2 - (1 - In) * 900, (1 - In) * -6 - 0.5f);
+			Ui.Push(-Width / 2, -Height / 2);
+			Sheet(Ui, 0, 0, Width, Height, 17);
+			Ui.Image(TEXT("pushpin"), Width / 2 - 28, -14, 56, 56);
+			float Pen = 58;
+			Pen += PaintHead(Ui, Pad, Pen, Inner, 72) + 10;
+			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 22) + 14;
+			Pen += Cells(Ui, Pad, Pen, Inner, Row, 66) + 14;
+			Ui.Text(Pad, Pen + 24, UiJson::Str(Print, TEXT("approved")), Typed(20));
+			Ui.Text(Pad, Pen + 52, TEXT("Semnătura:"), Copy(17, Fade(UiInk::Print, 0.7f)));
+			Ui.Text(Pad + 96, Pen + 56, UiJson::Str(Print, TEXT("signature")), Hand(36));
+			if (bEnglish) Ui.Text(Pad + 200, Pen + 52, UiJson::Str(Print, TEXT("signatureEnglish")), Copy(16, Fade(UiInk::Print, 0.6f)));
+			Stamp(Ui, Width - Pad - 110, Pen + 36, Struck.IsEmpty() ? TEXT("S-a dat apă") : Struck, 34, -7, Age - 0.7f);
+			Pen += 78;
+			if (MessageTall) Pen += PaintMessage(Ui, Pad, Pen, Inner) + 12;
+			PaintChoices(Ui, Pad, Pen, Inner);
+			Ui.Pop();
+			Ui.Pop();
+			PaintKeys(Ui, X + Width, Y + Height + 58, EUiAlign::Right);
+		}
+
+		static void Note(FUi& Ui, float X, float Y, float Turn, uint32 Color, const TCHAR* Top, const TCHAR* Body, const TCHAR* From)
+		{
+			Ui.Push(X, Y, Turn);
+			Sheet(Ui, -112, -88, 224, 214, X, 1, Ink(Color));
+			Ui.Image(TEXT("pushpin"), -20, -104, 40, 40);
+			Ui.Text(0, -34, Top, FUiText(EUiFace::Big, 32, UiInk::PrintRed).Centre());
+			Ui.Block(-94, -20, 188, Body, Typed(18).Centre());
+			Ui.Text(94, 110, From, Hand(24).Right());
+			Ui.Pop();
+		}
+	};
+
+	/** Every counter, desk and kitchen table. */
+	class FForm : public FUiPanel
+	{
+	public:
+		using FUiPanel::FUiPanel;
+
+	private:
+		FName Page;
+		virtual void Read() override { Page = FName(UiJson::Str(Print, TEXT("page"), UiJson::Str(Model, TEXT("page")))); }
+		virtual float Dim() const override { return 0.6f; }
+
+		virtual void Draw(FUi& Ui) override
+		{
+			constexpr float Width = 660, Pad = 44;
+			const float Inner = Width - 2 * Pad;
+			const TArray<FFigure> Slips = Figures(Print, TEXT("slips"));
+			const float HeadTall = PaintHead(Ui, 0, 0, Inner, 62, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 21, false);
+			const float MessageTall = PaintMessage(Ui, 0, 0, Inner, false), ChoiceTall = PaintChoices(Ui, 0, 0, Inner, false);
+			const float SlipTall = Slips.Num() ? Slips.Num() * 34 + 22 : 0;
+			const float Height = 34 + HeadTall + 10 + SpeechTall + 14 + SlipTall + (Balance.IsEmpty() && Struck.IsEmpty() ? 0 : 58) + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 34;
+			const float X = Ui.W - Width - 96, Y = FMath::Max(24.f, (Ui.H - 46 - Height) / 2);
+			const float In = Drop();
+			// Ration cards are pink, bank forms green, the relay's log blue.
+			const uint32 Stock = Page == TEXT("ration") || Page == TEXT("shelf") || Page == TEXT("fruit") ? 0xf3dcd2 : Page == TEXT("bank") || Page == TEXT("hire") ? 0xdfe8d6
+				: Page == TEXT("relay") || Page == TEXT("panel1989") ? 0xdbe5ea : 0xffffff;
+			Ui.Push(X + Width / 2 + Shake(), Y + Height / 2 + (1 - In) * 700, (1 - In) * 7 + 0.4f);
+			Ui.Push(-Width / 2, -Height / 2);
+			Pile(Ui, 0, 0, Width, Height, 1, 8);
+			Sheet(Ui, 0, 0, Width, Height, GetTypeHash(Panel) % 50, 1, Ink(Stock));
+			float Pen = 34;
+			Pen += PaintHead(Ui, Pad, Pen, Inner, 62) + 10;
+			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 21) + 14;
+			if (Slips.Num())
+			{
+				Rule(Ui, Pad, Pen, Inner, UiInk::Print, 2);
+				for (const FFigure& Each : Slips)
+				{
+					const float Name = Ui.Text(Pad, Pen + 27, Each.Label, Typed(20));
+					const FString Value = Each.Value + (Each.Unit.IsEmpty() ? FString() : TEXT(" ") + Each.Unit);
+					const float Sum = Ui.Text(Pad + Inner, Pen + 27, Value, Typed(20).Right());
+					Leader(Ui, Pad + Name + 10, Pen + 25, Inner - Name - Sum - 24, Ink(0x182f36, 0.45f));
+					Pen += 34;
+				}
+				Rule(Ui, Pad, Pen + 8, Inner, UiInk::Print, 2);
+				Pen += 22;
+			}
+			if (!Balance.IsEmpty() || !Struck.IsEmpty())
+			{
+				Ui.Text(Pad + Inner, Pen + 34, Balance, Head(36, UiInk::PrintRed).Right());
+				Stamp(Ui, Pad + 120, Pen + 24, Struck, 27, -5, Age - 0.7f);
+				Pen += 58;
+			}
+			if (MessageTall) Pen += PaintMessage(Ui, Pad, Pen, Inner) + 12;
+			PaintChoices(Ui, Pad, Pen, Inner);
+			Ui.Pop();
+			Ui.Pop();
+			PaintKeys(Ui, X + Width, Y + Height + 34, EUiAlign::Right);
+		}
+	};
+}
+
+TSharedRef<FUiScreen> UiPages::Panel(FName Name, const FString& Model)
+{
+	if (Name == TEXT("bill")) return MakeShared<FBill>(Name, Model);
+	if (Name == TEXT("meter_register")) return MakeShared<FRegister>(Name, Model);
+	if (Name == TEXT("accounting")) return MakeShared<FAccounting>(Name, Model);
+	if (const TSharedPtr<FUiScreen> Console = UiConsoles::Make(Name, Model)) return Console.ToSharedRef();
+	return MakeShared<FForm>(Name, Model);
+}

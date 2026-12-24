@@ -1,0 +1,216 @@
+#include "UiGallery.h"
+
+#include "AusterityLog.h"
+#include "AusterityState.h"
+#include "Dom/JsonObject.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RenderingThread.h"
+#include "Slate/WidgetRenderer.h"
+#include "UiHud.h"
+#include "UiPages.h"
+#include "UiPrint.h"
+#include "UiStage.h"
+#include "Widgets/SLeafWidget.h"
+
+#if !UE_BUILD_SHIPPING
+namespace
+{
+	/** One page over a still, painted like the real thing. */
+	class SUiProof : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SUiProof) {}
+		SLATE_END_ARGS()
+		void Construct(const FArguments&, UUiStage* InStage, TSharedPtr<FUiScreen> InScreen, FName InBack)
+		{
+			Stage = InStage;
+			Screen = InScreen;
+			Back = InBack;
+		}
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(64, 64); }
+		virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Out,
+			int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override
+		{
+			FUi Ui(Geometry, Out, Layer, Stage->Art(), Stage->Controls());
+			Ui.Time = 3.1;
+			if (!Screen->IsOpaque()) Ui.Cover(Back, 0, 0, Ui.W, Ui.H);
+			if (Screen->ShowsHud() && Stage->Hud) Stage->Hud->Paint(Ui);
+			Ui.Items.Reset();
+			Ui.Focus = Screen->Focus;
+			Screen->Paint(Ui);
+			Screen->Items = Ui.Items;
+			if (Screen->AutoFocus() && Screen->Focus.IsNone())
+				if (const FUiItem* First = Ui.Items.FindByPredicate([](const FUiItem& Item) { return Item.bEnabled; })) Screen->Focus = First->Id;
+			return Ui.Flush();
+		}
+
+	private:
+		UUiStage* Stage = nullptr;
+		TSharedPtr<FUiScreen> Screen;
+		FName Back;
+	};
+
+	struct FProof
+	{
+		FString Name;
+		TSharedRef<FUiScreen> Screen;
+		FName Back;
+		FName Focus;
+	};
+
+	TSharedRef<FUiHud> Posed(const UiJson::FObject& Samples, int32 Which)
+	{
+		const TSharedRef<FUiHud> Hud = MakeShared<FUiHud>();
+		Hud->bPosed = true;
+		Hud->Objective.Act = TEXT("Lista de întreținere");
+		Hud->Objective.Title = TEXT("The bill for Scara B");
+		Hud->Objective.Hint = TEXT("Meet Mara Scărescu by the red SIGILAT sign at the Ministry gate. Press {interact} to read the bill.");
+		Hud->Objective.bHasMarker = true;
+		Hud->Objective.Marker = FVector(-22600, -28600, 0);
+		Hud->ObjectiveAge = 3;
+		Hud->District = TEXT("Cotroceni");
+		Hud->Here = FVector2f(-289.7f, 290);
+		Hud->Heading = Hud->Facing = 12;
+		Hud->Route = {{-289.7f, 290}, {-300, 280}, {-300, 226}, {-286, 226}};
+		Hud->Mark = FUiHud::FMark{FVector2f(1100, 470), 64};
+		Hud->Line.Speaker = TEXT("Mara");
+		Hud->Line.Text = TEXT("Nouă sute șaptezeci și doi de metri cubi. Ilie, tu stai singur.");
+		Hud->Line.English = TEXT("Nine hundred and seventy-two cubic metres. Ilie, you live alone.");
+		Hud->LineFor = 5;
+		Hud->LineAge = 1;
+		if (Which == 0) { Hud->Prompt = TEXT("Read the maintenance bill"); Hud->PromptAge = 1; }
+		if (Which == 1)
+		{
+			Hud->bDriving = true;
+			Hud->Vehicle.SpeedKmh = 74;
+			Hud->Vehicle.Gear = 3;
+			Hud->Vehicle.Condition = 28;
+			Hud->Vehicle.Fuel = 0.08f;
+			Hud->Stars = 3;
+			Hud->StarsAge = 5;
+			Hud->Health = 0.62f;
+			Hud->Militia = {{-270, 330}, {-320, 300}};
+			Hud->Lei = 285;
+			Hud->LeiDelta = 45;
+			Hud->LeiReason = TEXT("Chetă pe scară");
+			Hud->LeiAge = 1;
+			Hud->Mark = FUiHud::FMark{FVector2f(1550, 520), 1240, true, 0};
+			Hud->Toast = TEXT("A checkpoint was saved. The Ministry was not told.");
+			Hud->ToastAge = 1;
+			Hud->ToastFor = 4;
+			Hud->Objective.Act = TEXT("Duș în direct");
+			Hud->Objective.Title = TEXT("Keep Canal 0 on the air");
+			Hud->Objective.Hint = TEXT("Stay near the tower.");
+			Hud->Objective.Progress = 0.44f;
+			Hud->Line.Speaker = TEXT("Radio Bloc");
+			Hud->Line.Text = TEXT("Vezi că-ți vin din spate. Două Dacii și un ARO.");
+			Hud->Line.English = TEXT("They’re coming up behind you. Two Dacias and an ARO.");
+		}
+		if (Which == 2)
+		{
+			Hud->Stars = 2;
+			Hud->bSearching = true;
+			Hud->StarsAge = 5;
+			Hud->Health = 0.2f;
+			Hud->LineFor = 0;
+			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
+			Hud->ReceiptFor = 9;
+			Hud->ReceiptAge = 3;
+			Hud->Solved = TEXT("The bill for Scara B");
+			Hud->SolvedAge = 0.8f;
+			Hud->Sound = TEXT("[siren]");
+			Hud->SoundAge = 0.5f;
+		}
+		return Hud;
+	}
+}
+
+bool UiGallery::Run(UUiStage& Stage)
+{
+	FString Folder, Only, Sizes = TEXT("3024x1964,1920x1080,2560x1080"), Backdrop;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("UiGallery="), Folder)) return false;
+	FParse::Value(FCommandLine::Get(), TEXT("UiOnly="), Only, false);
+	FParse::Value(FCommandLine::Get(), TEXT("UiSizes="), Sizes, false);
+	FName Back = TEXT("life_capital");
+	if (FParse::Value(FCommandLine::Get(), TEXT("UiBackdrop="), Backdrop))
+		if (UTexture2D* Still = FImageUtils::ImportFileAsTexture2D(Backdrop)) { Back = TEXT("backdrop"); Stage.Art().Put(Back, Still); }
+
+	FString Json;
+	FFileHelper::LoadFileToString(Json, *(FPaths::ProjectDir() / TEXT("SourceArt/UI/proofs.json")));
+	const UiJson::FObject Samples = UiJson::Parse(Json);
+	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
+
+	TArray<FProof> Proofs;
+	for (int32 Which = 0; Which < 3; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
+	for (const auto& Each : Panels->Values)
+	{
+		const UiJson::FObject Model = Each.Value->AsObject();
+		Proofs.Add({FString(Each.Key), UiPages::Panel(FName(UiJson::Str(Model, TEXT("panel"))), UiJson::Write(Model.ToSharedRef())), Back});
+	}
+	Proofs.Append({
+		{TEXT("title"), UiPages::Title(), Back},
+		{TEXT("pause"), UiPages::Pause(), Back},
+		{TEXT("settings"), UiPages::Settings(), Back},
+		{TEXT("settings_controls"), UiPages::Settings(TEXT("controls")), Back},
+		{TEXT("map"), UiPages::Map(), Back},
+		{TEXT("buses"), UiPages::Buses(), Back},
+		{TEXT("bag"), UiPages::Bag(), Back},
+		{TEXT("photo"), UiPages::Photo(), Back},
+		{TEXT("album"), UiPages::Album(), Back},
+	});
+
+	TArray<FString> Wanted, Windows;
+	Only.ParseIntoArray(Wanted, TEXT(","));
+	Sizes.ParseIntoArray(Windows, TEXT(","));
+	IFileManager::Get().MakeDirectory(*Folder, true);
+	FWidgetRenderer* Renderer = new FWidgetRenderer(true, true);
+	for (const FProof& Proof : Proofs)
+	{
+		if (Wanted.Num() && !Wanted.ContainsByPredicate([&](const FString& Each) { return Proof.Name.StartsWith(Each); })) continue;
+		const TSharedRef<FUiScreen> Screen = Proof.Screen;
+		Screen->Stage = &Stage;
+		Screen->Open();
+		// Long enough for every entrance to finish.
+		for (int32 Beat = 0; Screen->Name() != TEXT("hud") && Beat < 30; ++Beat)
+		{
+			Screen->Age += 0.1f;
+			Screen->Tick(0.1f);
+		}
+		for (const FString& Window : Windows)
+		{
+			FString Wide, High;
+			if (!Window.Split(TEXT("x"), &Wide, &High)) continue;
+			const FVector2D Size(FCString::Atoi(*Wide), FCString::Atoi(*High));
+			UTextureRenderTarget2D* Target = FWidgetRenderer::CreateTargetFor(Size, TF_Bilinear, false);
+			Target->AddToRoot();
+			const TSharedRef<SUiProof> Widget = SNew(SUiProof, &Stage, Screen, Proof.Back);
+			// Twice more than needed: the first pass loads pictures and fills the glyph atlas, the second settles the focus.
+			for (int32 Pass = 0; Pass < 3; ++Pass)
+			{
+				Renderer->DrawWidget(Target, Widget, Size, 0.f);
+				FlushRenderingCommands();
+			}
+			TArray<FColor> Pixels;
+			Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);
+			for (FColor& Pixel : Pixels) Pixel.A = 255;
+			TArray64<uint8> Png;
+			FImageUtils::PNGCompressImageArray(Size.X, Size.Y, Pixels, Png);
+			const FString File = Folder / FString::Printf(TEXT("%s-%s.png"), *Proof.Name, *Window);
+			FFileHelper::SaveArrayToFile(Png, *File);
+			UE_LOG(LogAusterity, Display, TEXT("Printed %s"), *File);
+			Target->RemoveFromRoot();
+		}
+	}
+	BeginCleanup(Renderer);
+	FlushRenderingCommands();
+	return true;
+}
+#else
+bool UiGallery::Run(UUiStage& Stage) { return false; }
+#endif

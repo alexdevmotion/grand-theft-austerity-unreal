@@ -6,6 +6,6 @@ public class AusterityUI : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "AusterityCore", "EnhancedInput", "InputCore", "UMG", "Slate", "SlateCore", "CommonUI", "CommonInput" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Json", "ImageWrapper", "RenderCore" });
+		PrivateDependencyModuleNames.AddRange(new[] { "EngineSettings", "Json", "ImageWrapper", "RenderCore", "RHI" });
 	}
 }
