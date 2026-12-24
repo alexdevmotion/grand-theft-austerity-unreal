@@ -22,4 +22,5 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Money and the bag: 31 deals from bread to Dad's savings book, all or nothing, with a repair for damaged saves | `src/life/{pocket,unirea,places}.ts` | verified in library, deal for deal against the original | `life.c`, `original/life.mjs` |
 | Queues: two lines at once, a bag that holds the place, 24 s when called | `src/life/queue.ts` | verified in library by its numbers. Walking in line is for the engine | `life.c` |
 | Factory shift: parts by shift number, inspection and press, wage | `src/life/shift.ts` | verified in library, part for part against the original | `life.c`, `original/life.mjs` |
-| Boxing ring, PECO, rally, city jobs | `src/night`, `src/life/sunday.ts`, `src/carpati`, `src/plan` | missing | |
+| The night shift: three rounds, guards, returns, braces, parries, prize | `src/night/{ring,club}.ts` | verified in library, step for step against the original over whole bouts | `ring.c`, `original/ring.mjs` |
+| Sound check, motorcade, outer circuit, PECO, rally, city jobs | `src/night`, `src/life/sunday.ts`, `src/carpati`, `src/plan` | missing | |

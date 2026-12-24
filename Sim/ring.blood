@@ -1,0 +1,231 @@
+// The night shift: three rounds against Doru, Vera and Anton in the painted circle.
+// Numbers and order of checks come from src/night/{ring,club}.ts. `time` is the moment the next
+// step answers for, so a blow that lands between two bout steps reads the right clock.
+namespace austerity_sim
+
+const VERA: u32 = 1
+const ANTON: u32 = 2
+/// A caught blow comes straight back after this long, within reach of a longer step.
+const RETURN: f64 = 0.093
+
+@derive(Copy)
+struct Rival { health: f64, pace: f64, cadence: f64, damage: f64, cover: f64 }
+
+fn rival(round: u32) -> Rival {
+    match round {
+        0 => Rival { health: 100.0, pace: 2.7, cadence: 1.79, damage: 11.0, cover: 0.0 },
+        VERA => Rival { health: 132.0, pace: 3.65, cadence: 1.35, damage: 14.0, cover: 1.43 },
+        _ => Rival { health: 175.0, pace: 3.2, cadence: 1.18, damage: 18.0, cover: 1.8 }
+    }
+}
+fn AusBoutState.contact(s: AusBoutState) -> f64 { if s.heavy == 1 { 0.52 } else { 0.43 } }
+fn AusBoutState.braced(s: AusBoutState) -> bool { s.time < s.braced_until }
+fn AusBoutState.alive(s: AusBoutState, f: AusFightState) -> bool {
+    s.result == 0 && s.end_at == 0.0 && s.time >= s.ready_at && s.health > 0.0 && f.health > 0.0
+}
+
+fn AusBoutState.stage(mut s: AusBoutState, mut f: AusFightState, mut e: AusEvents) {
+    let first = s.round == 0
+    s.health = rival(s.round).health
+    s.health_max = s.health
+    s.stunned = 0.0
+    s.punch = 0.0
+    s.guard = 0.0
+    s.count = 0
+    s.end_at = 0.0
+    s.open_until = 0.0
+    s.return_at = 0.0
+    s.braced_until = 0.0
+    s.cover_until = 0.0
+    s.ready_at = s.time + (if first { 1.28 } else { 1.05 })
+    s.next_attack = s.ready_at + 0.56
+    f.immune = -10.0
+    e.add(AUS_EV_ROUND, s.round.to_i32(), 0, s.ready_at - s.time)
+}
+
+fn bout_begin(mut f: AusFightState, mut e: AusEvents) -> AusBoutState {
+    let s = AusBoutState { own_health: f.health, combo: 1, hint: AUS_HINT_ROUND, ..AusBoutState.zero() }
+    f.health = 100.0
+    f.release(mut e)
+    s.stage(mut f, mut e)
+    s
+}
+fn AusBoutState.finish(mut s: AusBoutState, mut f: AusFightState, result: u32, mut e: AusEvents) {
+    s.result = result
+    s.live = 0
+    s.guard = 0.0
+    s.warning = 0.0
+    s.walk_speed = 0.0
+    // Bruises from the ring stay in the ring.
+    f.health = s.own_health
+    f.stunned = 0.0
+    f.down = 0.0
+    f.immune = -10.0
+    e.add(AUS_EV_BOUT_END, result.to_i32(), s.round.to_i32(), s.time)
+}
+
+/// Vera catches jabs in a high guard. Anton also braces for a second heavy blow.
+/// The third of a combo, or a parry first, opens either.
+fn AusBoutState.catches(s: AusBoutState, f: AusFightState) -> bool {
+    let heavy = f.blow == AUS_BLOW_HEAVY
+    if f.blow == AUS_BLOW_COUNTER || s.round == 0 || s.guard <= 0.5 { return false }
+    if s.braced() { heavy } else { !heavy && f.combo != 3 }
+}
+fn bout_land(mut s: AusBoutState, mut f: AusFightState, mut e: AusEvents) -> AusBlow {
+    let none = AusBlow { kind: f.blow, crime: -1, ..AusBlow.zero() }
+    if !s.alive(f) { return none }
+    if s.catches(f) {
+        s.open_until = s.time + 0.56
+        s.return_at = s.time + RETURN
+        s.next_attack = s.return_at
+        // Both gloves bounce back. Ilie can slip or guard, but not flurry.
+        f.swing_wait = std.f64.max(f.swing_wait, 0.62)
+        e.add(AUS_EV_RIVAL_BLOCK, s.round.to_i32(), 0, RETURN)
+        return none
+    }
+    let counter = f.blow == AUS_BLOW_COUNTER
+    let heavy = f.blow == AUS_BLOW_HEAVY
+    if s.guard > 0.5 && !counter { e.add(AUS_EV_GUARD_BREAK, s.round.to_i32(), 0, 0.0) }
+    let finish = f.combo == 3
+    let blow = fight_land(mut f, AUS_TARGET_RIVAL)
+    blow.damage = if counter { 54.0 } else if heavy { 31.0 } else if finish { 26.0 } else if f.combo == 2 { 17.0 } else { 19.0 }
+    if counter || heavy || finish { blow.stun = 0.33 }
+    s.guard = 0.0
+    s.return_at = 0.0
+    s.braced_until = 0.0
+    s.cover_until = 0.0
+    s.open_until = s.time + (if counter { 1.2 } else if heavy { 0.62 } else { 0.83 })
+    if s.round == ANTON && heavy {
+        s.braced_until = s.time + 1.43
+        s.open_until = s.time + 0.25
+    }
+    if s.round > 0 && finish {
+        s.open_until = s.time + 0.24
+        s.cover_until = s.time + 1.23
+    }
+    s.health = std.f64.max(0.0, s.health - blow.damage)
+    s.stunned = blow.stun
+    s.punch = 0.0
+    s.live = if s.alive(f) { 1 } else { 0 }
+    blow
+}
+
+/// The rival's fist is out. Everything Ilie's guard and dodge can do about it is in fight_defend.
+fn AusBoutState.hit(mut s: AusBoutState, mut f: AusFightState, p: AusBoutInput, mut e: AusEvents, dt: f64) {
+    let loss = rival(s.round).damage + (if s.heavy == 1 { 7.0 } else { 0.0 })
+    let before = f.stunned
+    let guarded = f.parry > 0.0
+    let riposte = f.riposte
+    fight_defend(mut f, loss, p.angle, mut e)
+    if guarded && f.parry == 0.0 && f.riposte > riposte && f.riposte == 0.9 {
+        s.punch = 0.0
+        s.stunned = 1.06
+        return
+    }
+    if f.stunned > 0.0 && s.round > 0 {
+        s.cover_until = s.time + 1.33
+        s.open_until = 0.0
+        s.braced_until = 0.0
+        s.punch = 0.78
+    }
+    // The stagger counts down from this step.
+    if f.stunned > before {
+        f.stunned = less(f.stunned, dt)
+        f.down = less(f.down, dt)
+    }
+}
+
+fn AusBoutState.box(mut s: AusBoutState, mut f: AusFightState, p: AusBoutInput, mut e: AusEvents, dt: f64) {
+    let who = rival(s.round)
+    if s.return_at > 0.0 && s.time > s.return_at + 0.39 { s.return_at = 0.0 }
+    let since = s.time - s.ready_at
+    let cover = s.round > 0 && p.distance < 3.55 && s.punch == 0.0 && s.return_at == 0.0 && s.time > s.open_until
+        && (s.braced() || s.cover_until > s.time || since - std.f64.floor(since / 3.42) * 3.42 < who.cover)
+    s.guard = unit(s.guard + (if cover { 10.0 } else { -16.0 }) * dt)
+    if p.distance < (if s.return_at > 0.0 { 2.19 } else { 1.78 }) && s.punch == 0.0 && !cover && s.time >= s.next_attack {
+        s.return_at = 0.0
+        s.combo = s.count % 3 + 1
+        s.heavy = if s.round == ANTON && s.combo != 2 { 1 } else { 0 }
+        s.count += 1
+        s.punch = 0.001
+        s.next_attack = s.time + who.cadence + std.f64.sin(s.count.to_f64() * 7.3) * 0.23
+        s.swing_time = if s.heavy == 1 { 0.92 } else { 0.83 - s.round.to_f64() * 0.04 }
+        e.add(AUS_EV_FOE_SWING, s.combo.to_i32(), s.heavy.to_i32(), s.contact() * s.swing_time)
+    }
+    if s.punch > 0.0 {
+        let before = s.punch
+        s.punch += dt / s.swing_time
+        if before < s.contact() && s.punch >= s.contact() && p.clear == 1
+            && p.distance <= (if s.heavy == 1 { 2.12 } else { 1.89 }) { s.hit(mut f, p, mut e, dt) }
+        if s.punch >= 1.0 { s.punch = 0.0 }
+    }
+    let circle = std.f64.sin(since * 2.4 + s.round.to_f64())
+    let sidestep = s.round == VERA && p.distance < 2.9 && s.punch == 0.0
+    s.walk_turn = if !sidestep || circle == 0.0 { 0.0 } else if circle > 0.0 { 1.22 } else { -1.22 }
+    s.walk_speed = if s.punch > 0.0 { if s.punch < s.contact() { clamp((p.distance - 1.06) * 13.0, 0.0, 3.2) } else { 0.3 } }
+        else if p.distance > 1.47 { std.f64.min(who.pace, (p.distance - 1.1) * 4.0) }
+        else if sidestep { 1.35 }
+        else { 0.0 }
+}
+
+fn AusBoutState.fight(mut s: AusBoutState, mut f: AusFightState, p: AusBoutInput, mut e: AusEvents, dt: f64) {
+    s.walk_speed = 0.0
+    s.walk_turn = 0.0
+    if f.health <= 0.0 || s.health <= 0.0 {
+        if s.end_at == 0.0 {
+            s.end_at = s.time + 1.1
+            s.guard = 0.0
+            s.punch = 0.0
+            s.return_at = 0.0
+            e.add(AUS_EV_ROUND_OVER, s.round.to_i32(), if f.health > 0.0 { 1 } else { 0 }, 1.1)
+        }
+        if s.time < s.end_at { return }
+        if f.health <= 0.0 {
+            s.finish(mut f, AUS_BOUT_LOST, mut e)
+        } else if s.round == ANTON {
+            s.finish(mut f, AUS_BOUT_WON, mut e)
+        } else {
+            s.round += 1
+            f.health = std.f64.min(100.0, f.health + 27.0)
+            s.stage(mut f, mut e)
+        }
+        return
+    }
+    if !s.alive(f) || s.stunned > 0.0 {
+        s.guard = 0.0
+        s.return_at = 0.0
+        return
+    }
+    s.box(mut f, p, mut e, dt)
+}
+
+fn AusBoutState.warn(s: AusBoutState, f: AusFightState) -> f64 {
+    if !s.alive(f) { return 0.0 }
+    if s.return_at > 0.0 { return std.f64.max(0.001, 0.2 - (s.return_at - s.time) * 2.0) }
+    if s.punch == 0.0 || s.punch >= s.contact() { 0.0 } else { s.punch / s.contact() }
+}
+fn AusBoutState.advice(s: AusBoutState, f: AusFightState) -> u32 {
+    if s.result > 0 { return AUS_HINT_NONE }
+    if s.outside > 0.0 { return AUS_HINT_RETURN }
+    if s.end_at > 0.0 { return if f.health > 0.0 { AUS_HINT_ROUND_WON } else { AUS_HINT_CANVAS } }
+    if s.time < s.ready_at { return AUS_HINT_ROUND }
+    if f.riposte > 0.0 { return AUS_HINT_COUNTER }
+    if s.warning > 0.0 { return AUS_HINT_GUARD }
+    if s.guard > 0.5 { return if s.braced() { AUS_HINT_COMBO } else { AUS_HINT_BREAK } }
+    if s.round == 0 && s.time < s.ready_at + 1.7 { AUS_HINT_HOLD } else { AUS_HINT_NONE }
+}
+
+fn bout_step(mut s: AusBoutState, mut f: AusFightState, p: AusBoutInput, mut e: AusEvents, dt: f64) {
+    if s.result > 0 { return }
+    s.outside = if p.from_centre > AUS_RING_RADIUS { s.outside + dt } else { 0.0 }
+    if p.left == 1 || s.outside > 1.3 {
+        s.finish(mut f, AUS_BOUT_LEFT, mut e)
+        return
+    }
+    s.fight(mut f, p, mut e, dt)
+    s.warning = s.warn(f)
+    s.hint = s.advice(f)
+    s.stunned = less(s.stunned, dt)
+    s.time += dt
+    s.live = if s.alive(f) { 1 } else { 0 }
+}

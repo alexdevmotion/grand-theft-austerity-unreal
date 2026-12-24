@@ -442,6 +442,61 @@ fn contact_ok(p: AusVehicleParams, c: AusVehicleContact) -> bool {
     AUS_OK
 }
 
+//# The night shift ring
+
+/// Round one. Ilie boxes at full health and gets his own back when it ends.
+@export("aus_bout_begin") pub fn aus_bout_begin(mut state: AusBoutState, mut fight: AusFightState, mut events: AusEvents) -> i32 {
+    if !valid(fight.size, fight.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = fight
+    let bout = bout_begin(mut next, mut list)
+    fight = next
+    state = bout
+    events = list
+    AUS_OK
+}
+@export("aus_bout_input_init") pub fn aus_bout_input_init(mut input: AusBoutInput) -> i32 {
+    input = AusBoutInput { distance: 1000.0, ..AusBoutInput.zero() }
+    AUS_OK
+}
+/// Answer to AUS_EV_CONTACT with the rival in reach. The rival's health is in `state`: take
+/// only the push from `blow`. All zero if the rival caught it.
+@export("aus_bout_land") pub fn aus_bout_land(
+    mut state: AusBoutState, mut fight: AusFightState, mut blow: AusBlow, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusBoutState>())
+        || !valid(fight.size, fight.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let bout = state
+    let next = fight
+    let result = bout_land(mut bout, mut next, mut list)
+    state = bout
+    fight = next
+    blow = result
+    events = list
+    AUS_OK
+}
+/// The rival thinks, strikes and covers. Blows at Ilie go through his guard and dodge here:
+/// expect the events of aus_fight_defend, and do not call it yourself.
+@export("aus_bout_step") pub fn aus_bout_step(
+    mut state: AusBoutState, mut fight: AusFightState, input: AusBoutInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusBoutState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusBoutInput>())
+        || !valid(fight.size, fight.version, std.mem.size_of<AusFightState>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || !finite(input.distance) || !finite(input.angle) || !finite(input.from_centre) || state.round > 2 {
+        return AUS_ERR_ARGUMENT
+    }
+    let list = AusEvents.zero()
+    let bout = state
+    let next = fight
+    bout_step(mut bout, mut next, input, mut list, dt)
+    state = bout
+    fight = next
+    events = list
+    AUS_OK
+}
+
 //# Money, the queue and the factory
 
 /// 75 lei and an empty bag.

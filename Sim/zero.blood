@@ -581,6 +581,54 @@ pub fn AusBrawlState.zero() -> AusBrawlState {
     }
 }
 
+pub fn AusBoutInput.zero() -> AusBoutInput {
+    AusBoutInput {
+        size: std.mem.size_of<AusBoutInput>().to_u32()
+        version: AUS_ABI_VERSION
+        clear: 0
+        left: 0
+        distance: 0.0
+        angle: 0.0
+        from_centre: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusBoutState.zero() -> AusBoutState {
+    AusBoutState {
+        size: std.mem.size_of<AusBoutState>().to_u32()
+        version: AUS_ABI_VERSION
+        round: 0
+        result: 0
+        live: 0
+        combo: 0
+        heavy: 0
+        count: 0
+        hint: 0
+        reserved_flags: 0
+        time: 0.0
+        health: 0.0
+        health_max: 0.0
+        stunned: 0.0
+        punch: 0.0
+        guard: 0.0
+        swing_time: 0.0
+        warning: 0.0
+        walk_speed: 0.0
+        walk_turn: 0.0
+        next_attack: 0.0
+        open_until: 0.0
+        return_at: 0.0
+        braced_until: 0.0
+        cover_until: 0.0
+        ready_at: 0.0
+        end_at: 0.0
+        outside: 0.0
+        own_health: 0.0
+        reserved: [0.0; 6]
+    }
+}
+
 pub fn AusPocketState.zero() -> AusPocketState {
     AusPocketState {
         size: std.mem.size_of<AusPocketState>().to_u32()

@@ -605,6 +605,18 @@ AUS_CHECK(sizeof(AusEvents) == 784, "AusEvents layout");
 #define AUS_EV_FOE_CONTACT 65u
 /* Someone went down. a: AUS_TARGET_*, b: 1 for good. */
 #define AUS_EV_FOE_DOWN 66u
+/* A round begins: put the rival 3.85 m in front of Ilie inside the circle, face to face, and
+ * ring the bell. a: AUS_RIVAL_*. value: seconds before either may strike. */
+#define AUS_EV_ROUND 67u
+/* Someone is on the canvas. a: AUS_RIVAL_*, b: 1 Ilie won it. value: seconds until the next. */
+#define AUS_EV_ROUND_OVER 68u
+/* The bout is over and Ilie has his old health back. a: AUS_BOUT_*, b: AUS_RIVAL_*. value:
+ * seconds it took. Pay AUS_PRIZE_BOUT for a win. */
+#define AUS_EV_BOUT_END 69u
+/* The rival caught Ilie's blow. a: AUS_RIVAL_*. value: seconds until a blow may come back. */
+#define AUS_EV_RIVAL_BLOCK 70u
+/* The blow went through a raised guard. a: AUS_RIVAL_*. */
+#define AUS_EV_GUARD_BREAK 71u
 /* The pocket changed: save it. a: lei in or out, b: AUS_POCKET_*. value: its arg. */
 #define AUS_EV_RECEIPT 80u
 /* The pocket did not change. a: AUS_NO_*, b: AUS_POCKET_*. value: lei missing, for AUS_NO_MONEY. */
@@ -1242,6 +1254,105 @@ typedef struct AusBrawlState {
 } AusBrawlState;
 AUS_CHECK(sizeof(AusBrawlState) == 48, "AusBrawlState layout");
 
+/* ---- The night shift ring ---- */
+
+#define AUS_RIVAL_DORU 0u
+#define AUS_RIVAL_VERA 1u
+#define AUS_RIVAL_ANTON 2u
+#define AUS_BOUT_WON 1u
+#define AUS_BOUT_LOST 2u
+/* Out of the circle for 1.3 s, or AusBoutInput.left. */
+#define AUS_BOUT_LEFT 3u
+/* Lei for AUS_POCKET_PAY after a win. */
+#define AUS_PRIZE_BOUT 125
+/* Radius of the circle, m. */
+#define AUS_RING_RADIUS 8.6
+#define AUS_HINT_NONE 0u
+/* Return to the painted circle. */
+#define AUS_HINT_RETURN 1u
+#define AUS_HINT_ROUND_WON 2u
+/* On the canvas. */
+#define AUS_HINT_CANVAS 3u
+/* Show the number of the round. */
+#define AUS_HINT_ROUND 4u
+/* Counter now. */
+#define AUS_HINT_COUNTER 5u
+/* Guard now. */
+#define AUS_HINT_GUARD 6u
+/* Anton is braced for a heavy blow: quick combo. */
+#define AUS_HINT_COMBO 7u
+/* Heavy blow to break the guard. */
+#define AUS_HINT_BREAK 8u
+/* Hold the attack button for a combo. */
+#define AUS_HINT_HOLD 9u
+
+typedef struct AusBoutInput {
+    uint32_t size;
+    uint32_t version;
+    /* Nothing between the two, both standing and at the same height within 0.81 m. */
+    uint32_t clear;
+    /* Ilie got into a car, has stars, or fell: the bout is off. */
+    uint32_t left;
+    /* Between the two, m. */
+    double distance;
+    /* Between Ilie's facing and the rival, radians. */
+    double angle;
+    /* Ilie from the middle of the circle, m. */
+    double from_centre;
+    double reserved[3];
+} AusBoutInput;
+AUS_CHECK(sizeof(AusBoutInput) == 64, "AusBoutInput layout");
+
+/* Three rounds. Each step: aus_fight_step with AusFightInput.bout = 1 + live, then
+ * aus_bout_land if it gave AUS_EV_CONTACT and the rival is in reach, then aus_bout_step. */
+typedef struct AusBoutState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_RIVAL_* in front of Ilie. */
+    uint32_t round;
+    /* 0 going on, else AUS_BOUT_*. */
+    uint32_t result;
+    /* Both may strike. */
+    uint32_t live;
+    /* The rival's blow: 1 to 3 in the combo, and whether it is heavy. */
+    uint32_t combo;
+    uint32_t heavy;
+    /* Blows the rival started in this round. */
+    uint32_t count;
+    /* AUS_HINT_* for the HUD. */
+    uint32_t hint;
+    uint32_t reserved_flags;
+    double time;
+    /* The rival. */
+    double health;
+    double health_max;
+    double stunned;
+    /* Progress of the rival's blow, 0 to 1. It lands at 0.43, a heavy one at 0.52. */
+    double punch;
+    /* The rival's guard, 0 down to 1 up. It catches blows above 0.5. */
+    double guard;
+    double swing_time;
+    /* 0, or how close the blow is, to 1. Show the guard cue with it. */
+    double warning;
+    /* Walk the rival at this speed, m/s, this many radians off the line to Ilie, facing him. */
+    double walk_speed;
+    double walk_turn;
+    /* Moments on `time`. */
+    double next_attack;
+    double open_until;
+    double return_at;
+    double braced_until;
+    double cover_until;
+    double ready_at;
+    double end_at;
+    /* Seconds outside the circle. */
+    double outside;
+    /* Health Ilie gets back afterwards. */
+    double own_health;
+    double reserved[6];
+} AusBoutState;
+AUS_CHECK(sizeof(AusBoutState) == 240, "AusBoutState layout");
+
 /* ---- Money and the bag ---- */
 
 #define AUS_ITEM_BREAD 0u
@@ -1609,6 +1720,18 @@ int32_t aus_foe_step(AusFoeState *state, const AusFoeInput *input, AusBrawlState
 int32_t aus_foe_hit(AusFoeState *state, const AusBlow *blow, uint32_t secondary, AusEvents *events);
 /* Ilie turned the blow aside: 1.06 s open. Push the attacker away at 1.54 m/s. */
 int32_t aus_foe_parried(AusFoeState *state);
+
+/* ---- The night shift ring ---- */
+
+/* Round one. Ilie boxes at full health and gets his own back when it ends. */
+int32_t aus_bout_begin(AusBoutState *state, AusFightState *fight, AusEvents *events);
+int32_t aus_bout_input_init(AusBoutInput *input);
+/* Answer to AUS_EV_CONTACT with the rival in reach. The rival's health is in `state`: take
+ * only the push from `blow`. All zero if the rival caught it. */
+int32_t aus_bout_land(AusBoutState *state, AusFightState *fight, AusBlow *blow, AusEvents *events);
+/* The rival thinks, strikes and covers. Blows at Ilie go through his guard and dodge here:
+ * expect the events of aus_fight_defend, and do not call it yourself. */
+int32_t aus_bout_step(AusBoutState *state, AusFightState *fight, const AusBoutInput *input, AusEvents *events, double dt);
 
 /* ---- Money, the queue and the factory ---- */
 
