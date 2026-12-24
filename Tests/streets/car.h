@@ -1,47 +1,80 @@
 #pragma once
 
+#include <string>
+
 #include "Core/Walls.h"
 #include "Core/Wheelman.h"
+#include "austerity_sim.h"
 
-/** A small car for street tests: power, grip and a steering lock, no suspension. The game uses the real vehicle rules. */
+/** One of the fleet on the reference chassis of the vehicle rules: the same engine, gearbox and tyres as in the game. */
 struct TestCar
 {
-	const char* name = "Dacia 1300";
+	std::string name;
 	int style = 8;
-	double length = 4.34, width = 1.64, base = 2.44;
-	double mass = 950, power = 40000, top = 38, grip = 7.6, brakes = 7.5, lock = 0.6;
+	double length = 4.34, width = 1.64, base = 2.44, mass = 950;
+	AusVehicleParams params;
+	AusVehicleState state;
+	AusVehicleOutput out;
+	AusRig rig;
 
 	Streets::Pose pose;
-	double v = 0, yawRate = 0;
+	double v = 0;
 	/** Hardest wall or car hit since the last look, m/s. */
 	double crash = 0;
 	Streets::Wheelman hands;
 
-	Streets::Vec velocity() const { return Streets::heading(pose.yaw) * v; }
+	bool load(const std::string& fleet, int registration, double long_, double wide)
+	{
+		style = registration;
+		length = long_;
+		width = wide;
+		aus_vehicle_params_init(&params);
+		if (aus_fleet_load(reinterpret_cast<const uint8_t*>(fleet.data()), fleet.size(), style, &params) != AUS_OK) return false;
+		mass = params.mass;
+		base = params.axle_x[0] - params.axle_x[params.wheel_count > 4 ? 2 : 1];
+		hands.lock = params.steer_lock;
+		reset();
+		return true;
+	}
+	/** Rolling already, in a gear that suits. */
+	void reset()
+	{
+		aus_vehicle_state_init(&params, &state);
+		aus_vehicle_output_init(&out);
+		aus_rig_init(&params, &rig);
+		state.engine_on = 1;
+		rig.x = pose.at.x;
+		rig.y = pose.at.y;
+		rig.yaw = pose.yaw;
+		rig.velocity_x = v;
+		for (uint32_t i = 0; i < params.wheel_count; i++) state.wheel_speed[i] = v / params.wheel_radius[i < 2 ? 0 : 1];
+		state.gear = v > 14 ? 3 : v > 7 ? 2 : 1;
+		state.rpm = 2200;
+		state.clutch = 1;
+		hands.reset();
+	}
+
+	Streets::Vec velocity() const { return Streets::heading(pose.yaw) * v + Streets::rightOf(pose.yaw) * rig.velocity_y; }
 	Streets::Box box() const { return { pose.at, pose.yaw, length, width }; }
 
 	void drive(const Streets::Pedals& p, double dt)
 	{
-		using namespace Streets;
-		const double pull = std::min(grip * 0.55, power * 0.8 / (mass * std::max(2.0, std::fabs(v)))) * (1 - std::pow(clamp(v / top, 0, 1), 3));
-		const double drag = 0.12 + v * std::fabs(v) * 0.0007 * sign(v);
-		double a = p.throttle * pull - drag * (std::fabs(v) > 0.05 ? sign(v) : 0);
-		if (p.brake > 0)
-		{
-			if (v > 0.3) a -= p.brake * brakes;
-			else a = v > -5 ? -p.brake * 2.2 : 0;
-		}
-		const double before = v;
-		v += a * dt;
-		if (p.handbrake) v = std::fabs(v) < 5 * dt ? 0 : v - sign(v) * 5 * dt;
-		if (before > 0.3 && v < 0) v = 0;
-		// Understeer: the front washes out at the limit of grip.
-		const double limit = grip / std::max(1.0, std::fabs(v));
-		const double want = clamp(v * std::tan(p.steer * lock) / base, -limit, limit);
-		yawRate += (want - yawRate) * std::min(1.0, dt * 9);
-		const Vec rear = local(pose, -base * 0.5, 0) + heading(pose.yaw) * (v * dt);
-		pose.yaw = wrap(pose.yaw + yawRate * dt);
-		pose.at = rear + heading(pose.yaw) * (base * 0.5);
+		AusDriverInput in;
+		aus_driver_input_init(&in);
+		in.flags = AUS_IN_IGNITION | AUS_IN_BRAKE_REVERSES | (p.handbrake ? AUS_IN_HANDBRAKE : 0u);
+		in.steer = p.steer;
+		in.throttle = p.throttle;
+		in.brake = p.brake;
+		in.aid_steer = in.aid_traction = in.aid_brake = 1;
+		rig.x = pose.at.x;
+		rig.y = pose.at.y;
+		rig.yaw = pose.yaw;
+		rig.velocity_x = v;
+		for (int i = 0; i < 2; i++) aus_rig_step(&params, &in, &state, &rig, &out, dt / 2);
+		pose.at.x = rig.x;
+		pose.at.y = rig.y;
+		pose.yaw = Streets::wrap(rig.yaw);
+		v = rig.velocity_x;
 	}
 
 	void bounce(const Streets::Walls& walls)

@@ -29,7 +29,7 @@ enum class Plan { Flee, GiveUp };
 
 static bool verbose = false;
 
-static Result chase(const City& city, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, bool withTraffic = true)
+static Result chase(const City& city, const TestCar& cruiser, const TestCar& van, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, bool withTraffic = true)
 {
 	Militia militia(city.map, city.walls);
 	militia.random.state = seed;
@@ -45,23 +45,22 @@ static Result chase(const City& city, TestCar car, const Vec& start, double yaw,
 	traffic.clearRoad(start, 30);
 
 	car.pose = { start, yaw };
+	car.reset();
 	std::array<TestCar, Militia::Count> police;
 	std::array<uint32_t, Militia::Count> serials{};
 	for (int i = 0; i < Militia::Count; i++)
 	{
 		TestCar& c = police[i];
-		// Dispatch's cars are tuned to hold the speed the rules ask of them.
-		c.power = 95000, c.top = 46, c.mass = 1000, c.grip = 8.2;
+		c = militia.units[i].kind == Unit::Van ? van : cruiser;
 		c.hands.patience = 0.9;
-		c.hands.backFor = 1.5;
-		if (militia.units[i].kind == Unit::Van) c.length = 5.04, c.width = 2.12, c.base = 2.9, c.mass = 1900, c.power = 130000, c.grip = 7.2, c.top = 40;
 	}
 
 	Result result;
 	Getaway driver;
 	driver.random.state = seed + 99;
-	driver.grip = car.grip * 0.8;
-	driver.top = car.top;
+	driver.grip = car.style == 9 ? 3.6 : car.style == 21 ? 7.2 : 5.6;
+	driver.braking = car.style == 9 ? 3.8 : 5;
+	driver.top = car.style == 9 ? 23 : car.style == 21 ? 46 : 34;
 	if (plan == Plan::GiveUp) driver.giveUp = stars > 3 ? 12 : 4;
 	driver.begin(city.map, car.pose);
 	const double dt = 1.0 / 60;
@@ -121,7 +120,7 @@ static Result chase(const City& city, TestCar car, const Vec& start, double yaw,
 				serials[i] = p.serial;
 				c.pose = p.pose;
 				c.v = p.speed;
-				c.hands.reset();
+				c.reset();
 			}
 			const bool was = c.hands.backing();
 			c.drive(c.hands.drive(c.pose, c.v, p.aim, p.wish, p.push, c.base, dt), dt);
@@ -207,14 +206,38 @@ int main(int argc, char** argv)
 	city.walls.load(Json::parse(readFile(root + "/Data/world/collision.json")));
 	std::printf("%zu walls\n", city.walls.blocks.size());
 
-	TestCar tico, aro, dac, porsche;
-	tico = { "Tico", 7, 3.34, 1.4, 2.33, 700, 30000, 40, 7.4, 7.5, 0.62 };
-	aro = { "ARO 240", 15, 4.03, 1.77, 2.35, 1650, 61000, 32, 6.6, 6.8, 0.55 };
-	dac = { "DAC", 9, 7.46, 2.5, 4.08, 9500, 158000, 24, 5.4, 5.5, 0.62 };
-	porsche = { "930", 21, 4.29, 1.78, 2.27, 1370, 221000, 72, 9.4, 9.2, 0.55 };
+	const std::string fleet = readFile(root + "/Data/vehicles/fleet.json");
+	TestCar tico, aro, dac, porsche, cruiser, van;
+	CHECK(tico.load(fleet, 7, 3.34, 1.4) && aro.load(fleet, 15, 4.03, 1.77) && dac.load(fleet, 9, 7.46, 2.5) && porsche.load(fleet, 21, 4.29, 1.78) && cruiser.load(fleet, 8, 4.34, 1.64) && van.load(fleet, 31, 5.04, 2.12), "fleet.json");
+	tico.name = "Tico", aro.name = "ARO 244", dac.name = "DAC", porsche.name = "930";
 	const Vec start = StreetMap::fromRef(-290, 0, 180);
 	const int only = argc > 2 ? std::atoi(argv[2]) : -1;
 	verbose = argc > 3;
+
+	if (argc > 2 && !std::strcmp(argv[2], "sweep"))
+	{
+		// Many chases from several places: how often each car gets away at each star count.
+		const Vec places[] = { start, StreetMap::fromRef(-290, 0, 60), StreetMap::fromRef(0, 0, 0), StreetMap::fromRef(-180, 0, -120), StreetMap::fromRef(120, 0, 200), StreetMap::fromRef(-420, 0, 120) };
+		std::printf("%-9s %-5s %7s %7s %7s %7s %6s %6s %6s %6s %6s\n", "car", "stars", "escaped", "caught", "running", "seconds", "hits", "walls", "blocks", "slips", "shots");
+		for (const TestCar& car : { tico, aro, dac, porsche })
+			for (const int stars : { 1, 2, 3, 4, 5 })
+			{
+				int escaped = 0, caught = 0, running = 0, hits = 0, blocks = 0, slips = 0, shots = 0;
+				double seconds = 0, wall = 0;
+				for (int k = 0; k < 12; k++)
+				{
+					double s = 0;
+					const int link = city.map.nearest(places[k % 6], 0, 80, &s);
+					const Pose from = city.map.links[link].curve.sample(s);
+					const Result r = chase(city, cruiser, van, car, from.at, from.yaw, stars, Plan::Flee, 101u + 13 * k, 300);
+					escaped += r.escaped, caught += r.caught, running += !r.escaped && !r.caught;
+					hits += r.stats.hits, blocks += r.stats.blocks, slips += r.slips, shots += r.stats.shots, seconds += r.seconds, wall += r.wallHits;
+				}
+				std::printf("%-9s %-5d %7d %7d %7d %7.0f %6d %6.0f %6d %6d %6d\n", car.name.c_str(), stars, escaped, caught, running, seconds / 12, hits, wall, blocks, slips, shots);
+				CHECK(stars > 2 || caught < 6, "%s should usually get away from %d stars", car.name.c_str(), stars);
+			}
+		return failures ? 1 : 0;
+	}
 
 	int index = 0;
 	std::printf("%-11s %-5s %-7s %-8s %6s %6s %6s %5s %5s %5s %6s %6s %6s\n", "car", "stars", "driver", "outcome", "time", "km", "m/s", "units", "hits", "walls", "blocks", "slips", "shots");
@@ -223,10 +246,10 @@ int main(int argc, char** argv)
 			for (const Plan plan : { Plan::Flee, Plan::GiveUp })
 			{
 				if (only >= 0 && index++ != only) continue;
-				const Result r = chase(city, car, start, 0, stars, plan, 11u + stars, 240);
-				std::printf("%-11s %-5d %-7s %-8s %6.1f %6.2f %6.1f %5d %5d %5.0f %6d %6d %6d  nearest %.1f sightings %d reversals %d lost %.0f s\n", car.name, stars, plan == Plan::Flee ? "flees" : "stops", r.escaped ? "escaped" : r.caught ? "caught" : "running",
+				const Result r = chase(city, cruiser, van, car, start, 0, stars, plan, 11u + stars, 240);
+				std::printf("%-11s %-5d %-7s %-8s %6.1f %6.2f %6.1f %5d %5d %5.0f %6d %6d %6d  nearest %.1f sightings %d reversals %d lost %.0f s\n", car.name.c_str(), stars, plan == Plan::Flee ? "flees" : "stops", r.escaped ? "escaped" : r.caught ? "caught" : "running",
 					r.seconds, r.km, r.mean, r.stats.deployed, r.stats.hits, r.wallHits, r.stats.blocks, r.slips, r.stats.shots, r.nearest, r.stats.sightings, r.stats.reversals, r.stats.lost);
-				if (plan == Plan::GiveUp) CHECK(r.caught, "somebody who stops has to be arrested: %s, %d stars", car.name, stars);
+				if (plan == Plan::GiveUp) CHECK(r.caught, "somebody who stops has to be arrested: %s, %d stars", car.name.c_str(), stars);
 			}
 	return failures ? 1 : 0;
 }
