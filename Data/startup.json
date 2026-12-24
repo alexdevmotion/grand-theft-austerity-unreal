@@ -1,0 +1,5 @@
+{
+	"pawn": "/Script/AusterityPeople.AusterityPlayer",
+	"controller": "",
+	"hud": "/Script/AusterityUI.AusterityHud"
+}
