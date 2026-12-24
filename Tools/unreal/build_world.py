@@ -1,0 +1,183 @@
+"""Import the exported world and build /Game/Maps/Romania. Safe to run again: unchanged files are skipped.
+
+    Tools/ue run -ExecutePythonScript="Tools/unreal/build_world.py" -unattended -nullrhi
+
+WORLD_REGIONS limits the import to regions whose name matches, WORLD_STEPS picks from materials,meshes,props,level.
+"""
+import json
+import os
+import re
+import struct
+import sys
+import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import unreal
+from import_glb import ROOT, asset, assign, import_glb, library, say, stamp, stale
+import world_materials
+
+BASE = '/Game/World'
+MAP = '/Game/Maps/Romania'
+REGIONS = os.path.join(ROOT, 'SourceArt/World/regions')
+only = re.compile(os.environ.get('WORLD_REGIONS', '.'))
+steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,level').split(',')
+
+SURFACES = ['Default', 'Asphalt', 'Paving', 'Concrete', 'Cobbles', 'Gravel', 'Mud', 'Grass', 'Snow', 'Sand', 'Metal', 'Wood', 'Glass', 'Fabric', 'Water', 'Ice', 'Foliage', 'Rock']
+FEEL = {'asphalt': 'Asphalt', 'paint': 'Asphalt', 'groove': 'Asphalt', 'rail': 'Metal', 'land': 'Paving', 'kerb': 'Concrete', 'quay': 'Concrete',
+        'metal': 'Metal', 'wood': 'Wood', 'boarding': 'Wood', 'vertical': 'Wood', 'shingle': 'Wood', 'fabric': 'Fabric', 'textile': 'Fabric',
+        'frost': 'Snow', 'conifer': 'Foliage', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
+        'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock'}
+
+
+def names_in(path):
+    """Mesh and material names from the JSON half of a GLB."""
+    with open(path, 'rb') as f:
+        f.read(12)
+        size = struct.unpack('<II', f.read(8))[0]
+        data = json.loads(f.read(size))
+    return [n['name'] for n in data['nodes']], [m['name'] for m in data['materials']]
+
+
+def files():
+    return sorted(f for f in os.listdir(REGIONS) if f.endswith('.glb') and only.search(f))
+
+
+def physical():
+    made = {}
+    for i, name in enumerate(SURFACES[1:], 1):
+        path = BASE + '/Physics/PM_' + name
+        m = asset(path)
+        if not m:
+            folder, short = path.rsplit('/', 1)
+            m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(short, folder, unreal.PhysicalMaterial, unreal.PhysicalMaterialFactoryNew())
+        m.set_editor_property('surface_type', getattr(unreal.PhysicalSurface, 'SURFACE_TYPE%d' % i))
+        grip = {'Snow': .35, 'Ice': .12, 'Mud': .5, 'Grass': .55, 'Gravel': .65, 'Sand': .55, 'Metal': .5, 'Glass': .4, 'Water': .1}.get(name, .85)
+        m.set_editor_property('friction', grip)
+        m.set_editor_property('restitution', .05)
+        library.save_loaded_asset(m, only_if_is_dirty=False)
+        made[name] = m
+    return made
+
+
+def solid(mesh, walkable):
+    """Exact collision for anything fixed. Nanite keeps a full fallback mesh so that collision matches the picture."""
+    nanite = mesh.get_editor_property('nanite_settings')
+    nanite.set_editor_property('enabled', True)
+    nanite.set_editor_property('fallback_target', unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+    nanite.set_editor_property('fallback_percent_triangles', 1.0)
+    mesh.set_editor_property('nanite_settings', nanite)
+    body = mesh.get_editor_property('body_setup')
+    if body:
+        body.set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+
+
+def build_materials():
+    sections = {'kerb', 'quay'}
+    for f in os.listdir(os.path.join(ROOT, 'SourceArt/World/regions')):
+        if f.endswith('.glb'):
+            sections |= set(names_in(os.path.join(REGIONS, f))[1])
+    sections |= set(names_in(os.path.join(ROOT, 'SourceArt/World/props.glb'))[1])
+    sections.discard('collision')
+    world_materials.build(sorted(sections))
+    feel = physical()
+    for name in sections:
+        m = asset(world_materials.HOME + '/MI_' + name)
+        kind = FEEL.get(name.split('__')[0], 'Concrete')
+        if m:
+            m.set_editor_property('phys_material', feel[kind])
+            library.save_loaded_asset(m, only_if_is_dirty=False)
+
+
+def material(slot):
+    return world_materials.HOME + '/MI_' + slot
+
+
+def build_meshes():
+    total = files()
+    for i, f in enumerate(total):
+        path = 'SourceArt/World/regions/' + f
+        folder = BASE + '/Regions/' + f[:-4].replace('-', 'm')
+        names, _ = names_in(os.path.join(REGIONS, f))
+        first = folder + '/' + names[0].replace('-', '_')
+        marker = folder + '/' + names[0]
+        found = asset(first) or asset(marker)
+        if found and not stale(found.get_path_name().split('.')[0], path):
+            continue
+        meshes = import_glb(path, folder, save=False)
+        for name, mesh in meshes.items():
+            if isinstance(mesh, unreal.StaticMesh):
+                solid(mesh, name)
+        assign(meshes, material, save=True)
+        for name, mesh in meshes.items():
+            stamp(mesh.get_path_name().split('.')[0], path)
+        say('%d of %d regions' % (i + 1, len(total)))
+
+
+def build_props():
+    path = 'SourceArt/World/props.glb'
+    folder = BASE + '/Props'
+    if not stale(folder + '/prop_bin_1', path):
+        return
+    meshes = import_glb(path, folder, save=False, collision=True)
+    assign(meshes, material, save=True)
+    stamp(folder + '/prop_bin_1', path)
+
+
+def build_level():
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if library.does_asset_exist(MAP):
+        levels.load_level(MAP)
+        for a in actors.get_all_level_actors():
+            if 'austerity.world' in [str(t) for t in a.tags]:
+                actors.destroy_actor(a)
+    else:
+        levels.new_level(MAP, False)
+
+    def spawn(kind, name, at=unreal.Vector(0, 0, 0), turn=unreal.Rotator(0, 0, 0), folder='World'):
+        a = actors.spawn_actor_from_class(kind, at, turn)
+        a.set_actor_label(name)
+        a.set_folder_path(folder)
+        a.set_editor_property('tags', ['austerity.world'])
+        return a
+    count = 0
+    for region in sorted(library.list_assets(BASE + '/Regions', recursive=True)):
+        mesh = library.load_asset(region)
+        if not isinstance(mesh, unreal.StaticMesh):
+            continue
+        name = mesh.get_name()
+        if name.startswith('metro'):
+            continue
+        a = spawn(unreal.StaticMeshActor, name, folder='World/' + region.split('/')[4])
+        c = a.static_mesh_component
+        c.set_static_mesh(mesh)
+        c.set_mobility(unreal.ComponentMobility.STATIC)
+        kind = name.split('_')[0]
+        if kind in ('soft', 'paint', 'water'):
+            c.set_collision_profile_name('NoCollision')
+        if kind in ('paint', 'water', 'ground'):
+            c.set_editor_property('cast_shadow', kind == 'ground')
+        count += 1
+    for kind in ('AusterityWeather', 'AusterityStreet'):
+        k = getattr(unreal, kind, None)
+        if k:
+            spawn(k, kind)
+        else:
+            say('no class', kind)
+    anchors = json.load(open(os.path.join(ROOT, 'Data/world/anchors.json')))
+
+    def pose(p, up=1.0):
+        return unreal.Vector(-p['z'] * 100, p['x'] * 100, (p.get('y', 0) + up) * 100), unreal.Rotator(0, 0, -p.get('yaw', 0) * 57.29578)
+    at, turn = pose(anchors['story']['hero'])
+    start = spawn(unreal.PlayerStart, 'Story start', at, turn, 'Starts')
+    start.set_editor_property('player_start_tag', 'story')
+    for name, tag in (('story', 'continue'), ('story', 'free')):
+        s = spawn(unreal.PlayerStart, tag, at, turn, 'Starts')
+        s.set_editor_property('player_start_tag', tag)
+    levels.save_current_level()
+    say(count, 'meshes placed')
+
+
+started = time.time()
+for step in steps:
+    globals()['build_' + step]()
+    say(step, 'done at %.0f s' % (time.time() - started))

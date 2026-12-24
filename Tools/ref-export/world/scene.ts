@@ -13,7 +13,8 @@ export const cell = 128
 const names = ['render', 'brick', 'metal', 'light', 'ash', 'canvas', 'fabric', 'fabric', 'beacon', 'wood', 'boarding', 'vertical', 'frost', 'shingle', 'conifer', 'conifer', 'wallpaper', 'textile', 'cable', 'shopfront', 'neon', 'floodlit']
 /** Nothing walks on, or bumps into, these. */
 const soft = /^(cable|conifer|fabric|light|beacon|neon|glow|sign|glass)|__m$/
-const skipped = /\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|creasta din zare|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
+// The story spawns the last three itself, because they change with its stage.
+const skipped = /^Punct termic$|^Ministry barricade$|\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|creasta din zare|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase()
 
 class Sheet {
@@ -221,6 +222,8 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
     const walk = (o: T.Object3D, station: string) => {
       if (skipped.test(o.name) || o.name === 'Scene' || (o as any).isSkinnedMesh) return
       if (!o.visible && name !== 'metro') return
+      const seal = o.getWorldPosition(new T.Vector3())
+      if (!o.name && Math.hypot(seal.x + 284.32, seal.y - 2.26, seal.z - 226) < 0.05) return
       if (name === 'metro' && o.parent?.name === 'Metrou / stație') station = String(o.parent.children.indexOf(o))
       const m = o as T.InstancedMesh
       const title = o.name || o.parent?.name || name

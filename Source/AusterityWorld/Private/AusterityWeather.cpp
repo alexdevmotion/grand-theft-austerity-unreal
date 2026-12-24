@@ -1,0 +1,290 @@
+#include "AusterityWeather.h"
+
+#include "AusterityState.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
+
+namespace
+{
+	// București on 22 December. The sun never gets above 22 degrees.
+	constexpr double Latitude = 44.43, Declination = -23.4;
+
+	/** Direction from the ground to the sun or moon in Unreal space, where +X is north. */
+	FVector Heavens(double Hour, double Tilt)
+	{
+		const double Turn = FMath::DegreesToRadians((Hour - 12.2) * 15), L = FMath::DegreesToRadians(Latitude), D = FMath::DegreesToRadians(Tilt);
+		const double Up = FMath::Sin(L) * FMath::Sin(D) + FMath::Cos(L) * FMath::Cos(D) * FMath::Cos(Turn);
+		const double East = -FMath::Cos(D) * FMath::Sin(Turn);
+		const double North = FMath::Cos(L) * FMath::Sin(D) - FMath::Sin(L) * FMath::Cos(D) * FMath::Cos(Turn);
+		return FVector(North, East, Up);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs WeatherCommand(TEXT("Austerity.Weather"), TEXT("Austerity.Weather <preset> [seconds]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (AAusterityWeather* W = AAusterityWeather::Get(World); W && Args.Num())
+				W->SetPreset(FName(Args[0]), Args.Num() > 1 ? FCString::Atof(*Args[1]) : 0);
+		}));
+	FAutoConsoleCommandWithWorldAndArgs HourCommand(TEXT("Austerity.Hour"), TEXT("Austerity.Hour <0-24>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (AAusterityWeather* W = AAusterityWeather::Get(World); W && Args.Num()) W->SetHour(FCString::Atof(*Args[0]));
+		}));
+}
+
+const TMap<FName, FAusteritySky>& AAusterityWeather::Presets()
+{
+	static const TMap<FName, FAusteritySky> Table = []
+	{
+		TMap<FName, FAusteritySky> T;
+		const auto Add = [&T](const TCHAR* Name, float Hour, float Rain, float Wet, float Clouds, float Haze, float Power, float Wind, float Snowing, float Exposure)
+		{
+			FAusteritySky S;
+			S.Hour = Hour; S.Rain = Rain; S.Wetness = Wet; S.Clouds = Clouds; S.Haze = Haze; S.Power = Power; S.Wind = Wind; S.Snowing = Snowing; S.Exposure = Exposure;
+			T.Add(Name, S);
+		};
+		Add(TEXT("dry_day"), 13.4f, 0, 0, .28f, .010f, 1, .25f, 0, 0);
+		Add(TEXT("wet_dusk"), 16.55f, .25f, .85f, .55f, .022f, 1, .35f, 0, 0);
+		Add(TEXT("night_rain"), 20.5f, .9f, 1, .95f, .030f, 1, .6f, 0, 0);
+		Add(TEXT("blackout"), 19.2f, 0, .45f, .35f, .020f, 0, .2f, 0, 0);
+		Add(TEXT("mountain_after_rain"), 14.6f, 0, .9f, .5f, .016f, 1, .3f, 0, 0);
+		Add(TEXT("snow"), 10.5f, .6f, .35f, .9f, .035f, 1, .3f, 1, 0);
+		return T;
+	}();
+	return Table;
+}
+
+AAusterityWeather::AAusterityWeather()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	const auto Light = [this](const TCHAR* Name)
+	{
+		UDirectionalLightComponent* L = CreateDefaultSubobject<UDirectionalLightComponent>(Name);
+		L->SetupAttachment(RootComponent);
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetAtmosphereSunLight(true);
+		return L;
+	};
+	Sun = Light(TEXT("Sun"));
+	Sun->SetAtmosphereSunLightIndex(0);
+	Sun->LightSourceAngle = 0.54f;
+	Sun->bCastCloudShadows = true;
+	Moon = Light(TEXT("Moon"));
+	Moon->SetAtmosphereSunLightIndex(1);
+	Moon->SetLightColor(FLinearColor(.62f, .74f, 1));
+	Moon->LightSourceAngle = 0.6f;
+	Moon->ForwardShadingPriority = 0;
+	Sun->ForwardShadingPriority = 1;
+	Air = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Air"));
+	Air->SetupAttachment(RootComponent);
+	Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
+	Ambient->SetupAttachment(RootComponent);
+	Ambient->SetMobility(EComponentMobility::Movable);
+	Ambient->bRealTimeCapture = true;
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog->SetupAttachment(RootComponent);
+	Fog->bEnableVolumetricFog = true;
+	Cloud = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Cloud"));
+	Cloud->SetupAttachment(RootComponent);
+	Lens = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Lens"));
+	Lens->SetupAttachment(RootComponent);
+	Lens->bUnbound = true;
+	Drops = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Drops"));
+	Drops->SetupAttachment(RootComponent);
+	Drops->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Drops->SetCastShadow(false);
+	Drops->SetUsingAbsoluteLocation(true);
+	Drops->SetUsingAbsoluteRotation(true);
+	Drops->SetVisibility(false);
+	Drops->bUseAsOccluder = false;
+	Now = Presets()[TEXT("dry_day")];
+	To = Now;
+}
+
+AAusterityWeather* AAusterityWeather::Get(const UObject* WorldContext)
+{
+	UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
+	if (World)
+		if (TActorIterator<AAusterityWeather> It(World); It) return *It;
+	return nullptr;
+}
+
+bool AAusterityWeather::SetPreset(FName Name, float Seconds)
+{
+	const FAusteritySky* Next = Presets().Find(Name);
+	if (!Next) return false;
+	From = Now;
+	To = *Next;
+	Blend = Seconds > 0 ? 0 : 1;
+	BlendSeconds = FMath::Max(Seconds, .01f);
+	if (Seconds <= 0) Now = To;
+	Apply();
+	return true;
+}
+
+void AAusterityWeather::SetHour(float Hour)
+{
+	Now.Hour = To.Hour = From.Hour = FMath::Fmod(Hour + 24, 24.f);
+	Apply();
+}
+
+void AAusterityWeather::SetPower(bool bOn, float Seconds)
+{
+	PowerTarget = bOn ? 1 : 0;
+	PowerRate = 1 / FMath::Max(Seconds, .02f);
+}
+
+void AAusterityWeather::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	Shared = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/World/Materials/MPC_World.MPC_World"));
+	if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/World/Weather/rain_box.rain_box"))) Drops->SetStaticMesh(Mesh);
+	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst")))
+	{
+		CloudLook = UMaterialInstanceDynamic::Create(M, this);
+		Cloud->SetMaterial(CloudLook);
+	}
+	Apply();
+}
+
+void AAusterityWeather::BeginPlay()
+{
+	Super::BeginPlay();
+	SetPreset(StartPreset, 0);
+}
+
+void AAusterityWeather::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (Blend < 1)
+	{
+		Blend = FMath::Min(1, Blend + DeltaSeconds / BlendSeconds);
+		const float T = FMath::SmoothStep(0.f, 1.f, Blend);
+		const auto Mix = [T](float A, float B) { return FMath::Lerp(A, B, T); };
+		// Go the short way round the clock.
+		float Turn = To.Hour - From.Hour;
+		if (Turn > 12) Turn -= 24;
+		if (Turn < -12) Turn += 24;
+		Now.Hour = FMath::Fmod(From.Hour + Turn * T + 24, 24.f);
+		Now.Rain = Mix(From.Rain, To.Rain);
+		Now.Snowing = Mix(From.Snowing, To.Snowing);
+		Now.Wetness = Mix(From.Wetness, To.Wetness);
+		Now.Clouds = Mix(From.Clouds, To.Clouds);
+		Now.Haze = Mix(From.Haze, To.Haze);
+		Now.Power = Mix(From.Power, To.Power);
+		Now.Wind = Mix(From.Wind, To.Wind);
+		Now.Exposure = Mix(From.Exposure, To.Exposure);
+	}
+	else
+	{
+		Now.Hour = FMath::Fmod(Now.Hour + MinutesPerSecond / 60 * DeltaSeconds + 24, 24.f);
+		// Rain fills the streets in two minutes. They take a quarter of an hour to dry.
+		if (Now.Rain > .05f && Now.Snowing < .5f) Now.Wetness = FMath::Min(1, Now.Wetness + DeltaSeconds * Now.Rain / 120);
+	}
+	PowerScale = FMath::FInterpConstantTo(PowerScale, PowerTarget, DeltaSeconds, PowerRate);
+	Apply();
+}
+
+void AAusterityWeather::Apply()
+{
+	const FVector ToSun = Heavens(Now.Hour, Declination), ToMoon = Heavens(Now.Hour - 9.5, 12);
+	const float Height = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z));
+	NightNow = 1 - FMath::SmoothStep(-7.f, 3.f, Height);
+	const float Overcast = FMath::SmoothStep(.3f, 1.f, Now.Clouds);
+	Sun->SetWorldRotation((-ToSun).Rotation());
+	Sun->SetIntensity(FMath::Lerp(95000.f, 9000.f, Overcast) * FMath::SmoothStep(-1.5f, 2.5f, Height));
+	Sun->SetVisibility(Height > -4);
+	Moon->SetWorldRotation((-FVector(ToMoon.X, ToMoon.Y, FMath::Max(.35, ToMoon.Z))).Rotation());
+	Moon->SetIntensity(.55f * (1 - .85f * Overcast) * NightNow);
+	Moon->SetVisibility(NightNow > .2f);
+	Ambient->SetIntensity(FMath::Lerp(1.f, 1.25f, NightNow));
+	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
+	const float Power = Now.Power * PowerScale;
+	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
+	Fog->SetFogDensity(Now.Haze);
+	Fog->SetFogHeightFalloff(.11f);
+	Fog->SetStartDistance(300);
+	Fog->SetVolumetricFogScatteringDistribution(.55f);
+	Fog->SetVolumetricFogExtinctionScale(1);
+	Fog->SetVolumetricFogDistance(14000);
+	Fog->SetVolumetricFogEmissive(Glow * NightNow * .2f);
+	Fog->SetFogInscatteringColor(Glow * NightNow);
+	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(1, 1, 1));
+	Air->SetMieScatteringScale(.004f + Now.Haze * .5f);
+
+	FPostProcessSettings& P = Lens->Settings;
+	P.bOverride_AutoExposureMethod = true;
+	P.AutoExposureMethod = AEM_Histogram;
+	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = true;
+	P.AutoExposureMinBrightness = FMath::Lerp(5.f, -2.2f, NightNow);
+	P.AutoExposureMaxBrightness = FMath::Lerp(14.f, 6.f, NightNow);
+	P.bOverride_AutoExposureBias = true;
+	P.AutoExposureBias = Now.Exposure + FMath::Lerp(.1f, -1.1f, NightNow);
+	P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = true;
+	P.AutoExposureSpeedUp = 3;
+	P.AutoExposureSpeedDown = 1.5f;
+	P.bOverride_LocalExposureHighlightContrastScale = P.bOverride_LocalExposureShadowContrastScale = true;
+	P.LocalExposureHighlightContrastScale = .78f;
+	P.LocalExposureShadowContrastScale = .82f;
+	P.bOverride_BloomIntensity = P.bOverride_BloomThreshold = true;
+	P.BloomIntensity = .55f;
+	P.BloomThreshold = -1;
+	P.bOverride_VignetteIntensity = true;
+	P.VignetteIntensity = .28f;
+	P.bOverride_FilmGrainIntensity = true;
+	P.FilmGrainIntensity = .12f;
+	P.bOverride_FilmToe = P.bOverride_FilmSlope = true;
+	P.FilmSlope = .86f;
+	P.FilmToe = .53f;
+	P.bOverride_ColorSaturation = true;
+	P.ColorSaturation = FVector4(.93, .93, .93, 1);
+	P.bOverride_WhiteTemp = true;
+	P.WhiteTemp = FMath::Lerp(6700.f, 6100.f, NightNow);
+	P.bOverride_LumenFinalGatherQuality = false;
+
+	if (UAusterityState* State = UAusterityState::Get(this))
+	{
+		State->Rain = Now.Rain;
+		State->Clock = Now.Hour;
+	}
+	UWorld* World = GetWorld();
+	if (World && Shared)
+		if (UMaterialParameterCollectionInstance* I = World->GetParameterCollectionInstance(Shared))
+		{
+			I->SetScalarParameterValue(TEXT("Rain"), Now.Rain * (1 - Now.Snowing));
+			I->SetScalarParameterValue(TEXT("Wetness"), Now.Wetness);
+			I->SetScalarParameterValue(TEXT("Night"), NightNow);
+			I->SetScalarParameterValue(TEXT("Power"), Power);
+			I->SetScalarParameterValue(TEXT("Wind"), Now.Wind);
+			I->SetScalarParameterValue(TEXT("Snow"), Now.Snowing);
+			I->SetScalarParameterValue(TEXT("Salt"), 1 - Now.Wetness);
+			I->SetScalarParameterValue(TEXT("Damp"), 1);
+		}
+	const bool bFalling = Now.Rain > .03f && Drops->GetStaticMesh();
+	Drops->SetVisibility(bFalling);
+	if (bFalling && World)
+	{
+		if (!DropLook) DropLook = Drops->CreateDynamicMaterialInstance(0);
+		if (DropLook)
+		{
+			DropLook->SetScalarParameterValue(TEXT("Amount"), Now.Rain);
+			DropLook->SetScalarParameterValue(TEXT("Snow"), Now.Snowing);
+		}
+		if (const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(World, 0)) Drops->SetWorldLocation(Eye->GetCameraLocation());
+	}
+}
