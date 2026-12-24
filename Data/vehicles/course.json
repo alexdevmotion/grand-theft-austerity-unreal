@@ -28,7 +28,7 @@
  ],
  "sections": [
   {"id": "parking", "title": "Parking", "start": [0, -30, 0], "yaw": 0, "time": 34, "drive": "path", "pace": 9, "path": [{"straight": 16}, {"turn": 90, "radius": 6.4}, {"straight": 4}, {"turn": 90, "radius": 6.4}, {"straight": 14}, {"turn": 90, "radius": 6.4}, {"straight": 9}], "stop": true},
-  {"id": "turning", "title": "Turning circle at full lock", "start": [60, -110, 0], "yaw": 0, "time": 16, "drive": "tape", "tape": [[0, 0, 0.35, 0], [1.6, 0, 0.12, 0], [2.0, 1, 0.16, 0], [16, 1, 0.16, 0]]},
+  {"id": "turning", "title": "Turning circle at full lock", "start": [60, -110, 0], "yaw": 0, "time": 24, "drive": "lock", "pace": 11},
   {"id": "launch", "title": "Standing start to 100 km/h", "start": [0, 0, 0], "yaw": 0, "time": 34, "until": "kmh>100", "drive": "tape", "tape": [[0, 0, 1, 0]]},
   {"id": "stop50", "title": "Emergency stop from 50 km/h", "start": [0, 0, 0], "yaw": 0, "time": 40, "drive": "stop", "pace": 50},
   {"id": "stop90", "title": "Emergency stop from 90 km/h", "start": [0, 0, 0], "yaw": 0, "time": 60, "drive": "stop", "pace": 90},

@@ -350,7 +350,8 @@ void AAusterityCar::ReadPlayer()
 	if (Drive.bDigital) return;
 	// The dead zone is already gone. The curve gives a small stick finer control around the centre.
 	Drive.Steer = Curve(Keys.Steer, Assists.SteerCurve);
-	Drive.Throttle = Curve(Keys.Throttle, 1.2f);
+	// The first few percent of an engine's pedal only carry its own drag, so the trigger starts past them.
+	Drive.Throttle = Keys.Throttle > 0 ? 0.13f + 0.87f * Curve(Keys.Throttle, 1.25f) : 0;
 	Drive.Brake = Curve(Keys.Brake, 1.35f);
 }
 

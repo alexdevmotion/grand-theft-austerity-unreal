@@ -480,6 +480,12 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 			Out.Throttle = Out.Brake = 0;
 		}
 	}
+	else if (Kind == TEXT("lock"))
+	{
+		Out.Steer = 1;
+		Out.Throttle = FMath::Clamp(0.25 + (Pace - Kmh) * 0.08, 0.0, 0.7);
+		if (Mark < 0 && Clock > 6) Mark = Clock, MarkPlace = Car->GetActorLocation();
+	}
 	else if (Kind == TEXT("handbrake"))
 	{
 		if (Phase == 0 && Kmh >= Pace) Phase = 1, Mark = Clock, MarkPlace = Car->GetActorLocation();
