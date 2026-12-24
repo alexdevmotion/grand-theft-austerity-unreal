@@ -1,0 +1,680 @@
+{
+ "about": "Written by Tools/ref-export/story.mjs from the original src/. Do not edit by hand.",
+ "acts": [
+  "Lista de întreținere",
+  "Bazinul electoral",
+  "Duș în direct",
+  "Marea repartizare"
+ ],
+ "cast": {
+  "ilie": "Ilie Bolojănescu",
+  "nicu": "Nicușor Dănescu",
+  "mara": "Mara Scărescu",
+  "alex": "Alex Socotescu",
+  "anica": "Anica Toderescu"
+ },
+ "numbers": {
+  "serial": "2436",
+  "escapeMetres": 180,
+  "broadcastMetres": 55,
+  "broadcastSeconds": 25,
+  "decay": 0.7,
+  "detentionPenalty": 10,
+  "gateMetresPerSecond": 6.94,
+  "valveSeconds": 1.25,
+  "newsSeconds": 5.2,
+  "phoneSeconds": 6,
+  "frequencies": [
+   0.22,
+   0.72,
+   0.44
+  ],
+  "halfWidth": 0.085,
+  "startingLei": 75,
+  "sprintCity": 60,
+  "sprintBlock": 120,
+  "relaysToShare": 3
+ },
+ "stages": [
+  {
+   "id": "brief",
+   "act": 0,
+   "title": "The bill for Scara B",
+   "hint": "Meet Mara Scărescu by the red SIGILAT sign at the Ministry gate. Press E to read the bill.",
+   "verb": "Read the maintenance bill",
+   "line": {
+    "cue": "storyBrief",
+    "speaker": "Mama",
+    "role": "Mama",
+    "text": "Ilie, ia dă pe Canal 0. Suntem la televizor! Zic că avem apă caldă.",
+    "english": "Ilie, put Channel 0 on. We’re on TV! They say we’ve got hot water."
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "meter",
+   "act": 0,
+   "title": "Steal the water meter",
+   "hint": "Grab the red meter under the metal stairs, by the Ministry door.",
+   "verb": "Break the seal",
+   "line": {
+    "cue": "storyMeter",
+    "speaker": "Mara Scărescu",
+    "role": "Mara",
+    "text": "Nouă sute șaptezeci și doi de metri cubi, Ilie. Și eu mă spăl cu ibricul. Ia apometrul de sub scară!",
+    "english": "Nine hundred and seventy-two cubic metres, Ilie. And I’m washing out of a coffee pot. Get the meter from under the stairs!"
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "load",
+   "act": 0,
+   "title": "Find a getaway car",
+   "hint": "Load the meter into the yellow Dacia, or take another car with F.",
+   "verb": "Load meter & drive",
+   "line": {
+    "cue": "storyLoad",
+    "speaker": "Ilie Bolojănescu",
+    "role": "Ilie",
+    "text": "Ia uite, se învârte! Și nici nu mai e legat la țeavă.",
+    "english": "Look at that, it’s still turning! And it isn’t even connected to a pipe."
+   },
+   "heat": 1,
+   "pay": null
+  },
+  {
+   "id": "escape",
+   "act": 0,
+   "title": "Break the cordon",
+   "hint": "Drive 180 m from the Ministry with the meter.",
+   "verb": "",
+   "line": {
+    "cue": "storyEscape",
+    "speaker": "Mara Scărescu",
+    "role": "Mara",
+    "text": "Bagă-i a treia. Într-a doua ne ajunge tanti Anica pe jos.",
+    "english": "Put it in third. In second, Auntie Anica could catch us on foot."
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "alex",
+   "act": 1,
+   "title": "Follow the bill",
+   "hint": "Drive to Piața Victoriei. Get out with F and meet Alex Socotescu, the bookkeeper.",
+   "verb": "Check the meter register",
+   "line": {
+    "cue": "storyAlex",
+    "speaker": "Alex Socotescu, contabilul",
+    "role": "Alex, contabilul",
+    "text": "Sunt la Victoriei. Adu-mi seria. Am lista de la avizier și lista care nu se pune la avizier.",
+    "english": "I’m at Victoriei. Bring me the serial number. I’ve got the list from the notice board, and the list that never makes the notice board."
+   },
+   "heat": null,
+   "pay": {
+    "label": "Mara · bani de benzină",
+    "lei": 45
+   }
+  },
+  {
+   "id": "nicu",
+   "act": 1,
+   "title": "Find Nicușor Dănescu",
+   "hint": "Drive to the TV repair yard at Universitate. Get out with F and hand over the pool invoice.",
+   "verb": "Put the pool on TV",
+   "line": {
+    "cue": "storyNicu",
+    "speaker": "Alex Socotescu, contabilul",
+    "role": "Alex, contabilul",
+    "text": "Felicitări, Ilie. Aveți piscină la bloc. Bazinul e în Primăverii. La voi e doar factura.",
+    "english": "Congratulations, Ilie. Your block has a swimming pool. The pool is in Primăverii. Your block just gets the bill."
+   },
+   "heat": 2,
+   "pay": null
+  },
+  {
+   "id": "evade",
+   "act": 1,
+   "title": "Lose the Miliția",
+   "hint": "Turn down a side street and break their sightline. Blue stars mean they’re searching.",
+   "verb": "",
+   "line": {
+    "cue": "storyEvade",
+    "speaker": "Nicușor Dănescu, antenistul",
+    "role": "Nicu, antenistul",
+    "text": "Ți-am tras un cablu până la Televiziune. Vezi că ți-au tras și ei o dubă în spate.",
+    "english": "I’ve run you a cable to the TV station. Watch out, they’ve run a van up behind you."
+   },
+   "heat": 3,
+   "pay": null
+  },
+  {
+   "id": "petition",
+   "act": 2,
+   "title": "Wake up Scara B",
+   "hint": "Press B for the bus to Alimentara. Scara B is past the fruit stand. Anica lives at No. 17.",
+   "verb": "Knock on the heating pipes",
+   "line": {
+    "cue": "storyPetition",
+    "speaker": "Mara Scărescu",
+    "role": "Mara",
+    "text": "Vor acordul tuturor pentru transmisie. Du-te acasă, la Anica. Ea are grupul blocului. Pe țeavă.",
+    "english": "We need everyone’s consent to broadcast. Go home and see Anica. She runs the block’s group chat. On the pipes."
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "tower",
+   "act": 2,
+   "title": "Interrupt the Telejurnal",
+   "hint": "Drive to the TV tower and park outside the fence. Get out with F and lock all three feeds.",
+   "verb": "Patch in the pool camera",
+   "line": {
+    "cue": "storyTower",
+    "speaker": "Nicușor Dănescu, antenistul",
+    "role": "Nicu, antenistul",
+    "text": "Pe unu ai ședința de partid. Pe doi, vestiarul. Pe trei se vede cine înoată în apa voastră.",
+    "english": "On one you’ve got the Party meeting. On two, the changing room. On three you can see who’s swimming in your water."
+   },
+   "heat": null,
+   "pay": {
+    "label": "Scara B · chetă",
+    "lei": 90
+   }
+  },
+  {
+   "id": "hold",
+   "act": 2,
+   "title": "Keep the pool on air",
+   "hint": "Stay within 55 m of the tower for 25 seconds. Take cover in the yard.",
+   "verb": "",
+   "line": {
+    "cue": "storyHold",
+    "speaker": "Ilie Bolojănescu · în direct",
+    "role": "Ilie · în direct",
+    "text": "Bună seara. Sunt Ilie de la 16. Rog pe cine e în apa mea să iasă.",
+    "english": "Good evening. I’m Ilie from number 16. Would whoever is in my water please get out."
+   },
+   "heat": 4,
+   "pay": null
+  },
+  {
+   "id": "gate",
+   "act": 3,
+   "title": "Storm the Ministry",
+   "hint": "Drive back to the Ministry in Cotroceni. Ram the gate at 25 km/h, or get out and press E.",
+   "verb": "Rip off the Ministry seal",
+   "line": {
+    "cue": "storyGate",
+    "speaker": "Mara Scărescu",
+    "role": "Mara",
+    "text": "A ieșit tot blocul pe balcoane! Du-te la dispecerat, Ilie. Apa tot la ei curge.",
+    "english": "The whole block is out on the balconies! Get to the dispatch office, Ilie. The water’s still running their way."
+   },
+   "heat": 5,
+   "pay": null
+  },
+  {
+   "id": "lift",
+   "act": 3,
+   "title": "Take the lift",
+   "hint": "Walk into the Ministry and take the lift to the dispatch office on the first floor.",
+   "verb": "Lift to dispatch",
+   "line": {
+    "cue": "storyLift",
+    "speaker": "Portarul",
+    "role": "Portarul",
+    "text": "La unu, la repartizare. Dacă vă întreabă, de mine ați trecut cu programare.",
+    "english": "First floor, Allocations. If anyone asks, you had an appointment when you got past me."
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "desk",
+   "act": 3,
+   "title": "Open the valves",
+   "hint": "Use the red console. Decide who gets the pool’s hot water.",
+   "verb": "Choose where the water goes",
+   "line": {
+    "cue": "storyDesk",
+    "speaker": "Mara Scărescu",
+    "role": "Mara",
+    "text": "Vezi că scrie „selectează tot”. Eu am crezut că-i pentru șters și n-am avut curaj.",
+    "english": "See, it says “select all”. I thought that was for deleting, so I never dared."
+   },
+   "heat": null,
+   "pay": null
+  },
+  {
+   "id": "free",
+   "act": 4,
+   "title": "Apă caldă pentru toți",
+   "hint": "Everyone has warm water. M → City shows Scara B and four warm fountains.",
+   "verb": "",
+   "line": {
+    "cue": "storyFree",
+    "speaker": "Mama",
+    "role": "Mama",
+    "text": "A venit, mamă! Închid, că se duce.",
+    "english": "It’s here, love! I’m hanging up before it runs out."
+   },
+   "heat": 0,
+   "pay": {
+    "label": "Scara B · regularizare la apă",
+    "lei": 240
+   }
+  }
+ ],
+ "blockEnding": {
+  "title": "Scara B are apă caldă",
+  "hint": "Only Scara B has hot water. Take over three radio relays to share it. M → City finds them.",
+  "verb": "",
+  "line": {
+   "cue": "storyBlock",
+   "speaker": "Mama",
+   "role": "Mama",
+   "text": "Avem apă! Vezi că te caută cineva la ușă. De la scara A. Cu prosopul.",
+   "english": "We’ve got water! And there’s somebody at the door for you. From entrance A. With a towel."
+  },
+  "heat": null,
+  "pay": {
+   "label": "Scara A · dușuri cu ora",
+   "lei": 240
+  }
+ },
+ "onAir": [
+  {
+   "at": 7,
+   "line": {
+    "cue": "storyAir0",
+    "speaker": "Canal 0",
+    "role": "Canal 0",
+    "text": "Din motive tehnice, ședința Comitetului Central se ține în costum de baie.",
+    "english": "For technical reasons, the Central Committee is meeting in swimwear."
+   }
+  },
+  {
+   "at": 14,
+   "line": {
+    "cue": "storyAir1",
+    "speaker": "Tanti Anica Toderescu · Ap. 17",
+    "role": "Tanti Anica · Ap. 17",
+    "text": "Ăla cu colac e de la noi! El ne-a citit apometrele!",
+    "english": "The one in the rubber ring is ours! He’s the one who read our meters!"
+   }
+  },
+  {
+   "at": 20,
+   "line": {
+    "cue": "storyAir2",
+    "speaker": "Nicușor Dănescu, antenistul",
+    "role": "Nicu, antenistul",
+    "text": "Stai că dau mai tare. Se aude cum bat oamenii în țevi tocmai din Titan.",
+    "english": "Hang on, I’ll turn it up. You can hear people banging on the pipes as far as Titan."
+   }
+  }
+ ],
+ "heat": [
+  {
+   "cue": "storyHeat0",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "Gata, au plecat. Să nu uite cineva să stingă lumina pe scară.",
+   "english": "All clear, they’ve gone. Somebody turn the stairwell light off."
+  },
+  {
+   "cue": "storyHeat1",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "O stea. Te-a trecut doamna de la doi în tabel.",
+   "english": "One star. The lady on the second floor has put you on her list."
+  },
+  {
+   "cue": "storyHeat2",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "Două stele. Ai deranjat un director în pauza de masă.",
+   "english": "Two stars. You’ve disturbed a director on his lunch break."
+  },
+  {
+   "cue": "storyHeat3",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "Trei stele! Vin dubele. Pe banii tăi, evident.",
+   "english": "Three stars! They’re sending vans. At your expense, obviously."
+  },
+  {
+   "cue": "storyHeat4",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "Patru stele! S-au aprins toate becurile din minister.",
+   "english": "Four stars! Every light bulb in the Ministry just came on."
+  },
+  {
+   "cue": "storyHeat5",
+   "speaker": "Radio Bloc",
+   "role": "Radio Bloc",
+   "text": "Cinci stele. Acum ești și pe grupul de părinți.",
+   "english": "Five stars. Now you’re in the parents’ group chat as well."
+  }
+ ],
+ "retry": {
+  "cue": "storyRetry",
+  "speaker": "Mara Scărescu",
+  "role": "Mara",
+  "text": "Am strâns bani de amendă. Hai, Ilie, încă o dată!",
+  "english": "We’ve had a whip-round for the fine. Come on, Ilie, one more time!"
+ },
+ "shared": {
+  "cue": "",
+  "speaker": "Tanti Anica Toderescu",
+  "role": "Tanti Anica",
+  "text": "E caldă până-n Militari! Să vezi acum ce ne vine la întreținere.",
+  "english": "It’s hot all the way to Militari! Just wait till you see the bill."
+ },
+ "bill": {
+  "issuer": "Blocul 32  /  Scara B  /  20 XII 2039",
+  "title": "Lista de întreținere",
+  "speaker": "Mara Scărescu · administrator de bloc",
+  "text": "Am făcut contestație în aplicație. Mi-au trimis o poză cu robinetul deschis. Al lor.",
+  "english": "I appealed in the app. They sent me a photo of a running tap. Theirs.",
+  "stamp": "Consum normal",
+  "choices": [
+   {
+    "title": "Ia lista de la avizier",
+    "detail": "Find the matching water meter under the Ministry stairs.",
+    "badge": "Ap. 16"
+   }
+  ]
+ },
+ "register": {
+  "issuer": "M.N.D.  /  Registru de consum  /  Ex. 2",
+  "title": "Cine a făcut baie?",
+  "speaker": "Alex Socotescu · contabil",
+  "text": "Vezi unde apare seria de pe apometru. Prima coloană e cine consumă. Cine plătește scrie pe verso.",
+  "english": "Find the serial number from your meter. The first column is who uses the water. Who pays is on the back.",
+  "stamp": "",
+  "choices": [
+   {
+    "title": "Cantina Ministerului",
+    "detail": "Kitchen · 12 m³",
+    "badge": "Seria 2463"
+   },
+   {
+    "title": "Bazinul de protocol",
+    "detail": "Primăverii · 972 m³",
+    "badge": "Seria 2436"
+   },
+   {
+    "title": "Spălătoria Miliției",
+    "detail": "Laundry · 31 m³",
+    "badge": "Seria 2346"
+   }
+  ]
+ },
+ "rejections": [
+  {
+   "text": "Aici au spălat vasele. Mai uită-te la ultimele două cifre.",
+   "english": "That’s where they did the dishes. Look at the last two digits again."
+  },
+  {
+   "text": "Aici se spală uniformele. Verifică seria, nu culoarea.",
+   "english": "That’s where the uniforms get washed. Check the number, not the colour."
+  }
+ ],
+ "valves": {
+  "issuer": "Dispecerat central  /  Sector 6  /  Etaj 01",
+  "title": "Cine prinde apă?",
+  "speaker": "e-Căldură · repartizare manuală",
+  "text": "Apa din bazin ajunge pentru un bloc întreg. Sau, dacă nu țineți morțiș să vă opăriți, pentru tot Bucureștiul.",
+  "english": "There’s enough water in the pool for one whole block. Or, if you don’t insist on scalding yourselves, for all of Bucharest.",
+  "stamp": "",
+  "choices": [
+   {
+    "title": "Selectează tot Bucureștiul",
+    "detail": "Lukewarm, but for everyone. Warm up at home or at four river fountains for 60 s of sprint.",
+    "badge": "38 °C"
+   },
+   {
+    "title": "Numai la noi, pe scara B",
+    "detail": "Hot at home, cold for everyone else. 120 s of sprint. Three radio relays can share it later.",
+    "badge": "60 °C"
+   }
+  ]
+ },
+ "aviz": {
+  "city": {
+   "issuer": "Blocul 32  /  Scara B  /  Avizier",
+   "title": "Aviz",
+   "speaker": "",
+   "text": "S-a dat apă la toată lumea. Rugăm locatarii să nu facă baie toți deodată.",
+   "english": "The water is on for everyone. Residents are kindly asked not to bathe all at once.",
+   "stamp": "",
+   "choices": [
+    {
+     "title": "Du-te acasă",
+     "detail": "Take a hot bath. Dad’s savings book is by the phone.",
+     "badge": "Ap. 16"
+    },
+    {
+     "title": "Planul cincinal",
+     "detail": "Five street jobs, five stolen pages. They pay 55 to 175 lei.",
+     "badge": "0 / 5"
+    },
+    {
+     "title": "Casete sub tejghea",
+     "detail": "Eight hidden VHS tapes tune in Radio 89,9.",
+     "badge": "0 / 8"
+    },
+    {
+     "title": "Ieși la plimbare",
+     "detail": "M opens the map with everything else.",
+     "badge": ""
+    }
+   ]
+  },
+  "block": {
+   "issuer": "Blocul 32  /  Scara B  /  Avizier",
+   "title": "Aviz",
+   "speaker": "",
+   "text": "Apă caldă numai la scara B. Musafirii cu prosop așteaptă la scara A.",
+   "english": "Hot water at Scara B only. Visitors with towels wait at Scara A.",
+   "stamp": "",
+   "choices": [
+    {
+     "title": "Dă și la vecini",
+     "detail": "Pirate three radio relays, then share the hot water from home.",
+     "badge": "0 / 3"
+    },
+    {
+     "title": "Du-te acasă",
+     "detail": "Take a hot bath. Dad’s savings book is by the phone.",
+     "badge": "Ap. 16"
+    },
+    {
+     "title": "Planul cincinal",
+     "detail": "Five street jobs, five stolen pages. They pay 55 to 175 lei.",
+     "badge": "0 / 5"
+    },
+    {
+     "title": "Ieși la plimbare",
+     "detail": "M opens the map with everything else.",
+     "badge": ""
+    }
+   ]
+  }
+ },
+ "risers": {
+  "floors": [
+   {
+    "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+    "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!"
+   },
+   {
+    "text": "A semnat și nea Gică. El a scos caloriferul în martie. Tot i-a venit de plată în aprilie.",
+    "english": "Old Gică has signed too. He took his radiator out in March. He still got a heating bill in April."
+   },
+   {
+    "text": "Mai e unu’ deasupra. A zis că nu se bagă în politică. Zi-i că-i pentru baie.",
+    "english": "There’s one more upstairs. He says he stays out of politics. Tell him it’s about his bath."
+   }
+  ],
+  "codes": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0
+   ]
+  ],
+  "wrong": {
+   "text": "Ai chemat liftul. Mai încearcă o dată.",
+   "english": "You’ve called the lift. Try again."
+  },
+  "consent": {
+   "text": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+   "english": "Channel 0 needs the consent of everyone on camera. The block signs. Nobody asked the pool."
+  },
+  "done": "Scara B   /   32 de semnături, 31 de locatari"
+ },
+ "receipts": {
+  "overleaf": {
+   "office": "REGISTRU DE CONSUM  •  VERSO",
+   "id": "2436",
+   "name": "BAZIN DE PROTOCOL",
+   "copy": "Consumă: Primăverii. Plătește: Scara B, ap. 16. Motivare: are apometru.",
+   "stamp": "INDESCIFRABIL",
+   "english": "Used by: Primăverii. Paid by: Scara B, No. 16. Grounds: has a meter."
+  },
+  "redone": {
+   "office": "BLOCUL 32  •  SCARA B",
+   "id": "38 °C",
+   "name": "AVIZ REFĂCUT",
+   "copy": "S-a dat apă la toată lumea. Semnătura a fost refăcută.",
+   "stamp": "CITEȚ",
+   "english": "The water is on for everyone. The signature has been redone, legibly."
+  },
+  "fines": [
+   {
+    "office": "MILIȚIA CAPITALEI  •  S6",
+    "id": "NR. 1",
+    "name": "PROCES-VERBAL",
+    "copy": "Fapta: apă caldă. Martori: tot blocul. N-a văzut nimeni nimic.",
+    "stamp": "ACHITAT DE VECINI",
+    "english": "Offence: hot water. Witnesses: the whole block. Nobody saw anything."
+   },
+   {
+    "office": "MILIȚIA CAPITALEI  •  S6",
+    "id": "NR. 2",
+    "name": "PROCES-VERBAL",
+    "copy": "Fapta: aceeași. Formularul s-a scumpit.",
+    "stamp": "ACHITAT DE VECINI",
+    "english": "Offence: the same. The form has gone up in price."
+   },
+   {
+    "office": "MILIȚIA CAPITALEI  •  S6",
+    "id": "NR. 3",
+    "name": "PROCES-VERBAL",
+    "copy": "Fapta se cunoaște. Veniți cu pixul dumneavoastră.",
+    "stamp": "ACHITAT DE VECINI",
+    "english": "Offence: as known. Please bring your own pen."
+   }
+  ]
+ },
+ "file": {
+  "windows": [
+   {
+    "x": -283.3,
+    "z": 246.24
+   },
+   {
+    "x": -220.14,
+    "z": -56.61
+   }
+  ],
+  "steps": [
+   "Take a number at Ghișeul Unic, south of AFI Park 1.",
+   "Pick up a dosar cu șină at APROZAR in Piața Victoriei.",
+   "Bring the file back to Ghișeul Unic at AFI.",
+   "Approved! Hold T to repair cars twice as fast."
+  ],
+  "prompts": [
+   [
+    "Take a number",
+    "Read your ticket",
+    "Submit the file",
+    "Request a duplicate"
+   ],
+   [
+    "Check the price of bananas",
+    "Get a dosar cu șină",
+    "Check the receipt",
+    "Ask about the bananas"
+   ]
+  ],
+  "papers": {
+   "A 090 BON DE ORDINE": {
+    "office": "GHIȘEUL UNIC  •  S6",
+    "id": "A 090",
+    "name": "BON DE ORDINE",
+    "copy": "Pentru a dovedi că existați, vă rugăm să vă prezentați personal.",
+    "stamp": "LIPSĂ DOSAR",
+    "english": "To prove that you exist, please attend in person."
+   },
+   "0,00 lei DOSAR CU ȘINĂ  ×  1": {
+    "office": "APROZAR  •  VICTORIEI",
+    "id": "0,00 lei",
+    "name": "DOSAR CU ȘINĂ  ×  1",
+    "copy": "Se dă câte unul de persoană. Șina se aduce de acasă.",
+    "stamp": "CONFORM",
+    "english": "One per person. Bring your own binding strip."
+   },
+   "EXISTĂ ILIE BOLOJĂNESCU": {
+    "office": "GHIȘEUL UNIC  •  S6",
+    "id": "EXISTĂ",
+    "name": "ILIE BOLOJĂNESCU",
+    "copy": "Se adeverește că titularul a fost văzut personal. De două ori.",
+    "stamp": "APROBAT",
+    "english": "We certify that the holder has been seen in person. Twice."
+   },
+   "BANANE STOC SCRIPTIC  •  1 KG": {
+    "office": "APROZAR  •  VICTORIEI",
+    "id": "BANANE",
+    "name": "STOC SCRIPTIC  •  1 KG",
+    "copy": "Bananele sunt pe drum. Persoanele care le așteaptă din 1986 au prioritate.",
+    "stamp": "EPUIZAT",
+    "english": "The bananas are on their way. Priority goes to those waiting since 1986."
+   },
+   "COPIE CERERE DE DUPLICAT": {
+    "office": "GHIȘEUL UNIC  •  S6",
+    "id": "COPIE",
+    "name": "CERERE DE DUPLICAT",
+    "copy": "În caz de pierdere, prezentați în original documentul pierdut.",
+    "stamp": "RESPINS",
+    "english": "In case of loss, please present the original of the lost document."
+   }
+  }
+ },
+ "pirate": [
+  "DUȘ CU PROGRAMARE",
+  "PLANUL CINCINAL",
+  "COTA DE ABUR",
+  "APĂ CU PORȚIA",
+  "LUMINA SE RAȚIONALIZEAZĂ",
+  "NU BATEȚI ÎN ȚEVI"
+ ]
+}
