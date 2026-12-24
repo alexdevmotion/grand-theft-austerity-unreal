@@ -70,10 +70,22 @@ void UAusterityState::OpenPanel(FName Panel, const FString& ModelJson, FAusterit
 	OnPanel.Broadcast(Panel, ModelJson);
 }
 
+void UAusterityState::SendPanelAction(const FString& ActionJson)
+{
+	if (HasPanel()) OnPanelAction.Broadcast(ActivePanel, ActionJson);
+}
+
+void UAusterityState::UpdatePanel(const FString& ModelJson)
+{
+	if (HasPanel()) OnPanelUpdated.Broadcast(ActivePanel, ModelJson);
+}
+
 void UAusterityState::ClosePanel(const FString& ResultJson)
 {
 	if (ActivePanel.IsNone()) return;
+	const FName Closed = ActivePanel;
 	ActivePanel = NAME_None;
+	OnPanelClosed.Broadcast(Closed, ResultJson);
 	// The callback may open the next panel.
 	const FAusterityPanelResult Done = MoveTemp(PanelDone);
 	PanelDone.Unbind();

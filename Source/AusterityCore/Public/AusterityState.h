@@ -43,6 +43,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FAusterityStarsChanged, int32 /*Stars*/, bo
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FAusterityMoneyChanged, int32 /*Lei*/, int32 /*Delta*/, const FString& /*Reason*/);
 DECLARE_DELEGATE_OneParam(FAusterityPanelResult, const FString& /*ResultJson*/);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FAusterityPanelRequested, FName /*Panel*/, const FString& /*ModelJson*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAusterityPanelAction, FName /*Panel*/, const FString& /*ActionJson*/);
 
 /** Live state shared between modules. Each value has one writer and any number of readers. */
 UCLASS()
@@ -77,12 +78,23 @@ public:
 	int32 Money() const { return Lei; }
 	FAusterityMoneyChanged OnMoney;
 
-	/** Open a UI panel such as "meter_register", "pipes", "tuner", "valves", "bill". The UI calls ClosePanel with the result. */
+	/** Open a UI panel such as "meter_register", "pipes", "tuner", "valves", "bill". Models and actions are in docs/panels.md. */
 	void OpenPanel(FName Panel, const FString& ModelJson, FAusterityPanelResult Done);
 	void ClosePanel(const FString& ResultJson);
 	bool HasPanel() const { return !ActivePanel.IsNone(); }
 	FName Panel() const { return ActivePanel; }
 	FAusterityPanelRequested OnPanel;
+
+	/** The UI reports what the player did. The panel's owner answers with UpdatePanel or ClosePanel. */
+	void SendPanelAction(const FString& ActionJson);
+	FAusterityPanelAction OnPanelAction;
+	/** Replace the model of the open panel. */
+	void UpdatePanel(const FString& ModelJson);
+	FAusterityPanelRequested OnPanelUpdated;
+	/** Second value is the result. */
+	FAusterityPanelRequested OnPanelClosed;
+	/** Live 0 to 1 value for a panel that moves by itself, such as the tuner needle. Written by the panel's owner. */
+	float PanelDial = 0;
 
 	/** Set by the player pawn and the vehicle it drives. */
 	TWeakObjectPtr<APawn> PlayerOnFoot;
