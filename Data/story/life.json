@@ -1,0 +1,2222 @@
+{
+ "about": "Prices, places, papers and rules of București ’89, the jobs, the tapes and the achievements. Exported by Tools/ref-export/life.mjs. Poses are in the original’s metres, see docs/data-world.md.",
+ "space": "ref-m-yup-negz",
+ "goods": [
+  {
+   "id": "bread",
+   "name": "Pâine",
+   "unit": "Loaf of bread",
+   "price": 4,
+   "hp": 18
+  },
+  {
+   "id": "milk",
+   "name": "Lapte",
+   "unit": "Glass bottle",
+   "price": 5,
+   "hp": 14
+  },
+  {
+   "id": "orange",
+   "name": "Portocală",
+   "unit": "Orange",
+   "price": 7,
+   "hp": 12
+  },
+  {
+   "id": "oil",
+   "name": "Ulei",
+   "unit": "Sunflower oil",
+   "price": 17,
+   "hp": 0
+  },
+  {
+   "id": "tinned",
+   "name": "Mazăre",
+   "unit": "Tinned peas",
+   "price": 9,
+   "hp": 15
+  },
+  {
+   "id": "cake",
+   "name": "Amandină",
+   "unit": "Chocolate sponge",
+   "price": 6,
+   "hp": 28
+  },
+  {
+   "id": "fizz",
+   "name": "Brifcor",
+   "unit": "Orange soda",
+   "price": 3,
+   "hp": 8
+  },
+  {
+   "id": "coffee",
+   "name": "Nechezol",
+   "unit": "Coffee substitute",
+   "price": 2,
+   "hp": 5
+  },
+  {
+   "id": "pork",
+   "name": "Pomana porcului",
+   "unit": "Pork & polenta",
+   "price": 0,
+   "hp": 50
+  },
+  {
+   "id": "kit",
+   "name": "Trusă auto",
+   "unit": "Repair kit",
+   "price": 38,
+   "hp": 0
+  }
+ ],
+ "orders": {
+  "ration": [
+   {
+    "bread": 1,
+    "milk": 1
+   },
+   {
+    "bread": 2,
+    "oil": 1
+   },
+   {
+    "bread": 1,
+    "milk": 1,
+    "oil": 1
+   }
+  ],
+  "fruit": [
+   {
+    "orange": 2
+   },
+   {
+    "orange": 1
+   }
+  ]
+ },
+ "prices": {
+  "spanner": 54,
+  "signalKit": 65,
+  "flares": 12,
+  "flareCapacity": 12,
+  "radio": 96,
+  "pot": 45
+ },
+ "rack": [
+  {
+   "id": "courier",
+   "name": "Curier",
+   "detail": "Ilie’s original jacket & scarf",
+   "price": 0,
+   "owned": true
+  },
+  {
+   "id": "cojoc",
+   "name": "Cojoc",
+   "detail": "Sheepskin with a warm collar",
+   "price": 148,
+   "owned": false
+  },
+  {
+   "id": "salopeta",
+   "name": "Salopetă",
+   "detail": "Work jacket · blue cotton drill",
+   "price": 52,
+   "owned": false
+  },
+  {
+   "id": "trening",
+   "name": "Trening",
+   "detail": "Zip tracksuit · petrol blue",
+   "price": 86,
+   "owned": false
+  },
+  {
+   "id": "tribuna",
+   "name": "La tribună",
+   "detail": "Stadium jacket & supporter scarf",
+   "price": 116,
+   "owned": false
+  },
+  {
+   "id": "palton",
+   "name": "Palton de iarnă",
+   "detail": "Wool overcoat, flat cap & knitted scarf",
+   "price": 0,
+   "owned": true
+  },
+  {
+   "id": "vacanta",
+   "name": "Vacanță",
+   "detail": "Beach outfit · sport shoes & shorts",
+   "price": 0,
+   "owned": true
+  },
+  {
+   "id": "munte",
+   "name": "De munte",
+   "detail": "Windbreaker, hiking boots & canvas rucksack",
+   "price": 0,
+   "owned": true
+  }
+ ],
+ "rentals": [
+  {
+   "style": 22,
+   "name": "Dacia 1100",
+   "price": 38,
+   "detail": "The classic"
+  },
+  {
+   "style": 25,
+   "name": "Polski Fiat 126p",
+   "price": 22,
+   "detail": "City runabout"
+  },
+  {
+   "style": 23,
+   "name": "Dacia D6 Estafette",
+   "price": 55,
+   "detail": "Delivery van"
+  },
+  {
+   "style": 24,
+   "name": "ARO 10.4",
+   "price": 66,
+   "detail": "Country roads"
+  }
+ ],
+ "routes": {
+  "line": {
+   "title": "Alimentara",
+   "label": "Coada la lapte",
+   "guide": "Get in line for milk and bread. Leave bottles to hold your place while you look for oranges.",
+   "hint": "Join the long queue for bread and milk.",
+   "location": "Cartierul Est",
+   "lot": "alimentara",
+   "style": 2,
+   "clock": 6.42
+  },
+  "works": {
+   "title": "Uzina 23 August",
+   "label": "Schimbul doi",
+   "guide": "Inspect the parts or take the second line. Your shift earns lei and a fresh set of food coupons.",
+   "hint": "A paid shift restocks both shops.",
+   "location": "Platforma industrială",
+   "lot": "factory",
+   "style": 1,
+   "clock": 15.22
+  },
+  "promenade": {
+   "title": "La Universitate",
+   "label": "Ziare de mâine",
+   "guide": "Read tomorrow’s newspaper, try an amandină or take a car home from the state hire desk.",
+   "hint": "Try the newsstand between the shops.",
+   "location": "Bd. Nicolae Bălcescu",
+   "lot": "promenade",
+   "style": 8,
+   "clock": 16.05
+  },
+  "ignat": {
+   "title": "Ignat în sat",
+   "label": "20 decembrie",
+   "guide": "Visit Veta’s household for the winter tradition. Decide what happens at the pen, then help serve the meal.",
+   "hint": "Find Veta at the farmyard gate.",
+   "location": "Satul Nou",
+   "lot": "village",
+   "style": 15,
+   "clock": 16.18
+  },
+  "sea": {
+   "title": "Costinești",
+   "label": "Bilet la mare",
+   "guide": "Meet the summer crowd at the Obelisk. Play beach volleyball, look for the shipwreck and listen for a message over the loudspeakers.",
+   "hint": "Visit the B.T.T. counter for a summer pass.",
+   "location": "Litoral",
+   "lot": "resort",
+   "style": 29,
+   "clock": 10.33
+  },
+  "pass": {
+   "title": "Transfăgărășan",
+   "label": "Raliul Făgărașului",
+   "guide": "Race a Dacia up to Bâlea Lac, ride the red cable car and answer a call from Salvamont.",
+   "hint": "Visit the A.C.R. timekeeper or drive to the dam.",
+   "location": "Munții Făgăraș",
+   "lot": "pass",
+   "style": 30,
+   "clock": 9.25
+  }
+ },
+ "lots": {
+  "pass": {
+   "x": -973,
+   "z": -740,
+   "yaw": -1.5708
+  },
+  "resort": {
+   "x": 1016,
+   "z": 938.5,
+   "yaw": 0
+  },
+  "factory": {
+   "x": -650,
+   "z": 293,
+   "yaw": 1.5708
+  },
+  "alimentara": {
+   "x": 618,
+   "z": 17,
+   "yaw": 1.5708
+  },
+  "promenade": {
+   "x": 969,
+   "z": -90,
+   "yaw": 1.5708
+  },
+  "village": {
+   "x": 302,
+   "z": 998,
+   "yaw": 3.1416
+  }
+ },
+ "queues": {
+  "ration": {
+   "places": [
+    {
+     "x": 602.1,
+     "z": 23.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 603.4,
+     "z": 23.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 604.7,
+     "z": 23.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 606,
+     "z": 23.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 607.3,
+     "z": 23.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 608.27,
+     "z": 22.63,
+     "yaw": 2.3008
+    },
+    {
+     "x": 609.24,
+     "z": 21.76,
+     "yaw": 2.3008
+    },
+    {
+     "x": 610.21,
+     "z": 20.89,
+     "yaw": 2.3008
+    },
+    {
+     "x": 611.18,
+     "z": 20.02,
+     "yaw": 2.3008
+    }
+   ],
+   "serve": 2.48,
+   "exit": [
+    {
+     "x": 602.1,
+     "z": 27.7,
+     "yaw": 1.5708
+    },
+    {
+     "x": 609.4,
+     "z": 27.7,
+     "yaw": 1.5708
+    },
+    {
+     "x": 614.8,
+     "z": 31,
+     "yaw": 1.5708
+    },
+    {
+     "x": 615.8,
+     "z": 46,
+     "yaw": 1.5708
+    },
+    {
+     "x": 616.4,
+     "z": 73,
+     "yaw": 1.5708
+    }
+   ]
+  },
+  "fruit": {
+   "places": [
+    {
+     "x": 607.9,
+     "z": 7.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 609.2,
+     "z": 7.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 610.5,
+     "z": 7.5,
+     "yaw": 1.5708
+    },
+    {
+     "x": 611.8,
+     "z": 7.5,
+     "yaw": 1.5708
+    }
+   ],
+   "serve": 2.35,
+   "exit": [
+    {
+     "x": 607.9,
+     "z": 3.7,
+     "yaw": 1.5708
+    },
+    {
+     "x": 614.2,
+     "z": 2.4,
+     "yaw": 1.5708
+    },
+    {
+     "x": 616.6,
+     "z": -12,
+     "yaw": 1.5708
+    },
+    {
+     "x": 616.3,
+     "z": -38,
+     "yaw": 1.5708
+    }
+   ]
+  }
+ },
+ "bottles": [
+  {
+   "title": "Alimentara · between the doors",
+   "count": 2,
+   "x": 606.83,
+   "z": 25.65,
+   "yaw": 1.7508
+  },
+  {
+   "title": "Alimentara · by the stools",
+   "count": 4,
+   "x": 609.34,
+   "z": 33.13,
+   "yaw": 1.2108
+  },
+  {
+   "title": "Fructe și legume · wooden crates",
+   "count": 4,
+   "x": 609.05,
+   "z": -1.06,
+   "yaw": 2.1008
+  },
+  {
+   "title": "Scara B · on the landing",
+   "count": 2,
+   "x": 598.98,
+   "z": -2.56,
+   "yaw": 1.2708
+  },
+  {
+   "title": "Uzina 23 August · workshop",
+   "count": 6,
+   "x": -660.44,
+   "z": 308.85,
+   "yaw": 1.8108
+  },
+  {
+   "title": "Uzina 23 August · gate",
+   "count": 4,
+   "x": -653.06,
+   "z": 283.16,
+   "yaw": 1.1108
+  },
+  {
+   "title": "PECO · service window",
+   "count": 2,
+   "x": -678.47,
+   "z": 349.28,
+   "yaw": 0.19
+  },
+  {
+   "title": "Cofetăria · terrace",
+   "count": 6,
+   "x": 961.48,
+   "z": -64.55,
+   "yaw": 1.2808
+  },
+  {
+   "title": "Tehnometal · colonnade",
+   "count": 2,
+   "x": 959.58,
+   "z": -103.82,
+   "yaw": 2.0808
+  },
+  {
+   "title": "Satul Nou · by the fence",
+   "count": 4,
+   "x": 312.58,
+   "z": 1006.63,
+   "yaw": 3.5116
+  },
+  {
+   "title": "Satul Nou · courtyard",
+   "count": 4,
+   "x": 289.65,
+   "z": 1020.87,
+   "yaw": 2.5516
+  },
+  {
+   "title": "Unirea · by the entrance",
+   "count": 2,
+   "x": 7.24,
+   "z": 1047.13,
+   "yaw": 3.3
+  }
+ ],
+ "neighbours": [
+  {
+   "id": "porter",
+   "name": "Nea Petre",
+   "hint": "by the gate",
+   "response": "Să fiți sănătoși, măi copii!",
+   "text": "Să fiți sănătoși, măi copii!",
+   "english": "Good health to you, children!"
+  },
+  {
+   "id": "well",
+   "name": "Lenuța",
+   "hint": "at the well",
+   "response": "I-am păstrat și bunicii o farfurie.",
+   "text": "I-am păstrat și bunicii o farfurie.",
+   "english": "I’ve kept a plate for Grandma as well."
+  },
+  {
+   "id": "fire",
+   "name": "Tanti Veta",
+   "hint": "by the cauldron",
+   "response": "Acum ia loc și tu. Se răcește mămăliga!",
+   "text": "Acum ia loc și tu. Se răcește mămăliga!",
+   "english": "Now you sit down too. The mămăligă’s getting cold!"
+  }
+ ],
+ "sights": [
+  {
+   "id": "press",
+   "name": "Casa Scînteii",
+   "mark": "Șos. Kiseleff",
+   "caption": "Casa Scînteii brought the printing plant, publishers and newspaper offices together under the same tower.",
+   "note": "Cerneala se lua pe degete. Pe prima pagină nu era niciodată ceva de citit.",
+   "x": 0,
+   "z": -995.5,
+   "yaw": 0
+  },
+  {
+   "id": "arch",
+   "name": "Arcul de Triumf",
+   "mark": "1936",
+   "caption": "Petre Antonescu designed the permanent arch before the communist period. It outlived the banners hung along the avenue.",
+   "note": "Ne-am fotografiat aici pe la șapte. Cînd am primit poza, aveam deja altă freză.",
+   "x": -11.5,
+   "z": -843.5,
+   "yaw": 0
+  },
+  {
+   "id": "committee",
+   "name": "Piața Palatului",
+   "mark": "21 XII 1989",
+   "caption": "From the Central Committee balcony, Nicolae Ceaușescu tried to continue the rally as the noise rose in the square below.",
+   "note": "În poza asta se vede și fereastra la care stătea unchiul Mircea.",
+   "x": -995.5,
+   "z": 0,
+   "yaw": 1.5708
+  },
+  {
+   "id": "concert",
+   "name": "Sala Palatului",
+   "mark": "1960",
+   "caption": "Behind the curved roof of Sala Palatului, the same auditorium hosted films, concerts and Party congresses.",
+   "note": "Pentru concert mi-a dat mama rochia ei. Pentru congres ne-au dat liber o oră.",
+   "x": -995.5,
+   "z": -292,
+   "yaw": 1.5708
+  },
+  {
+   "id": "hotel",
+   "name": "Hotel Intercontinental",
+   "mark": "V 1971",
+   "caption": "The Intercontinental opened in May 1971. Its repeated balcony curves turned the hotel into a meeting point you could spot blocks away.",
+   "note": "Ne vedem la Inter, zicea el. Aveam bani doar de două bilete de tramvai.",
+   "x": 995.5,
+   "z": -104,
+   "yaw": -1.5708
+  },
+  {
+   "id": "theatre",
+   "name": "Teatrul Național",
+   "mark": "20 XII 1973",
+   "caption": "The new National Theatre opened with three halls. Its first night shared a calendar date with Ignat.",
+   "note": "Am așteptat pînă au stins luminile. Actrița din piesă a ieșit pe altă ușă.",
+   "x": 995.5,
+   "z": 82,
+   "yaw": -1.5708
+  },
+  {
+   "id": "unirea",
+   "name": "Magazinul Unirea",
+   "mark": "1976",
+   "caption": "Unirea offered several floors of departments and services under one roof. The shop windows promised more than households could reliably buy.",
+   "note": "M-am dat de trei ori cu scara rulantă. Nu ne-am întors cu nimic acasă.",
+   "x": 0,
+   "z": 995.5,
+   "yaw": 3.1416
+  },
+  {
+   "id": "village",
+   "name": "Satul Nou",
+   "mark": "20 XII",
+   "caption": "For Ignat, families gathered in the courtyard. People who helped were offered pomana porcului, a hot meal often served with mămăligă.",
+   "note": "Bunica m-a pus să număr farfuriile. Întotdeauna scotea una în plus.",
+   "x": 302,
+   "z": 995.5,
+   "yaw": 3.1416
+  }
+ ],
+ "editions": [
+  {
+   "day": "21 decembrie",
+   "year": 1989,
+   "headline": "Mitingul se întrerupe",
+   "column": "Nicolae Ceaușescu vorbește de la balconul Comitetului Central. Din mulțimea adusă în Piața Palatului se ridică un vuiet. Transmisia în direct se întrerupe.",
+   "note": "Tata a lăsat volumul la maximum. Așa ne-am dat seama că era liniște și la vecini.",
+   "clue": "The last televised rally. One day before the regime falls.",
+   "years": [
+    1968,
+    1989,
+    1991
+   ],
+   "columnEnglish": "Nicolae Ceaușescu speaks from the balcony of the Central Committee. A roar rises from the crowd brought to Palace Square. The live broadcast cuts out.",
+   "noteEnglish": "Dad left the volume all the way up. That’s how we noticed the neighbours had gone quiet too.",
+   "headlineEnglish": "The rally breaks off"
+  },
+  {
+   "day": "20 mai",
+   "year": 1990,
+   "headline": "Primele alegeri după Revoluție",
+   "column": "România își alege președintele. Ion Iliescu, candidatul Frontului Salvării Naționale, cîștigă din primul tur. Au mai candidat Radu Câmpeanu și Ion Rațiu.",
+   "note": "Bunica s-a dus cu noaptea-n cap. Nici nu se deschisese școala. Își ținea buletinul cu amîndouă mîinile.",
+   "clue": "The first May after December 1989.",
+   "years": [
+    1990,
+    1992,
+    1996
+   ],
+   "columnEnglish": "Romania elects its president. Ion Iliescu, the National Salvation Front candidate, wins in the first round. Radu Câmpeanu and Ion Rațiu also stood.",
+   "noteEnglish": "Grandma went at the crack of dawn. The school hadn’t even opened. She was holding her identity card with both hands.",
+   "headlineEnglish": "First elections since the Revolution"
+  },
+  {
+   "day": "10 decembrie",
+   "year": 2000,
+   "headline": "Iliescu și Vadim, în turul doi",
+   "column": "Ion Iliescu revine la Cotroceni. Corneliu Vadim Tudor, candidatul Partidului România Mare, a obținut o treime din voturile exprimate în turul al doilea.",
+   "note": "Am scris rezultatul pe spatele unei cartele de telefon. Era ultima pe care o mai păstram.",
+   "clue": "A new millennium on the calendar. Still paying in old lei.",
+   "years": [
+    1996,
+    2004,
+    2000
+   ],
+   "columnEnglish": "Ion Iliescu returns to Cotroceni. Corneliu Vadim Tudor, the Greater Romania Party candidate, took a third of the votes cast in the second round.",
+   "noteEnglish": "I wrote the result on the back of a phonecard. It was the last one I still had.",
+   "headlineEnglish": "Iliescu and Vadim in the runoff"
+  },
+  {
+   "day": "28 noiembrie",
+   "year": 2004,
+   "headline": "Un nume nou pe buletin",
+   "column": "George „Gigi” Becali candidează pentru președinție din partea Partidului Noua Generație. Adrian Năstase și Traian Băsescu trec în turul al doilea.",
+   "note": "S-a schimbat chioșcul. Acum vând și cartele de mobil. Vasile tot nu are să-mi dea rest.",
+   "clue": "Four years after the Iliescu–Vadim runoff.",
+   "years": [
+    2000,
+    2004,
+    2009
+   ],
+   "columnEnglish": "George “Gigi” Becali stands for president for the New Generation Party. Adrian Năstase and Traian Băsescu go through to the second round.",
+   "noteEnglish": "The kiosk has changed. They sell mobile top-up cards now. Vasile still hasn’t got change for me.",
+   "headlineEnglish": "A new name on the ballot"
+  }
+ ],
+ "programme": [
+  {
+   "title": "Telejurnal",
+   "at": 0
+  },
+  {
+   "title": "Uzina 23 August",
+   "at": 39
+  },
+  {
+   "title": "Economii de energie",
+   "at": 92
+  },
+  {
+   "title": "Schimbul de noapte",
+   "at": 115
+  },
+  {
+   "title": "Buletin meteo",
+   "at": 158
+  },
+  {
+   "title": "Închiderea programului",
+   "at": 173
+  }
+ ],
+ "dial": [
+  {
+   "title": "Cântecul tricolorului",
+   "detail": "Ciprian Porumbescu · instrumental",
+   "band": "UL",
+   "music": "tricolor",
+   "mark": 0.095
+  },
+  {
+   "title": "Marșul schimbului doi",
+   "detail": "Fanfara uzinei · brass band",
+   "band": "UM",
+   "music": "march",
+   "mark": 0.252
+  },
+  {
+   "title": "Ultimul tramvai",
+   "detail": "Muzică ușoară · light music",
+   "band": "UUS",
+   "music": "pop",
+   "mark": 0.439
+  },
+  {
+   "title": "Sârba de la Obor",
+   "detail": "Orchestra populară · folk",
+   "band": "UM",
+   "music": "folk",
+   "mark": 0.595
+  },
+  {
+   "title": "Planul la difuzor",
+   "detail": "Cântece de masă · workers’ choir",
+   "band": "UL",
+   "music": "anthem",
+   "mark": 0.721
+  },
+  {
+   "title": "Timișoara, 20 decembrie",
+   "detail": "Unde scurte · dramatised bulletin",
+   "band": "US",
+   "music": "shortwave",
+   "mark": 0.912
+  }
+ ],
+ "songs": [
+  {
+   "title": "Marșul schimbului doi",
+   "music": "march"
+  },
+  {
+   "title": "Ultimul tramvai",
+   "music": "pop"
+  },
+  {
+   "title": "Sârba de la Obor",
+   "music": "folk"
+  },
+  {
+   "title": "Planul la difuzor",
+   "music": "anthem"
+  },
+  {
+   "title": "Cântecul tricolorului",
+   "music": "tricolor"
+  }
+ ],
+ "stops": [
+  {
+   "key": "afi",
+   "name": "AFI Park 1",
+   "label": "Cotroceni",
+   "x": -289.7,
+   "z": 234,
+   "yaw": 0.135
+  },
+  {
+   "key": "line",
+   "name": "Alimentara",
+   "label": "Coada la lapte",
+   "x": 614.46,
+   "z": 18.82,
+   "yaw": 2.2508
+  },
+  {
+   "key": "works",
+   "name": "Uzina 23 August",
+   "label": "Schimbul doi",
+   "x": -659.9,
+   "z": 301.6,
+   "yaw": 1.5708
+  },
+  {
+   "key": "promenade",
+   "name": "La Universitate",
+   "label": "Ziare de mâine",
+   "x": 964.34,
+   "z": -86.15,
+   "yaw": 1.2768
+  },
+  {
+   "key": "ignat",
+   "name": "Ignat în sat",
+   "label": "20 decembrie",
+   "x": 304.7,
+   "z": 1008.6,
+   "yaw": 3.3216
+  },
+  {
+   "key": "see-press",
+   "name": "Casa Scînteii",
+   "label": "Turnul presei",
+   "x": 0,
+   "z": -995.5,
+   "yaw": 0
+  },
+  {
+   "key": "see-arch",
+   "name": "Arcul de Triumf",
+   "label": "Kiseleff · Foto",
+   "x": -11.5,
+   "z": -843.5,
+   "yaw": 0
+  },
+  {
+   "key": "see-committee",
+   "name": "Piața Palatului",
+   "label": "Balconul C.C.",
+   "x": -995.5,
+   "z": 0,
+   "yaw": 1.5708
+  },
+  {
+   "key": "see-concert",
+   "name": "Sala Palatului",
+   "label": "Play țambal live",
+   "x": -995.5,
+   "z": -292,
+   "yaw": 1.5708
+  },
+  {
+   "key": "see-hotel",
+   "name": "Hotel Intercontinental",
+   "label": "Universitate · M2",
+   "x": 995.5,
+   "z": -104,
+   "yaw": -1.5708
+  },
+  {
+   "key": "see-theatre",
+   "name": "Teatrul Național",
+   "label": "T.N.B. · Foto",
+   "x": 995.5,
+   "z": 82,
+   "yaw": -1.5708
+  },
+  {
+   "key": "see-unirea",
+   "name": "Magazinul Unirea",
+   "label": "Coats, radios & pans",
+   "x": 0,
+   "z": 995.5,
+   "yaw": 3.1416
+  },
+  {
+   "key": "sea",
+   "name": "Costinești",
+   "label": "Bilet la mare",
+   "x": 1016,
+   "z": 938.5,
+   "yaw": 0
+  },
+  {
+   "key": "pass",
+   "name": "Transfăgărășan",
+   "label": "Raliul Făgărașului",
+   "x": -959.408,
+   "z": -741.727,
+   "yaw": -1.7618
+  }
+ ],
+ "desks": [
+  {
+   "id": "chalet",
+   "key": "desk-chalet",
+   "label": "Bâlea Lac",
+   "name": "Cabana Bâlea Lac"
+  },
+  {
+   "id": "rescue",
+   "key": "desk-rescue",
+   "label": "Salvamont",
+   "name": "Bâlea Cascadă · Salvamont"
+  },
+  {
+   "id": "hydro",
+   "key": "desk-hydro",
+   "label": "Vidraru",
+   "name": "Barajul Vidraru"
+  },
+  {
+   "id": "workshop",
+   "key": "desk-workshop",
+   "label": "Cârțișoara",
+   "name": "Atelier · Cârțișoara"
+  },
+  {
+   "id": "cableHigh",
+   "key": "desk-cableHigh",
+   "label": "Telecabină",
+   "name": "Telecabină · Lac"
+  },
+  {
+   "id": "cableLow",
+   "key": "desk-cableLow",
+   "label": "Telecabină",
+   "name": "Telecabină · Cascadă"
+  },
+  {
+   "id": "villagePost",
+   "key": "desk-villagePost",
+   "label": "P.T.T.R.",
+   "name": "Poșta satului"
+  },
+  {
+   "id": "villageBread",
+   "key": "desk-villageBread",
+   "label": "Pâine",
+   "name": "Pâine cu cartofi"
+  },
+  {
+   "id": "hiker",
+   "key": "desk-hiker",
+   "label": "Poteca",
+   "name": "Poteca de pe mal"
+  },
+  {
+   "id": "forum",
+   "key": "desk-forum",
+   "label": "Hotel Forum",
+   "name": "Hotel Forum"
+  },
+  {
+   "id": "discoteca",
+   "key": "desk-discoteca",
+   "label": "Ring",
+   "name": "Disco Ring"
+  },
+  {
+   "id": "seaClub",
+   "key": "desk-seaClub",
+   "label": "Salvamar",
+   "name": "Salvamar · Regata"
+  },
+  {
+   "id": "lakeClub",
+   "key": "desk-lakeClub",
+   "label": "Debarcader",
+   "name": "Lac · Debarcader"
+  },
+  {
+   "id": "beach",
+   "key": "desk-beach",
+   "label": "Volei",
+   "name": "Volei pe plajă"
+  },
+  {
+   "id": "board",
+   "key": "desk-board",
+   "label": "Șah",
+   "name": "Grădina de șah"
+  },
+  {
+   "id": "loudspeaker",
+   "key": "desk-loudspeaker",
+   "label": "Radio",
+   "name": "Radio Vacanța"
+  },
+  {
+   "id": "catalin",
+   "key": "desk-catalin",
+   "label": "Obelisc",
+   "name": "Obeliscul"
+  },
+  {
+   "id": "marquee",
+   "key": "desk-marquee",
+   "label": "Circul de Stat",
+   "name": "Circul de Stat"
+  },
+  {
+   "id": "peco",
+   "key": "desk-peco",
+   "label": "PECO",
+   "name": "Stația PECO"
+  },
+  {
+   "id": "landing",
+   "key": "desk-landing",
+   "label": "Blocul 32",
+   "name": "Blocul 32 · Scara B"
+  },
+  {
+   "id": "hire",
+   "key": "desk-hire",
+   "label": "Închirieri",
+   "name": "Închirieri auto"
+  },
+  {
+   "id": "cafe",
+   "key": "desk-cafe",
+   "label": "Cofetărie",
+   "name": "Cofetăria"
+  },
+  {
+   "id": "clothes",
+   "key": "desk-clothes",
+   "label": "Confecții",
+   "name": "Unirea · Confecții"
+  },
+  {
+   "id": "fruit",
+   "key": "desk-fruit",
+   "label": "Fructe",
+   "name": "Fructe și legume"
+  },
+  {
+   "id": "bank",
+   "key": "desk-bank",
+   "label": "C.E.C.",
+   "name": "Casa de Economii"
+  },
+  {
+   "id": "parts",
+   "key": "desk-parts",
+   "label": "Tehnometal",
+   "name": "Tehnometal"
+  },
+  {
+   "id": "returns",
+   "key": "desk-returns",
+   "label": "Ambalaje",
+   "name": "Recuperări"
+  },
+  {
+   "id": "inspection",
+   "key": "desk-inspection",
+   "label": "Control",
+   "name": "Controlul tehnic"
+  },
+  {
+   "id": "press",
+   "key": "desk-press",
+   "label": "Presă",
+   "name": "Linia de presare"
+  }
+ ],
+ "metro": [
+  {
+   "key": "unirii",
+   "name": "Piața Unirii II",
+   "x": -45,
+   "z": 997.7,
+   "yaw": 3.1416
+  },
+  {
+   "key": "universitate",
+   "name": "Universitate",
+   "x": 997.7,
+   "z": -125,
+   "yaw": -1.5708
+  },
+  {
+   "key": "romana",
+   "name": "Piața Romană",
+   "x": -997.7,
+   "z": 229,
+   "yaw": 1.5708
+  },
+  {
+   "key": "victoriei",
+   "name": "Piața Victoriei",
+   "x": -250,
+   "z": -13.5,
+   "yaw": 0
+  }
+ ],
+ "concertTitle": "Hora tramvaielor",
+ "circusSeconds": 24,
+ "jobs": [
+  {
+   "id": "press",
+   "name": "Ediție specială",
+   "brief": "Mara found a registered typewriter. Replace the three censored words and send the front page to every state screen.",
+   "start": "On foot, use the typewriter across from AFI.",
+   "scrap": "ANEXA 1   /   Din 1983, bunicul își declara mașina de scris la Miliție. Azi declarăm tastatura. Formularul acceptă numai litere de mână.",
+   "said": "Mara|Tasta cu Ă se bloca. Așa a recunoscut tata mașina lui în poza din dosar.",
+   "label": "TIPOGRAFIA",
+   "x": -311,
+   "z": 266,
+   "yaw": 1.5708,
+   "goal": {
+    "x": -309.36,
+    "z": 266,
+    "yaw": 0
+   },
+   "car": false,
+   "fee": 55,
+   "limit": 0,
+   "route": []
+  },
+  {
+   "id": "power",
+   "name": "Lumină la bloc",
+   "brief": "The Ministry sells the same kilowatt to three families. Reconnect the lift, the kitchen and the borrowed television.",
+   "start": "Find the switchboard in Obor on foot.",
+   "scrap": "ANEXA 2   /   La opt se stingea lumina. Mama urca șapte etaje cu sacoșele. În tabelul de la partid, blocul nostru economisise un lift întreg.",
+   "said": "Nicu, antenistul|S-a aprins scara! La șapte aștepta o femeie cu două sacoșe. I-am trimis liftul.",
+   "label": "ELECTRICA",
+   "x": 189,
+   "z": 55,
+   "yaw": 1.5708,
+   "goal": {
+    "x": 190.64,
+    "z": 55,
+    "yaw": 0
+   },
+   "car": false,
+   "fee": 80,
+   "limit": 0,
+   "route": []
+  },
+  {
+   "id": "video",
+   "name": "Caseta cu probă",
+   "brief": "A banned film has a second ending. Pass three copy points before the tape shreds, then lose the Miliția.",
+   "start": "Stop by the Video Club in a car. Face north.",
+   "scrap": "ANEXA 3   /   După film n-a oprit nimeni videoul. Sub generic, un funcționar dicta lista celor scutiți de la plata apei calde. La litera P a zis „tot Partidul”.",
+   "said": "Alex, contabilul|Ai prins tot. Și când a zis „opriți camera”. Mai ales atunci.",
+   "label": "VIDEO CLUB",
+   "x": 11,
+   "z": 132,
+   "yaw": -1.5708,
+   "goal": {
+    "x": 3.5,
+    "z": 132,
+    "yaw": 0
+   },
+   "car": true,
+   "fee": 110,
+   "limit": 75,
+   "route": [
+    {
+     "x": 0,
+     "z": -72
+    },
+    {
+     "x": 0,
+     "z": -200
+    },
+    {
+     "x": -200,
+     "z": -200
+    }
+   ]
+  },
+  {
+   "id": "taxi",
+   "name": "Ultima tură",
+   "brief": "The night bus was privatised. Give three neighbours a lift. Stop and honk at each yellow bay. Rough driving costs tips.",
+   "start": "Stop at the Gara de Nord taxi stand in any vehicle.",
+   "scrap": "ANEXA 4   /   Șoferul ultimei curse a păstrat foaia de parcurs. Când autobuzele n-au mai venit, motorina lor pleca la coloana oficială.",
+   "said": "Dispecerat|Au ajuns toți. Banii de benzină sunt sub preș. Și-un borcan de zacuscă.",
+   "label": "TAXI COLECTIV",
+   "x": -246,
+   "z": -289,
+   "yaw": 3.1416,
+   "goal": {
+    "x": -246,
+    "z": -296.5,
+    "yaw": 0
+   },
+   "car": true,
+   "fee": 0,
+   "limit": 125,
+   "route": [
+    {
+     "x": -69.5,
+     "z": -296
+    },
+    {
+     "x": -4,
+     "z": -134
+    },
+    {
+     "x": 144,
+     "z": -96
+    },
+    {
+     "x": 196,
+     "z": 74
+    }
+   ]
+  },
+  {
+   "id": "rally",
+   "name": "Depășirea planului",
+   "brief": "Finish five gates for the file. Beat 57 s for a medal. Your quickest run becomes the next ghost.",
+   "start": "Stop at the river checkpoint. Start facing east.",
+   "scrap": "ANEXA 5   /   Raliul avea un singur concurent înscris. Fiul ministrului. Pe spatele diplomei am găsit tabelul cu mașinile de protocol.",
+   "said": "Ilie|Fiul ministrului are aurul. Eu am cheile de la garaj. Facem schimb?",
+   "label": "RALIUL R.S.R.",
+   "x": 137,
+   "z": 311,
+   "yaw": 3.1416,
+   "goal": {
+    "x": 137,
+    "z": 303.5,
+    "yaw": 0
+   },
+   "car": true,
+   "fee": 175,
+   "limit": 180,
+   "route": [
+    {
+     "x": 300,
+     "z": 300
+    },
+    {
+     "x": 300,
+     "z": 40
+    },
+    {
+     "x": 300,
+     "z": -300
+    },
+    {
+     "x": 24,
+     "z": -300
+    },
+    {
+     "x": -300,
+     "z": -300
+    }
+   ]
+  }
+ ],
+ "copyLines": [
+  "Mara|Prima copie e la mine. Ai grijă la curba de după pasaj!",
+  "Video Club|S-a blocat banda la discurs. Peste el tragem filmul.",
+  "Alex, contabilul|Am dat caseta din mână în mână. Acum du-i pe băieți la plimbare!"
+ ],
+ "fares": [
+  {
+   "at": {
+    "x": -69.5,
+    "z": -296
+   },
+   "stand": {
+    "x": -69.5,
+    "z": -290
+   },
+   "line": "Tanti Geta|La Universitate, maică. Am prins loc la ouă. Să nu te iei după semafor, e de anul trecut."
+  },
+  {
+   "at": {
+    "x": -4,
+    "z": -134
+   },
+   "stand": {
+    "x": -10,
+    "z": -134
+   },
+   "line": "Doru|Sunt de la gaze. Mergem la Obor. Vă rog să nu fumați, nici mașina."
+  },
+  {
+   "at": {
+    "x": 144,
+    "z": -96
+   },
+   "stand": {
+    "x": 144,
+    "z": -90
+   },
+   "line": "Adela|La ultima stație de tramvai, te rog. Am o foaie pentru Ilie. Pe tine cum te cheamă?"
+  },
+  {
+   "at": {
+    "x": 196,
+    "z": 74
+   },
+   "stand": {
+    "x": 190,
+    "z": 74
+   },
+   "line": ""
+  }
+ ],
+ "rallySplits": [
+  9.5,
+  20,
+  34.4,
+  46,
+  57
+ ],
+ "headlines": [
+  {
+   "lie": "EXCEDENT AGRICOL",
+   "text": "La patru dimineața, la coadă după",
+   "word": "PÂINE"
+  },
+  {
+   "lie": "ECONOMIE DE ENERGIE",
+   "text": "Etajul zece. Un lift. Două ore fără",
+   "word": "CURENT"
+  },
+  {
+   "lie": "ELEMENTE DUȘMĂNOASE",
+   "text": "În stradă, vecinii cer un singur lucru",
+   "word": "LIBERTATE"
+  }
+ ],
+ "tapes": [
+  {
+   "id": "vhs-1",
+   "kind": "cache",
+   "label": "LOTO 6/49",
+   "x": -266,
+   "z": 289,
+   "yaw": 3.141592653589793,
+   "n": 1,
+   "clue": "South of Ghișeul Unic, on the north pavement by the river road.",
+   "voice": "Tanti Geta",
+   "transcript": "În fiecare joi puneam aceleași șase numere. Etajul, scara, apartamentul și cele trei zile în care venea apa caldă. Anul ăsta joc doar trei.",
+   "near": {
+    "x": -252,
+    "z": 300
+   },
+   "english": "Every Thursday I played the same six numbers. The floor, the entrance, the flat and the three days we had hot water. This year I’m only playing three."
+  },
+  {
+   "id": "vhs-2",
+   "kind": "cache",
+   "label": "NECHEZOL",
+   "x": -247,
+   "z": -11,
+   "yaw": 0,
+   "n": 2,
+   "clue": "Look along the south edge of the square with the APROZAR.",
+   "voice": "Nea Costel",
+   "transcript": "Cafeaua avea înlocuitor. Zahărul avea înlocuitor. Directorul n-avea. Ia dă trei claxoane scurte la APROZAR, să vezi ce-a sosit.",
+   "near": {
+    "x": -265,
+    "z": 0
+   },
+   "english": "Coffee had a substitute. Sugar had a substitute. The director had none. Give three short honks at the APROZAR and see what’s come in."
+  },
+  {
+   "id": "vhs-3",
+   "kind": "cache",
+   "label": "PEȘTE PE TV",
+   "x": -143,
+   "z": -89,
+   "yaw": 3.141592653589793,
+   "n": 3,
+   "clue": "South-east of the TV tower, across the next boulevard.",
+   "voice": "Tata",
+   "transcript": "Pe televizor, un pește de sticlă. Sub el, mileul. Sub mileu, antena pe care-am întors-o spre bulgari. La televizorul plat nu mai stă nici adevărul drept.",
+   "near": {
+    "x": -129,
+    "z": -100
+   },
+   "english": "On top of the TV, a glass fish. Under it, the doily. Under the doily, the aerial I’d turned towards the Bulgarians. On a flat screen, not even the truth stands up."
+  },
+  {
+   "id": "vhs-4",
+   "kind": "cache",
+   "label": "DECRET 98",
+   "x": -107,
+   "z": -389,
+   "yaw": 3.141592653589793,
+   "n": 4,
+   "clue": "On the palace road. One crossing west of the centre line.",
+   "voice": "Dactilografa",
+   "transcript": "Mi-au furat mașina de scris. La Miliție mi-au zis să anunț în scris. Am întrebat cu ce.",
+   "near": {
+    "x": -125,
+    "z": -400
+   },
+   "english": "They stole my typewriter. The Miliția told me to report it in writing. I asked them with what."
+  },
+  {
+   "id": "vhs-5",
+   "kind": "cache",
+   "label": "BLOCUL 7",
+   "x": 289,
+   "z": -151,
+   "yaw": 1.5707963267948966,
+   "n": 5,
+   "clue": "On the west side of the long east boulevard, north of Obor.",
+   "voice": "Administratorul",
+   "transcript": "Când au venit cu tabelele, am trecut toți vecinii la întreținere. Și pe cei plecați. Să nu le ia casa cât lipseau.",
+   "near": {
+    "x": 300,
+    "z": -165
+   },
+   "english": "When they came round with their lists, I put every neighbour down for the bills. Even those who’d left. So nobody could take their homes while they were away."
+  },
+  {
+   "id": "vhs-6",
+   "kind": "cache",
+   "label": "PEPSI LA LITRU",
+   "x": 246,
+   "z": 111,
+   "yaw": 3.141592653589793,
+   "n": 6,
+   "clue": "On the south platform of the tram line, east of Obor.",
+   "voice": "Vânzătoarea",
+   "transcript": "În vitrină aveam o singură sticlă. Veneau copiii să-i citească eticheta. Acum am și eu vitrină pe net. Livrăm în trei cincinale.",
+   "near": {
+    "x": 228,
+    "z": 100
+   },
+   "english": "We had one bottle in the window. Children came just to read the label. Now I’ve got a shop window online. We deliver in three five-year plans."
+  },
+  {
+   "id": "vhs-7",
+   "kind": "cache",
+   "label": "BUTELIA",
+   "x": -371,
+   "z": 189,
+   "yaw": 3.141592653589793,
+   "n": 7,
+   "clue": "West of the mall, along its southern road. Check the north pavement.",
+   "voice": "Ilie",
+   "transcript": "Țineam loc la coadă cu butelia. Într-o dimineață am găsit-o cu un bilet legat de mâner. „Plec la schimbul doi. Ține-mi și mie.”",
+   "near": {
+    "x": -357,
+    "z": 200
+   },
+   "english": "I used to hold my place in the queue with a gas cylinder. One morning I found a note tied to its handle. “Off to the second shift. Hold mine too.”"
+  },
+  {
+   "id": "vhs-8",
+   "kind": "cache",
+   "label": "ULTIMUL CADRU",
+   "x": -89,
+   "z": 319,
+   "yaw": -1.5707963267948966,
+   "n": 8,
+   "clue": "Walk down to the north bank, one bridge west of Unirii.",
+   "voice": "Mara",
+   "transcript": "Am derulat până la capăt. În geamul autobuzului se vede operatorul. Era mama. A ținut camera pornită când toți credeau că s-a terminat.",
+   "near": {
+    "x": -107,
+    "z": 300
+   },
+   "english": "I ran it to the very end. You can see who’s filming in the bus window. It was my mother. She kept the camera running when everyone thought it was over."
+  }
+ ],
+ "coda": {
+  "n": 9,
+  "label": "ANEXA ZERO",
+  "voice": "Mama Marei",
+  "transcript": "Mara, dacă vezi asta, înseamnă că n-au șters tot. M-au pus să filmez un bloc gol. Atunci am bătut din palme. Și uite câte ferestre s-au aprins.",
+  "english": "Mara, if you’re seeing this, they didn’t erase everything. They had me film an empty block. So I clapped my hands. And look how many windows lit up."
+ },
+ "projector": {
+  "x": -12.5,
+  "z": -389.3,
+  "yaw": -0.3756
+ },
+ "booth": {
+  "x": -13.061,
+  "z": -387.877,
+  "yaw": -0.3756
+ },
+ "venues": [
+  {
+   "id": "fight",
+   "title": "The night shift",
+   "site": "Luna Park",
+   "style": 16,
+   "sport": "Boxing",
+   "sub": "Outlast three challengers under the big wheel.",
+   "keys": [
+    [
+     "J",
+     "Combo"
+    ],
+    [
+     "V",
+     "Heavy"
+    ],
+    [
+     "G",
+     "Guard"
+    ],
+    [
+     "Z",
+     "Dodge"
+    ]
+   ],
+   "x": 664,
+   "z": 132,
+   "yaw": 0,
+   "hero": {
+    "x": 664,
+    "z": 133.6,
+    "yaw": 0
+   },
+   "car": {
+    "x": 637.7,
+    "z": 144,
+    "yaw": 0
+   },
+   "driving": false
+  },
+  {
+   "id": "heist",
+   "title": "Motorcade",
+   "site": "Uzinele Roșii",
+   "style": 0,
+   "sport": "Pursuit",
+   "sub": "Take the Ministry van and lose the patrols with it intact.",
+   "keys": [
+    [
+     "F",
+     "Take van"
+    ],
+    [
+     "W S",
+     "Drive"
+    ],
+    [
+     "A D",
+     "Steer"
+    ],
+    [
+     "Space",
+     "Handbrake"
+    ]
+   ],
+   "x": -644,
+   "z": -150,
+   "yaw": 0,
+   "hero": {
+    "x": -644,
+    "z": -150,
+    "yaw": -1.4765
+   },
+   "car": {
+    "x": -626.4,
+    "z": -172,
+    "yaw": 0
+   },
+   "driving": false
+  },
+  {
+   "id": "gallery",
+   "title": "Sound check",
+   "site": "Portul Liber",
+   "style": 18,
+   "sport": "Light show",
+   "sub": "Light up the harbour. Clear three banks of floating speakers.",
+   "keys": [
+    [
+     "2 3 4",
+     "Weapons"
+    ],
+    [
+     "J",
+     "Fire"
+    ],
+    [
+     "R",
+     "Recharge"
+    ]
+   ],
+   "x": -126,
+   "z": 664,
+   "yaw": 0,
+   "hero": {
+    "x": -126,
+    "z": 664,
+    "yaw": 3.1416
+   },
+   "car": {
+    "x": -113,
+    "z": 637.6,
+    "yaw": -1.5708
+   },
+   "driving": false
+  },
+  {
+   "id": "circuit",
+   "title": "Outer circuit",
+   "site": "Aeroportul Băneasa",
+   "style": 20,
+   "sport": "Time trial",
+   "sub": "Four districts. One flying lap of the ring road.",
+   "keys": [
+    [
+     "W S",
+     "Drive"
+    ],
+    [
+     "A D",
+     "Steer"
+    ],
+    [
+     "Space",
+     "Handbrake"
+    ]
+   ],
+   "x": 200,
+   "z": -632,
+   "yaw": 1.5708,
+   "hero": {
+    "x": 200,
+    "z": -632,
+    "yaw": 3.1416
+   },
+   "car": {
+    "x": 200,
+    "z": -634.1,
+    "yaw": 1.5708
+   },
+   "driving": true
+  }
+ ],
+ "roster": [
+  {
+   "name": "Doru",
+   "nickname": "The Conductor",
+   "hp": 100,
+   "pace": 2.7,
+   "cadence": 1.79,
+   "damage": 11
+  },
+  {
+   "name": "Vera",
+   "nickname": "The Switch",
+   "hp": 132,
+   "pace": 3.65,
+   "cadence": 1.35,
+   "damage": 14
+  },
+  {
+   "name": "Anton",
+   "nickname": "The Foreman",
+   "hp": 175,
+   "pace": 3.2,
+   "cadence": 1.18,
+   "damage": 18
+  }
+ ],
+ "medals": [
+  {
+   "id": "shift",
+   "group": "Story",
+   "title": "Avizierul",
+   "goal": "Read Mara’s bill outside the Ministry in Cotroceni.",
+   "hint": "Start a story and follow the gold marker on foot.",
+   "total": 1
+  },
+  {
+   "id": "backup",
+   "group": "Story",
+   "title": "Citire la distanță",
+   "goal": "Get the stolen meter through the cordon.",
+   "hint": "Drive 180 m with the meter aboard.",
+   "total": 1
+  },
+  {
+   "id": "broadcast",
+   "group": "Story",
+   "title": "Going live",
+   "goal": "Show the Party pool on state television.",
+   "hint": "Hold the signal at the television tower.",
+   "total": 1
+  },
+  {
+   "id": "house",
+   "group": "Story",
+   "title": "S-a dat apă!",
+   "goal": "Divert the Party’s hot water.",
+   "hint": "Open the valves at the first-floor dispatch console.",
+   "total": 1
+  },
+  {
+   "id": "combo",
+   "group": "Combat",
+   "title": "In triplicate",
+   "goal": "Land the finisher in a three-hit combo.",
+   "hint": "Chain quick strikes with J or the left mouse button.",
+   "total": 1
+  },
+  {
+   "id": "parry",
+   "group": "Combat",
+   "title": "Counteroffer",
+   "goal": "Deflect an incoming strike with a timed guard.",
+   "hint": "Press G just before the hit lands.",
+   "total": 1
+  },
+  {
+   "id": "spectrum",
+   "group": "Combat",
+   "title": "Full spectrum",
+   "goal": "Land a hit with each weapon on the street or in Sound check.",
+   "hint": "",
+   "total": 3
+  },
+  {
+   "id": "contender",
+   "group": "Combat",
+   "title": "Main event",
+   "goal": "Win all three rounds at Luna Park.",
+   "hint": "Choose The night shift in After dark to enter the ring.",
+   "total": 1
+  },
+  {
+   "id": "takeover",
+   "group": "Vehicles",
+   "title": "Hot seat",
+   "goal": "Take the wheel from a civilian driver.",
+   "hint": "Walk up to traffic at a red light and press F.",
+   "total": 1
+  },
+  {
+   "id": "patrol",
+   "group": "Vehicles",
+   "title": "State property",
+   "goal": "Take a patrol car or van from its driver.",
+   "hint": "Press F by a patrol car or try Motorcade in After dark.",
+   "total": 1
+  },
+  {
+   "id": "redline",
+   "group": "Vehicles",
+   "title": "Redline",
+   "goal": "Reach 160 km/h behind the wheel.",
+   "hint": "Try a sports car from the Garage on a long boulevard.",
+   "total": 1
+  },
+  {
+   "id": "getaway",
+   "group": "Vehicles",
+   "title": "Off the radar",
+   "goal": "Escape a five-star Garage pursuit.",
+   "hint": "Choose Pursuit in the Garage and lose all five stars.",
+   "total": 1
+  },
+  {
+   "id": "paper",
+   "group": "City life",
+   "title": "I exist",
+   "goal": "Obtain a certificate of existence.",
+   "hint": "Open the map and press G to follow Dosar cu șină.",
+   "total": 3
+  },
+  {
+   "id": "relays",
+   "group": "City life",
+   "title": "Air pirate",
+   "goal": "Pirate all six radio relays.",
+   "hint": "Track the closest relay from the City tab on the map.",
+   "total": 6
+  },
+  {
+   "id": "tapes",
+   "group": "City life",
+   "title": "Please rewind",
+   "goal": "Recover all eight lost video tapes.",
+   "hint": "Open the map and press V for tape locations.",
+   "total": 8
+  },
+  {
+   "id": "jobs",
+   "group": "City life",
+   "title": "Moonlighting",
+   "goal": "Recover the five annexes of Planul cincinal.",
+   "hint": "Complete every assignment under Street jobs.",
+   "total": 5
+  },
+  {
+   "id": "journey",
+   "group": "Routes",
+   "title": "Grand tour",
+   "goal": "Visit all four stops on the outer ring.",
+   "hint": "",
+   "total": 4
+  },
+  {
+   "id": "midnight",
+   "group": "Routes",
+   "title": "Night rider",
+   "goal": "Finish the midnight circuit.",
+   "hint": "Track the chequered flag from the City tab on the map.",
+   "total": 1
+  },
+  {
+   "id": "rally",
+   "group": "Routes",
+   "title": "Gold standard",
+   "goal": "Beat the 57-second state rally record.",
+   "hint": "Choose the fifth assignment in Street jobs.",
+   "total": 1
+  },
+  {
+   "id": "circuit",
+   "group": "Routes",
+   "title": "Outer limits",
+   "goal": "Finish the outer circuit.",
+   "hint": "Start at Băneasa Airport and follow the gates around the ring road.",
+   "total": 1
+  },
+  {
+   "id": "provisions",
+   "group": "București ’89",
+   "title": "Rândul meu",
+   "goal": "Wait your turn and buy a ration parcel.",
+   "hint": "Start at Alimentara in București ’89. Press E at the back of the milk queue.",
+   "total": 1
+  },
+  {
+   "id": "norm",
+   "group": "București ’89",
+   "title": "Fruntaș",
+   "goal": "Handle all eight pieces correctly in one factory shift.",
+   "hint": "Check the tolerance and count the holes, or try the press next door.",
+   "total": 1
+  },
+  {
+   "id": "calendar",
+   "group": "București ’89",
+   "title": "Time capsule",
+   "goal": "Date all four newspapers from tomorrow.",
+   "hint": "Look for Vasile’s newsstand at Universitate.",
+   "total": 4
+  },
+  {
+   "id": "feast",
+   "group": "București ’89",
+   "title": "Poftă bună",
+   "goal": "Serve all three neighbours at the Ignat meal.",
+   "hint": "Visit Veta in Satul Nou and follow the table markers.",
+   "total": 3
+  },
+  {
+   "id": "tuning",
+   "group": "Timp liber",
+   "title": "Pe recepție",
+   "goal": "Find the evening signal on the television at home.",
+   "hint": "Use the tuning dial in No. 16 when the power is on.",
+   "total": 1
+  },
+  {
+   "id": "supper",
+   "group": "Timp liber",
+   "title": "Buni vecini",
+   "goal": "Cook for two and take a plate to the neighbour at No. 17.",
+   "hint": "Take milk and bread to the stove in Scara B, just behind the fruit stand.",
+   "total": 1
+  },
+  {
+   "id": "festival",
+   "group": "Timp liber",
+   "title": "Muzicant",
+   "goal": "Earn a prize on the țambal at Sala Palatului.",
+   "hint": "Take the bus to the hall, then join the musicians. Score at least 45%.",
+   "total": 1
+  },
+  {
+   "id": "album",
+   "group": "Timp liber",
+   "title": "La vedere",
+   "goal": "Collect all eight landmark postcards.",
+   "hint": "Open your bag and choose Vederi din București to find missing cards.",
+   "total": 8
+  },
+  {
+   "id": "subway",
+   "group": "Amintiri",
+   "title": "Magistrala II",
+   "goal": "Visit all four underground stations.",
+   "hint": "Follow a blue M to the stairs and board a train. One fare covers the whole line.",
+   "total": 4
+  },
+  {
+   "id": "property",
+   "group": "Amintiri",
+   "title": "Obiecte pierdute",
+   "goal": "Reunite four owners with their lost property.",
+   "hint": "Check the bench beyond the ticket office. Follow the label to the correct station.",
+   "total": 4
+  },
+  {
+   "id": "prints",
+   "group": "Amintiri",
+   "title": "Foto Club",
+   "goal": "Photograph the eight landmarks.",
+   "hint": "Take the bus, press P, reframe with R and take a photo with Space.",
+   "total": 8
+  },
+  {
+   "id": "prize",
+   "group": "Amintiri",
+   "title": "1-B-2436",
+   "goal": "Collect the red Dacia 1300 from the savings draw.",
+   "hint": "Find Dad’s green savings book beside the rotary phone at home. Ask Sanda at CEC about it.",
+   "total": 1
+  },
+  {
+   "id": "forumKey",
+   "group": "Litoral",
+   "title": "Camera 208",
+   "goal": "Return the Hotel Forum key to Cătălin at the Obelisk.",
+   "hint": "Search the sand opposite the wreck of the Evangelia, north of the volleyball court.",
+   "total": 1
+  },
+  {
+   "id": "doubles",
+   "group": "Litoral",
+   "title": "La fileu",
+   "goal": "Team up with Dana and beat Ana and Mircea at beach volleyball.",
+   "hint": "Head north from the Obelisk. Wait for Dana’s set before you spike.",
+   "total": 1
+  },
+  {
+   "id": "checkmate",
+   "group": "Litoral",
+   "title": "Mat pe lac",
+   "goal": "Solve all three problems on the giant chessboard.",
+   "hint": "Find the board on the north shore of Lake Costinești. Each position counts once.",
+   "total": 3
+  },
+  {
+   "id": "ringDance",
+   "group": "Litoral",
+   "title": "Ora de bronz",
+   "goal": "Score at least 65% on the floor at Discoteca Ring.",
+   "hint": "Listen for eight beats before the first step. Follow the arrows in time with the music.",
+   "total": 1
+  },
+  {
+   "id": "swimTime",
+   "group": "Nautic",
+   "title": "Înotător",
+   "goal": "Finish Școala de înot at the Salvamar station.",
+   "hint": "Swim",
+   "total": 1
+  },
+  {
+   "id": "lakeTime",
+   "group": "Nautic",
+   "title": "Canotaj",
+   "goal": "Complete Slalom pe lac at the lakeside boat club.",
+   "hint": "Lake",
+   "total": 1
+  },
+  {
+   "id": "seaTime",
+   "group": "Nautic",
+   "title": "Regata",
+   "goal": "Start at Salvamar and row the regatta around the wreck.",
+   "hint": "Sea",
+   "total": 1
+  },
+  {
+   "id": "tripleGold",
+   "group": "Nautic",
+   "title": "Triplu aur",
+   "goal": "Match or beat every gold time on the water.",
+   "hint": "",
+   "total": 3
+  },
+  {
+   "id": "cable",
+   "group": "Munții Făgăraș",
+   "title": "Deasupra văii",
+   "goal": "Ride the red cable car across the valley.",
+   "hint": "Board at Bâlea Lac or Bâlea Cascadă.",
+   "total": 1
+  },
+  {
+   "id": "circuitBoard",
+   "group": "Munții Făgăraș",
+   "title": "Lumini pe Argeș",
+   "goal": "Finish a shift at the Vidraru exhibition.",
+   "hint": "Repeat all three patterns on Lidia’s model. Space replays a pattern.",
+   "total": 1
+  },
+  {
+   "id": "saved",
+   "group": "Munții Făgăraș",
+   "title": "Salvamont",
+   "goal": "Find the hikers and call in their rescue.",
+   "hint": "Collect a rescue case at the waterfall. Look below the road on the north shore of Bâlea Lac.",
+   "total": 1
+  },
+  {
+   "id": "mountainBook",
+   "group": "Munții Făgăraș",
+   "title": "Carnet de drum",
+   "goal": "Stamp the road book at all five turnouts.",
+   "hint": "Visit the A.C.R. gate, Vidraru, Bâlea Lac, Bâlea Cascadă and Cârțișoara.",
+   "total": 5
+  },
+  {
+   "id": "cheese",
+   "group": "Transfăgărășan",
+   "title": "De la stână",
+   "goal": "Carry a village delivery to Cabana Bâlea Lac.",
+   "hint": "Speak to Leana at the workshop in Cârțișoara.",
+   "total": 1
+  },
+  {
+   "id": "stageDriver",
+   "group": "Transfăgărășan",
+   "title": "Copilot",
+   "goal": "Complete a timed mountain stage.",
+   "hint": "The A.C.R. desk lends you a Dacia 1310 for free. T puts it back on the road for a five-second penalty.",
+   "total": 1
+  },
+  {
+   "id": "passDriver",
+   "group": "Transfăgărășan",
+   "title": "Drumul prin nori",
+   "goal": "Finish the full Transfăgărășan rally.",
+   "hint": "Choose the fourth event at Poarta A.C.R. Follow the road all the way to Cârțișoara.",
+   "total": 1
+  },
+  {
+   "id": "raceGold",
+   "group": "Transfăgărășan",
+   "title": "Campion A.C.R.",
+   "goal": "Take gold on all three stages and the full rally.",
+   "hint": "Enter from the gate. The times on your road book are personal bests.",
+   "total": 4
+  }
+ ],
+ "outerStops": [
+  {
+   "name": "Aeroportul Băneasa",
+   "x": 200,
+   "z": -632
+  },
+  {
+   "name": "Uzinele Roșii",
+   "x": -632,
+   "z": -200
+  },
+  {
+   "name": "Portul Liber",
+   "x": -200,
+   "z": 632
+  },
+  {
+   "name": "Luna Park",
+   "x": 632,
+   "z": 200
+  }
+ ],
+ "waters": {
+  "swimTime": {
+   "title": "Școala de înot",
+   "gold": 35
+  },
+  "lakeTime": {
+   "title": "Slalom pe lac",
+   "gold": 48
+  },
+  "seaTime": {
+   "title": "Regata Costinești",
+   "gold": 104
+  }
+ },
+ "studies": [
+  {
+   "title": "Last rank",
+   "layout": "Ke1 Ra1 kg8 pf7 pg7 ph7",
+   "moves": 1,
+   "focus": "a1",
+   "note": "The three pawns block every escape down the board."
+  },
+  {
+   "title": "The knight’s reach",
+   "layout": "Ke1 Nf6 Rd7 kh8",
+   "moves": 1,
+   "focus": "d7",
+   "note": "Your knight protects two squares next to their king."
+  },
+  {
+   "title": "The last train",
+   "layout": "Kf6 Qa1 kh7",
+   "moves": 2,
+   "focus": "a1",
+   "note": "Pin the king to the edge, then use your own king for cover."
+  }
+ ],
+ "courses": [
+  {
+   "name": "Pe baraj",
+   "description": "Pines & the dam",
+   "start": 400,
+   "end": 1749.3394926581302,
+   "gold": 64,
+   "silver": 84,
+   "prize": 38
+  },
+  {
+   "name": "Tunelul Capra",
+   "description": "The climb to Bâlea",
+   "start": 1749.3394926581302,
+   "end": 4815.860683663914,
+   "gold": 143,
+   "silver": 195,
+   "prize": 65
+  },
+  {
+   "name": "Patru ace",
+   "description": "All four hairpins",
+   "start": 4998.860683663914,
+   "end": 8696.987664218845,
+   "gold": 155,
+   "silver": 204,
+   "prize": 76
+  },
+  {
+   "name": "Transfăgărășan",
+   "description": "Full rally to Cârțișoara",
+   "start": 400,
+   "end": 9792.559564551944,
+   "gold": 408,
+   "silver": 548,
+   "prize": 162
+  }
+ ],
+ "crew": {
+  "villageBread": "Tanti Floarea",
+  "villagePost": "Liviu",
+  "control": "Mircea",
+  "hydro": "Lidia",
+  "chalet": "Aurel",
+  "cableHigh": "Sanda",
+  "cableLow": "Mitu",
+  "rescue": "Toma",
+  "workshop": "Tanti Leana",
+  "hiker": "Ina"
+ },
+ "signs": {
+  "control": [
+   "Poarta A.C.R.",
+   "Enter the rally"
+  ],
+  "hydro": [
+   "Barajul Vidraru",
+   "Work at the exhibition"
+  ],
+  "chalet": [
+   "Cabana Bâlea Lac",
+   "Talk to the innkeeper"
+  ],
+  "cableHigh": [
+   "Telecabină · Lac",
+   "Descend to the waterfall"
+  ],
+  "rescue": [
+   "Salvamont",
+   "Call in at Salvamont"
+  ],
+  "cableLow": [
+   "Telecabină · Cascadă",
+   "Ascend to the lake"
+  ],
+  "workshop": [
+   "Cârțișoara",
+   "Visit the mechanic"
+  ],
+  "villageBread": [
+   "Pâine cu cartofi",
+   "Visit the village baker"
+  ],
+  "villagePost": [
+   "Oficiul P.T.T.R.",
+   "Send a postcard home"
+  ],
+  "hiker": [
+   "Poteca de pe mal",
+   "Speak to the hikers"
+  ]
+ },
+ "greetings": [
+  {
+   "title": "Despre munte",
+   "card": "Peste noapte s-a lăsat frigul. Bine că mi-ai pus și puloverul acela mare în rucsac.",
+   "cardEnglish": "It turned cold overnight. Good thing you packed me that big jumper.",
+   "reply": "Ți-am zis eu că sus e iarnă și-n iulie! Am întors mînecile de două ori, să nu-ți fie lungi.",
+   "replyEnglish": "Didn’t I tell you it’s winter up there even in July? I turned the sleeves up twice so they’d fit you."
+  },
+  {
+   "title": "Despre raliu",
+   "card": "M-am dat cu Dacia la raliu. Să vezi cum se ține în curbe! N-am putut să-i spun tatei la telefon.",
+   "cardEnglish": "I took the Dacia out on the rally. You should see it hold the bends! I couldn’t tell Dad over the phone.",
+   "reply": "I-am dat eu vestea lui taică-tău. A întrebat întîi de mașină, apoi de tine. Așa-l știi!",
+   "replyEnglish": "I gave your father the news. He asked about the car first, then about you. You know what he’s like!"
+  },
+  {
+   "title": "Despre Salvamont",
+   "card": "I-am găsit pe amîndoi la lac. Cînd am anunțat cabana prin stație, m-au trecut toate apele.",
+   "cardEnglish": "I found them both by the lake. When I radioed the chalet, I was sweating buckets.",
+   "reply": "Ți-am pus vederea în vitrină lîngă fotografia de la nuntă. Să știe toată scara pe cine avem noi la 16.",
+   "replyEnglish": "Your postcard is in the cabinet next to the wedding photo. Let the whole stair know who we’ve got at No. 16."
+  },
+  {
+   "title": "Despre baraj",
+   "card": "La Vidraru m-au pus să le arăt copiilor macheta. Noroc că știu cu becurile, de la tabloul de pe scară.",
+   "cardEnglish": "At Vidraru they had me show the model to the children. Lucky I know about bulbs from the fuse box on our stairs.",
+   "reply": "Ei, atunci vii direct la mine. Iar s-a dus siguranța și m-am săturat de stat pe întuneric!",
+   "replyEnglish": "Well then, come straight to me. The fuse has gone again and I’m fed up with sitting in the dark!"
+  }
+ ]
+}
