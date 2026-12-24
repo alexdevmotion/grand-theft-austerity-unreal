@@ -1,0 +1,37 @@
+{
+ "space": "ref-m-yup-negz",
+ "landmarks": [
+  {"id":"press","name":"Casa Scînteii","x":0,"y":0,"z":-995.5,"yaw":0,"parking":{"x":-11,"y":0,"z":-988.16,"yaw":1.5708}},
+  {"id":"arch","name":"Arcul de Triumf","x":-11.5,"y":0,"z":-843.5,"yaw":0,"parking":{"x":-22.5,"y":0,"z":-836.16,"yaw":1.5708}},
+  {"id":"committee","name":"Piața Palatului","x":-995.5,"y":0,"z":0,"yaw":1.5708,"parking":{"x":-988.16,"y":0,"z":11,"yaw":3.1416}},
+  {"id":"concert","name":"Sala Palatului","x":-995.5,"y":0,"z":-292,"yaw":1.5708,"parking":{"x":-988.16,"y":0,"z":-281,"yaw":3.1416}},
+  {"id":"hotel","name":"Hotel Intercontinental","x":995.5,"y":0,"z":-104,"yaw":-1.5708,"parking":{"x":988.16,"y":0,"z":-115,"yaw":0}},
+  {"id":"theatre","name":"Teatrul Național","x":995.5,"y":0,"z":82,"yaw":-1.5708,"parking":{"x":988.16,"y":0,"z":71,"yaw":0}},
+  {"id":"unirea","name":"Magazinul Unirea","x":0,"y":0,"z":995.5,"yaw":3.1416,"parking":{"x":11,"y":0,"z":988.16,"yaw":4.7124}},
+  {"id":"village","name":"Satul Nou","x":302,"y":0,"z":995.5,"yaw":3.1416,"parking":{"x":313,"y":0,"z":988.16,"yaw":4.7124}},
+  {"id":"pavilion","name":"Pavilionul EREN","x":-300,"y":0,"z":-995.5,"yaw":0,"parking":{"x":-311,"y":0,"z":-988.16,"yaw":1.5708}},
+  {"id":"athenaeum","name":"Ateneul Român","x":-995.5,"y":0,"z":296,"yaw":1.5708,"parking":{"x":-988.16,"y":0,"z":307,"yaw":3.1416}},
+  {"id":"market","name":"Șantierul Timpuri Noi","x":-302,"y":0,"z":995.5,"yaw":3.1416,"parking":{"x":-291,"y":0,"z":988.16,"yaw":4.7124}}
+ ],
+ "outerStops": [
+  {"name":"Aeroportul Băneasa","x":200,"y":0,"z":-632,"yaw":1.5708},
+  {"name":"Uzinele Roșii","x":-632,"y":0,"z":-200,"yaw":3.1416},
+  {"name":"Portul Liber","x":-200,"y":0,"z":632,"yaw":-1.5708},
+  {"name":"Luna Park","x":632,"y":0,"z":200,"yaw":0}
+ ],
+ "districts": [
+  {"name":"Piața Victoriei","x":-250,"z":-50},
+  {"name":"Universitate","x":110,"z":-135},
+  {"name":"Lipscani","x":0,"z":0},
+  {"name":"Obor","x":250,"z":50},
+  {"name":"Cotroceni","x":-275,"z":227},
+  {"name":"Piața Unirii","x":0,"z":150},
+  {"name":"Gara de Nord","x":-250,"z":-300},
+  {"name":"Dorobanți","x":250,"z":-300},
+  {"name":"Tineretului","x":250,"z":300},
+  {"name":"Casa Poporului","x":0,"z":-440},
+  {"name":"Termocentrala","x":-450,"z":0},
+  {"name":"Triaj","x":450,"z":0},
+  {"name":"Lunca de Sud","x":0,"z":450}
+ ]
+}

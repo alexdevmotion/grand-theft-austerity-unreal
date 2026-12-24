@@ -1,0 +1,12 @@
+#!/bin/sh
+# Export the original's world: data first, then geometry. Pass "data" or "scene" for one half.
+set -eu
+cd "$(dirname "$0")/world"
+run="node --disable-warning=ExperimentalWarning --experimental-transform-types"
+if [ "${1:-data}" != scene ]; then
+  $run anchors.mjs
+  $run roads.mjs
+fi
+if [ "${1:-scene}" != data ]; then
+  node scene.mjs
+fi
