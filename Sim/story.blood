@@ -1,0 +1,292 @@
+// The campaign, from the bill to the hot water. Numbers come from src/story.ts,
+// src/simulation.ts and src/life/{risers,allocation,home}.ts of the original.
+namespace austerity_sim
+
+const NEEDLE_SPEED: f64 = 1.62
+const BAND_HALF: f64 = 0.085
+const VALVE_TIME: f64 = 1.25
+const NEWS_END: f64 = 6.45
+const PHONE_END: f64 = 12.45
+/// Wait for the pursuit to hear about the evade stage before asking whether it is over.
+const EVADE_GRACE: f64 = 3.5
+
+fn band(feed: u32) -> f64 {
+    match feed { 0 => 0.22, 1 => 0.72, _ => 0.44 }
+}
+fn on_air(cut: u32) -> f64 {
+    match cut { 0 => 7.0, 1 => 14.0, 2 => 20.0, _ => 1000.0 }
+}
+/// Left is 0 (tur), right is 1 (retur).
+fn knock(floor: u32, note: u32) -> i32 {
+    let bits: u32 = match floor { 0 => 0b10, 1 => 0b011, _ => 0b0100 }
+    ((bits >> note) & 1).to_i32()
+}
+fn knocks(floor: u32) -> u32 { if floor > 2 { 0 } else { floor + 2 } }
+
+fn relay_count(s: AusStoryState) -> u32 {
+    let n: u32 = 0
+    for i in 0u32..AUS_RELAY_COUNT { n += (s.relays >> i) & 1 }
+    n
+}
+fn act_of(stage: u32) -> u32 {
+    if stage == AUS_STAGE_FREE { 4 }
+    else if stage >= AUS_STAGE_GATE { 3 }
+    else if stage >= AUS_STAGE_PETITION { 2 }
+    else if stage >= AUS_STAGE_ALEX { 1 }
+    else { 0 }
+}
+fn at_task(w: AusStoryWorld) -> bool { w.at_marker == 1 && w.driving == 0 && w.in_transfer == 0 }
+
+fn AusStoryState.close(mut s: AusStoryState, mut e: AusEvents) {
+    if s.panel >= 0 { e.add(AUS_EV_PANEL_DONE, s.panel, 0, 0.0) }
+    s.panel = -1
+}
+fn AusStoryState.open(mut s: AusStoryState, mut e: AusEvents, panel: i32) {
+    if s.panel == panel { return }
+    s.close(mut e)
+    s.panel = panel
+    e.add(AUS_EV_PANEL, panel, 0, 0.0)
+}
+
+fn AusStoryState.advance(mut s: AusStoryState, w: AusStoryWorld, mut e: AusEvents) {
+    if s.stage >= AUS_STAGE_FREE { return }
+    let old = s.stage
+    s.close(mut e)
+    s.stage += 1
+    s.stage_time = 0.0
+    e.add(AUS_EV_STAGE, old.to_i32(), s.stage.to_i32(), 0.0)
+    if s.stage == AUS_STAGE_ALEX { e.add(AUS_EV_PAY, 45, AUS_PAY_MARA, 0.0) }
+    if s.stage == AUS_STAGE_TOWER { e.add(AUS_EV_PAY, 90, AUS_PAY_WHIPROUND, 0.0) }
+    if s.stage == AUS_STAGE_FREE {
+        e.add(AUS_EV_PAY, 240, if s.supply == AUS_SUPPLY_BLOCK { AUS_PAY_SHOWERS } else { AUS_PAY_ADJUSTMENT }, 0.0)
+    }
+    let heat: i32 = match s.stage {
+        2 => most(w.stars, 1), 5 => 2, 6 => 3, 9 => 4, 10 => 5, 11 => 0, 13 => 0, _ => -1
+    }
+    if heat >= 0 { e.add(AUS_EV_STARS, heat, 0, 0.0) }
+    e.add(AUS_EV_CALM, 0, 0, 3.5)
+    if s.stage == AUS_STAGE_DESK {
+        s.upstairs = 1
+        e.add(AUS_EV_LIFT, 1, 0, 0.0)
+    }
+    if s.stage == AUS_STAGE_FREE { s.epilogue = 0.0 }
+    else { e.add(AUS_EV_LINE, AUS_LINE_BEAT, s.stage.to_i32(), 0.0) }
+}
+
+fn story_act(mut s: AusStoryState, w: AusStoryWorld, action: u32, arg: i32, value: f64, mut e: AusEvents) -> i32 {
+    match action {
+        AUS_ACT_USE => {
+            if !at_task(w) { return AUS_OK }
+            match s.stage {
+                0 => s.open(mut e, AUS_PANEL_BILL)
+                1 | 5 | 10 | 11 => s.advance(w, mut e)
+                4 => s.open(mut e, AUS_PANEL_REGISTER)
+                7 => s.open(mut e, AUS_PANEL_PIPES)
+                8 => {
+                    if s.panel != AUS_PANEL_TUNER {
+                        s.feed = 0
+                        s.needle = 0.0
+                        s.needle_phase = 0.0
+                        s.open(mut e, AUS_PANEL_TUNER)
+                    }
+                }
+                12 => { if s.upstairs == 1 { s.open(mut e, AUS_PANEL_VALVES) } }
+                _ => {}
+            }
+        }
+        AUS_ACT_TAKE_BILL => {
+            if s.stage == AUS_STAGE_BRIEF && s.panel == AUS_PANEL_BILL { s.advance(w, mut e) }
+        }
+        AUS_ACT_REGISTER => {
+            if arg < 0 || arg > 2 { return AUS_ERR_ARGUMENT }
+            if s.stage == AUS_STAGE_ALEX && s.panel == AUS_PANEL_REGISTER {
+                if arg == 1 { s.advance(w, mut e) } else { e.add(AUS_EV_WRONG_SERIAL, arg, 0, 0.0) }
+            }
+        }
+        AUS_ACT_PIPE => {
+            if arg < 0 || arg > 1 { return AUS_ERR_ARGUMENT }
+            if s.stage != AUS_STAGE_PETITION || s.panel != AUS_PANEL_PIPES { return AUS_OK }
+            if arg != knock(s.floor, s.note) {
+                s.note = 0
+                e.add(AUS_EV_PIPE, arg, 0, 0.0)
+                return AUS_OK
+            }
+            e.add(AUS_EV_PIPE, arg, 1, 0.0)
+            s.note += 1
+            if s.note == knocks(s.floor) {
+                e.add(AUS_EV_FLOOR, s.floor.to_i32(), 0, 0.0)
+                s.note = 0
+                s.floor += 1
+                if s.floor == AUS_FLOOR_COUNT { s.advance(w, mut e) }
+            }
+        }
+        AUS_ACT_TUNE => {
+            if s.stage != AUS_STAGE_TOWER || s.panel != AUS_PANEL_TUNER { return AUS_OK }
+            if std.f64.abs(s.needle - band(s.feed)) > BAND_HALF {
+                e.add(AUS_EV_OFF_BAND, s.feed.to_i32(), 0, 0.0)
+                return AUS_OK
+            }
+            e.add(AUS_EV_FEED, s.feed.to_i32(), 0, 0.0)
+            s.feed += 1
+            if s.feed == AUS_FEED_COUNT { s.advance(w, mut e) }
+        }
+        AUS_ACT_VALVES => {
+            if arg != 1 && arg != 2 { return AUS_ERR_ARGUMENT }
+            if s.stage == AUS_STAGE_DESK && s.upstairs == 1 && s.panel == AUS_PANEL_VALVES {
+                s.supply = arg.to_u32()
+                s.advance(w, mut e)
+            }
+        }
+        AUS_ACT_RELAY => {
+            if arg < 0 || arg >= AUS_RELAY_COUNT.to_i32() { return AUS_ERR_ARGUMENT }
+            let bit = 1u32 << arg.to_u32()
+            if w.driving == 1 || w.in_transfer == 1 || s.upstairs == 1 || (s.relays & bit) != 0 { return AUS_OK }
+            s.relays = s.relays | bit
+            let least: i32 = if s.stage == AUS_STAGE_GATE { 5 } else if s.stage == AUS_STAGE_HOLD { 4 } else { 0 }
+            e.add(AUS_EV_RELAY, arg, relay_count(s).to_i32(), 0.0)
+            e.add(AUS_EV_STARS, most(least, w.stars - 2), 0, 0.0)
+            e.add(AUS_EV_SAVE, 0, 0, 0.0)
+        }
+        AUS_ACT_RAM_GATE => {
+            if s.stage == AUS_STAGE_GATE && w.driving == 1 && value >= AUS_GATE_SPEED { s.advance(w, mut e) }
+        }
+        AUS_ACT_LIFT => {
+            if w.at_lift == 0 || w.driving == 1 || w.in_transfer == 1 || s.stage != AUS_STAGE_FREE { return AUS_OK }
+            s.upstairs = 1 - s.upstairs
+            e.add(AUS_EV_LIFT, s.upstairs.to_i32(), 0, 0.0)
+            e.add(AUS_EV_SAVE, 0, 0, 0.0)
+        }
+        AUS_ACT_SHARE => {
+            if s.stage == AUS_STAGE_FREE && s.supply == AUS_SUPPLY_BLOCK && relay_count(s) >= 3 {
+                s.supply = AUS_SUPPLY_CITY
+                e.add(AUS_EV_SHARED, 0, 0, 0.0)
+                e.add(AUS_EV_LINE, AUS_LINE_SHARED, 0, 0.0)
+                e.add(AUS_EV_SAVE, 0, 0, 0.0)
+            }
+        }
+        AUS_ACT_WARM => {
+            if arg < 0 || arg > 4 { return AUS_ERR_ARGUMENT }
+            if s.stage != AUS_STAGE_FREE || (arg > 0 && s.supply != AUS_SUPPLY_CITY) { return AUS_OK }
+            let boost = if s.supply == AUS_SUPPLY_BLOCK { 120.0 } else { 60.0 }
+            s.sprint = std.f64.max(s.sprint, boost)
+            e.add(AUS_EV_SPRINT, arg, 0, boost)
+        }
+        AUS_ACT_DETAINED => {
+            if s.upstairs == 1 { return AUS_OK }
+            s.close(mut e)
+            s.fines += 1
+            if s.stage == AUS_STAGE_HOLD { s.signal = std.f64.max(0.0, s.signal - 10.0) }
+            let heat: i32 = match s.stage { 10 => 5, 9 => 4, 6 => 3, _ => 0 }
+            e.add(AUS_EV_FINE, s.fines.to_i32(), 0, 0.0)
+            e.add(AUS_EV_STARS, heat, 0, 0.0)
+            e.add(AUS_EV_LINE, AUS_LINE_DETAINED, 0, 0.0)
+            e.add(AUS_EV_SAVE, 0, 0, 0.0)
+            // The evade stage must not end on the stars of the arrest itself.
+            s.stage_time = 0.0
+        }
+        AUS_ACT_LEAVE_PANEL => s.close(mut e)
+        _ => { return AUS_ERR_ARGUMENT }
+    }
+    AUS_OK
+}
+
+fn story_step(mut s: AusStoryState, w: AusStoryWorld, mut e: AusEvents, dt: f64) {
+    s.stage_time += dt
+    s.sprint = std.f64.max(0.0, s.sprint - dt)
+    if s.stage != AUS_STAGE_FREE && s.clock >= 0.0 { s.clock += dt }
+    if s.panel == AUS_PANEL_TUNER {
+        // Keep the phase between feeds, so the needle never jumps.
+        let slow = if std.f64.abs(s.needle - band(s.feed)) <= BAND_HALF { 0.67 } else { 1.0 }
+        s.needle_phase += dt * (NEEDLE_SPEED + 0.14 * s.feed.to_f64()) * slow
+        if s.needle_phase > std.f64.TAU { s.needle_phase -= std.f64.TAU }
+        s.needle = 0.5 - 0.5 * std.f64.cos(s.needle_phase)
+        return
+    }
+    let seated = w.driving == 1 && w.in_transfer == 0
+    match s.stage {
+        2 => { if seated { s.advance(w, mut e) } }
+        3 => { if seated && w.ministry_distance >= AUS_ESCAPE_DISTANCE { s.advance(w, mut e) } }
+        6 => { if w.stars == 0 && w.in_transfer == 0 && s.stage_time > EVADE_GRACE { s.advance(w, mut e) } }
+        9 => {
+            if w.health <= 0.0 { return }
+            let change = if w.tower_distance <= AUS_HOLD_RADIUS { dt } else { -0.7 * dt }
+            s.signal = clamp(s.signal + change, 0.0, AUS_HOLD_SECONDS)
+            if s.signal >= on_air(s.cuts) {
+                e.add(AUS_EV_LINE, AUS_LINE_ON_AIR, s.cuts.to_i32(), 0.0)
+                s.cuts += 1
+            }
+            if s.signal >= AUS_HOLD_SECONDS { s.advance(w, mut e) }
+        }
+        13 => {
+            let before = s.epilogue
+            if before < 100000.0 { s.epilogue += dt }
+            if s.accounts_shown == 1 { return }
+            if before < NEWS_END && s.epilogue >= NEWS_END {
+                e.add(AUS_EV_LINE, AUS_LINE_MAMA, s.supply.to_i32(), 0.0)
+            }
+            if s.epilogue >= PHONE_END && w.driving == 0 && w.in_transfer == 0 {
+                s.accounts_shown = 1
+                let minutes: i32 = if s.clock <= 0.0 { -1 } else { most(1, std.f64.round(s.clock / 60.0).to_i32()) }
+                e.add(AUS_EV_ACCOUNTS, minutes, s.fines.to_i32(), if s.supply == AUS_SUPPLY_BLOCK { 60.0 } else { 38.0 })
+                e.add(AUS_EV_SAVE, 0, 0, 0.0)
+            }
+        }
+        _ => {}
+    }
+}
+
+fn story_new() -> AusStoryState { AusStoryState { panel: -1, ..AusStoryState.zero() } }
+
+/// A damaged checkpoint keeps its chapter, its relays and its ending.
+fn story_restore(mut s: AusStoryState) {
+    if s.stage >= AUS_STAGE_COUNT { s = story_new() }
+    let sound = finite(s.signal) && s.signal >= 0.0 && s.signal <= AUS_HOLD_SECONDS && s.upstairs <= 1
+        && (s.upstairs == 0 || s.stage >= AUS_STAGE_DESK) && (s.stage != AUS_STAGE_DESK || s.upstairs == 1)
+        && s.relays < (1u32 << AUS_RELAY_COUNT)
+    let next = AusStoryState {
+        // The desk is upstairs, so a damaged chapter resumes at the lift.
+        stage: if !sound && s.stage == AUS_STAGE_DESK { AUS_STAGE_LIFT } else { s.stage },
+        relays: s.relays & ((1u32 << AUS_RELAY_COUNT) - 1),
+        clock: if finite(s.clock) && s.clock >= 0.0 { s.clock } else { -1.0 },
+        fines: if s.fines < 1000000 { s.fines } else { 0 },
+        // A campaign that was already over does not repeat its ending.
+        accounts_shown: if s.stage == AUS_STAGE_FREE { 1 } else { 0 },
+        epilogue: if s.stage == AUS_STAGE_FREE { 100000.0 } else { 0.0 },
+        ..story_new()
+    }
+    if sound {
+        next.upstairs = s.upstairs
+        next.signal = s.signal
+        // A detention costs airtime, but it does not rewind the programme.
+        next.cuts = if s.cuts > 3 { 0 } else { s.cuts }
+        while next.cuts < 3 && on_air(next.cuts) <= s.signal { next.cuts += 1 }
+    }
+    if next.stage == AUS_STAGE_FREE {
+        next.supply = if s.supply == AUS_SUPPLY_BLOCK { AUS_SUPPLY_BLOCK } else { AUS_SUPPLY_CITY }
+    }
+    s = next
+}
+
+fn story_view(s: AusStoryState, w: AusStoryWorld, mut v: AusStoryView) {
+    let tuning = s.panel == AUS_PANEL_TUNER && s.feed < AUS_FEED_COUNT
+    let piping = s.stage == AUS_STAGE_PETITION && s.floor < AUS_FLOOR_COUNT
+    let taken = relay_count(s)
+    v = AusStoryView {
+        act: act_of(s.stage),
+        band: band(s.feed),
+        band_half: BAND_HALF,
+        in_band: if tuning && std.f64.abs(s.needle - band(s.feed)) <= BAND_HALF { 1 } else { 0 },
+        progress: match s.stage {
+            3 => unit(w.ministry_distance / AUS_ESCAPE_DISTANCE),
+            7 => s.floor.to_f64() / 3.0,
+            8 => s.feed.to_f64() / 3.0,
+            9 => s.signal / AUS_HOLD_SECONDS,
+            _ => -1.0
+        },
+        valve: if s.stage == AUS_STAGE_FREE { unit(s.epilogue / VALVE_TIME) } else { 0.0 },
+        next_pipe: if piping { knock(s.floor, s.note) } else { -1 },
+        knocks: if piping { knocks(s.floor) } else { 0 },
+        relays_needed: if taken >= 3 { 0 } else { 3 - taken },
+        ..AusStoryView.zero()
+    }
+}

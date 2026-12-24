@@ -1,0 +1,5 @@
+Package {
+    name: "austerity_sim"
+    toolchain: "0.0.22"
+    ffi: Ffi { symbols: ["aus_*"] }
+}

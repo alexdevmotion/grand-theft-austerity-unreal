@@ -1,0 +1,170 @@
+// Stars, searches, arrests and roadblocks. Numbers come from respond(), heat() and
+// recover() in src/simulation.ts and from src/streets/{dispatch,traffic,intercept}.ts.
+namespace austerity_sim
+
+/// Contact counts as lost this long after the last sighting.
+const LOST: f64 = 1.35
+const ROADBLOCK_ALERT: f64 = 2.85
+
+fn AusPursuitState.set(mut s: AusPursuitState, stars: i32, mut e: AusEvents) {
+    let count: i32 = if stars < 0 { 0 } else if stars > 5 { 5 } else { stars }
+    s.escape = 0.0
+    if count == s.stars { return }
+    e.add(AUS_EV_WANTED, s.stars, count, 0.0)
+    // Every new report tells the patrols where Ilie is.
+    if count > s.stars { s.unseen = 0.0 }
+    s.stars = count
+    if count == 0 {
+        s.searching = 0
+        s.unseen = 0.0
+        s.alert = 0.0
+        s.roadblock = 0
+        s.roadblock_left = 0.0
+    }
+}
+
+fn offence_stars(stars: i32, offence: u32) -> i32 {
+    match offence {
+        AUS_CRIME_TAKEOVER | AUS_CRIME_ASSAULT => most(2, stars),
+        AUS_CRIME_PATROL_CAR | AUS_CRIME_ASSAULT_OFFICER => most(3, stars),
+        AUS_CRIME_RUN_OVER => most(2, stars + 1),
+        AUS_CRIME_RUN_OVER_OFFICER => most(3, stars + 1),
+        AUS_CRIME_DAMAGE | AUS_CRIME_POLE => most(1, stars),
+        AUS_CRIME_CRASH => stars + 1,
+        _ => -1
+    }
+}
+
+fn pursuit_offence(mut s: AusPursuitState, offence: u32, stage: u32, mut e: AusEvents) -> i32 {
+    let stars = offence_stars(s.stars, offence)
+    if stars < 0 { return AUS_ERR_NOT_FOUND }
+    if offence == AUS_CRIME_RUN_OVER || offence == AUS_CRIME_RUN_OVER_OFFICER {
+        // One accident with several people counts once.
+        if s.offence_wait > 0.0 { return AUS_OK }
+        s.offence_wait = 0.75
+    }
+    if offence == AUS_CRIME_CRASH && (stage == AUS_STAGE_EVADE || stage == AUS_STAGE_LIFT) { return AUS_OK }
+    s.set(stars, mut e)
+    AUS_OK
+}
+
+fn outpacing(s: AusPursuitState, p: AusPursuitInput, speed: f64) -> bool {
+    p.driving == 1 && s.roadblock != 1 && speed > 14.0 && p.nearest_car > (if s.stars >= 4 { 29.0 } else { 18.0 })
+}
+
+fn AusPursuitState.look(mut s: AusPursuitState, p: AusPursuitInput, mut e: AusEvents, dt: f64) {
+    if s.stars == 0 || p.sheltered == 1 {
+        s.searching = 0
+        s.unseen = 0.0
+        return
+    }
+    s.unseen += dt
+    if p.seen == 1 {
+        s.unseen = 0.0
+        s.last_x = p.x
+        s.last_y = p.y
+        s.last_vx = p.velocity_x
+        s.last_vy = p.velocity_y
+    }
+    let before = s.searching
+    s.searching = if s.unseen > LOST { 1 } else { 0 }
+    if before == 0 && s.searching == 1 { e.add(AUS_EV_SEARCHING, 0, 0, 0.0) }
+    if before == 1 && s.searching == 0 && s.time > s.warned {
+        s.warned = s.time + 3.7
+        e.add(AUS_EV_SPOTTED, 0, 0, 0.0)
+    }
+}
+
+fn AusPursuitState.block(mut s: AusPursuitState, p: AusPursuitInput, speed: f64, mut e: AusEvents, dt: f64) {
+    s.alert = if s.stars >= 4 { s.alert + dt } else { 0.0 }
+    if s.roadblock == 1 {
+        s.roadblock_left -= dt
+        if p.roadblock_passed == 1 && s.stars >= 3 && p.driving == 1 {
+            s.roadblock = 2
+            if p.stage != AUS_STAGE_HOLD && p.stage != AUS_STAGE_GATE {
+                e.add(AUS_EV_SLIPPED, 0, 0, 0.0)
+                s.set(s.stars - 1, mut e)
+            }
+        } else if p.roadblock_passed != 0 || s.stars < 3 || s.roadblock_left <= 0.0 {
+            s.roadblock = 2
+        }
+        return
+    }
+    if s.roadblock == 0 && s.alert >= ROADBLOCK_ALERT && p.seen == 1 && p.driving == 1 && p.road_clear == 1
+        && speed >= 13.0 {
+        let lead = std.f64.max(168.0, speed * 3.65)
+        s.roadblock = 1
+        s.roadblock_left = clamp(lead / speed + 3.5, 7.5, 16.0)
+        e.add(AUS_EV_ROADBLOCK, 0, 0, lead)
+    }
+}
+
+fn pursuit_step(mut s: AusPursuitState, p: AusPursuitInput, mut e: AusEvents, dt: f64) {
+    let speed = std.f64.hypot(p.velocity_x, p.velocity_y)
+    s.time += dt
+    s.grace = std.f64.max(0.0, s.grace - dt)
+    s.regroup = std.f64.max(0.0, s.regroup - dt)
+    s.offence_wait = std.f64.max(0.0, s.offence_wait - dt)
+    s.look(p, mut e, dt)
+    s.block(p, speed, mut e, dt)
+    if p.in_transfer == 1 || p.sheltered == 1 || s.grace > 0.0 { return }
+    s.pressure = unit(s.pressure + dt * (if p.pressure > 0.01 { p.pressure / 7.0 } else { -0.27 }))
+    if s.pressure >= 1.0 {
+        e.add(AUS_EV_ARREST, 0, 0, 0.0)
+        // Ask once. aus_pursuit_detained finishes the arrest.
+        s.pressure = 0.0
+        s.grace = 9.0
+        return
+    }
+    if p.stage == AUS_STAGE_GATE || p.stage == AUS_STAGE_HOLD || s.stars == 0 { return }
+    let clear = s.searching == 1 || p.pursuers == 0 || outpacing(s, p, speed)
+    let rate = if !clear { -0.68 } else if s.searching == 1 { 1.72 } else { 1.25 }
+    s.escape = clamp(s.escape + dt * rate, 0.0, 5.0)
+    if s.escape >= 5.0 {
+        s.set(s.stars - 1, mut e)
+        if s.stars == 0 { e.add(AUS_EV_ESCAPED, 0, 0, 0.0) }
+    }
+}
+
+fn pursuit_detained(mut s: AusPursuitState, stage: u32, mut e: AusEvents) {
+    s.set(match stage { 10 => 5, 9 => 4, 6 => 3, _ => 0 }, mut e)
+    s.pressure = 0.0
+    s.grace = 9.0
+    s.regroup = 5.0
+    s.searching = 0
+    s.unseen = 0.0
+    if s.roadblock == 1 { s.roadblock = 2 }
+}
+
+fn patrol_plan(stars: i32, driving: bool) -> AusPatrolPlan {
+    let n = clamp(stars.to_f64(), 0.0, 5.0)
+    let extra = std.f64.max(0.0, n - 2.0)
+    let count = n.to_u32()
+    AusPatrolPlan {
+        officers: if count == 1 && driving { 0 } else if count > 4 { 4 } else { count },
+        cruisers: if count == 0 { 0 } else if count >= 4 { 2 } else if count >= 2 || driving { 1 } else { 0 },
+        vans: extra.to_u32(),
+        helicopter: if count >= 4 { 1 } else { 0 },
+        cruiser_speed: 16.9 + 1.74 * n + (if driving { 4.1 * extra } else { 0.0 }),
+        van_speed: 14.0 + 1.74 * n + (if driving { 1.63 * extra } else { 0.0 }),
+        officer_speed: 3.5 + 0.31 * n + 0.25 * extra,
+        sight: if !driving { 36.0 } else if count >= 4 { 72.0 } else { 51.0 },
+        ..AusPatrolPlan.zero()
+    }
+}
+
+/// How hard one unit with a clear line presses, 0 to 1. Seven seconds at 1 is an arrest.
+fn unit_pressure(kind: u32, stars: i32, driving: bool, distance: f64, player_speed: f64, half_lengths: f64) -> f64 {
+    let motor = kind != AUS_UNIT_OFFICER
+    if motor && !driving { return 0.0 }
+    let hold_back = driving && stars < 4 && player_speed < 3.6
+    let reach = if !motor { if driving { 3.8 } else { 3.4 } }
+        else if hold_back { half_lengths + 1.12 + 3.1 }
+        else { 7.4 }
+    unit((reach - distance) / (if motor { 3.5 } else { 2.5 })) * unit(1.0 - player_speed / (if driving { 9.0 } else { 5.0 }))
+}
+
+fn can_see(kind: u32, stars: i32, driving: bool, distance: f64, facing: f64) -> bool {
+    if distance > patrol_plan(stars, driving).sight { return false }
+    distance <= 11.0 || facing >= (if kind == AUS_UNIT_OFFICER { -0.3 } else { 0.08 })
+}

@@ -1,0 +1,885 @@
+// The C ABI of the gameplay rules. This file and exports.blood are the only source of
+// austerity_sim.h: Tools/build-sim.sh regenerates the header and fails if it changed.
+// v1 is frozen. Append new constants, structs and functions. Never reorder, resize or
+// reinterpret an existing field: use its reserved space.
+namespace austerity_sim
+
+//# Versions and results
+
+/// Bumped only when an existing struct changes. Every struct's `version` must equal it.
+pub const AUS_ABI_VERSION: u32 = 1
+/// Bumped when functions, structs or constants are added.
+pub const AUS_ABI_MINOR: u32 = 0
+
+/// The call did its work.
+pub const AUS_OK: i32 = 1
+/// Blood trapped (overflow, bounds, NULL or overlapping pointers). Nothing was written.
+pub const AUS_TRAPPED: i32 = 0
+/// A struct's `size` or `version` is wrong. Call its aus_*_init first.
+pub const AUS_ERR_VERSION: i32 = -1
+/// A number is not finite or out of range, such as dt outside 0 to 0.05 s.
+pub const AUS_ERR_ARGUMENT: i32 = -2
+/// Nothing with that id.
+pub const AUS_ERR_NOT_FOUND: i32 = -3
+/// Text that should be JSON, or a save, could not be read.
+pub const AUS_ERR_PARSE: i32 = -4
+/// Declared, not implemented yet in this build.
+pub const AUS_ERR_UNFINISHED: i32 = -5
+
+/// Fixed rate of aus_vehicle_step. The wheels run 4 substeps inside it.
+pub const AUS_VEHICLE_HZ: u32 = 120
+/// Fixed rate of the story, pursuit, gunfire and combat rules.
+pub const AUS_RULES_HZ: u32 = 60
+
+//# Vehicles
+
+pub const AUS_MAX_WHEELS: u32 = 6
+pub const AUS_MAX_AXLES: u32 = 3
+pub const AUS_MAX_GEARS: u32 = 6
+pub const AUS_TORQUE_POINTS: u32 = 10
+/// Registration number of the Ministry van. 0 to 30 are the fleet.
+pub const AUS_STYLE_VAN: i32 = 31
+pub const AUS_FLEET_COUNT: u32 = 32
+
+/// AusVehicleParams.flags. Slow doors, wide turns, heavier hits.
+pub const AUS_CAR_HEAVY: u32 = 1
+/// Driven front axle and low range on loose ground.
+pub const AUS_CAR_OFFROAD: u32 = 2
+/// Anti-lock brakes from the factory.
+pub const AUS_CAR_ABS: u32 = 4
+/// Two-stroke with a freewheel: no engine braking above first gear.
+pub const AUS_CAR_FREEWHEEL: u32 = 8
+/// Engine behind the rear axle.
+pub const AUS_CAR_REAR_ENGINE: u32 = 16
+
+/// Surface under a wheel. Water depth is separate.
+pub const AUS_SURFACE_ASPHALT: u32 = 0
+pub const AUS_SURFACE_COBBLE: u32 = 1
+pub const AUS_SURFACE_CONCRETE: u32 = 2
+pub const AUS_SURFACE_GRAVEL: u32 = 3
+pub const AUS_SURFACE_DIRT: u32 = 4
+pub const AUS_SURFACE_GRASS: u32 = 5
+pub const AUS_SURFACE_SAND: u32 = 6
+pub const AUS_SURFACE_MUD: u32 = 7
+pub const AUS_SURFACE_SNOW: u32 = 8
+pub const AUS_SURFACE_ICE: u32 = 9
+/// Tram or train rail: little grip along it, less when wet.
+pub const AUS_SURFACE_RAIL: u32 = 10
+/// Broken edge or hole. The engine still sends the real compression.
+pub const AUS_SURFACE_POTHOLE: u32 = 11
+pub const AUS_SURFACE_COUNT: u32 = 12
+
+/// AusDriverInput.flags. Steering, throttle and brake come from keys: ramp them.
+pub const AUS_IN_DIGITAL: u32 = 1
+pub const AUS_IN_HANDBRAKE: u32 = 2
+/// The driver shifts. Without it the gearbox is automatic.
+pub const AUS_IN_MANUAL: u32 = 4
+/// With MANUAL: the driver also works the clutch pedal, and can stall.
+pub const AUS_IN_CLUTCH: u32 = 8
+/// Ignition. Clear it and the engine stops. Set it and a stopped engine cranks.
+pub const AUS_IN_IGNITION: u32 = 16
+/// Automatic only: holding the brake at a standstill selects reverse, as on the keyboard.
+pub const AUS_IN_BRAKE_REVERSES: u32 = 32
+
+/// One car as loaded from Data/vehicles/fleet.json. Arrays with three entries are per
+/// axle, front to rear. SI units. Vehicle frame: x forward, y right, z up, origin on the
+/// ground at the centre of the footprint, which is Unreal's frame in metres.
+@repr(C) @derive(Copy)
+pub struct AusVehicleParams {
+    /// Set by aus_vehicle_params_init.
+    pub size: u32
+    pub version: u32
+    /// Registration number, 0 to 31.
+    pub style: i32
+    /// AUS_CAR_* bits.
+    pub flags: u32
+    /// 4, or 6 for the DAC. Order: front left, front right, then each rear axle left, right.
+    pub wheel_count: u32
+    /// Forward gears, 1 to 6.
+    pub gear_count: u32
+    /// Entries used in torque_rpm and torque_nm, 2 to 10.
+    pub torque_points: u32
+    pub reserved_flags: u32
+
+    /// Kerb mass plus driver and load, kg.
+    pub mass: f64
+    /// Centre of mass, metres.
+    pub com_x: f64
+    pub com_y: f64
+    pub com_z: f64
+    /// About the centre of mass, kg m2.
+    pub inertia_roll: f64
+    pub inertia_pitch: f64
+    pub inertia_yaw: f64
+    /// Load already counted in mass, and the height it sits at. It shifts late and settles late.
+    pub cargo_mass: f64
+    pub cargo_z: f64
+    /// Drag coefficient times frontal area, m2.
+    pub drag_area: f64
+    /// Rolling resistance coefficient on asphalt.
+    pub rolling: f64
+
+    /// Axle position forward of the origin, m.
+    pub axle_x: [f64; 3]
+    pub track: [f64; 3]
+    pub wheel_radius: [f64; 3]
+    /// One side, including the second tyre of a dual wheel, kg m2.
+    pub wheel_inertia: [f64; 3]
+    /// Wheel rate, N/m.
+    pub spring: [f64; 3]
+    /// N s/m.
+    pub damper_bump: [f64; 3]
+    pub damper_rebound: [f64; 3]
+    /// Extra N per metre of left/right difference.
+    pub antiroll: [f64; 3]
+    /// Full droop to bump stop, m.
+    pub travel: [f64; 3]
+
+    /// Share of engine torque per axle. Sums to 1.
+    pub drive_share: [f64; 3]
+    /// Share for loose ground with the front axle engaged. Same as drive_share if unused.
+    pub drive_share_low: [f64; 3]
+    /// 0 open, 1 locked.
+    pub diff_lock: [f64; 3]
+
+    /// Torque per wheel at full pedal, N m.
+    pub brake_torque: [f64; 3]
+    pub handbrake_torque: [f64; 3]
+
+    /// Average front road-wheel angle at full lock, radians.
+    pub steer_lock: f64
+    /// Steering wheel turns per road-wheel turn, for the cockpit.
+    pub steer_ratio: f64
+    /// 0 parallel, 1 full Ackermann.
+    pub ackermann: f64
+    /// How fast the rack follows an analogue stick, full locks per second.
+    pub steer_speed: f64
+    /// Keyboard: approach while held, return when released, countersteer. Full locks per second.
+    pub key_rise: f64
+    pub key_release: f64
+    pub key_counter: f64
+
+    pub idle_rpm: f64
+    pub redline_rpm: f64
+    pub limiter_rpm: f64
+    /// Crank and flywheel, kg m2.
+    pub engine_inertia: f64
+    /// Full-throttle torque curve.
+    pub torque_rpm: [f64; 10]
+    pub torque_nm: [f64; 10]
+    /// Drag with the throttle closed: at idle and at the redline, N m.
+    pub engine_drag_idle: f64
+    pub engine_drag_redline: f64
+    /// Turbo: share of torque that waits for boost, and seconds to build it.
+    pub boost_share: f64
+    pub boost_time: f64
+
+    pub gear_ratio: [f64; 6]
+    pub reverse_ratio: f64
+    pub final_drive: f64
+    /// Multiplies final_drive when the low range is engaged. 1 without one.
+    pub low_range: f64
+    pub driveline_efficiency: f64
+    /// Largest torque the clutch passes, N m.
+    pub clutch_torque: f64
+    /// Clutch out to clutch in for one shift, s.
+    pub shift_time: f64
+    pub auto_up_rpm: f64
+    pub auto_down_rpm: f64
+
+    /// Peak friction on dry asphalt at grip_load, along and across.
+    pub grip_long: [f64; 3]
+    pub grip_side: [f64; 3]
+    /// Friction lost for each doubling of load.
+    pub grip_load_loss: f64
+    /// Slip ratio and slip angle (radians) at the peak.
+    pub slip_peak: [f64; 3]
+    pub angle_peak: [f64; 3]
+    /// Share of the peak left when the tyre slides completely. Higher is easier to catch.
+    pub slide_grip: [f64; 3]
+    /// Metres of travel before a tyre answers a new slip angle.
+    pub relaxation: f64
+    /// Aquaplaning starts here at 5 mm of water, m/s.
+    pub aquaplane_speed: f64
+
+    /// Documented top speed, m/s, and 0 to 100 km/h, s. 0 if unknown. Never enforced.
+    pub claimed_top_speed: f64
+    pub claimed_0_100: f64
+    pub reserved: [f64; 12]
+}
+
+/// Numbers that follow from AusVehicleParams. Use them to place wheels and for cameras.
+@repr(C) @derive(Copy)
+pub struct AusVehicleDerived {
+    pub size: u32
+    pub version: u32
+    /// Load on one wheel at rest on level ground, N.
+    pub static_load: [f64; 3]
+    /// Compression at rest on level ground, m. The mesh is modelled at this height.
+    pub static_compression: [f64; 3]
+    /// Height of the wheel centre above the origin at full droop, in the vehicle frame, m.
+    pub hub_droop_z: [f64; 3]
+    /// Share of the weight on the front axle.
+    pub front_share: f64
+    pub wheelbase: f64
+    pub peak_power_w: f64
+    pub peak_power_rpm: f64
+    pub peak_torque_nm: f64
+    pub peak_torque_rpm: f64
+    /// Road speed at the redline in each gear, m/s.
+    pub gear_speed: [f64; 6]
+    /// Where drag meets power on the level, m/s.
+    pub top_speed: f64
+    pub reserved: [f64; 8]
+}
+
+/// What the driver asks for. The player, AI and replays use the same struct.
+@repr(C) @derive(Copy)
+pub struct AusDriverInput {
+    pub size: u32
+    pub version: u32
+    /// AUS_IN_* bits.
+    pub flags: u32
+    /// Manual only. -1 or +1 for one step only: it is an edge, not a held button.
+    pub shift: i32
+    /// -1 left to +1 right.
+    pub steer: f64
+    /// 0 to 1.
+    pub throttle: f64
+    pub brake: f64
+    /// 1 is the pedal on the floor.
+    pub clutch: f64
+    /// Driving aids, 0 off to 1 full. Aids move the driver's own controls. They never push the car.
+    /// Reduces steering lock at speed and helps countersteer.
+    pub aid_steer: f64
+    /// Eases the throttle when the driven wheels spin.
+    pub aid_traction: f64
+    /// Eases the brake when a wheel locks.
+    pub aid_brake: f64
+    pub reserved: [f64; 5]
+}
+
+/// One wheel, measured by the engine before the step.
+@repr(C) @derive(Copy)
+pub struct AusWheelContact {
+    /// 1 when the tyre touches something.
+    pub grounded: u32
+    /// AUS_SURFACE_*.
+    pub surface: u32
+    /// Suspension compression from full droop, m, and its rate, m/s, positive in bump.
+    pub compression: f64
+    pub compression_speed: f64
+    /// Velocity of the body at this wheel over the ground, in the vehicle frame, m/s.
+    /// Do not rotate it by the steering angle.
+    pub velocity_x: f64
+    pub velocity_y: f64
+    /// Standing water, m.
+    pub water: f64
+    /// 0 firm to 1 loose top layer: a shoulder, the edge of a gravel strip.
+    pub loose: f64
+    /// Normal load from the engine, N. Used instead of the suspension model when above 0.
+    pub load_override: f64
+}
+
+@repr(C) @derive(Copy)
+pub struct AusVehicleContact {
+    pub size: u32
+    pub version: u32
+    /// Velocity of the centre of mass in the vehicle frame, m/s.
+    pub velocity_x: f64
+    pub velocity_y: f64
+    pub velocity_z: f64
+    /// Positive turns right, as Unreal yaw.
+    pub yaw_rate: f64
+    /// Rise over run along the nose. Positive uphill.
+    pub grade: f64
+    /// Rise over run to the right.
+    pub camber: f64
+    pub wheels: [AusWheelContact; 6]
+    pub reserved: [f64; 4]
+}
+
+/// Everything a car remembers. Copy it to save, compare or rewind.
+@repr(C) @derive(Copy)
+pub struct AusVehicleState {
+    pub size: u32
+    pub version: u32
+    /// -1 reverse, 0 neutral, 1 and up forward.
+    pub gear: i32
+    pub gear_target: i32
+    /// 1 while the engine turns by itself.
+    pub engine_on: u32
+    /// 1 while the front axle and low range are engaged.
+    pub low_engaged: u32
+    pub steps: u64
+    /// Crank speed.
+    pub rpm: f64
+    /// 0 open to 1 locked.
+    pub clutch: f64
+    /// Seconds left of the current shift.
+    pub shift_left: f64
+    /// Seconds before the automatic may shift again.
+    pub shift_hold: f64
+    pub throttle: f64
+    pub brake: f64
+    /// Rack position, -1 left to +1 right.
+    pub steer: f64
+    pub boost: f64
+    /// Seconds of cranking so far.
+    pub crank: f64
+    /// Seconds held at a standstill on the brake, before reverse.
+    pub hold: f64
+    pub wheel_speed: [f64; 6]
+    /// Rolling angle for the visual wheel, radians, wrapped.
+    pub wheel_angle: [f64; 6]
+    /// Lagged tyre slip, along and across.
+    pub slip_x: [f64; 6]
+    pub slip_y: [f64; 6]
+    /// 0 sound to 1 flat. Written by the caller.
+    pub tyre_damage: [f64; 6]
+    /// Panel damage, 0 to 1. Written by the caller. Front costs power, rear costs grip,
+    /// left and right bend the steering.
+    pub damage_front: f64
+    pub damage_rear: f64
+    pub damage_left: f64
+    pub damage_right: f64
+    /// 0 empty to 1 full. An empty tank stops the engine. Written by the caller.
+    pub fuel: f64
+    /// Cargo shift behind the body, m/s2 equivalent. x forward, y right.
+    pub cargo_x: f64
+    pub cargo_y: f64
+    pub reserved: [f64; 12]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusWheelOutput {
+    /// Force of the ground on the tyre in the vehicle frame, N. Apply it at the contact point.
+    pub force_x: f64
+    pub force_y: f64
+    /// Suspension force on the body, up, N. Do not apply it when you sent load_override.
+    pub force_z: f64
+    /// Road-wheel angle, radians, positive right.
+    pub steer_angle: f64
+    /// From the engine and to the brakes, N m. For Chaos wheels instead of force_x and force_y.
+    pub drive_torque: f64
+    pub brake_torque: f64
+    /// rad/s.
+    pub angular_speed: f64
+    pub load: f64
+    /// Slip ratio, and slip angle in radians.
+    pub slip_ratio: f64
+    pub slip_angle: f64
+    /// Grip in use: 1 is the peak, above 1 the tyre slides. Drive sound and smoke with it.
+    pub saturation: f64
+    /// 0 rolling on the road to 1 floating on water.
+    pub aquaplane: f64
+}
+
+@repr(C) @derive(Copy)
+pub struct AusVehicleOutput {
+    pub size: u32
+    pub version: u32
+    pub gear: i32
+    /// 1 during a gear change.
+    pub shifting: u32
+    pub engine_on: u32
+    /// 1 in the step in which the engine stalled.
+    pub stalled: u32
+    pub rpm: f64
+    /// Forward speed, m/s. Negative in reverse.
+    pub speed: f64
+    pub clutch: f64
+    pub throttle: f64
+    pub brake: f64
+    /// Rack position, -1 to +1. Times steer_lock and steer_ratio is the steering wheel.
+    pub steer: f64
+    /// Crank torque, N m. Negative on engine braking.
+    pub engine_torque: f64
+    /// Share of the torque available at this rpm, 0 to 1.
+    pub engine_load: f64
+    pub boost: f64
+    /// Air drag along the nose, N, negative when moving forward. Apply at the centre of mass.
+    pub drag_x: f64
+    /// Extra moments from the shifting load, N m: nose up, right side down. Apply to the body.
+    pub cargo_pitch: f64
+    pub cargo_roll: f64
+    /// Self-aligning torque at the rack, -1 to 1. For a wheel or trigger resistance.
+    pub steer_feedback: f64
+    /// Largest saturation of any grounded tyre.
+    pub slip: f64
+    pub wheels: [AusWheelOutput; 6]
+    pub reserved: [f64; 8]
+}
+
+/// A reference chassis on a sloping plane: springs, pitch, roll and yaw. Tests, tuning and
+/// distant AI cars use it. The player's car in the game is a Chaos body.
+@repr(C) @derive(Copy)
+pub struct AusRig {
+    pub size: u32
+    pub version: u32
+    /// Same surface under every wheel unless split.
+    pub surface: u32
+    /// Surface under the right wheels when split is 1.
+    pub surface_right: u32
+    pub split: u32
+    pub reserved_flags: u32
+    /// Ground, m. x forward and y right at yaw 0, as Unreal.
+    pub x: f64
+    pub y: f64
+    /// Height of the centre of mass above the plane, m.
+    pub z: f64
+    /// Radians. Positive yaw turns right, positive pitch lifts the nose, positive roll drops the right side.
+    pub yaw: f64
+    pub pitch: f64
+    pub roll: f64
+    /// Vehicle frame, m/s and rad/s.
+    pub velocity_x: f64
+    pub velocity_y: f64
+    pub velocity_z: f64
+    pub yaw_rate: f64
+    pub pitch_rate: f64
+    pub roll_rate: f64
+    /// Slope of the plane along world x: positive climbs.
+    pub grade: f64
+    /// Slope of the plane along world y.
+    pub camber: f64
+    pub water: f64
+    pub loose: f64
+    /// Travelled along the nose, m.
+    pub distance: f64
+    /// Acceleration felt in the last step, m/s2.
+    pub accel_x: f64
+    pub accel_y: f64
+    pub reserved: [f64; 8]
+}
+
+//# Events
+
+/// Rules answer with events. `a`, `b` and `value` depend on the kind.
+pub const AUS_MAX_EVENTS: u32 = 32
+
+@repr(C) @derive(Copy)
+pub struct AusEvent {
+    /// AUS_EV_*.
+    pub kind: u32
+    pub a: i32
+    pub b: i32
+    pub reserved: i32
+    pub value: f64
+}
+
+/// Every call that takes AusEvents starts by clearing it.
+@repr(C) @derive(Copy)
+pub struct AusEvents {
+    pub size: u32
+    pub version: u32
+    pub count: u32
+    /// Events that did not fit. Always 0 with the current rules.
+    pub dropped: u32
+    pub items: [AusEvent; 32]
+}
+
+/// Story stage changed. a: old stage, b: new stage. Show its beat and save a checkpoint.
+pub const AUS_EV_STAGE: u32 = 1
+/// The neighbours paid. a: lei, b: AUS_PAY_*.
+pub const AUS_EV_PAY: u32 = 2
+/// Set the wanted level to a. Pass it to aus_pursuit_set_stars.
+pub const AUS_EV_STARS: u32 = 3
+/// Say a line. a: AUS_LINE_*, b: which one.
+pub const AUS_EV_LINE: u32 = 4
+/// Write a checkpoint without a change of stage.
+pub const AUS_EV_SAVE: u32 = 5
+/// Open a panel. a: AUS_PANEL_*.
+pub const AUS_EV_PANEL: u32 = 6
+/// Close the open panel. a: AUS_PANEL_*.
+pub const AUS_EV_PANEL_DONE: u32 = 7
+/// A register entry with the wrong serial. a: entry.
+pub const AUS_EV_WRONG_SERIAL: u32 = 8
+/// Pipe struck. a: 0 left (tur) or 1 right (retur), b: 1 correct, 0 wrong and the floor restarts.
+pub const AUS_EV_PIPE: u32 = 9
+/// A floor signed. a: floor from 0.
+pub const AUS_EV_FLOOR: u32 = 10
+/// Feed locked. a: channel from 0.
+pub const AUS_EV_FEED: u32 = 11
+/// E pressed off the green band. a: channel.
+pub const AUS_EV_OFF_BAND: u32 = 12
+/// Radio relay taken over. a: relay from 0, b: relays taken so far.
+pub const AUS_EV_RELAY: u32 = 13
+/// The block opened the city circuit. For good.
+pub const AUS_EV_SHARED: u32 = 14
+/// Warm water. value: seconds of sprint.
+pub const AUS_EV_SPRINT: u32 = 15
+/// Ilie was detained. a: how many times now. The neighbours pay: money does not change.
+pub const AUS_EV_FINE: u32 = 16
+/// The final notice is due. a: whole minutes, or -1 if unknown. b: fines. value: 38 or 60 degrees.
+pub const AUS_EV_ACCOUNTS: u32 = 17
+/// The lift moved. a: 1 upstairs, 0 street.
+pub const AUS_EV_LIFT: u32 = 18
+/// The chase starts over quietly: pass value to aus_pursuit_calm.
+pub const AUS_EV_CALM: u32 = 19
+/// Stars changed. a: old, b: new.
+pub const AUS_EV_WANTED: u32 = 32
+/// The patrol saw the player again after a search.
+pub const AUS_EV_SPOTTED: u32 = 33
+/// Contact lost. The stars turn blue.
+pub const AUS_EV_SEARCHING: u32 = 34
+/// Last star gone.
+pub const AUS_EV_ESCAPED: u32 = 35
+/// Detained. Pass AUS_ACT_DETAINED to the story, then aus_pursuit_detained.
+pub const AUS_EV_ARREST: u32 = 36
+/// Send the two reserve cruisers to block the road ahead, once per pursuit. value: metres
+/// ahead along the road. Leave the side open that the player is not on.
+pub const AUS_EV_ROADBLOCK: u32 = 37
+/// Roadblock passed cleanly: one star less.
+pub const AUS_EV_SLIPPED: u32 = 38
+/// An officer raises a pistol. a: officer index. value: seconds until the shot.
+pub const AUS_EV_AIM: u32 = 39
+/// The bearing is fixed: a sidestep now avoids the shot. a: officer index.
+pub const AUS_EV_AIM_FIXED: u32 = 40
+/// Fire along the fixed bearing. a: officer index. value: damage on foot.
+pub const AUS_EV_SHOT: u32 = 41
+/// The aim was broken. a: officer index.
+pub const AUS_EV_AIM_LOST: u32 = 42
+
+//# Story
+
+pub const AUS_STAGE_BRIEF: u32 = 0
+pub const AUS_STAGE_METER: u32 = 1
+pub const AUS_STAGE_LOAD: u32 = 2
+pub const AUS_STAGE_ESCAPE: u32 = 3
+pub const AUS_STAGE_ALEX: u32 = 4
+pub const AUS_STAGE_NICU: u32 = 5
+pub const AUS_STAGE_EVADE: u32 = 6
+pub const AUS_STAGE_PETITION: u32 = 7
+pub const AUS_STAGE_TOWER: u32 = 8
+pub const AUS_STAGE_HOLD: u32 = 9
+pub const AUS_STAGE_GATE: u32 = 10
+pub const AUS_STAGE_LIFT: u32 = 11
+pub const AUS_STAGE_DESK: u32 = 12
+pub const AUS_STAGE_FREE: u32 = 13
+pub const AUS_STAGE_COUNT: u32 = 14
+
+/// Not decided yet.
+pub const AUS_SUPPLY_NONE: u32 = 0
+/// 60 degrees, only for Scara B.
+pub const AUS_SUPPLY_BLOCK: u32 = 1
+/// 38 degrees for all of Bucharest.
+pub const AUS_SUPPLY_CITY: u32 = 2
+
+/// Mara, petrol money: 45 lei on reaching the alex stage.
+pub const AUS_PAY_MARA: i32 = 0
+/// Scara B, whip-round: 90 lei on reaching the tower stage.
+pub const AUS_PAY_WHIPROUND: i32 = 1
+/// Scara B, water adjustment: 240 lei for the city ending.
+pub const AUS_PAY_ADJUSTMENT: i32 = 2
+/// Scara A, showers by the hour: 240 lei for the block ending.
+pub const AUS_PAY_SHOWERS: i32 = 3
+
+/// The stage's own line. b: stage. The ending has none: AUS_LINE_MAMA follows the news.
+pub const AUS_LINE_BEAT: i32 = 0
+/// Cut into the broadcast. b: 0 to 2.
+pub const AUS_LINE_ON_AIR: i32 = 1
+/// Mara after a detention.
+pub const AUS_LINE_DETAINED: i32 = 2
+/// Tanti Anica when the block shares its water.
+pub const AUS_LINE_SHARED: i32 = 3
+/// Mama's call after the news. b: AUS_SUPPLY_*.
+pub const AUS_LINE_MAMA: i32 = 4
+
+pub const AUS_PANEL_BILL: i32 = 0
+pub const AUS_PANEL_REGISTER: i32 = 1
+pub const AUS_PANEL_PIPES: i32 = 2
+pub const AUS_PANEL_TUNER: i32 = 3
+pub const AUS_PANEL_VALVES: i32 = 4
+
+/// E at the story marker. Opens the panel for brief, alex, petition, tower and desk.
+/// Advances meter, nicu, gate on foot and lift. At load the engine opens the car door instead.
+pub const AUS_ACT_USE: u32 = 0
+/// Take the bill in its panel.
+pub const AUS_ACT_TAKE_BILL: u32 = 1
+/// Pick a register entry. arg: 0 canteen 2463, 1 protocol pool 2436, 2 laundry 2346.
+pub const AUS_ACT_REGISTER: u32 = 2
+/// Strike a pipe. arg: 0 left, 1 right.
+pub const AUS_ACT_PIPE: u32 = 3
+/// E while tuning.
+pub const AUS_ACT_TUNE: u32 = 4
+/// Turn the valves. arg: AUS_SUPPLY_BLOCK or AUS_SUPPLY_CITY.
+pub const AUS_ACT_VALVES: u32 = 5
+/// Take over a radio relay. arg: 0 to 5.
+pub const AUS_ACT_RELAY: u32 = 6
+/// Hit the Ministry gate with a car. value: closing speed, m/s. Opens at 25 km/h.
+pub const AUS_ACT_RAM_GATE: u32 = 7
+/// Use the Ministry lift.
+pub const AUS_ACT_LIFT: u32 = 8
+/// Da si la vecini, at the noticeboard at home. Needs three relays.
+pub const AUS_ACT_SHARE: u32 = 9
+/// Warm up. arg: 0 at the Scara B noticeboard, 1 to 4 at a river fountain.
+pub const AUS_ACT_WARM: u32 = 10
+/// The Militia caught Ilie.
+pub const AUS_ACT_DETAINED: u32 = 11
+/// Close a panel without finishing. Signed floors stay signed. The tuner starts again.
+pub const AUS_ACT_LEAVE_PANEL: u32 = 12
+
+pub const AUS_RELAY_COUNT: u32 = 6
+pub const AUS_FLOOR_COUNT: u32 = 3
+pub const AUS_FEED_COUNT: u32 = 3
+/// Metres from the Ministry marker that end the escape.
+pub const AUS_ESCAPE_DISTANCE: f64 = 180.0
+/// Seconds on air, and how far from the tower they count.
+pub const AUS_HOLD_SECONDS: f64 = 25.0
+pub const AUS_HOLD_RADIUS: f64 = 55.0
+/// 25 km/h.
+pub const AUS_GATE_SPEED: f64 = 6.94
+
+/// What the engine sees around the player this step.
+@repr(C) @derive(Copy)
+pub struct AusStoryWorld {
+    pub size: u32
+    pub version: u32
+    /// In the driver's seat, doors shut.
+    pub driving: u32
+    /// Between street and seat, or being pulled out.
+    pub in_transfer: u32
+    /// The marker of the current stage is in reach on foot (3.05 m, 3.8 m at the gate) with a
+    /// clear line to it.
+    pub at_marker: u32
+    /// Within 2.7 m of the lift on the current floor.
+    pub at_lift: u32
+    pub stars: i32
+    pub reserved_flags: u32
+    /// Straight-line distance over the ground, m.
+    pub ministry_distance: f64
+    pub tower_distance: f64
+    /// 0 to 100.
+    pub health: f64
+    pub reserved: [f64; 5]
+}
+
+/// The campaign. Plain data with no pointers: a checkpoint is a copy of it.
+@repr(C) @derive(Copy)
+pub struct AusStoryState {
+    pub size: u32
+    pub version: u32
+    /// AUS_STAGE_*.
+    pub stage: u32
+    /// AUS_SUPPLY_*.
+    pub supply: u32
+    pub upstairs: u32
+    /// Bit per relay taken over.
+    pub relays: u32
+    /// Broadcast cuts already heard.
+    pub cuts: u32
+    /// Times detained.
+    pub fines: u32
+    /// Open panel, AUS_PANEL_*, or -1.
+    pub panel: i32
+    /// Pipes: floors signed and knocks right on the current floor.
+    pub floor: u32
+    pub note: u32
+    /// Tuner: feeds locked.
+    pub feed: u32
+    /// 1 once the final notice has been shown.
+    pub accounts_shown: u32
+    pub reserved_flags: u32
+    /// Needle, 0 to 1, and its phase.
+    pub needle: f64
+    pub needle_phase: f64
+    /// Seconds on air, 0 to 25.
+    pub signal: f64
+    /// Seconds spent on the story, or -1 in an old save.
+    pub clock: f64
+    /// Seconds in this stage since it began or was loaded.
+    pub stage_time: f64
+    /// Seconds since the ending began: valve open at 1.25, news until 6.45, Mama until 12.45.
+    pub epilogue: f64
+    /// Seconds of faster running left.
+    pub sprint: f64
+    pub reserved: [f64; 8]
+}
+
+/// What the objective card and the tuner need, worked out from the state.
+@repr(C) @derive(Copy)
+pub struct AusStoryView {
+    pub size: u32
+    pub version: u32
+    /// 0 to 4. Act 4 is after the ending.
+    pub act: u32
+    /// 1 when the needle is in the green band.
+    pub in_band: u32
+    /// Centre of the band for the current feed, 0 to 1, and its half width.
+    pub band: f64
+    pub band_half: f64
+    /// Progress of the stage, 0 to 1, or -1 for no bar.
+    pub progress: f64
+    /// How far the last valve is open, 0 to 1.
+    pub valve: f64
+    /// Next pipe to strike: 0 left, 1 right, -1 none.
+    pub next_pipe: i32
+    /// Knocks on the current floor.
+    pub knocks: u32
+    /// Relays still needed before the block can share, 0 to 3.
+    pub relays_needed: u32
+    pub reserved_flags: u32
+    pub reserved: [f64; 4]
+}
+
+//# Wanted level and pursuit
+
+/// Offences for aus_pursuit_offence. Each raises the stars to a floor or by one, never down.
+/// Took a civilian's car: at least 2.
+pub const AUS_CRIME_TAKEOVER: u32 = 0
+/// Took a patrol car: at least 3.
+pub const AUS_CRIME_PATROL_CAR: u32 = 1
+/// Ran someone over: at least 2, or one more.
+pub const AUS_CRIME_RUN_OVER: u32 = 2
+/// Ran an officer over: at least 3, or one more.
+pub const AUS_CRIME_RUN_OVER_OFFICER: u32 = 3
+/// Hit a passer-by: at least 2.
+pub const AUS_CRIME_ASSAULT: u32 = 4
+/// Hit an officer or shot a Ministry van: at least 3.
+pub const AUS_CRIME_ASSAULT_OFFICER: u32 = 5
+/// Damaged someone's car: at least 1.
+pub const AUS_CRIME_DAMAGE: u32 = 6
+/// A crash above 0.46 severity: one more. Not in the evade and lift stages.
+pub const AUS_CRIME_CRASH: u32 = 7
+/// Brought down a lamp post or traffic light: 1 if there were none.
+pub const AUS_CRIME_POLE: u32 = 8
+
+/// What the engine sees of the chase this step.
+@repr(C) @derive(Copy)
+pub struct AusPursuitInput {
+    pub size: u32
+    pub version: u32
+    pub driving: u32
+    pub in_transfer: u32
+    /// Indoors, on another floor, in a panel or a cutscene: the chase waits.
+    pub sheltered: u32
+    /// At least one active officer or car sees the player now. Use aus_pursuit_can_see for
+    /// range and facing, then trace the line yourself.
+    pub seen: u32
+    /// Officers and cars chasing now.
+    pub pursuers: u32
+    /// AUS_STAGE_*. Gate and hold keep their stars, evade ends when the stars do.
+    pub stage: u32
+    /// Largest aus_pursuit_pressure of any pursuer.
+    pub pressure: f64
+    /// Nearest patrol vehicle, m. A large number if none.
+    pub nearest_car: f64
+    /// Player position and velocity over the ground, original or Unreal axes, m.
+    pub x: f64
+    pub y: f64
+    pub velocity_x: f64
+    pub velocity_y: f64
+    /// The player's street runs straight for the roadblock distance and is free.
+    pub road_clear: u32
+    /// The player passed the roadblock: 0 no, 1 cleanly through the open side, 2 otherwise.
+    pub roadblock_passed: u32
+    pub reserved: [f64; 4]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusPursuitState {
+    pub size: u32
+    pub version: u32
+    /// 0 to 5.
+    pub stars: i32
+    /// 1 when contact is lost: blue stars.
+    pub searching: u32
+    /// 0 none, 1 set up now, 2 used in this pursuit.
+    pub roadblock: u32
+    pub reserved_flags: u32
+    pub time: f64
+    /// 0 to 1. At 1 Ilie is detained.
+    pub pressure: f64
+    /// 0 to 5 s of clear road. At 5 one star goes.
+    pub escape: f64
+    /// Seconds in which nothing can be detained or lost.
+    pub grace: f64
+    /// Seconds before patrols regroup after a detention.
+    pub regroup: f64
+    /// Seconds since the last sighting, and where and how fast it was.
+    pub unseen: f64
+    pub last_x: f64
+    pub last_y: f64
+    pub last_vx: f64
+    pub last_vy: f64
+    /// Seconds at four stars or more.
+    pub alert: f64
+    pub warned: f64
+    pub offence_wait: f64
+    /// Seconds left of the current roadblock.
+    pub roadblock_left: f64
+    pub reserved: [f64; 8]
+}
+
+/// How many of each to put on the street and how they move, for these stars.
+@repr(C) @derive(Copy)
+pub struct AusPatrolPlan {
+    pub size: u32
+    pub version: u32
+    pub officers: u32
+    pub cruisers: u32
+    pub vans: u32
+    pub helicopter: u32
+    /// Full speed toward the player, m/s.
+    pub cruiser_speed: f64
+    pub van_speed: f64
+    pub officer_speed: f64
+    /// How far away a unit can see the player, m.
+    pub sight: f64
+    pub reserved: [f64; 4]
+}
+
+pub const AUS_UNIT_OFFICER: u32 = 0
+pub const AUS_UNIT_CRUISER: u32 = 1
+pub const AUS_UNIT_VAN: u32 = 2
+
+//# Officers' pistols
+
+pub const AUS_MAX_OFFICERS: u32 = 8
+
+@repr(C) @derive(Copy)
+pub struct AusOfficer {
+    /// Up, armed, on the player's floor and not punching, stunned or in the water.
+    pub can_fire: u32
+    /// Clear line to the player, with no bystander in it.
+    pub clear: u32
+    pub distance: f64
+    /// Angle between the officer's facing and the player, radians.
+    pub angle: f64
+}
+
+@repr(C) @derive(Copy)
+pub struct AusFireInput {
+    pub size: u32
+    pub version: u32
+    pub stars: i32
+    pub driving: u32
+    /// Grace, transfer, search, panel, bout or shelter: no shooting.
+    pub blocked: u32
+    /// Entries used in officers.
+    pub count: u32
+    /// Player speed, m/s.
+    pub speed: f64
+    pub officers: [AusOfficer; 8]
+    pub reserved: [f64; 2]
+}
+
+/// One officer aims at a time. The others keep closing in.
+@repr(C) @derive(Copy)
+pub struct AusFireState {
+    pub size: u32
+    pub version: u32
+    /// Index into officers, or -1.
+    pub officer: i32
+    /// 1 once the bearing is fixed.
+    pub fixed: u32
+    /// What the officer aims at: 1 a driver, 0 someone on foot.
+    pub driving: u32
+    pub reserved_flags: u32
+    pub elapsed: f64
+    pub duration: f64
+    /// Seconds before anyone may aim.
+    pub wait: f64
+    pub reserved: [f64; 4]
+}

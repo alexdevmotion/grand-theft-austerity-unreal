@@ -1,0 +1,242 @@
+// Every function the engine can call. Rules live in the other files: these check the
+// structs, work on copies and write back only on success, so a refused or trapped call
+// leaves the caller's memory as it was.
+namespace austerity_sim
+
+fn valid(size: u32, version: u32, expected: u64) -> bool {
+    version == AUS_ABI_VERSION && size.to_u64() == expected
+}
+fn finite(x: f64) -> bool { std.f64.is_finite(x) }
+/// Fixed steps up to 50 ms. Longer frames belong in the caller's accumulator.
+fn step_ok(dt: f64) -> bool { finite(dt) && dt > 0.0 && dt <= 0.05 }
+
+//# Library
+
+/// AUS_ABI_VERSION of the linked library. Compare it with the header once at startup.
+@export("aus_abi_version") pub fn aus_abi_version() -> u32 { AUS_ABI_VERSION }
+/// AUS_ABI_MINOR of the linked library.
+@export("aus_abi_minor") pub fn aus_abi_minor() -> u32 { AUS_ABI_MINOR }
+
+@export("aus_events_init") pub fn aus_events_init(mut events: AusEvents) -> i32 {
+    events = AusEvents.zero()
+    AUS_OK
+}
+
+//# Vehicles
+
+@export("aus_vehicle_params_init") pub fn aus_vehicle_params_init(mut params: AusVehicleParams) -> i32 {
+    params = AusVehicleParams.zero()
+    AUS_OK
+}
+/// Read one car from the text of Data/vehicles/fleet.json. Allocates, so load at startup.
+@export("aus_fleet_load") pub fn aus_fleet_load(json: [u8], style: i32, mut params: AusVehicleParams) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+/// Check the parameters and work out ride heights, loads and speeds.
+@export("aus_vehicle_derive") pub fn aus_vehicle_derive(params: AusVehicleParams, mut derived: AusVehicleDerived) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+@export("aus_driver_input_init") pub fn aus_driver_input_init(mut input: AusDriverInput) -> i32 {
+    input = AusDriverInput.zero()
+    AUS_OK
+}
+@export("aus_vehicle_contact_init") pub fn aus_vehicle_contact_init(mut contact: AusVehicleContact) -> i32 {
+    contact = AusVehicleContact.zero()
+    AUS_OK
+}
+/// A parked, undamaged car with the engine off and a full tank.
+@export("aus_vehicle_state_init") pub fn aus_vehicle_state_init(params: AusVehicleParams, mut state: AusVehicleState) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+@export("aus_vehicle_output_init") pub fn aus_vehicle_output_init(mut out: AusVehicleOutput) -> i32 {
+    out = AusVehicleOutput.zero()
+    AUS_OK
+}
+/// Advance one car by one fixed step of 1 / AUS_VEHICLE_HZ. Measure contacts, call this,
+/// apply the wheel forces and drag, then step the body. Gravity stays with the engine.
+@export("aus_vehicle_step") pub fn aus_vehicle_step(
+    params: AusVehicleParams, input: AusDriverInput, contact: AusVehicleContact,
+    mut state: AusVehicleState, mut out: AusVehicleOutput, dt: f64
+) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+/// The reference chassis at rest on level, dry asphalt.
+@export("aus_rig_init") pub fn aus_rig_init(params: AusVehicleParams, mut rig: AusRig) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+/// Contacts, aus_vehicle_step and body motion in one call.
+@export("aus_rig_step") pub fn aus_rig_step(
+    params: AusVehicleParams, input: AusDriverInput,
+    mut state: AusVehicleState, mut rig: AusRig, mut out: AusVehicleOutput, dt: f64
+) -> i32 {
+    AUS_ERR_UNFINISHED
+}
+
+//# Story
+
+/// A new campaign at the bill.
+@export("aus_story_init") pub fn aus_story_init(mut state: AusStoryState) -> i32 {
+    state = story_new()
+    AUS_OK
+}
+@export("aus_story_world_init") pub fn aus_story_world_init(mut world: AusStoryWorld) -> i32 {
+    world = AusStoryWorld { health: 100.0, ministry_distance: 0.0, ..AusStoryWorld.zero() }
+    AUS_OK
+}
+/// Something the player did. An action that does not fit the stage is ignored: AUS_OK and
+/// no events. `arg` and `value` are described with each AUS_ACT_*.
+@export("aus_story_act") pub fn aus_story_act(
+    mut state: AusStoryState, world: AusStoryWorld, action: u32, arg: i32, value: f64, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusStoryState>())
+        || !valid(world.size, world.version, std.mem.size_of<AusStoryWorld>()) { return AUS_ERR_VERSION }
+    if !finite(value) { return AUS_ERR_ARGUMENT }
+    let next = state
+    let list = AusEvents.zero()
+    let result = story_act(mut next, world, action, arg, value, mut list)
+    if result != AUS_OK { return result }
+    state = next
+    events = list
+    AUS_OK
+}
+/// Time passes. Call at AUS_RULES_HZ, also while the tuner is open. Not while paused.
+@export("aus_story_step") pub fn aus_story_step(
+    mut state: AusStoryState, world: AusStoryWorld, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusStoryState>())
+        || !valid(world.size, world.version, std.mem.size_of<AusStoryWorld>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) { return AUS_ERR_ARGUMENT }
+    let next = state
+    let list = AusEvents.zero()
+    story_step(mut next, world, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Call on a loaded checkpoint before the first step. It repairs what a damaged file got
+/// wrong and keeps the chapter, the relays and the ending. Panels start closed.
+@export("aus_story_restore") pub fn aus_story_restore(mut state: AusStoryState) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusStoryState>()) { return AUS_ERR_VERSION }
+    let next = state
+    story_restore(mut next)
+    state = next
+    AUS_OK
+}
+@export("aus_story_view") pub fn aus_story_view(state: AusStoryState, world: AusStoryWorld, mut view: AusStoryView) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusStoryState>()) { return AUS_ERR_VERSION }
+    let next = AusStoryView.zero()
+    story_view(state, world, mut next)
+    view = next
+    AUS_OK
+}
+
+//# Wanted level and pursuit
+
+@export("aus_pursuit_init") pub fn aus_pursuit_init(mut state: AusPursuitState) -> i32 {
+    state = AusPursuitState.zero()
+    AUS_OK
+}
+@export("aus_pursuit_input_init") pub fn aus_pursuit_input_init(mut input: AusPursuitInput) -> i32 {
+    input = AusPursuitInput { nearest_car: 10000.0, ..AusPursuitInput.zero() }
+    AUS_OK
+}
+/// Set the stars outright, as the story does. Gives AUS_EV_WANTED if they change.
+@export("aus_pursuit_set_stars") pub fn aus_pursuit_set_stars(mut state: AusPursuitState, stars: i32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = state
+    next.set(stars, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Report an AUS_CRIME_*. `stage` is the current AUS_STAGE_*.
+@export("aus_pursuit_offence") pub fn aus_pursuit_offence(
+    mut state: AusPursuitState, offence: u32, stage: u32, mut events: AusEvents
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = state
+    let result = pursuit_offence(mut next, offence, stage, mut list)
+    if result != AUS_OK { return result }
+    state = next
+    events = list
+    AUS_OK
+}
+/// Clear the arrest pressure and give at least `seconds` of grace: 3.5 when the story moves
+/// on, 2.8 after a takeover, 6 after a load.
+@export("aus_pursuit_calm") pub fn aus_pursuit_calm(mut state: AusPursuitState, seconds: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>()) { return AUS_ERR_VERSION }
+    if !finite(seconds) { return AUS_ERR_ARGUMENT }
+    state.pressure = 0.0
+    state.grace = std.f64.max(state.grace, seconds)
+    AUS_OK
+}
+@export("aus_pursuit_step") pub fn aus_pursuit_step(
+    mut state: AusPursuitState, input: AusPursuitInput, mut events: AusEvents, dt: f64
+) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusPursuitInput>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || !finite(input.pressure) || !finite(input.velocity_x) || !finite(input.velocity_y)
+        || !finite(input.x) || !finite(input.y) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    pursuit_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Finish an arrest: the stars the stage keeps, 9 s of grace and 5 s before patrols regroup.
+@export("aus_pursuit_detained") pub fn aus_pursuit_detained(mut state: AusPursuitState, stage: u32, mut events: AusEvents) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusPursuitState>()) { return AUS_ERR_VERSION }
+    let list = AusEvents.zero()
+    let next = state
+    pursuit_detained(mut next, stage, mut list)
+    state = next
+    events = list
+    AUS_OK
+}
+@export("aus_pursuit_plan") pub fn aus_pursuit_plan(stars: i32, driving: u32, mut plan: AusPatrolPlan) -> i32 {
+    plan = patrol_plan(stars, driving == 1)
+    AUS_OK
+}
+/// Arrest pressure of one unit, 0 to 1. Send the largest in AusPursuitInput.pressure. Only for
+/// units with a clear line to the player. `half_lengths` is half the unit's length plus half
+/// the player's car. `kind` is AUS_UNIT_*.
+@export("aus_pursuit_pressure") pub fn aus_pursuit_pressure(
+    kind: u32, stars: i32, driving: u32, distance: f64, player_speed: f64, half_lengths: f64
+) -> f64 {
+    if !finite(distance) || !finite(player_speed) || !finite(half_lengths) { return 0.0 }
+    unit_pressure(kind, stars, driving == 1, distance, player_speed, half_lengths)
+}
+/// 1 if a unit could see the player with nothing in between, else 0. `facing` is the cosine of
+/// the angle between the unit's nose and the player.
+@export("aus_pursuit_can_see") pub fn aus_pursuit_can_see(kind: u32, stars: i32, driving: u32, distance: f64, facing: f64) -> i32 {
+    if can_see(kind, stars, driving == 1, distance, facing) { 1 } else { 0 }
+}
+
+//# Officers' pistols
+
+@export("aus_fire_init") pub fn aus_fire_init(mut state: AusFireState) -> i32 {
+    state = AusFireState { officer: -1, ..AusFireState.zero() }
+    AUS_OK
+}
+@export("aus_fire_input_init") pub fn aus_fire_input_init(mut input: AusFireInput) -> i32 {
+    input = AusFireInput.zero()
+    AUS_OK
+}
+/// On AUS_EV_SHOT trace the fixed bearing yourself. A bystander in the line stops the shot. A
+/// dodge at that moment avoids it.
+@export("aus_fire_step") pub fn aus_fire_step(mut state: AusFireState, input: AusFireInput, mut events: AusEvents, dt: f64) -> i32 {
+    if !valid(state.size, state.version, std.mem.size_of<AusFireState>())
+        || !valid(input.size, input.version, std.mem.size_of<AusFireInput>()) { return AUS_ERR_VERSION }
+    if !step_ok(dt) || input.count > AUS_MAX_OFFICERS || !finite(input.speed) { return AUS_ERR_ARGUMENT }
+    let list = AusEvents.zero()
+    let next = state
+    fire_step(mut next, input, mut list, dt)
+    state = next
+    events = list
+    AUS_OK
+}
+/// Severity of a hit on the player's car, for the damage model.
+@export("aus_fire_car_severity") pub fn aus_fire_car_severity(stars: i32) -> f64 { (3.0 + stars.to_f64()) / 53.0 }

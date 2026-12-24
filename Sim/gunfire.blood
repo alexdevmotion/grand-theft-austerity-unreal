@@ -1,0 +1,66 @@
+// One officer aims while the others close in. Numbers come from src/combat/patrol-fire.ts.
+namespace austerity_sim
+
+/// Before this much time is left, moving still drags the aim along.
+const COMMIT: f64 = 0.25
+
+fn fire_range(p: AusFireInput) -> f64 {
+    17.0 + p.stars.to_f64() * 2.4 - (if p.driving == 1 { std.f64.min(10.0, p.speed * 0.9) } else { 0.0 })
+}
+fn AusFireState.lose(mut s: AusFireState, wait: f64, mut e: AusEvents) {
+    if s.officer >= 0 {
+        e.add(AUS_EV_AIM_LOST, s.officer, 0, 0.0)
+        s.wait = std.f64.max(s.wait, wait)
+    }
+    s.officer = -1
+    s.fixed = 0
+    s.elapsed = 0.0
+}
+
+fn fire_step(mut s: AusFireState, p: AusFireInput, mut e: AusEvents, dt: f64) {
+    s.wait = std.f64.max(0.0, s.wait - dt)
+    if p.blocked == 1 || p.stars < (if p.driving == 1 { 3 } else { 2 }) {
+        s.lose(0.0, mut e)
+        return
+    }
+    if s.wait > 0.0 { return }
+    let range = fire_range(p)
+    let rank = p.stars.to_f64() - 2.0
+    if s.officer < 0 {
+        // Prefer the second line. The nearest officer stays free to close in on foot.
+        let best = 1000000.0
+        for i in 0..p.count.to_u64() {
+            let o = p.officers[i]
+            let score = std.f64.abs(o.distance - 13.0)
+            if o.can_fire == 1 && o.clear == 1 && o.distance >= 5.0 && o.distance <= range
+                && std.f64.abs(o.angle) <= 0.7 && score < best {
+                best = score
+                s.officer = i.to_i32()
+            }
+        }
+        if s.officer < 0 { return }
+        s.driving = p.driving
+        s.elapsed = 0.0
+        s.fixed = 0
+        s.duration = 1.31 - rank * 0.145
+        e.add(AUS_EV_AIM, s.officer, 0, s.duration)
+    } else {
+        let o = if s.officer.to_u32() < p.count { p.officers[s.officer.to_u64()] } else { AusOfficer.zero() }
+        if s.driving != p.driving || o.can_fire == 0 || o.distance < 3.6 || o.distance > range + 1.5
+            || (s.fixed == 0 && o.clear == 0) {
+            s.lose(0.38, mut e)
+            return
+        }
+    }
+    s.elapsed += dt
+    if s.fixed == 0 && s.duration - s.elapsed <= COMMIT {
+        s.fixed = 1
+        e.add(AUS_EV_AIM_FIXED, s.officer, 0, s.duration - s.elapsed)
+    }
+    if s.elapsed < s.duration { return }
+    e.add(AUS_EV_SHOT, s.officer, 0, 6.0 + p.stars.to_f64() * 4.0)
+    s.officer = -1
+    s.fixed = 0
+    s.elapsed = 0.0
+    s.wait = 2.13 - rank * 0.35
+}

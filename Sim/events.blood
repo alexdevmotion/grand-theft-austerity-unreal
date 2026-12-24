@@ -1,0 +1,14 @@
+namespace austerity_sim
+
+fn AusEvents.add(mut e: AusEvents, kind: u32, a: i32, b: i32, value: f64) {
+    if e.count >= AUS_MAX_EVENTS {
+        e.dropped += 1
+        return
+    }
+    e.items[e.count.to_u64()] = AusEvent { kind, a, b, reserved: 0, value }
+    e.count += 1
+}
+
+fn clamp(x: f64, lo: f64, hi: f64) -> f64 { if x < lo { lo } else if x > hi { hi } else { x } }
+fn unit(x: f64) -> f64 { clamp(x, 0.0, 1.0) }
+fn most(a: i32, b: i32) -> i32 { if a > b { a } else { b } }
