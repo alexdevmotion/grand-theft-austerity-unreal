@@ -77,7 +77,7 @@ void AAusterityStreetsView::Setup(const Traffic& Traffic)
 			{
 				const double X = 5.5, Z = 8.81;
 				const Vec Offset = StreetMap::fromRef(X * C + Z * S, 5.21 - Row * 0.42, -X * S + Z * C);
-				const FVector Place = StreetUnits::To({ At.at.x + Offset.x, At.at.y + Offset.y, Offset.z });
+				const FVector Place = StreetUnits::To(Vec{ At.at.x + Offset.x, At.at.y + Offset.y, Offset.z });
 				// The cylinder's axis points along the street, towards the driver.
 				const FVector Facing = StreetUnits::To(StreetMap::fromRef(S, 0, C)).GetSafeNormal();
 				Lens.Place[Row] = FTransform(FRotationMatrix::MakeFromZ(Facing).ToQuat(), Place, FVector(0.27, 0.27, 0.02));

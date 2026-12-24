@@ -39,7 +39,8 @@ bool FStreets::Load()
 		UE_LOG(LogAusterity, Error, TEXT("Streets need Data/world/roads.json and Data/streets/traffic.json"));
 		return false;
 	}
-	for (District D : { District::City, District::Period, District::Outer, District::Mountain })
+	using Where = Streets::District;
+	for (Where D : { Where::City, Where::Period, Where::Outer, Where::Mountain })
 		for (const Shape& S : readFleet(FleetData, D))
 			if (!ShapeOf(S.style)) Everything.push_back(S);
 	Shape Van;
@@ -75,7 +76,7 @@ void FStreets::SetFleet()
 	const TCHAR* const Names[] = { TEXT("city"), TEXT("city"), TEXT("outer"), TEXT("mountain") };
 	const int32 Fixed = CVarPopulation.GetValueOnGameThread();
 	Traffic.population = Fixed > 0 ? Fixed : FleetData["population"][TCHAR_TO_UTF8(Names[static_cast<int32>(District)])].integer(160);
-	Traffic.trams = District == District::City || District == District::Period ? 2 : 0;
+	Traffic.trams = District == Streets::District::City || District == Streets::District::Period ? 2 : 0;
 	Traffic.density = [this](const Link& L) {
 		const std::string& Name = Map.classes.empty() || L.tram ? std::string() : Map.classes[L.cls].name;
 		if (Name == "pass") return 0.25;

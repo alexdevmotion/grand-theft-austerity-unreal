@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Streets.h"
+#include "StreetsCheck.h"
 #include "StreetsView.h"
 #include "StreetsYard.h"
 
@@ -47,6 +48,7 @@ void UAusterityStreets::Start()
 	Params.ObjectFlags |= RF_Transient;
 	Impl->View = GetWorld()->SpawnActor<AAusterityStreetsView>(Params);
 	Impl->View->Setup(Impl->Traffic);
+	Check = FStreetsCheck::FromCommandLine(*GetWorld());
 	bRunning = true;
 	UE_LOG(LogAusterity, Log, TEXT("Streets: %d links, %d junctions"), static_cast<int32>(Impl->Map.links.size()), static_cast<int32>(Impl->Map.nodes.size()));
 }
@@ -54,6 +56,7 @@ void UAusterityStreets::Start()
 void UAusterityStreets::Deinitialize()
 {
 	bRunning = false;
+	Check.Reset();
 	Impl.Reset();
 	Super::Deinitialize();
 }
@@ -64,7 +67,9 @@ void UAusterityStreets::Tick(float Dt)
 	if (!bRunning || Dt <= 0) return;
 	SCOPE_CYCLE_COUNTER(STAT_AusterityStreetsTick);
 	TRACE_CPUPROFILER_EVENT_SCOPE(AusterityStreets);
+	const double Before = FPlatformTime::Seconds();
 	Impl->Tick(Dt);
+	if (Check) Check->Tick(*Impl, Dt, (FPlatformTime::Seconds() - Before) * 1000);
 }
 
 void UAusterityStreets::SetYear(int32 Year)

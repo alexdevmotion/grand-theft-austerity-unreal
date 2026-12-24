@@ -7,6 +7,7 @@
 
 struct FAusterityEvent;
 struct FStreets;
+class FStreetsCheck;
 
 /** Traffic, trams, lights and the Miliția. One per world. Starts by itself when the world has Data/world/roads.json. */
 UCLASS()
@@ -39,6 +40,7 @@ public:
 
 private:
 	TPimplPtr<FStreets> Impl;
+	TPimplPtr<FStreetsCheck> Check;
 	bool bRunning = false;
 
 	void Start();
