@@ -6,7 +6,7 @@ Grand Theft Austerity • S-a dat apă! — Unreal Engine 5.9 remake. Read `docs
 
 | What | Where |
 | --- | --- |
-| Original game, read only, never write here | `~/pers/austerity-after-hours` |
+| Original game, read only, never write here | `$GTA_ORIGINAL`, default `~/pers/austerity-after-hours` |
 | Working copy of the original for exporters (`node_modules` present, Node 24) | `$GTA_REFERENCE`, default `~/pers/toolchains/gta-reference` |
 | Unreal Engine 5.9.0 | `$UE_ROOT`, default `/Users/Shared/Epic Games/UE_5.9` |
 | Blood 0.0.22 | `$BLOOD_HOME`, default `~/pers/toolchains/blood/0.0.22`, compiler source and docs in `../src` |
@@ -59,7 +59,7 @@ Use Nanite for opaque static meshes, instancing for repeats, one master material
 
 36 GB of memory is the tightest resource.
 
-- `Tools/ue <command>` is the only way to run Unreal, UnrealBuildTool or the cooker. It queues on a machine-wide two-slot lock. `Tools/ue build`, `Tools/ue py <script.py>`, `Tools/ue run [args]`, `Tools/ue test <filter>`, `Tools/ue cook`. Add `--heavy` for a full cook or package, which takes both slots.
+- `Tools/ue <command>` is the only way to run Unreal, UnrealBuildTool or the cooker. It queues on machine-wide locks: one lane for compiles, two slots for editors and games. `Tools/ue build`, `Tools/ue py <script.py>`, `Tools/ue run [args]`, `Tools/ue test <filter>`, `Tools/ue cook`. Add `--heavy` for a full cook or package, which takes everything.
 - Close every editor, browser and server you open. Run browsers headless, one per agent, on your own port.
 - Work in your own worktree and branch. Warm it with `Tools/warm.sh`, which clones the built binaries and generated content from the main checkout without using extra disk space.
 - Land small and often with `Tools/land.sh "<commit subject>"`. It takes the merge lock, rebases on `main`, compiles, runs the smoke test and fast-forwards `main`. If it fails, fix it on your branch and run it again. Never push to `main` another way. Never force-push. Never leave `main` broken.

@@ -14,32 +14,37 @@ LOCKS = Path.home() / '.cache/austerity-locks'
 QUIET = ['-unattended', '-nosplash', '-nop4', '-NoSound', '-stdout', '-FullStdOutLogOutput']
 
 
-def slots(count):
-    """Hold `count` of the two slots until the process exits."""
+def take(names, count):
+    """Hold `count` of the named locks until the process exits."""
     LOCKS.mkdir(parents=True, exist_ok=True)
-    files = [open(LOCKS / f'slot{i}', 'w') for i in range(2)]
-    # Heavy jobs queue on a gate, so a stream of light jobs cannot starve them.
-    gate = open(LOCKS / 'gate', 'w')
+    files = [open(LOCKS / name, 'w') for name in names]
+    # Everyone queues on a gate, so a stream of light jobs cannot starve a heavy one.
+    gate = open(LOCKS / ('gate-' + names[0]), 'w')
     fcntl.flock(gate, fcntl.LOCK_EX)
     held, said = [], False
-    while len(held) < count:
+    while True:
         for f in files:
-            if f in held:
-                continue
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                held.append(f)
-            except OSError:
-                pass
-            if len(held) == count:
-                break
-        if len(held) < count:
-            if not said:
-                print('[ue] waiting for a slot', file=sys.stderr, flush=True)
-                said = True
-            time.sleep(1)
+            if f not in held and len(held) < count:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    held.append(f)
+                except OSError:
+                    pass
+        if len(held) == count:
+            break
+        if not said:
+            print('[ue] waiting for a slot', file=sys.stderr, flush=True)
+            said = True
+        time.sleep(1)
     fcntl.flock(gate, fcntl.LOCK_UN)
     return held
+
+
+def slots(verb, heavy):
+    """Compiles have one lane of their own. Editors and games share two. A heavy job takes all three."""
+    if heavy:
+        return take(['build'], 1) + take(['slot0', 'slot1'], 2)
+    return take(['build'], 1) if verb == 'build' else take(['slot0', 'slot1'], 1)
 
 
 def main():
@@ -55,7 +60,8 @@ def main():
         config = 'Development'
         if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
             config, extra = extra[0], extra[1:]
-        run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload', *extra]
+        run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload',
+               '-MaxParallelActions=8', *extra]
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])
@@ -76,7 +82,7 @@ def main():
         run = rest
     else:
         sys.exit(f'unknown command {verb}')
-    held = slots(2 if heavy else 1)
+    held = slots(verb, heavy)
     try:
         code = subprocess.call([str(a) for a in run], cwd=ROOT)
     finally:
