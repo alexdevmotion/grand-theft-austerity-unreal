@@ -1,0 +1,189 @@
+#include "StreetsView.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "StreetCar.h"
+
+using namespace Streets;
+
+namespace
+{
+	const FLinearColor Palette[] = {
+		FLinearColor(0.62f, 0.58f, 0.47f), FLinearColor(0.42f, 0.03f, 0.03f), FLinearColor(0.10f, 0.17f, 0.30f), FLinearColor(0.72f, 0.72f, 0.70f),
+		FLinearColor(0.16f, 0.24f, 0.13f), FLinearColor(0.55f, 0.30f, 0.05f), FLinearColor(0.05f, 0.05f, 0.06f), FLinearColor(0.35f, 0.42f, 0.48f)
+	};
+}
+
+AAusterityStreetsView::AAusterityStreetsView()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	PrimaryActorTick.bCanEverTick = false;
+}
+
+UMaterialInterface* AAusterityStreetsView::Colour(const FLinearColor& Tint, float Glow)
+{
+	UMaterialInterface* Lamp = Glow > 0 ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Streets/M_StreetLamp.M_StreetLamp"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Lamp ? Lamp : Plain, this);
+	Material->SetVectorParameterValue(TEXT("Color"), Tint);
+	Material->SetScalarParameterValue(TEXT("Glow"), Glow);
+	return Material;
+}
+
+UInstancedStaticMeshComponent* AAusterityStreetsView::AddComponent(UStaticMesh* Mesh, UMaterialInterface* Material, float CullDistance)
+{
+	UInstancedStaticMeshComponent* Component = NewObject<UInstancedStaticMeshComponent>(this);
+	Component->SetStaticMesh(Mesh);
+	if (Material) Component->SetMaterial(0, Material);
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Component->SetMobility(EComponentMobility::Movable);
+	Component->SetCanEverAffectNavigation(false);
+	Component->SetCullDistances(0, CullDistance);
+	Component->bDisableCollision = true;
+	Component->SetupAttachment(RootComponent);
+	Component->RegisterComponent();
+	Components.Add(Component);
+	return Component;
+}
+
+void AAusterityStreetsView::Setup(const Traffic& Traffic)
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	for (const FLinearColor& Tint : Palette) Paints.AddDefaulted_GetRef().Component = AddComponent(Cube, Colour(Tint), 60000);
+	Cabins.Component = AddComponent(Cube, Colour(FLinearColor(0.02f, 0.025f, 0.03f)), 60000);
+	Wheels.Component = AddComponent(Cylinder, Colour(FLinearColor(0.015f, 0.015f, 0.015f)), 18000);
+	Trams.Component = AddComponent(Cube, Colour(FLinearColor(0.45f, 0.05f, 0.03f)), 90000);
+	BrakeLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.02f, 0.01f), 14), 60000);
+	HeadLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.86f, 0.62f), 18), 90000);
+	Lights[0].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.03f, 0.01f), 22), 60000);
+	Lights[1].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.42f, 0.02f), 22), 60000);
+	Lights[2].Component = AddComponent(Cylinder, Colour(FLinearColor(0.05f, 1, 0.32f), 22), 60000);
+
+	// The original hangs three 30 cm lenses on the arm at each corner. Red is on top.
+	for (int32 N = 0; N < static_cast<int32>(Traffic.map.nodes.size()); ++N)
+	{
+		const Node& At = Traffic.map.nodes[N];
+		if (!At.lights) continue;
+		for (int32 Side = 0; Side < 4; ++Side)
+		{
+			// Corner frames in the original's axes: x right, z back, turned about y.
+			const double Yaw = Side * Pi / 2, C = FMath::Cos(Yaw), S = FMath::Sin(Yaw);
+			FLens Lens;
+			Lens.Node = N;
+			Lens.bNorthSouth = Side % 2 == 0;
+			for (int32 Row = 0; Row < 3; ++Row)
+			{
+				const double X = 5.5, Z = 8.81;
+				const Vec Offset = StreetMap::fromRef(X * C + Z * S, 5.21 - Row * 0.42, -X * S + Z * C);
+				const FVector Place = StreetUnits::To({ At.at.x + Offset.x, At.at.y + Offset.y, Offset.z });
+				// The cylinder's axis points along the street, towards the driver.
+				const FVector Facing = StreetUnits::To(StreetMap::fromRef(S, 0, C)).GetSafeNormal();
+				Lens.Place[Row] = FTransform(FRotationMatrix::MakeFromZ(Facing).ToQuat(), Place, FVector(0.27, 0.27, 0.02));
+			}
+			Lenses.Add(Lens);
+		}
+	}
+	LensShown.Init(255, Lenses.Num());
+	for (FBatch& Batch : Lights)
+	{
+		TArray<FTransform> Hidden;
+		Hidden.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), Lenses.Num());
+		Batch.Component->AddInstances(Hidden, false, true);
+	}
+}
+
+void AAusterityStreetsView::Flush(FBatch& Batch)
+{
+	UInstancedStaticMeshComponent* Component = Batch.Component.Get();
+	if (!Component) return;
+	const int32 Now = Component->GetInstanceCount();
+	if (Now < Batch.Places.Num())
+	{
+		TArray<FTransform> Extra;
+		Extra.Append(Batch.Places.GetData() + Now, Batch.Places.Num() - Now);
+		Component->AddInstances(Extra, false, true);
+	}
+	// Spare instances wait out of sight. Removing and adding them would rebuild the buffers.
+	while (Batch.Places.Num() < Now) Batch.Places.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
+	if (Batch.Places.Num()) Component->BatchUpdateInstancesTransforms(0, Batch.Places, true, true, false);
+	Batch.Places.Reset();
+}
+
+void AAusterityStreetsView::ShowLights(const Traffic& Traffic)
+{
+	bool bChanged[3] = {};
+	for (int32 N = 0; N < Lenses.Num(); ++N)
+	{
+		const Light Now = Traffic.map.light(Lenses[N].Node, Lenses[N].bNorthSouth, Traffic.time);
+		uint8 Lit = Now == Light::Red ? 0 : Now == Light::Amber ? 1 : Now == Light::Green ? 2 : 3;
+		// In a power cut the lamps are dead, not flashing.
+		if (Lit == LensShown[N]) continue;
+		for (int32 Row = 0; Row < 3; ++Row)
+		{
+			if (Row != Lit && Row != LensShown[N] && LensShown[N] != 255) continue;
+			FTransform Place = Lenses[N].Place[Row];
+			if (Row != Lit) Place.SetScale3D(FVector::ZeroVector);
+			Lights[Row].Component->UpdateInstanceTransform(N, Place, true, false, true);
+			bChanged[Row] = true;
+		}
+		LensShown[N] = Lit;
+	}
+	for (int32 Row = 0; Row < 3; ++Row)
+		if (bChanged[Row]) Lights[Row].Component->MarkRenderStateDirty();
+}
+
+void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip)
+{
+	for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
+	{
+		const Agent& A = Traffic.agents[I];
+		if (!A.active || Skip.Contains(I)) continue;
+		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(A.front.z - A.rear.z, A.shape.base));
+		const FTransform Car(FRotator(Pitch, FMath::RadiansToDegrees(A.pose.yaw), 0), StreetUnits::To(A.pose.at));
+		const Shape& S = A.shape;
+		const auto Box = [&Car](double X, double Y, double Z, double L, double W, double H) {
+			return FTransform(FQuat::Identity, FVector(X, Y, Z) * 100, FVector(L, W, H)) * Car;
+		};
+		if (S.kind == Kind::Tram)
+		{
+			Trams.Places.Add(Box(0, 0, 0.35 + (S.height - 0.35) * 0.5, S.length, S.width, S.height - 0.35));
+			Cabins.Places.Add(Box(0, 0, S.height * 0.66, S.length * 0.96, S.width + 0.02, S.height * 0.3));
+			continue;
+		}
+		FBatch& Paint = Paints[A.paint % UE_ARRAY_COUNT(Palette)];
+		if (S.kind == Kind::Car)
+		{
+			Paint.Places.Add(Box(0, 0, 0.22 + S.height * 0.2, S.length, S.width, S.height * 0.4));
+			Cabins.Places.Add(Box(-S.length * 0.04, 0, S.height * 0.78, S.length * 0.48, S.width * 0.84, S.height * 0.38));
+			Paint.Places.Add(Box(-S.length * 0.05, 0, S.height * 0.985, S.length * 0.4, S.width * 0.82, 0.04));
+		}
+		else
+		{
+			Paint.Places.Add(Box(S.length * 0.36, 0, S.height * 0.55, S.length * 0.26, S.width, S.height * 0.75));
+			Cabins.Places.Add(Box(S.length * 0.365, 0, S.height * 0.72, S.length * 0.26, S.width + 0.02, S.height * 0.22));
+			Paint.Places.Add(Box(-S.length * 0.14, 0, S.height * 0.52, S.length * 0.7, S.width * 0.98, S.height * 0.55));
+		}
+		const double R = S.kind == Kind::Car ? 0.3 : 0.5;
+		for (int32 W = 0; W < 4; ++W)
+		{
+			const double X = (W < 2 ? 0.5 : -0.5) * S.base, Y = (W % 2 ? 0.5 : -0.5) * (S.width - 0.18);
+			const FRotator Turn(0, W < 2 ? FMath::RadiansToDegrees(A.wheel) : 0, 0);
+			Wheels.Places.Add(FTransform(FRotator(0, 0, 90).Quaternion(), FVector::ZeroVector, FVector(R * 2, R * 2, 0.17)) *
+				FTransform(Turn, FVector(X, Y, R) * 100) * Car);
+		}
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			HeadLamps.Places.Add(Box(S.length * 0.5, Side * S.width * 0.34, 0.62, 0.04, 0.17, 0.12));
+			if (A.braking) BrakeLamps.Places.Add(Box(-S.length * 0.5, Side * S.width * 0.38, 0.66, 0.04, 0.24, 0.12));
+		}
+	}
+	for (FBatch& Paint : Paints) Flush(Paint);
+	Flush(Cabins);
+	Flush(Wheels);
+	Flush(Trams);
+	Flush(BrakeLamps);
+	Flush(HeadLamps);
+	ShowLights(Traffic);
+}
