@@ -6,7 +6,6 @@
 #include "AusterityCourse.h"
 #include "AusterityData.h"
 #include "AusterityLog.h"
-#include "AusterityStandIn.h"
 #include "AusterityState.h"
 #include "Chaos/ChaosScene.h"
 #include "Engine/World.h"
@@ -72,9 +71,6 @@ namespace
 		{TEXT("Ministry van"), 2.12, 5.04, 2.43, 2100, 3.184, 0.48, 0.645, -1.14, -0.75, 1.415}};
 	static_assert(UE_ARRAY_COUNT(Specs) == UAusterityVehicleWorld::FleetCount);
 
-	/** Height of the driver's hip point above the original's seat datum, metres. */
-	constexpr double Hip = 0.5;
-
 	TArray<FAusterityCarModel> LoadFleet()
 	{
 		TArray<uint8> Json;
@@ -88,7 +84,7 @@ namespace
 			Model.Name = Spec.Name;
 			Model.Size = FVector(Spec.D, Spec.W, Spec.H);
 			Model.bHeavy = Spec.Mass > 3500;
-			Model.Seat = FVector(-Spec.SeatZ, -Spec.SeatX, Spec.SeatY + Hip);
+			Model.Seat = FVector(-Spec.SeatZ, -Spec.SeatX, Spec.SeatY + FAusterityCarModel::Hip);
 			Model.DoorX = -Spec.DoorZ;
 			Model.DoorWidth = Spec.Door;
 			// src/fleet.ts doorSpace.
@@ -110,8 +106,13 @@ namespace
 				&& aus_vehicle_derive(Params.Get(), Derived.Get()) == AUS_OK;
 			if (!Model.bFromFleet)
 			{
-				AusterityStandIn::Params(Style, *Params);
-				AusterityStandIn::Derive(*Params, *Derived);
+				UE_LOG(LogAusterity, Error, TEXT("Data/vehicles/fleet.json has no usable entry for style %d. It drives like the first car"), Style);
+				if (Style > 0)
+				{
+					*Params = *Fleet[0].Params;
+					*Derived = *Fleet[0].Derived;
+				}
+				else aus_vehicle_derive(Params.Get(), Derived.Get());
 			}
 			// The wheels must sit in the arches the player sees, so the mesh decides where they are.
 			if (const FAusterityCarMeshes* Mesh = FAusterityCarMeshes::Find(Style); Mesh && Mesh->Wheels.Num() == int32(Params->wheel_count))
@@ -124,13 +125,11 @@ namespace
 					Params->wheel_radius[Axle] = Left.Radius / 100;
 				}
 				Model.Seat = Mesh->Hip / 100;
-				if (Model.bFromFleet) aus_vehicle_derive(Params.Get(), Derived.Get());
-				else AusterityStandIn::Derive(*Params, *Derived);
+				aus_vehicle_derive(Params.Get(), Derived.Get());
 			}
 			Model.Params = Params;
 			Model.Derived = Derived;
 		}
-		if (!Fleet[0].bFromFleet) UE_LOG(LogAusterity, Warning, TEXT("Cars use the built-in stand-in numbers: Data/vehicles/fleet.json did not load"));
 		return Fleet;
 	}
 }

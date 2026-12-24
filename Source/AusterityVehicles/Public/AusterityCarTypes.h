@@ -67,6 +67,8 @@ struct FAusterityWheelFrame
 	float Aquaplane = 0;
 	uint8 Surface = 0;
 	bool bGrounded = false;
+	/** Climbing or dropping off an edge, such as a kerb. */
+	bool bEdge = false;
 	FVector3f Contact = FVector3f::ZeroVector;
 };
 

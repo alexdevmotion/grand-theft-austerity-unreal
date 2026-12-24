@@ -1,0 +1,265 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "AusterityCar.h"
+#include "AusterityCarSim.h"
+#include "AusterityEvents.h"
+#include "AusterityVehicleWorld.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "GameFramework/DefaultPawn.h"
+#include "GameFramework/WorldSettings.h"
+#include "Misc/AutomationTest.h"
+
+namespace
+{
+	constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
+	constexpr float Frame = 1.f / 60;
+
+	/** One flat street and nothing else. */
+	struct FYard
+	{
+		UGameInstance* Instance = nullptr;
+		UWorld* World = nullptr;
+		TArray<FAusterityEvent> Heard;
+
+		FYard()
+		{
+			Instance = NewObject<UGameInstance>(GEngine);
+			Instance->AddToRoot();
+			Instance->InitializeStandalone(TEXT("DriveTestWorld"));
+			World = Instance->GetWorld();
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+			World->GetWorldSettings()->NotifyBeginPlay();
+			Block(FVector(0, 0, -50), FVector(200000, 200000, 100));
+			UAusterityEvents::Get(World)->On(NAME_None).AddLambda([this](const FAusterityEvent& Event) { Heard.Add(Event); });
+		}
+		~FYard()
+		{
+			World->EndPlay(EEndPlayReason::Quit);
+			Instance->Shutdown();
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			Instance->RemoveFromRoot();
+		}
+		AActor* Block(const FVector& Centre, const FVector& Size)
+		{
+			AStaticMeshActor* Actor = World->SpawnActor<AStaticMeshActor>(Centre, FRotator::ZeroRotator);
+			UStaticMeshComponent* Mesh = Actor->GetStaticMeshComponent();
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Actor->SetActorScale3D(Size / 100);
+			Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+			return Actor;
+		}
+		ADefaultPawn* Walker(const FVector& Feet)
+		{
+			ADefaultPawn* Pawn = World->SpawnActor<ADefaultPawn>(Feet + FVector(0, 0, 40), FRotator::ZeroRotator);
+			return Pawn;
+		}
+		AAusterityCar* Car(int32 Style, const FVector& Where = FVector::ZeroVector, float Yaw = 0)
+		{
+			return UAusterityVehicleWorld::Get(World)->SpawnCar(Style, FTransform(FRotator(0, Yaw, 0), Where));
+		}
+		void Step()
+		{
+			World->Tick(LEVELTICK_All, Frame);
+			// Tick functions run once per engine frame.
+			++GFrameCounter;
+		}
+		void Tick(float Seconds, TFunction<bool()> Until = nullptr)
+		{
+			for (float Gone = 0; Gone < Seconds; Gone += Frame)
+			{
+				Step();
+				if (Until && Until()) return;
+			}
+		}
+		int32 Count(FName Name) const
+		{
+			return Heard.FilterByPredicate([Name](const FAusterityEvent& Event) { return Event.Name == Name; }).Num();
+		}
+		/** Do what a body does: walk to the goal, or be where the car says. Returns the seconds it took, or -1. */
+		float Follow(AAusterityCar* Car, APawn* Body, float Seconds, TArray<EAusterityBoarding>* Phases = nullptr)
+		{
+			for (float Gone = 0; Gone < Seconds; Gone += Frame)
+			{
+				FAusterityBoardingPose Pose;
+				if (!Car->BoardingPose(Body, Pose)) return Gone;
+				if (Phases && (Phases->IsEmpty() || Phases->Last() != Pose.Phase)) Phases->Add(Pose.Phase);
+				if (Pose.Phase == EAusterityBoarding::Walking)
+				{
+					const FVector Way = (Pose.Goal - Body->GetActorLocation()) * FVector(1, 1, 0);
+					Body->AddActorWorldOffset(Way.GetClampedToMaxSize(Pose.Pace * Frame));
+				}
+				else if (Pose.Phase != EAusterityBoarding::Stopping)
+				{
+					Body->SetActorEnableCollision(false);
+					Body->SetActorLocationAndRotation(Pose.Body.GetLocation() + FVector(0, 0, 40), Pose.Body.Rotator());
+				}
+				Step();
+			}
+			return -1;
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveFleetTest, "Austerity.Drive.Fleet", Flags)
+bool FDriveFleetTest::RunTest(const FString&)
+{
+	for (int32 Style = 0; Style < UAusterityVehicleWorld::FleetCount; ++Style)
+	{
+		const FAusterityCarModel& Model = UAusterityVehicleWorld::Model(Style);
+		TestTrue(FString::Printf(TEXT("%s (%d) reads its numbers from fleet.json"), *Model.Name, Style), Model.bFromFleet);
+		TestTrue(FString::Printf(TEXT("%s has a driver's seat on the left"), *Model.Name), Model.Seat.Y < 0);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveRestTest, "Austerity.Drive.Rest", Flags)
+bool FDriveRestTest::RunTest(const FString&)
+{
+	FYard Yard;
+	for (const int32 Style : {0, 7, 9, 11, 31})
+	{
+		AAusterityCar* Car = Yard.Car(Style, FVector(0, 0, 0));
+		Yard.Tick(3);
+		const FVector At = Car->GetActorLocation();
+		TestTrue(FString::Printf(TEXT("%s stands at its drawn height, off by %.1f cm"), *Car->Model().Name, At.Z), FMath::Abs(At.Z) < 3);
+		TestTrue(FString::Printf(TEXT("%s stays level"), *Car->Model().Name), Car->GetActorUpVector().Z > 0.999);
+		Yard.Tick(1);
+		TestTrue(FString::Printf(TEXT("%s does not creep"), *Car->Model().Name), FVector::Dist(At, Car->GetActorLocation()) < 0.5);
+		Car->Destroy();
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveBoardTest, "Austerity.Drive.Boarding", Flags)
+bool FDriveBoardTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+
+	// From the far side one walks round the bumper to the free door.
+	AActor* Wall = Yard.Block(FVector(0, 190, 80), FVector(500, 20, 160));
+	ADefaultPawn* Ilie = Yard.Walker(FVector(420, 60, 0));
+	TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
+	TArray<EAusterityBoarding> Phases;
+	const float Took = Yard.Follow(Car, Ilie, 8, &Phases);
+	TestTrue(FString::Printf(TEXT("At the wheel after %.1f s"), Took), Took > 1 && Took < 6);
+	TestEqual(TEXT("Walked, then entered"), Phases, TArray<EAusterityBoarding>{EAusterityBoarding::Walking, EAusterityBoarding::Entering});
+	TestTrue(TEXT("Ilie is the driver"), Car->DriverActor() == Ilie);
+	TestEqual(TEXT("The door opened once"), Yard.Heard.FilterByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("vehicle.door") && Event.Value > 0; }).Num(), 1);
+	Yard.Tick(1);
+	TestTrue(TEXT("and shut"), Car->DoorOpen(-1) == 0 && Car->DoorOpen(1) == 0);
+	TestEqual(TEXT("Entering is announced"), Yard.Count(TEXT("vehicle.enter")), 1);
+
+	// With the left door against a wall one leaves by the right.
+	Wall->SetActorLocation(FVector(0, -190, 80));
+	Yard.Tick(0.1f);
+	TestTrue(TEXT("Leaving begins"), Car->BeginLeaving(Ilie));
+	TestTrue(TEXT("Out of the car"), Yard.Follow(Car, Ilie, 5) > 0.5f);
+	TestTrue(TEXT("on the right"), Ilie->GetActorLocation().Y > 90);
+	TestTrue(TEXT("Nobody drives"), Car->DriverActor() == nullptr && Car->VehicleStatus().Driver == EAusterityDriver::Nobody);
+
+	// Both doors blocked.
+	Yard.Block(FVector(0, 190, 80), FVector(500, 20, 160));
+	Ilie->SetActorLocation(FVector(420, 0, 40));
+	Yard.Tick(0.1f);
+	TestFalse(TEXT("No way in between two walls"), Car->BeginBoarding(Ilie));
+	TestTrue(TEXT("and the player is told"), Yard.Count(TEXT("toast")) > 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveTakeoverTest, "Austerity.Drive.Takeover", Flags)
+bool FDriveTakeoverTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(7);
+	ADefaultPawn* Owner = Yard.Walker(FVector(-2000, 0, 0));
+	Car->TakeSeat(Owner);
+	TestEqual(TEXT("A civilian drives"), Car->VehicleStatus().Driver, EAusterityDriver::Civilian);
+	Yard.Tick(1);
+	FAusterityDriveInput Cruise;
+	Cruise.Throttle = 0.45f;
+	Car->SetDriveInput(Cruise);
+	Yard.Tick(12, [&] { return Car->VehicleStatus().SpeedKmh > 28; });
+	TestTrue(TEXT("The Tico is moving"), Car->VehicleStatus().SpeedKmh > 20);
+
+	// Waved down: it stops first and only then the walk to the door begins.
+	ADefaultPawn* Ilie = Yard.Walker(Car->GetActorLocation() * FVector(1, 1, 0) + FVector(700, -300, 0));
+	TestTrue(TEXT("The driver is hailed"), Car->BeginBoarding(Ilie));
+	TArray<EAusterityBoarding> Phases;
+	bool bPulled = false;
+	for (float Gone = 0; Gone < 14; Gone += Frame)
+	{
+		FAusterityBoardingPose Pose, Them;
+		if (!Car->BoardingPose(Ilie, Pose)) break;
+		if (Car->BoardingPose(Owner, Them)) bPulled = Them.Phase == EAusterityBoarding::Pulled;
+		if (Phases.IsEmpty() || Phases.Last() != Pose.Phase) Phases.Add(Pose.Phase);
+		Yard.Follow(Car, Ilie, Frame * 0.5f);
+	}
+	TestEqual(TEXT("Stopped, walked, entered"), Phases, TArray<EAusterityBoarding>{EAusterityBoarding::Stopping, EAusterityBoarding::Walking, EAusterityBoarding::Entering});
+	TestTrue(TEXT("The owner was pulled out"), bPulled);
+	TestTrue(TEXT("Ilie has the car"), Car->DriverActor() == Ilie);
+	TestTrue(TEXT("The owner stands beside it"), !Owner->GetAttachParentActor() && FVector::Dist2D(Owner->GetActorLocation(), Car->GetActorLocation()) > 100);
+	TestEqual(TEXT("The crowd hears about the owner"), Yard.Count(TEXT("vehicle.driver_out")), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveInterruptTest, "Austerity.Drive.Interrupted", Flags)
+bool FDriveInterruptTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	ADefaultPawn* Ilie = Yard.Walker(FVector(100, -330, 0));
+	TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
+	Yard.Follow(Car, Ilie, 0.1f);
+	Car->CancelBoarding(Ilie);
+	FAusterityBoardingPose Pose;
+	TestFalse(TEXT("A second press lets go"), Car->BoardingPose(Ilie, Pose));
+
+	// Somebody parks in the swing of the open door.
+	TestTrue(TEXT("Boarding begins again"), Car->BeginBoarding(Ilie));
+	for (int32 Step = 0; Step < 400 && Car->DoorOpen(-1) < 0.5f; ++Step) Yard.Follow(Car, Ilie, Frame * 0.5f);
+	TestTrue(TEXT("The door is open"), Car->DoorOpen(-1) >= 0.5f);
+	Yard.Block(FVector(30, -170, 60), FVector(60, 60, 120));
+	Yard.Follow(Car, Ilie, 3);
+	TestFalse(TEXT("The move ends"), Car->BoardingPose(Ilie, Pose));
+	TestTrue(TEXT("without a driver"), Car->DriverActor() == nullptr);
+	TestTrue(TEXT("and Ilie stands outside"), Ilie->GetActorLocation().Y < -90 && Ilie->GetActorEnableCollision());
+	Yard.Tick(1);
+	TestEqual(TEXT("with the door shut"), Car->DoorOpen(-1), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveSaveTest, "Austerity.Drive.Checkpoint", Flags)
+bool FDriveSaveTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(0);
+	Car->ApplyImpact(FVector(215, -60, 60), FVector(-90000, 20000, 0), 0.5f);
+	Car->Fuel = 0.4f;
+	FJsonObject Kept;
+	Car->SaveState(Kept);
+	AAusterityCar* Next = Yard.Car(0, FVector(2000, 0, 0));
+	Next->LoadState(Kept);
+	TestEqual(TEXT("Front damage"), Next->Damage.Front, Car->Damage.Front);
+	TestEqual(TEXT("Bent wheels"), Next->Damage.Alignment, Car->Damage.Alignment);
+	TestEqual(TEXT("Broken lamps"), Next->Damage.LampsOut, Car->Damage.LampsOut);
+	TestEqual(TEXT("Fuel"), Next->Fuel, 0.4f);
+	TestTrue(TEXT("Something was damaged"), Car->Damage.Front > 0.4f);
+	Next->LoadState(FJsonObject());
+	TestEqual(TEXT("An empty record is a sound car"), Next->Damage.Worst(), 0.f);
+	return true;
+}
+
+#endif

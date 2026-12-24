@@ -1,0 +1,22 @@
+# Drive
+
+Status: `missing`, `partial`, `playable` or `verified`. A row counts only with proof that ran.
+
+| Feature | Original | Status | Proof |
+| --- | --- | --- | --- |
+| One car class for all 32 vehicles, numbers from `fleet.json` | `src/fleet.ts` | verified | `Austerity.Drive.Fleet`, `Austerity.Drive.Rest` |
+| Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | Handling course telemetry, see [handling.md](../handling.md) |
+| Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding` |
+| Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
+| A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
+| Damage, fuel and engine survive a checkpoint | `src/checkpoint.ts` | verified | `Austerity.Drive.Checkpoint` |
+
+## How a body gets into a car
+
+The vehicle decides where the body is. The body decides how that looks.
+
+1. On `vehicle` (F) the pawn finds the nearest actor with `IAusterityVehicle` and calls `BeginBoarding(this)`. The car stops, picks a door and shows a notice if there is none.
+2. Every frame `BoardingPose(this, Pose)` returns true while the move runs. In `Stopping` stand still. In `Walking` walk to `Goal` at `Pace` with normal movement. In `Entering`, `Leaving` and `Pulled` put the body at `Pose.Body` without collision and drive the animation with `Progress`, `Seat`, `Hand`, `Grip` and `Haul`.
+3. `IAusterityPassenger::BoardingEnded` says how it ended. On `Seated` the body attaches itself to the vehicle at `Where`, and the player's controller already possesses the car. F in the car starts `Leaving`: the controller goes back to the body as soon as the door opens.
+4. Pressing F again while stopping or walking calls `CancelBoarding`.
+5. A driver with a body gets `Pulled` poses through the same call. Without one, `vehicle.driver_out` says where the crowd may put somebody.

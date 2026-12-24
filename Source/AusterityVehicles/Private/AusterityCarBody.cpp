@@ -31,10 +31,14 @@ void UAusterityCarBody::Clear()
 	Parts.Reset();
 	Paints.Reset();
 	Beams.Reset();
+	BlinkL.Reset();
+	BlinkR.Reset();
+	Fragile.Reset();
+	HeadBits[0] = HeadBits[1] = 0;
 	Shown.Reset();
 }
 
-UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At)
+UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At, int32 Blinks)
 {
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Car, MakeUniqueObjectName(&Car, UStaticMeshComponent::StaticClass(), Name), RF_Transient);
 	Part->SetMobility(EComponentMobility::Movable);
@@ -50,6 +54,13 @@ UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name,
 	{
 		UMaterialInterface* Source = Part->GetMaterial(Slot);
 		if (!Source) continue;
+		if (Blinks)
+		{
+			UMaterialInstanceDynamic* Lens = UMaterialInstanceDynamic::Create(Source, &Car);
+			Part->SetMaterial(Slot, Lens);
+			(Blinks < 0 ? BlinkL : BlinkR).Add(Lens);
+			continue;
+		}
 		TObjectPtr<UMaterialInstanceDynamic>& Paint = Paints.FindOrAdd(Source);
 		if (!Paint) Paint = UMaterialInstanceDynamic::Create(Source, &Car);
 		Part->SetMaterial(Slot, Paint);
@@ -93,7 +104,18 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 				for (const FAusterityCarMeshes::FPart& Other : Meshes->Parts)
 					if (Other.Name == Part->Parent) At -= Other.Pivot;
 			}
-			AddPart(Car, Part->Name, Mesh, Parent, At);
+			AddPart(Car, Part->Name, Mesh, Parent, At, Part->Name.ToString().Contains(TEXT("Indicator")) ? (Part->Pivot.Y < 0 ? -1 : 1) : 0);
+		}
+		int32 Lamp = 0, Pane = 0;
+		for (const FAusterityCarMeshes::FPart& Piece : Meshes->Parts)
+		{
+			const bool bLamp = Piece.Group == TEXT("lamp"), bGlass = Piece.Group == TEXT("glass");
+			if (!bLamp && !bGlass) continue;
+			const int32 Bit = 1 << FMath::Min(bLamp ? Lamp++ : Pane++, 30);
+			if (!Piece.bBreakable) continue;
+			const FVector Centre = Piece.Pivot + (Piece.Bounds.IsValid ? Piece.Bounds.GetCenter() : FVector::ZeroVector);
+			Fragile.Add({Piece.Name, Centre, Bit, bLamp});
+			if (bLamp && Piece.Name.ToString().Contains(TEXT("Head"))) HeadBits[Centre.Y < 0 ? 0 : 1] |= Bit;
 		}
 		for (int32 Wheel = 0; Wheel < Meshes->Wheels.Num() && Wheel < FAusterityCarFrame::MaxWheels; ++Wheel)
 			WheelRest[Wheel] = Meshes->Wheels[Wheel].Centre;
@@ -240,20 +262,25 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 	Tell(TEXT("Wetness"), Rain);
 	if (Car.Indicator != EAusterityIndicator::Off)
 	{
-		const bool bWas = BlinkPhase < 0.5f;
 		BlinkPhase = FMath::Fmod(BlinkPhase + Dt * 1.45f, 1.f);
-		if (bWas != (BlinkPhase < 0.5f)) UAusterityEvents::Send(&Car, TEXT("vehicle.relay"), NAME_None, BlinkPhase < 0.5f, Car.GetActorLocation(), &Car);
 	}
 	else BlinkPhase = 0;
 	const float Blink = Car.Indicator != EAusterityIndicator::Off && BlinkPhase < 0.5f ? 1 : 0;
-	Tell(TEXT("IndicatorLeft"), Car.Indicator != EAusterityIndicator::Right ? Blink : 0);
-	Tell(TEXT("IndicatorRight"), Car.Indicator != EAusterityIndicator::Left ? Blink : 0);
+	const auto Signal = [this](const TArray<TObjectPtr<UMaterialInstanceDynamic>>& Lenses, const TCHAR* Key, float Value)
+	{
+		float& Last = Shown.FindOrAdd(Key, -1000);
+		if (Last == Value) return;
+		Last = Value;
+		for (UMaterialInstanceDynamic* Lens : Lenses) Lens->SetScalarParameterValue(TEXT("Indicator"), Value);
+	};
+	Signal(BlinkL, TEXT("BlinkL"), Car.Indicator != EAusterityIndicator::Right ? Blink : 0);
+	Signal(BlinkR, TEXT("BlinkR"), Car.Indicator != EAusterityIndicator::Left ? Blink : 0);
 	Tell(TEXT("Mist"), Car.Mist);
 	const bool bLit = Glow > 0.05f;
 	for (int32 Side = 0; Side < Beams.Num(); ++Side)
 	{
 		USpotLightComponent* Beam = Beams[Side];
-		const bool bOut = Car.Damage.LampsOut & (1 << Side);
+		const bool bOut = HeadBits[Side] && (Car.Damage.LampsOut & HeadBits[Side]) == HeadBits[Side];
 		// One shadowed beam pair for the player. Traffic lights the road with one plain cone.
 		const bool bMine = Car.VehicleStatus().Driver == EAusterityDriver::Player;
 		const bool bShow = bLit && !bOut && (bMine || Side == 0);
@@ -264,24 +291,17 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 
 void UAusterityCarBody::Crumple(AAusterityCar& Car, const FVector& Where, const FVector& Push, float Amount)
 {
-	ShowDamage(Car);
-	if (!Meshes || Amount < 0.08f) return;
 	const float Reach = 45 + Amount * 110;
-	int32 Lamp = 0, Pane = 0;
-	for (const FAusterityCarMeshes::FPart& Piece : Meshes->Parts)
+	for (const FFragile& Piece : Fragile)
 	{
-		const bool bLamp = Piece.Group == TEXT("lamp"), bGlass = Piece.Group == TEXT("glass");
-		const int32 Bit = bLamp ? Lamp++ : bGlass ? Pane++ : 0;
-		if (!Piece.bBreakable || !(bLamp || bGlass)) continue;
-		UStaticMeshComponent* Seen = Part(Piece.Name);
-		if (!Seen || !Seen->IsVisible()) continue;
-		const FVector Centre = Piece.Pivot + (Piece.Bounds.IsValid ? Piece.Bounds.GetCenter() : FVector::ZeroVector);
+		int32& Gone = Piece.bLamp ? Car.Damage.LampsOut : Car.Damage.GlassOut;
 		// Lamps go in a knock. Glass needs a harder one.
-		if (FVector::Dist(Centre, Where) > (bLamp ? Reach : Reach * 0.8f) || Amount < (bLamp ? 0.1f : 0.34f)) continue;
-		Seen->SetVisibility(false);
-		(bLamp ? Car.Damage.LampsOut : Car.Damage.GlassOut) |= 1 << FMath::Min(Bit, 30);
-		UAusterityEvents::Send(&Car, TEXT("vehicle.glass"), Piece.Name, Amount, Car.GetActorTransform().TransformPosition(Centre), &Car);
+		if ((Gone & Piece.Bit) || Amount < (Piece.bLamp ? 0.1f : 0.34f)) continue;
+		if (FVector::Dist(Piece.Centre, Where) > (Piece.bLamp ? Reach : Reach * 0.8f)) continue;
+		Gone |= Piece.Bit;
+		UAusterityEvents::Send(&Car, TEXT("break"), TEXT("glass"), 2 + Amount * 10, Car.GetActorTransform().TransformPosition(Piece.Centre), &Car);
 	}
+	ShowDamage(Car);
 }
 
 void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
@@ -293,11 +313,6 @@ void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
 	Tell(TEXT("DamageRight"), D.Right);
 	Tell(TEXT("DamageRoof"), D.Roof);
 	Tell(TEXT("Damage"), D.Worst());
-}
-
-void UAusterityCarBody::Mend(AAusterityCar& Car)
-{
-	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& Pair : Parts)
-		if (Pair.Value) Pair.Value->SetVisibility(true);
-	ShowDamage(Car);
+	for (const FFragile& Piece : Fragile)
+		if (UStaticMeshComponent* Seen = Part(Piece.Part)) Seen->SetVisibility(!((Piece.bLamp ? D.LampsOut : D.GlassOut) & Piece.Bit));
 }

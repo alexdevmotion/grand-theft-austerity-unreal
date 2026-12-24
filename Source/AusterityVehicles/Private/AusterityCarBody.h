@@ -27,7 +27,6 @@ public:
 	/** Bend and break what a hit reaches. Where and Push are in the car's frame. */
 	void Crumple(AAusterityCar& Car, const FVector& Where, const FVector& Push, float Amount);
 	void ShowDamage(AAusterityCar& Car);
-	void Mend(AAusterityCar& Car);
 
 	/** Centimetres, in the car's frame. */
 	FVector DriverEye() const { return Eye; }
@@ -38,6 +37,14 @@ private:
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY(Transient) TMap<TObjectPtr<UMaterialInterface>, TObjectPtr<UMaterialInstanceDynamic>> Paints;
 	UPROPERTY(Transient) TArray<TObjectPtr<USpotLightComponent>> Beams;
+	/** Turn signals light one side at a time, so their lenses have materials of their own. Left, then right. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BlinkL;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BlinkR;
+	/** Lamps and glass that can break, with their bit in FAusterityCarDamage. */
+	struct FFragile { FName Part; FVector Centre; int32 Bit; bool bLamp; };
+	TArray<FFragile> Fragile;
+	/** Which lamps feed the two beams. */
+	int32 HeadBits[2] = {0, 0};
 	const FAusterityCarMeshes* Meshes = nullptr;
 	TMap<FName, float> Shown;
 	FVector Eye = FVector(5, -36, 116);
@@ -51,7 +58,7 @@ private:
 	float Glow = 0;
 	bool bStandIn = true;
 
-	UStaticMeshComponent* AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At);
+	UStaticMeshComponent* AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At, int32 Blinks = 0);
 	void AddStandIn(AAusterityCar& Car, const FAusterityCarModel& Model);
 	void Clear();
 	/** Set a scalar on every material of the car when it changes. */

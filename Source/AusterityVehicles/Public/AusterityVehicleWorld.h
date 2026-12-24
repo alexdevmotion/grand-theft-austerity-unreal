@@ -19,7 +19,9 @@ struct AUSTERITYVEHICLES_API FAusterityCarModel
 	FString Name;
 	/** Overall size, metres: length, width, height. */
 	FVector Size = FVector(4.34, 1.64, 1.43);
-	/** Driver's seat, metres, in the car's frame (forward, right, up). The passenger seat mirrors it. */
+	/** Height of a seated person's hips above their own origin, metres. */
+	static constexpr double Hip = 0.52;
+	/** Driver's hips, metres, in the car's frame (forward, right, up). The passenger seat mirrors it. */
 	FVector Seat = FVector(0.1, -0.37, 0.45);
 	/** Middle of the door opening along the car, and where a person stands beside it, metres. */
 	double DoorX = -0.29;

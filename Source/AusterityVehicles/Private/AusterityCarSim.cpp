@@ -1,7 +1,6 @@
 #include "AusterityCarSim.h"
 
 #include "AusterityLog.h"
-#include "AusterityStandIn.h"
 #include "Chaos/Framework/Parallel.h"
 #include "Engine/World.h"
 #include "PBDRigidsSolver.h"
@@ -21,6 +20,45 @@ namespace
 	/** Vertical tyre stiffness, N/m, and the deepest squash that still pushes harder. */
 	constexpr double TyreSpring = 165000;
 	constexpr double TyreSquash = 0.05;
+
+	double Random(int64 X, int64 Y)
+	{
+		uint64 H = uint64(X) * 0x9E3779B97F4A7C15ull ^ uint64(Y) * 0xC2B2AE3D27D4EB4Full;
+		H ^= H >> 29;
+		H *= 0xBF58476D1CE4E5B9ull;
+		H ^= H >> 32;
+		return double(H & 0xFFFFFF) / 0x7FFFFF - 1;
+	}
+	/** Smooth bumps between -1 and 1, one every Size metres. */
+	double Bumps(double X, double Y, double Size)
+	{
+		X /= Size;
+		Y /= Size;
+		const int64 I = FMath::FloorToInt64(X), J = FMath::FloorToInt64(Y);
+		const double U = FMath::SmoothStep(0.0, 1.0, X - I), V = FMath::SmoothStep(0.0, 1.0, Y - J);
+		return FMath::Lerp(FMath::Lerp(Random(I, J), Random(I + 1, J), U), FMath::Lerp(Random(I, J + 1), Random(I + 1, J + 1), U), V);
+	}
+	/**
+	 * The unevenness that is too fine to model, metres. The tyre swallows most of a small stone,
+	 * so the short waves are lower than the ones on the ground.
+	 */
+	double Uneven(uint8 Surface, double X, double Y)
+	{
+		switch (Surface)
+		{
+		case AUS_SURFACE_ASPHALT: return 0.0055 * Bumps(X, Y, 5.3) + 0.002 * Bumps(X, Y, 1.1);
+		case AUS_SURFACE_CONCRETE: return 0.004 * Bumps(X, Y, 3.7) + 0.0018 * Bumps(X, Y, 0.8);
+		case AUS_SURFACE_COBBLE: return 0.009 * Bumps(X, Y, 1.9) + 0.0042 * Bumps(X, Y, 0.42) + 0.0024 * Bumps(X, Y, 0.17);
+		case AUS_SURFACE_GRAVEL: return 0.012 * Bumps(X, Y, 2.4) + 0.006 * Bumps(X, Y, 0.55);
+		case AUS_SURFACE_DIRT:
+		case AUS_SURFACE_MUD: return 0.02 * Bumps(X, Y, 2.9) + 0.008 * Bumps(X, Y, 0.7);
+		case AUS_SURFACE_GRASS:
+		case AUS_SURFACE_SNOW: return 0.024 * Bumps(X, Y, 3.4) + 0.008 * Bumps(X, Y, 0.9);
+		case AUS_SURFACE_SAND: return 0.028 * Bumps(X, Y, 2.7);
+		case AUS_SURFACE_POTHOLE: return 0.006 * Bumps(X, Y, 0.3);
+		default: return 0;
+		}
+	}
 
 	/** Where around the tread the road is felt, as a share of the wheel radius. The middle comes first. */
 	constexpr double Offsets[] = {0, 0.34, -0.34, 0.64, -0.64, 0.88, -0.88};
@@ -107,6 +145,7 @@ FAusterityCarSim::FTouch FAusterityCarSim::Feel(const UWorld* World, const FAust
 		const uint8* Known = Material ? Road.Surfaces.Find(Material) : nullptr;
 		Best.Surface = Known ? *Known : AUS_SURFACE_ASPHALT;
 	}
+	if (Best.bHit) Best.Needed += Uneven(Best.Surface, Best.Point.X / Metre, Best.Point.Y / Metre);
 	// On an even road the surface decides. On an edge the tyre is pushed towards its own hub.
 	if (Chosen == 0 || FVector::DotProduct(Best.Push, Best.Normal) > 0.97) Best.Push = Best.Normal;
 	// Never let a wall lift the car.
@@ -201,6 +240,7 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 			Wheel.Rate += (Rate - Wheel.Rate) * (1 - FMath::Exp(-Dt / 0.006));
 
 			At.grounded = Touch.bHit && Needed > Wheel.Compression - 0.012;
+			Wheel.bEdge = Needed - Last > 0.018;
 			At.surface = Touch.Surface;
 			At.compression = Wheel.Compression;
 			At.compression_speed = Wheel.Rate;
@@ -224,8 +264,7 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 		Contact.grade = -FVector::DotProduct(Slope, FlatAhead) / Rise;
 		Contact.camber = -FVector::DotProduct(Slope, FlatSide) / Rise;
 
-		int32 Result = aus_vehicle_step(&Params, &Input, &Contact, &State, &Output, Dt);
-		if (Result == AUS_ERR_UNFINISHED) Result = AusterityStandIn::Step(Params, Input, Contact, State, Output, Dt);
+		const int32 Result = aus_vehicle_step(&Params, &Input, &Contact, &State, &Output, Dt);
 		if (Result != AUS_OK && !bWarned)
 		{
 			bWarned = true;
@@ -294,6 +333,7 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 		Wheel.Aquaplane = Tyre.aquaplane;
 		Wheel.Surface = Contact.wheels[Index].surface;
 		Wheel.bGrounded = Contact.wheels[Index].grounded != 0;
+		Wheel.bEdge = Wheels[Index].bEdge;
 		Wheel.Contact = FVector3f(Hub(Index, Wheels[Index].Compression) - FVector(0, 0, Params.wheel_radius[Index / 2]));
 	}
 }

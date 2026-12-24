@@ -38,7 +38,7 @@ DECLARE_MULTICAST_DELEGATE_FourParams(FAusterityCarHit, const FVector& /*Where*/
  * Players, traffic, the Militia and recorded inputs all drive it through SetDriveInput.
  */
 UCLASS()
-class AUSTERITYVEHICLES_API AAusterityCar : public APawn, public IAusterityVehicle
+class AUSTERITYVEHICLES_API AAusterityCar : public APawn, public IAusterityVehicle, public IAusterityPersistent
 {
 	GENERATED_BODY()
 
@@ -68,6 +68,15 @@ public:
 	virtual void SetDoor(int32 Side, float Open) override;
 	virtual void ApplyImpact(const FVector& Location, const FVector& Impulse, float DamageAmount) override;
 	virtual void Repair(float Amount) override;
+	virtual bool BeginBoarding(AActor* Person, int32 Side = 0) override;
+	virtual bool BeginLeaving(AActor* Person, int32 Side = 0) override;
+	virtual void CancelBoarding(AActor* Person) override;
+	virtual bool BoardingPose(const AActor* Person, FAusterityBoardingPose& Out) const override;
+	virtual void TakeSeat(AActor* Person) override;
+
+	// IAusterityPersistent
+	virtual void SaveState(FJsonObject& Out) const override;
+	virtual void LoadState(const FJsonObject& In) override;
 
 	/** What the physics step last measured, at the moment shown on screen. */
 	const FAusterityCarFrame& Frame() const { return Shown; }
@@ -117,6 +126,7 @@ private:
 	UPROPERTY() TObjectPtr<UAusterityCarCamera> Camera;
 
 	TSharedPtr<FAusterityCarSim, ESPMode::ThreadSafe> Sim;
+	TSharedPtr<class FAusterityTransfer> Transfer;
 	FAusterityCarFrame Shown;
 	FAusterityDriveInput Drive;
 	FAusterityDriveInput Keys;
@@ -133,8 +143,20 @@ private:
 	int32 ShiftsUp = 0, ShiftsDown = 0;
 	bool bEngine = false;
 	bool bFlooded = false;
+	bool bHornWas = false, bSirenWas = false;
+	EAusterityIndicator IndicatorWas = EAusterityIndicator::Off;
+	/** Wheels on an edge, a rail or a pothole in the last frame. */
+	uint32 Crossing = 0;
+	float LastJoint = 0;
 
 	void ReadPlayer();
+	void MoveDoors(float Dt);
+	void EndTransfer(EAusterityBoardingEnd End);
+	void ReleaseDriver();
+	void Tell(AActor* Person, EAusterityBoardingEnd End, const FTransform& Where);
+	void Notice(const TCHAR* Text) const;
+	FTransform SeatOrigin() const;
 	void Wear(float Dt);
+	void Signal();
 	UFUNCTION() void OnBodyHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Impulse, const FHitResult& Hit);
 };

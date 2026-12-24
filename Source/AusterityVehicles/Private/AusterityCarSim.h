@@ -93,6 +93,7 @@ private:
 		double Ground = 0;
 		double Rate = 0;
 		bool bSeen = false;
+		bool bEdge = false;
 	};
 	struct FTouch
 	{

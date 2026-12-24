@@ -105,7 +105,6 @@ void AAusterityCar::SetEngine(bool bOn)
 {
 	if (bEngine == bOn) return;
 	bEngine = bOn;
-	UAusterityEvents::Send(this, bOn ? TEXT("vehicle.starter") : TEXT("vehicle.engine_off"), NAME_None, Style, GetActorLocation(), this);
 }
 
 bool AAusterityCar::PrepareControl(FAusterityCarControl& Out)
@@ -116,24 +115,30 @@ bool AAusterityCar::PrepareControl(FAusterityCarControl& Out)
 	Out.Sim = Sim;
 	Out.Proxy = Instance->GetPhysicsActor();
 	const bool bManned = Driver != EAusterityDriver::Nobody;
-	const bool bMoving = DoorGoal[0] > 0 || DoorGoal[1] > 0;
+	const bool bDoors = DoorGoal[0] > 0 || DoorGoal[1] > 0;
 	Out.Steer = FMath::Clamp(Drive.Steer, -1.f, 1.f);
 	Out.Throttle = FMath::Clamp(Drive.Throttle, 0.f, 1.f);
 	Out.Brake = FMath::Clamp(Drive.Brake, 0.f, 1.f);
 	Out.Clutch = FMath::Clamp(Drive.Clutch, 0.f, 1.f);
+	if (Transfer)
+	{
+		// Nobody drives off with a foot in the door. A hailed driver pulls up.
+		Out.Throttle = 0;
+		Out.Brake = FMath::Max(0.75, Out.Brake);
+	}
 	Out.AidSteer = Assists.Steering;
 	Out.AidTraction = Assists.Traction;
 	Out.AidBrake = Assists.Brakes;
 	Out.Flags = 0;
 	if (Drive.bDigital) Out.Flags |= AUS_IN_DIGITAL;
-	if (Drive.bHandbrake || !bManned || bMoving) Out.Flags |= AUS_IN_HANDBRAKE;
+	if (Drive.bHandbrake || !bManned || bDoors) Out.Flags |= AUS_IN_HANDBRAKE;
 	if (bEngine && !bFlooded) Out.Flags |= AUS_IN_IGNITION;
 	if (Driver == EAusterityDriver::Player && Assists.bManualGearbox)
 	{
 		Out.Flags |= AUS_IN_MANUAL;
 		if (Assists.bManualClutch) Out.Flags |= AUS_IN_CLUTCH;
 	}
-	else Out.Flags |= AUS_IN_BRAKE_REVERSES;
+	else if (!Transfer) Out.Flags |= AUS_IN_BRAKE_REVERSES;
 	Out.ShiftsUp = ShiftsUp;
 	Out.ShiftsDown = ShiftsDown;
 	Out.Front = Damage.Front;
@@ -157,8 +162,6 @@ bool AAusterityCar::PrepareControl(FAusterityCarControl& Out)
 
 void AAusterityCar::Receive(const FAusterityCarFrame& From, const FAusterityCarFrame* To, float Alpha)
 {
-	const bool bWasStalled = Shown.bStalled;
-	const int32 LastGear = Shown.Gear;
 	Shown = From;
 	if (To)
 	{
@@ -175,9 +178,6 @@ void AAusterityCar::Receive(const FAusterityCarFrame& From, const FAusterityCarF
 			Wheel.Angle += FMath::FindDeltaAngleRadians(Wheel.Angle, Next.Angle) * Alpha;
 		}
 	}
-	if (Shown.bStalled && !bWasStalled) UAusterityEvents::Send(this, TEXT("vehicle.stall"), NAME_None, Style, GetActorLocation(), this);
-	if (Shown.Gear != LastGear && Driver == EAusterityDriver::Player)
-		UAusterityEvents::Send(this, TEXT("vehicle.gear"), NAME_None, Shown.Gear, GetActorLocation(), this);
 }
 
 FAusterityVehicleStatus AAusterityCar::VehicleStatus() const
@@ -242,15 +242,7 @@ void AAusterityCar::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (Driver == EAusterityDriver::Player && Controller) ReadPlayer();
-	for (int32 Side = 0; Side < 2; ++Side)
-	{
-		const float Was = Doors[Side];
-		Doors[Side] = FMath::FInterpConstantTo(Doors[Side], DoorGoal[Side], Dt, 2.6f);
-		if (Was > 0.02f && Doors[Side] <= 0.02f)
-			UAusterityEvents::Send(this, TEXT("vehicle.door_shut"), NAME_None, Side ? 1 : -1, DoorStand(Side ? 1 : -1).GetLocation(), this);
-		else if (Was <= 0.02f && Doors[Side] > 0.02f)
-			UAusterityEvents::Send(this, TEXT("vehicle.door_open"), NAME_None, Side ? 1 : -1, DoorStand(Side ? 1 : -1).GetLocation(), this);
-	}
+	MoveDoors(Dt);
 	if (Driver != EAusterityDriver::Nobody)
 	{
 		// Drivers put the lamps and wipers on when they need them.
@@ -261,7 +253,41 @@ void AAusterityCar::Tick(float Dt)
 	}
 	else bHeadlamps = bWipers = false;
 	Wear(Dt);
+	Signal();
 	Dress->Animate(*this, Dt);
+}
+
+/** Sounds other areas play: the horn, the siren, the relay and wheels crossing an edge. */
+void AAusterityCar::Signal()
+{
+	const auto Switch = [this](bool& Was, bool bNow, const TCHAR* Name, FName Which)
+	{
+		if (Was == bNow) return;
+		Was = bNow;
+		UAusterityEvents::Send(this, Name, Which, bNow, GetActorLocation(), this);
+	};
+	Switch(bHornWas, bHorn, TEXT("vehicle.horn"), NAME_None);
+	Switch(bSirenWas, bSiren, TEXT("vehicle.siren"), Style == UAusterityVehicleWorld::MinistryVan ? TEXT("van") : TEXT("cruiser"));
+	if (IndicatorWas != Indicator)
+	{
+		IndicatorWas = Indicator;
+		static const FName Names[] = {TEXT("off"), TEXT("left"), TEXT("right"), TEXT("hazard")};
+		UAusterityEvents::Send(this, TEXT("vehicle.indicator"), Names[uint8(Indicator)], 0, GetActorLocation(), this);
+	}
+	const float Now = GetWorld()->GetTimeSeconds(), Speed = FMath::Abs(Shown.Velocity.X);
+	uint32 Over = 0;
+	for (int32 Index = 0; Index < Shown.WheelCount; ++Index)
+	{
+		const FAusterityWheelFrame& Wheel = Shown.Wheels[Index];
+		const bool bNotable = Wheel.bEdge || Wheel.Surface == AUS_SURFACE_RAIL || Wheel.Surface == AUS_SURFACE_POTHOLE;
+		if (!Wheel.bGrounded || !bNotable) continue;
+		Over |= 1u << Index;
+		if ((Crossing & (1u << Index)) || Speed < 1 || Now - LastJoint < 0.05f) continue;
+		LastJoint = Now;
+		UAusterityEvents::Send(this, TEXT("vehicle.joint"), Wheel.Surface == AUS_SURFACE_RAIL ? TEXT("rail") : Wheel.Surface == AUS_SURFACE_POTHOLE ? TEXT("pothole") : TEXT("kerb"),
+			Speed, GetActorTransform().TransformPosition(FVector(Wheel.Contact) * 100), this);
+	}
+	Crossing = Over;
 }
 
 void AAusterityCar::CalcCamera(float Dt, FMinimalViewInfo& Out)
@@ -310,7 +336,11 @@ void AAusterityCar::SetupPlayerInputComponent(UInputComponent* Component)
 	Pressed(TEXT("siren"), [this] { bSiren = !bSiren; });
 	Pressed(TEXT("engine"), [this] { SetEngine(!bEngine); });
 	Pressed(TEXT("view"), [this] { SetView(EAusterityView((uint8(CurrentView) + 1) % 3)); });
-	Pressed(TEXT("vehicle"), [this] { UAusterityEvents::Send(this, TEXT("vehicle.leave"), NAME_None, Keys.Steer, GetActorLocation(), this, DriverRef.Get()); });
+	Pressed(TEXT("vehicle"), [this]
+	{
+		if (Transfer) CancelBoarding(DriverRef.Get());
+		else BeginLeaving(DriverRef.Get(), Keys.Steer > 0.3f ? 1 : 0);
+	});
 	Input->BindActionValueLambda(Controls->Action(TEXT("look")), ETriggerEvent::Triggered, [this](const FInputActionValue& Value) { Camera->Turn(Value.Get<FVector2D>(), false); });
 	Input->BindActionValueLambda(Controls->Action(TEXT("look_stick")), ETriggerEvent::Triggered, [this](const FInputActionValue& Value) { Camera->Turn(Value.Get<FVector2D>(), true); });
 }
@@ -370,7 +400,8 @@ void AAusterityCar::OnBodyHit(UPrimitiveComponent* Mine, AActor* Other, UPrimiti
 	{
 		LastHit = Now;
 		OnHit.Broadcast(Hit.ImpactPoint, Impulse / 100, Severity, Other);
-		UAusterityEvents::Send(this, TEXT("vehicle.impact"), NAME_None, Jolt, Hit.ImpactPoint, this, Other);
+		UAusterityEvents::Send(this, TEXT("impact"), Spec.bHeavy || Style == UAusterityVehicleWorld::MinistryVan ? TEXT("van") : Style == 0 ? TEXT("dacia") : TEXT("car"),
+			Jolt, Hit.ImpactPoint, this, Other);
 		Camera->Jolt(Impulse.GetSafeNormal(), Jolt);
 	}
 }
@@ -419,9 +450,7 @@ void AAusterityCar::Repair(float Amount)
 	Damage.Coolant = FMath::Min(1.f, Damage.Coolant + Amount);
 	if (Damage.Worst() <= 0)
 	{
-		const bool bWhole = Damage.LostWheels || Damage.LampsOut || Damage.GlassOut;
 		Damage.LostWheels = Damage.LampsOut = Damage.GlassOut = 0;
-		if (bWhole) Dress->Mend(*this);
 	}
 	Dress->ShowDamage(*this);
 }
