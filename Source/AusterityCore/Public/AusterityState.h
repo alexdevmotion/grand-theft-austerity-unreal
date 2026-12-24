@@ -1,0 +1,106 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "AusterityState.generated.h"
+
+/** What the HUD shows as the current objective. */
+USTRUCT(BlueprintType)
+struct AUSTERITYCORE_API FAusterityObjective
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite) FName Id;
+	UPROPERTY(BlueprintReadWrite) FString Act;
+	UPROPERTY(BlueprintReadWrite) FString Title;
+	UPROPERTY(BlueprintReadWrite) FString Hint;
+	UPROPERTY(BlueprintReadWrite) bool bHasMarker = false;
+	UPROPERTY(BlueprintReadWrite) FVector Marker = FVector::ZeroVector;
+	/** 0 to 1, or negative for no bar. */
+	UPROPERTY(BlueprintReadWrite) float Progress = -1;
+};
+
+/** One spoken or captioned line. Audio plays CueId if it has it. The UI shows Text. */
+USTRUCT(BlueprintType)
+struct AUSTERITYCORE_API FAusterityLine
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite) FName CueId;
+	UPROPERTY(BlueprintReadWrite) FString Speaker;
+	UPROPERTY(BlueprintReadWrite) FString Text;
+	UPROPERTY(BlueprintReadWrite) FString English;
+	/** 0 lets audio decide, or derives it from the text length without audio. */
+	UPROPERTY(BlueprintReadWrite) float Duration = 0;
+	/** Higher interrupts lower. Story 100, pursuit 60, ambience 20. */
+	UPROPERTY(BlueprintReadWrite) int32 Priority = 50;
+	UPROPERTY(BlueprintReadWrite) TObjectPtr<AActor> SpeakerActor;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FAusterityObjectiveChanged, const FAusterityObjective&);
+DECLARE_MULTICAST_DELEGATE_OneParam(FAusterityLineSpoken, const FAusterityLine&);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAusterityStarsChanged, int32 /*Stars*/, bool /*bSearching*/);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FAusterityMoneyChanged, int32 /*Lei*/, int32 /*Delta*/, const FString& /*Reason*/);
+DECLARE_DELEGATE_OneParam(FAusterityPanelResult, const FString& /*ResultJson*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAusterityPanelRequested, FName /*Panel*/, const FString& /*ModelJson*/);
+
+/** Live state shared between modules. Each value has one writer and any number of readers. */
+UCLASS()
+class AUSTERITYCORE_API UAusterityState : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UAusterityState* Get(const UObject* WorldContext);
+
+	// Written by Story.
+	void SetObjective(const FAusterityObjective& Next);
+	const FAusterityObjective& Objective() const { return CurrentObjective; }
+	FAusterityObjectiveChanged OnObjective;
+
+	// Any module may ask for a line.
+	void Say(const FAusterityLine& Line);
+	/** Original "Speaker|Text" shorthand. */
+	void Say(const UObject* Context, FName CueId, const FString& SpeakerAndText, int32 Priority = 50);
+	FAusterityLineSpoken OnLine;
+
+	// Written by Streets. Others call AddHeat or SetHeat and Streets reacts.
+	void SetHeat(int32 Stars);
+	void AddHeat(int32 Stars);
+	void SetSearching(bool bNext);
+	int32 Stars() const { return Heat; }
+	bool IsSearching() const { return bSearching; }
+	FAusterityStarsChanged OnStars;
+
+	void AddMoney(int32 Delta, const FString& Reason);
+	void SetMoney(int32 Lei);
+	int32 Money() const { return Lei; }
+	FAusterityMoneyChanged OnMoney;
+
+	/** Open a UI panel such as "meter_register", "pipes", "tuner", "valves", "bill". The UI calls ClosePanel with the result. */
+	void OpenPanel(FName Panel, const FString& ModelJson, FAusterityPanelResult Done);
+	void ClosePanel(const FString& ResultJson);
+	bool HasPanel() const { return !ActivePanel.IsNone(); }
+	FName Panel() const { return ActivePanel; }
+	FAusterityPanelRequested OnPanel;
+
+	/** Set by the player pawn and the vehicle it drives. */
+	TWeakObjectPtr<APawn> PlayerOnFoot;
+	TWeakObjectPtr<AActor> PlayerVehicle;
+	TWeakObjectPtr<AActor> StoryVehicle;
+
+	/** 0 clear winter day to 1 heavy rain. Written by World. */
+	float Rain = 0;
+	/** Hours, 0 to 24. Written by World. */
+	float Clock = 17.5f;
+	/** Paused menus, cinematics and minigames that take the stick. */
+	bool bPlayerLocked = false;
+
+private:
+	FAusterityObjective CurrentObjective;
+	FAusterityPanelResult PanelDone;
+	FName ActivePanel;
+	int32 Heat = 0;
+	bool bSearching = false;
+	int32 Lei = 0;
+};

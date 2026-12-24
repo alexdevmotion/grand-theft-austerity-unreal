@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Run Unreal tools behind a machine-wide lock so parallel work does not exhaust memory."""
+import fcntl, os, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+UE = Path(os.environ.get('UE_ROOT', '/Users/Shared/Epic Games/UE_5.9'))
+PROJECT = ROOT / 'Austerity.uproject'
+EDITOR = UE / 'Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor'
+CMD = UE / 'Engine/Binaries/Mac/UnrealEditor-Cmd'
+UBT = UE / 'Engine/Build/BatchFiles/Mac/Build.sh'
+UAT = UE / 'Engine/Build/BatchFiles/RunUAT.sh'
+LOCKS = Path.home() / '.cache/austerity-locks'
+QUIET = ['-unattended', '-nosplash', '-nop4', '-NoSound', '-stdout', '-FullStdOutLogOutput']
+
+
+def slots(count):
+    """Hold `count` of the two slots until the process exits."""
+    LOCKS.mkdir(parents=True, exist_ok=True)
+    files = [open(LOCKS / f'slot{i}', 'w') for i in range(2)]
+    # Heavy jobs queue on a gate, so a stream of light jobs cannot starve them.
+    gate = open(LOCKS / 'gate', 'w')
+    fcntl.flock(gate, fcntl.LOCK_EX)
+    held, said = [], False
+    while len(held) < count:
+        for f in files:
+            if f in held:
+                continue
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                held.append(f)
+            except OSError:
+                pass
+            if len(held) == count:
+                break
+        if len(held) < count:
+            if not said:
+                print('[ue] waiting for a slot', file=sys.stderr, flush=True)
+                said = True
+            time.sleep(1)
+    fcntl.flock(gate, fcntl.LOCK_UN)
+    return held
+
+
+def main():
+    args = sys.argv[1:]
+    heavy = '--heavy' in args
+    args = [a for a in args if a != '--heavy']
+    if not args:
+        sys.exit('usage: Tools/ue [--heavy] build|py|run|game|test|cook|package|shot|exec ...')
+    verb, rest = args[0], args[1:]
+    if verb == 'build':
+        target = rest[0] if rest and not rest[0].startswith('-') else 'AusterityEditor'
+        extra = rest[1:] if rest and not rest[0].startswith('-') else rest
+        config = 'Development'
+        if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
+            config, extra = extra[0], extra[1:]
+        run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload', *extra]
+    elif verb == 'py':
+        script = Path(rest[0]).resolve()
+        tail = ' '.join(rest[1:])
+        run = [CMD, PROJECT, '-run=pythonscript', f'-script={script} {tail}'.strip(), *QUIET]
+    elif verb == 'run':
+        run = [EDITOR, PROJECT, *rest]
+    elif verb == 'game':
+        run = [EDITOR, PROJECT, '-game', '-unattended', '-nosplash', *rest]
+    elif verb == 'test':
+        run = [CMD, PROJECT, f'-ExecCmds=Automation RunTests {rest[0]};Quit', '-TestExit=Automation Test Queue Empty',
+               *QUIET, *rest[1:]]
+    elif verb == 'cook':
+        run = [CMD, PROJECT, '-run=cook', '-targetplatform=Mac', *QUIET, *rest]
+    elif verb == 'package':
+        heavy = True
+        run = [UAT, 'BuildCookRun', f'-project={PROJECT}', '-platform=Mac', '-nop4', '-utf8output', *rest]
+    elif verb == 'exec':
+        run = rest
+    else:
+        sys.exit(f'unknown command {verb}')
+    held = slots(2 if heavy else 1)
+    try:
+        code = subprocess.call([str(a) for a in run], cwd=ROOT)
+    finally:
+        del held
+    sys.exit(code)
+
+
+main()
