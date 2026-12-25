@@ -157,6 +157,8 @@ namespace
 				Hud->Objective.Act = TEXT("The night shift   /   Round 2 of 3");
 				Hud->Objective.Title = TEXT("Vera  /  The Switch");
 				Hud->Objective.Hint = TEXT("Break a guard with V.");
+				Hud->bUpstairs = true;
+				Hud->Here = FVector2f(-277, 224);
 				Clash.Bout = FUiClash::FBout{TEXT("Vera"), TEXT("The Switch"), 2, 0.7f, 0.36f, 47.3f};
 				Clash.Cue = TEXT("guard");
 				Clash.Closing = 0.7f;

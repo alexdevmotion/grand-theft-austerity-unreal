@@ -237,6 +237,8 @@ void FUiHud::Survey()
 		}
 
 	District = UiAtlas::District(Here);
+	// The lobby is on the pavement, the dispatch floor 5.1 m above it.
+	bUpstairs = FMath::Abs(Here.X + 275) < 9.5f && FMath::Abs(Here.Y - 227) < 13.5f && Body->GetActorLocation().Z > 400;
 	if (Pin && FVector2f::Distance(*Pin, Here) < 12) UiRoute::SetPin({});
 	Pin = UiRoute::Pin();
 	const bool bGoal = Pin.IsSet() || Objective.bHasMarker;
@@ -293,6 +295,7 @@ void FUiHud::Tick(float Seconds)
 	}
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
+	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
 	if (!State->bPlayerLocked && !State->HasPanel()) (bDriving ? Driven : Walked) += Seconds;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
@@ -371,7 +374,13 @@ void FUiHud::Paint(FUi& Ui)
 	{
 		PaintWound(Ui);
 		PaintMark(Ui);
-		PaintObjective(Ui);
+		// Nothing to read while the sight is up.
+		if (SightFade < 1)
+		{
+			Ui.PushFade(1 - SightFade);
+			PaintObjective(Ui);
+			Ui.PopFade();
+		}
 		PaintStars(Ui);
 		PaintMoney(Ui);
 		PaintMap(Ui);
@@ -532,7 +541,8 @@ void FUiHud::PaintMap(FUi& Ui)
 	if (Sheet.Picture.IsNone()) return;
 
 	Ui.Glow(X, Y + 10, Radius * 1.5f, Ink(0x000000, 0.55f));
-	Ui.Dial(Sheet.Picture, X, Y, Radius, (Here - Sheet.Corner) / Sheet.Span, Reach / Sheet.Span, Heading, Ink(0xffffff, 0.94f));
+	if (bUpstairs) PaintOffice(Ui, X, Y, Radius);
+	else Ui.Dial(Sheet.Picture, X, Y, Radius, (Here - Sheet.Corner) / Sheet.Span, Reach / Sheet.Span, Heading, Ink(0xffffff, 0.94f));
 
 	const float Turn = FMath::DegreesToRadians(-Heading);
 	const auto Place = [&](FVector2f At)
@@ -544,7 +554,7 @@ void FUiHud::PaintMap(FUi& Ui)
 
 	// The way there, cut at the rim.
 	TArray<FVector2f> Way;
-	for (int32 At = 0; At < Route.Num(); ++At)
+	for (int32 At = 0; At < Route.Num() && !bUpstairs; ++At)
 	{
 		const FVector2f Point = Place(Route[At]);
 		if (Point.Size() > Radius - 5)
@@ -564,14 +574,14 @@ void FUiHud::PaintMap(FUi& Ui)
 	Ui.Stroke(Way, 8, Ink(0x0c171a, 0.7f));
 	Ui.Stroke(Way, 4.5f, Pin ? UiInk::Cyan : UiInk::Gold);
 
-	for (const FVector2f& Each : Militia)
+	if (!bUpstairs) for (const FVector2f& Each : Militia)
 	{
 		const FVector2f At = Rim(Place(Each), 9);
 		const float Beat = Ui.bReducedMotion ? 1 : 0.7f + 0.3f * FMath::Sin(Ui.Time * 9 + Each.X);
 		Ui.Disc(X + At.X, Y + At.Y, 7, UiInk::Night);
 		Ui.Disc(X + At.X, Y + At.Y, 5, Fade(FMath::Fmod(Ui.Time * 2.2, 1.0) < 0.5 ? UiInk::Red : UiInk::Blue, Beat));
 	}
-	if (Objective.bHasMarker || Pin)
+	if (!bUpstairs && (Objective.bHasMarker || Pin))
 	{
 		const FVector2f At = Rim(Place(Pin ? *Pin : UiAtlas::FromWorld(Objective.Marker)), 11);
 		Ui.Push(X + At.X, Y + At.Y, 45);
@@ -603,7 +613,62 @@ void FUiHud::PaintMap(FUi& Ui)
 	Ui.Disc(Letter.X, Letter.Y, 11, Ink(0x11191b));
 	Ui.Text(Letter.X, Letter.Y + 5.5f, TEXT("N"), FUiText(EUiFace::Heavy, 15, UiInk::Gold).Centre());
 
-	Ui.Text(X, Y + Radius + 38, Upper(District), FUiText(EUiFace::Narrow, 22, UiInk::Cream, 0.07f).Centre().Haloed(0.7f));
+	Ui.Text(X, Y + Radius + 38, bUpstairs ? FString(TEXT("ETAJUL 1")) : Upper(District), FUiText(EUiFace::Narrow, 22, UiInk::Cream, 0.07f).Centre().Haloed(0.7f));
+}
+
+/** The dispatch floor at AFI Park 1: the lift, the desks and the sofas, seen from the ceiling. */
+void FUiHud::PaintOffice(FUi& Ui, float X, float Y, float Radius) const
+{
+	constexpr float Reach = 14;
+	const float Turn = FMath::DegreesToRadians(-Heading), Scale = Radius / Reach;
+	const auto Place = [&](float Px, float Pz)
+	{
+		const FVector2f By = (FVector2f(Px, Pz) - Here) * Scale;
+		return FVector2f(By.X * FMath::Cos(Turn) - By.Y * FMath::Sin(Turn), By.X * FMath::Sin(Turn) + By.Y * FMath::Cos(Turn));
+	};
+	// Cut every box at the glass, one tangent after another.
+	const auto Slab = [&](float Px, float Pz, float Wide, float Deep, const FLinearColor& Color)
+	{
+		TArray<FVector2f> Shape = {Place(Px - Wide / 2, Pz - Deep / 2), Place(Px + Wide / 2, Pz - Deep / 2), Place(Px + Wide / 2, Pz + Deep / 2), Place(Px - Wide / 2, Pz + Deep / 2)};
+		constexpr int32 Cuts = 32;
+		for (int32 Cut = 0; Cut < Cuts && Shape.Num() > 2; ++Cut)
+		{
+			const FVector2f Out(FMath::Cos(Cut * UE_TWO_PI / Cuts), FMath::Sin(Cut * UE_TWO_PI / Cuts));
+			TArray<FVector2f> Kept;
+			for (int32 At = 0; At < Shape.Num(); ++At)
+			{
+				const FVector2f A = Shape[At], B = Shape[(At + 1) % Shape.Num()];
+				const float Da = Radius - (A | Out), Db = Radius - (B | Out);
+				if (Da >= 0) Kept.Add(A);
+				if ((Da >= 0) != (Db >= 0)) Kept.Add(A + (B - A) * (Da / (Da - Db)));
+			}
+			Shape = MoveTemp(Kept);
+		}
+		if (Shape.Num() < 3) return;
+		for (FVector2f& Each : Shape) Each += FVector2f(X, Y);
+		Ui.Poly(Shape, Color);
+	};
+	Ui.Disc(X, Y, Radius, Ink(0x11191b));
+	Slab(-275, 227, 18, 26, Ink(0x455a57));
+	const FLinearColor Dark = Ink(0x253536), Light = Ink(0x9ba696);
+	Slab(-283.4f, 226, 1.05f, 4, Dark);
+	Slab(-272, 226, 1.7f, 6.16f, Light);
+	for (const FVector2f& Desk : {FVector2f(-273.5f, 218), FVector2f(-273.5f, 220), FVector2f(-278, 236)}) Slab(Desk.X, Desk.Y, 3, 1.36f, Light);
+	for (const float Side : {-1.f, 1.f})
+	{
+		Slab(-270, 226 + Side * 4.85f, 0.9f, 0.9f, Dark);
+		Slab(-268.7f, 226 + Side * 3.82f, 0.89f, 1.16f, Dark);
+		Slab(-279, 226 + Side * 5.09f, 5.95f, 1.45f, Light);
+	}
+	const bool bDesk = Objective.Id == TEXT("desk");
+	const auto Dot = [&](float Px, float Pz, const FLinearColor& Color)
+	{
+		const FVector2f At = Place(Px, Pz).GetClampedToMaxSize(Radius - 9);
+		Ui.Disc(X + At.X, Y + At.Y, 8, UiInk::Night);
+		Ui.Disc(X + At.X, Y + At.Y, 5.5f, Color);
+	};
+	Dot(-281, 226, UiInk::Cyan);
+	Dot(-274, 226, bDesk ? UiInk::Gold : UiInk::Cream);
 }
 
 /** The chase view borrows the Dacia's instrument: one round dial with a red needle. */

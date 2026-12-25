@@ -113,6 +113,8 @@ public:
 	FVector2f Here = FVector2f(-289.7f, 234);
 	float Heading = 0;
 	float Facing = 0;
+	/** On the dispatch floor of the Ministry, where the street map is no use. */
+	bool bUpstairs = false;
 	FString District;
 	TArray<FVector2f> Militia;
 	TArray<FVector2f> Route;
@@ -125,6 +127,8 @@ private:
 	float NextLook = 0;
 	/** Seconds spent on foot and at a wheel. The first few come with the basics. */
 	float Walked = 0, Driven = 0;
+	/** The slip steps aside while something is aimed. */
+	float SightFade = 0;
 	/** An officer on foot is close enough to hit. */
 	bool bCornered = false;
 	FDelegateHandle Handles[8];
@@ -140,6 +144,7 @@ private:
 	void PaintStars(FUi& Ui);
 	void PaintMoney(FUi& Ui);
 	void PaintMap(FUi& Ui);
+	void PaintOffice(FUi& Ui, float X, float Y, float Radius) const;
 	void PaintDials(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
 	void PaintHands(FUi& Ui);
