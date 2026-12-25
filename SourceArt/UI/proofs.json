@@ -2207,6 +2207,47 @@
      }
     ]
    }
+  },
+  "form_riser": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "title": "În spatele tablei",
+   "speaker": "Cu creionul, pe placaj",
+   "text": "13 decembrie 1989. Ne-au tăiat coloana pentru bazin. Am pus un cot de la uzină și i-am dat drumul pe ocolite. Dacă întreabă cineva, așa era. A., ap. 17\n\nDupă țeavă e o vedere din Costinești. Pe spate scrie: „Dacă citești, înseamnă că ține. Strânge și tu un sfert de tură.”",
+   "page": "panel1989",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Un sfert de tură",
+     "detail": "Tighten the old elbow",
+     "badge": "",
+     "enabled": true
+    },
+    {
+     "id": "1",
+     "title": "Întreab-o pe Anica",
+     "detail": "She has lived at No. 17 all along",
+     "badge": "Ap. 17",
+     "enabled": true
+    },
+    {
+     "id": "2",
+     "title": "Pune vederea la loc",
+     "detail": "Leave the postcard where it was",
+     "badge": "",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "page": "panel1989",
+    "note": "13 decembrie 1989. Ne-au tăiat coloana pentru bazin. Am pus un cot de la uzină și i-am dat drumul pe ocolite. Dacă întreabă cineva, așa era. A., ap. 17",
+    "card": "După țeavă e o vedere din Costinești. Pe spate scrie: „Dacă citești, înseamnă că ține. Strânge și tu un sfert de tură.”",
+    "by": "anica",
+    "held": false
+   },
+   "titleEnglish": "Behind the cover",
+   "english": "13 December 1989. They cut our riser for the pool. I put in an elbow from the factory and sent it round the back. If anybody asks, it was always like this. A., No. 17\n\nA postcard from Costinești is tucked behind the pipe. On the back: “If you are reading this, it holds. Give it a quarter turn.”"
   }
  },
  "receipt": {
