@@ -314,7 +314,7 @@ void FAusterityPlaces::Talk()
 	}
 	// Let the player finish with the clerk before the queue starts again.
 	if (Rig.Speech->Busy()) NextWord = FMath::Max(NextWord, Rig.Now() + 3.25);
-	if (Near < 0 || Rig.Now() < NextWord || Talks[Near].Lines.IsEmpty()) return;
+	if (Near < 0 || Rig.Hushed() || Rig.Now() < NextWord || Talks[Near].Lines.IsEmpty()) return;
 	NextWord = Rig.Now() + 11 + 6 * FMath::FRand();
 	FTalk& Here = Talks[Near];
 	Rig.Speech->Place(Here.At);
