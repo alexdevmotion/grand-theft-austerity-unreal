@@ -76,6 +76,7 @@ private:
 	void Sit(ACharacter& Body, const Away::Point& At);
 	void Rise(ACharacter& Body);
 	void Out();
+	void End();
 	void ShowBoard();
 	void ShowLost(ACharacter* Body);
 	void Speak(FName Cue, int32 Priority);
