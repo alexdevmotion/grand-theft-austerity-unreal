@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Compare our car with a stock Chaos vehicle that has the same mass, engine, gears, springs and brakes.
 
-    Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
-    Tests/drive/stock.py Saved/Stock docs/handling
+    Tools/ue test Austerity.Measure -Measure=Saved/Measure
+    Tests/drive/stock.py Saved/Measure/stock docs/handling
 """
 import sys
 from pathlib import Path
 
-from report import load, panel, pedal, sheet, table, travelled
+from report import load, panel, pedal, place, sheet, table, travelled
 
 KINDS = (('ours', 'Ours', '#257de0'), ('stock', 'Stock Chaos', '#f47230'))
 
@@ -86,8 +86,9 @@ def main():
     row('Pitch over the kerb and potholes, degrees', 'kerb', lambda d: show(rough(d)[0]))
     row('Sharpest vertical jolt there, m/s²', 'kerb', lambda d: show(rough(d)[1], 0))
     row('Slowest speed there, km/h', 'kerb', lambda d: show(rough(d)[2]))
-    (out / 'stock.md').write_text('Written by `Tests/drive/stock.py`. Do not edit.\n\n' + table(['Measure', 'Ours', 'Stock Chaos'], rows) + '\n')
-    print((out / 'stock.md').read_text())
+    made = table(['Measure', 'Ours', 'Stock Chaos'], rows)
+    place(out, {'stock': made})
+    print(made)
 
 
 main()

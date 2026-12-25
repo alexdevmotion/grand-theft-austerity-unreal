@@ -3,7 +3,8 @@
 
     Tests/drive/report.py <course folder> <output folder>
 
-Reads <course folder>/{30,60,120,keys/60}/*.csv and writes SVG plots and numbers.md. Standard library only.
+Reads <course folder>/{30,60,120,keys/60}/*.csv. Writes SVG plots and course.csv with every result, and puts the tables
+between the markers in <output folder>/../handling.md. Standard library only.
 """
 import csv
 import math
@@ -236,6 +237,19 @@ def table(head, rows):
     return '\n'.join([line(head), line(['---'] * len(head))] + [line(row) for row in rows])
 
 
+def place(out, marks):
+    """Put generated text between <!-- name --> and <!-- /name --> in the page next to the output folder."""
+    page = out.parent / 'handling.md'
+    if not page.exists():
+        page = out / 'numbers.md'
+        page.write_text('\n'.join(f'<!-- {name} -->\n<!-- /{name} -->\n' for name in marks))
+    s = page.read_text()
+    for name, body in marks.items():
+        a, b = f'<!-- {name} -->', f'<!-- /{name} -->'
+        s = s[:s.index(a) + len(a)] + '\n' + body.strip() + '\n' + s[s.index(b):]
+    page.write_text(s)
+
+
 def lag(d):
     """Seconds between the wheel and the car's answer: the shift that lines up steering and yaw rate best."""
     step = (d['t'][-1] - d['t'][0]) / (len(d['t']) - 1)
@@ -319,10 +333,7 @@ def numbers(c, out):
         ('Hill restart in third, km/h after 11 s', lambda car: show(c.fact('hill3', 'end_kmh', car))),
         ('Hairpin descent, s, dry / wet', lambda car: both('hairpin', 'time_s', car)),
         ('Top speed in the high-speed section, km/h', lambda car: show(c.fact('highspeed', 'top_kmh', car))))]
-    text = ['Written by `Tests/drive/report.py` from the course telemetry. Do not edit.', '',
-            table(['Measure', CARS[0][0], CARS[7][0]], rows), '']
-
-    text += ['### Badge swap', '', badge(c), '']
+    marks = {'results': table(['Measure', CARS[0][0], CARS[7][0]], rows), 'badge': badge(c)}
 
     # The same tape at three frame rates: how far apart do the cars get?
     worst = []
@@ -337,16 +348,19 @@ def numbers(c, out):
                     gaps.append(show(max(math.dist((a['x'][i], a['y'][i]), (b['x'][i], b['y'][i])) for i in range(0, n, 12)), 2))
             if gaps:
                 worst.append([section, CARS[car][0], show(travelled(a)[-1], 0), *gaps])
-    text += ['### The same input tape at 30, 60 and 120 fps', '',
-             table(['Section', 'Car', 'Driven, m', 'Largest gap 30 to 60 fps, m', 'Largest gap 120 to 60 fps, m'], worst), '']
+    marks['rates'] = table(['Section', 'Car', 'Driven, m', 'Largest gap 30 to 60 fps, m', 'Largest gap 120 to 60 fps, m'], worst)
     keys = []
     for section in ('slalom', 'kerb', 'hairpin', 'highspeed'):
         for car in (0, 7):
             pad, key = c.fact(section, 'time_s', car), c.fact(section, 'time_s', car, 'dry', 'keys/60')
             if pad and key:
                 keys.append([section, CARS[car][0], show(pad), show(key), show(c.fact(section, 'peak_drift_deg', car, 'dry', 'keys/60'))])
-    text += ['### Keyboard and pad', '', table(['Section', 'Car', 'Pad, s', 'Keyboard, s', 'Largest slide on the keyboard, degrees'], keys), '']
-    (out / 'numbers.md').write_text('\n'.join(text))
+    marks['keys'] = table(['Section', 'Car', 'Pad, s', 'Keyboard, s', 'Largest slide on the keyboard, degrees'], keys)
+    place(out, marks)
+    with open(out / 'course.csv', 'w') as f:
+        f.write('fps,car,weather,section,metric,value\n')
+        for (rate, car, weather, section, metric), value in c.facts.items():
+            f.write(f'{rate.replace("keys/60", "60 keyboard")},{CARS[car][0]},{weather},{section},{metric},{value:g}\n')
 
 
 def main():
