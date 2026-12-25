@@ -142,6 +142,8 @@ namespace AwayKit
 		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Owner);
 		Part->SetupAttachment(Parent);
 		Part->SetMobility(EComponentMobility::Movable);
+		// In a package the finer Nanite levels never arrive for what is made at run time.
+		Part->SetForceDisableNanite(true);
 		UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, Path);
 		if (!Shape) UE_LOG(LogAusterity, Warning, TEXT("%s is not built. Run Tools/build-content.sh away"), Path);
 		Part->SetStaticMesh(Shape);

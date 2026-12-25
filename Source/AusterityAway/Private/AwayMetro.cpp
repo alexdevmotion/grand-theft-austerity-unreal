@@ -192,6 +192,7 @@ void AAusterityMetro::Build()
 	UInstancedStaticMeshComponent* Rings = NewObject<UInstancedStaticMeshComponent>(this);
 	Rings->SetupAttachment(Hall);
 	Rings->SetMobility(EComponentMobility::Movable);
+	Rings->SetForceDisableNanite(true);
 	Rings->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Away/Metro/metro_ring.metro_ring")));
 	Rings->SetCollisionProfileName(TEXT("NoCollision"));
 	Rings->RegisterComponent();
