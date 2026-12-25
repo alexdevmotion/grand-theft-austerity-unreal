@@ -93,6 +93,8 @@ public:
 	void Show(const TSharedRef<FUiScreen>& Screen);
 	void Close(const FUiScreen* Screen);
 	void CloseAll();
+	/** Clears the glass and asks Story for one of its own pages, such as `life.open` `bag` or `plan.open` `plan`. */
+	void AskStory(const TCHAR* Name, FName Id);
 	bool IsOpen(FName Name) const;
 	/** The page that has the keyboard, if any. */
 	FUiScreen* Top() const;
