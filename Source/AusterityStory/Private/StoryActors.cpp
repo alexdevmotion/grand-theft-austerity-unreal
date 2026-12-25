@@ -170,6 +170,13 @@ void StoryActors::Fill(AActor* Actor, const TCHAR* Name, const FString& Value)
 	if (Field && !Value.IsEmpty()) Field->ImportText_InContainer(*Value, Actor, Actor, PPF_None);
 }
 
+FString StoryActors::Read(const AActor* Actor, const TCHAR* Name)
+{
+	FString Out;
+	if (const FProperty* Field = Actor ? Actor->GetClass()->FindPropertyByName(Name) : nullptr) Field->ExportText_InContainer(0, Out, Actor, nullptr, nullptr, PPF_None);
+	return Out;
+}
+
 bool StoryActors::HasRoom(const UWorld* World, const FVector& Ground)
 {
 	const FCollisionObjectQueryParams Moving(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic));

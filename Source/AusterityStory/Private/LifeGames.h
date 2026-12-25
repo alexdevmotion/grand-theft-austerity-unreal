@@ -107,7 +107,7 @@ public:
 	virtual TSharedRef<FJsonObject> Print() const override;
 	virtual FName Act(const FString& Verb, const FJsonObject& Action) override;
 	virtual bool IsDone() const override { return Lit() == 3; }
-	int32 Lit() const { return FMath::CountBits(uint64(Bulbs)); }
+	int32 Lit() const { return FMath::CountBits64(uint64(Bulbs)); }
 
 	int32 Masks[12];
 	int32 Selected = 4;

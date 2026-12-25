@@ -1,0 +1,19 @@
+{
+ "about": "Stand still with two stars. Officers get out, detain Ilie, the fine is paid and nobody starts again at once.",
+ "limit": 200,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"teleport": {"anchor": "sites.alex"}},
+  {"wait": 4},
+  {"stars": 2},
+  {"expect": {"heard": {"name": "vehicle.siren", "times": 1}}, "within": 40, "because": "a patrol comes with its siren on"},
+  {"wait": 5},
+  {"shot": "patrol"},
+  {"expect": {"heard": {"name": "player.detained", "times": 1}}, "within": 90, "because": "standing still ends in an arrest"},
+  {"shot": "detained"},
+  {"expect": {"heard": {"name": "pursuit.calm", "id": "detained", "times": 1}}, "within": 3, "because": "the story answers with the fine and a breather"},
+  {"wait": 5},
+  {"expect": {"stars_max": 1, "vehicle": false}, "within": 5, "because": "Ilie is free to go on"},
+  {"shot": "released"}
+ ]
+}

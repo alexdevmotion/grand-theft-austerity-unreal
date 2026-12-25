@@ -1,6 +1,7 @@
 #include "PeopleStage.h"
 
 #include "AusterityBody.h"
+#include "AusterityCrowd.h"
 #include "AusterityLog.h"
 #include "AusterityPerson.h"
 #include "AusterityPlayer.h"
@@ -95,6 +96,12 @@ void UPeopleStage::Clear()
 void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
+	if (World.GetMapName().Contains(TEXT("Romania")))
+	{
+		Lens = World.SpawnActor<ACameraActor>();
+		Town();
+		return;
+	}
 	ADirectionalLight* Sun = World.SpawnActor<ADirectionalLight>(FVector(0, 0, 900), FRotator(-34, 148, 0));
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->GetComponent()->SetIntensity(6);
@@ -108,6 +115,7 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	Sky->GetLightComponent()->SetRealTimeCapture(true);
 	Sky->GetLightComponent()->SetIntensity(1.3f);
 	Lens = World.SpawnActor<ACameraActor>();
+	if (IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"))) Crowd->Set(0);
 	Box(FVector(0, 0, -20), FVector(9000, 9000, 20), 0.22f);
 	const FString Name = Scene();
 	const bool bAll = Name == TEXT("all");
@@ -116,6 +124,7 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	if (bAll || Name.Contains(TEXT("moves"))) Moves();
 	if (bAll || Name.Contains(TEXT("player"))) OnFoot();
 	if (bAll || Name.Contains(TEXT("fight"))) Brawl();
+	if (bAll || Name.Contains(TEXT("car"))) Wheels();
 }
 
 void UPeopleStage::Lineup()
@@ -227,7 +236,7 @@ void UPeopleStage::Brawl()
 	Then([Us] { if (Us()) Us()->Strike(false); }, 0.24f, TEXT("fight-kick"));
 	Then([this, Us] { if (Us()) Check(Us()->Blows >= 2 && Them.IsValid() && Them->Health() < 30, TEXT("three blows land and hurt")); }, 0.6f);
 	Then([Us] { if (Us()) Us()->Strike(true); }, 0.31f, TEXT("fight-heavy"));
-	Then([] {}, 1.4f, TEXT("fight-down"));
+	Then([this] { if (Them.IsValid()) Look(Them->GetActorLocation() + FVector(-160, -420, 60), Them->GetActorLocation() - FVector(0, 0, 50), 60); }, 1.4f, TEXT("fight-down"));
 	Then([this] { Check(Them.IsValid() && Them->IsDown(), TEXT("the officer stays down")); if (Them.IsValid()) Them->Destroy(); });
 	// A guard raised just before the blow turns it aside.
 	Then([this, Us] { if (Us()) { Them = Person(TEXT("militia"), Us()->GetActorLocation() + FVector(120, 0, -90), 180); Us()->PlaceOnFoot(Us()->GetActorLocation() - FVector(0, 0, 90), 0); } }, 0.5f);
@@ -258,7 +267,8 @@ void UPeopleStage::Brawl()
 			if (AController* Hands = Us()->GetController()) Hands->SetControlRotation(FRotator(Each.Key == EAusterityWeapon::Signal ? 38 : -2, 3, 0));
 			Play();
 		}, 0.9f);
-		Then([Us] { if (Us()) Us()->Trigger(true); }, 0.04f, Each.Value);
+		Then([this, Us] { if (Us()) Look(Us()->GetActorLocation() + FVector(150, 330, 40), Us()->GetActorLocation() + FVector(40, 0, 30), 50); }, 0.12f, FString(Each.Value) + TEXT("-side"));
+		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.04f, Each.Value);
 		Then([Us] { if (Us()) { Us()->Trigger(false); Us()->Aim(false); } }, 0.5f);
 	}
 	Then([this, Us] { if (Us()) { Us()->Draw(EAusterityWeapon::Spanner); Look(FVector(120, 1130, 150), FVector(120, 1500, 105), 62); if (Them.IsValid()) Them->Destroy(); Them = Person(TEXT("militia"), FVector(180, 1500, 0), 180); } }, 0.6f);
@@ -268,20 +278,132 @@ void UPeopleStage::Brawl()
 	Then([this, Us] { if (Us()) Check(!Us()->IsDown() && Us()->Health() > 99, TEXT("gets up again")); Clear(); });
 }
 
+AActor* UPeopleStage::Car(int32 Style, const FVector& At, float Yaw)
+{
+	UClass* Class = FindObject<UClass>(nullptr, TEXT("/Script/AusterityVehicles.AusterityCar"));
+	if (!Class) return nullptr;
+	const FTransform Place(FRotator(0, Yaw, 0), At);
+	AActor* Made = GetWorld()->SpawnActorDeferred<AActor>(Class, Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (const FIntProperty* Field = FindFProperty<FIntProperty>(Class, TEXT("Style"))) Field->SetPropertyValue_InContainer(Made, Style);
+	Made->FinishSpawning(Place);
+	return Made;
+}
+
+void UPeopleStage::Wheels()
+{
+	const auto Us = [this] { return Player(); };
+	static TWeakObjectPtr<AActor> Mine, Theirs;
+	static TWeakObjectPtr<AAusterityPlayer> Ilie;
+	const FVector Bay(-2000, 0, 0);
+	const auto Side = [this, Bay](float X, float Y) { Look(Bay + FVector(X, Y, 175), Bay + FVector(0, 0, 80), 55); };
+	Then([this, Us, Bay, Side] {
+		if (!Us()) return;
+		Ilie = Us();
+		Mine = Car(31, Bay + FVector(0, 0, 10), 0);
+		Ilie->Draw(EAusterityWeapon::Fists);
+		Ilie->PlaceOnFoot(Bay + FVector(-150, -420, 0), 90);
+		Side(-60, -620);
+	}, 1.5f);
+	Then([] { if (Ilie.IsValid()) Ilie->Board(Mine.Get()); }, 0.9f, TEXT("car-walk"));
+	// The whole move takes 1.16 s once Ilie is at the door.
+	for (int32 I = 0; I < 6; ++I) Then([] {}, 0.24f, FString::Printf(TEXT("car-in-%d"), I));
+	Then([] {}, 1.2f);
+	Then([this, Side] {
+		Check(Ilie.IsValid() && Ilie->IsSeated(), TEXT("gets in at the left door"));
+		Look(Mine->GetActorLocation() + FVector(230, -210, 150), Mine->GetActorLocation() + FVector(0, -30, 90), 42);
+	}, 0.4f, TEXT("car-seated"));
+	Then([this, Side] {
+		Side(-60, -620);
+		if (IAusterityVehicle* Wheels = Cast<IAusterityVehicle>(Mine.Get())) Wheels->BeginLeaving(Ilie.Get());
+	}, 0.35f);
+	for (int32 I = 0; I < 5; ++I) Then([] {}, 0.24f, FString::Printf(TEXT("car-out-%d"), I));
+	Then([] {}, 1.0f);
+	Then([this, Us] {
+		Check(Us() && !Us()->IsSeated() && !Us()->IsBoarding(), TEXT("gets out on foot again"));
+		if (Us()) Check(Us()->GetVelocity().Size() < 60 && Us()->GetActorLocation().Z > 60 && Us()->GetActorLocation().Z < 130, TEXT("and stands on the ground"));
+	});
+	Then([this, Us, Bay] {
+		if (!Us()) return;
+		Us()->PlaceOnFoot(Bay + FVector(20, 330, 0), -90);
+		Look(Bay + FVector(-60, 620, 175), Bay + FVector(0, 0, 80), 55);
+	}, 0.2f);
+	Then([Us] { if (Us()) Us()->Board(Mine.Get()); }, 1.1f);
+	for (int32 I = 0; I < 4; ++I) Then([] {}, 0.3f, FString::Printf(TEXT("car-right-%d"), I));
+	Then([] {}, 1.3f);
+	// Somebody else's car.
+	Then([this, Bay] {
+		if (!Ilie.IsValid()) return;
+		Ilie->PlaceOnFoot(Bay + FVector(0, -1900, 0), 90);
+		if (Mine.IsValid()) Mine->Destroy();
+		const FVector There = Bay + FVector(0, -1500, 10);
+		Theirs = Car(31, There, 0);
+		IAusterityVehicle* Wheels = Cast<IAusterityVehicle>(Theirs.Get());
+		if (!Wheels) return;
+		Wheels->SetDriver(EAusterityDriver::Civilian, nullptr);
+		Look(There + FVector(-60, -620, 175), There + FVector(0, 0, 80), 55);
+	}, 1.6f, TEXT("car-stranger"));
+	Then([] { if (Ilie.IsValid()) Ilie->Board(Theirs.Get()); }, 0.8f);
+	for (int32 I = 0; I < 9; ++I) Then([] {}, 0.27f, FString::Printf(TEXT("car-haul-%d"), I));
+	Then([] {}, 1.5f);
+	Then([this] { Check(Ilie.IsValid() && Ilie->IsSeated(), TEXT("takes an occupied car")); }, 0.3f, TEXT("car-taken"));
+	Then([] { if (Ilie.IsValid()) Ilie->PlaceOnFoot(FVector(0, 0, 0), 0); if (Theirs.IsValid()) Theirs->Destroy(); });
+}
+
+void UPeopleStage::Town()
+{
+	const auto Us = [this] { return Player(); };
+	static FVector Home;
+	Then([this, Us] { Check(Us() != nullptr, TEXT("the player is in the world")); if (Us()) Home = Us()->GetActorLocation(); }, 6, TEXT("town-start"));
+	Then([this] { const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>(); UE_LOG(LogAusterity, Display, TEXT("[stage] %d in the crowd, %d people"), Crowd ? Crowd->Num() : 0, Crowd ? Crowd->Everybody().Num() : 0); Times.Reset(); bMeasure = true; }, 5);
+	Then([this] {
+		bMeasure = false;
+		Times.Sort();
+		if (Times.Num()) UE_LOG(LogAusterity, Display, TEXT("[stage] frames %d, median %.2f ms, 95%% %.2f ms, worst %.2f ms"), Times.Num(), Times[Times.Num() / 2], Times[Times.Num() * 95 / 100], Times.Last());
+	});
+	// Whoever is nearest and busy with this, seen from in front.
+	const auto Visit = [this](EAusterityDuty Duty, int32 Which, const TCHAR* Picture) {
+		Then([this, Duty, Which] {
+			const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>();
+			if (!Crowd) return;
+			TArray<const AAusterityPerson*> Some;
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) if (P.IsValid() && P->Duty == Duty && !P->IsRiding()) Some.Add(P.Get());
+			UE_LOG(LogAusterity, Display, TEXT("[stage] %d people with duty %d"), Some.Num(), int32(Duty));
+			if (Some.IsEmpty()) return;
+			Some.Sort([](const AAusterityPerson& A, const AAusterityPerson& B) { return FVector::DistSquared(A.GetActorLocation(), Home) < FVector::DistSquared(B.GetActorLocation(), Home); });
+			const AAusterityPerson* One = Some[Which % Some.Num()];
+			const FVector There = One->GetActorLocation(), Ahead = One->GetActorForwardVector(), Right = One->GetActorRightVector();
+			const bool bHigh = Duty == EAusterityDuty::Watch;
+			Look(There + Ahead * (bHigh ? 560 : 420) + Right * 190 + FVector(0, 0, bHigh ? -40 : 80), There, 55);
+		}, 1.6f, FString::Printf(TEXT("town-%s"), Picture));
+	};
+	Visit(EAusterityDuty::Stroll, 0, TEXT("stroll"));
+	Visit(EAusterityDuty::Stroll, 9, TEXT("stroll-far"));
+	Visit(EAusterityDuty::Wait, 0, TEXT("wait"));
+	Visit(EAusterityDuty::Wait, 4, TEXT("wait-far"));
+	Visit(EAusterityDuty::Shop, 0, TEXT("shop"));
+	Visit(EAusterityDuty::Sit, 0, TEXT("sit"));
+	Visit(EAusterityDuty::Sweep, 0, TEXT("sweep"));
+	Visit(EAusterityDuty::Watch, 0, TEXT("balcony"));
+	Then([Us] { if (Us()) Us()->Move(FVector2D(0, 1), false); }, 0.1f);
+	Then([this] { Play(); }, 2.0f, TEXT("town-walk"));
+	Then([Us] { if (Us()) Us()->Move(FVector2D::ZeroVector, false); });
+}
+
 void UPeopleStage::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (bMeasure) Times.Add(Dt * 1000);
 	if (Steps.IsEmpty()) return;
-	if (At < 0)
+	if (Step < 0)
 	{
 		// The first frames compile shaders.
 		if ((Left -= Dt) > 0) return;
-		At = 0;
+		Step = 0;
 		Steps[0].Do();
 		Left = Steps[0].Wait;
 		return;
 	}
-	if (At >= Steps.Num())
+	if (Step >= Steps.Num())
 	{
 		if ((Left -= Dt) < 0)
 		{
@@ -292,14 +414,14 @@ void UPeopleStage::Tick(float Dt)
 		return;
 	}
 	if ((Left -= Dt) > 0) return;
-	if (!Steps[At].Picture.IsEmpty())
-		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("People") / Steps[At].Picture + TEXT(".png"), false, false);
-	if (++At < Steps.Num())
+	if (!Steps[Step].Picture.IsEmpty())
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("People") / Steps[Step].Picture + TEXT(".png"), false, false);
+	if (++Step < Steps.Num())
 	{
 		// The picture is taken at the end of this frame, so the next scene waits for the next one.
-		const int32 Now = At;
+		const int32 Now = Step;
 		GetWorld()->GetTimerManager().SetTimerForNextTick([this, Now] { Steps[Now].Do(); });
-		Left = Steps[At].Wait + 0.02f;
+		Left = Steps[Step].Wait + 0.02f;
 	}
 	else Left = 1;
 }

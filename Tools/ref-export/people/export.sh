@@ -26,4 +26,5 @@ for id in "$@"; do
   esac
 done
 (cd "$reference" && npx tsx "$here/props.mts" "$reference" "$art/Props")
+(cd "$reference" && npx tsx "$here/balconies.mts" "$reference" "$root/Data/people/balconies.json")
 "$python" "$here/cast.py" "$studio/out" "$root/Data/people/cast.json"

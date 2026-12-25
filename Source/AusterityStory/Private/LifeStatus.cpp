@@ -1,4 +1,7 @@
 #include "AusterityLife.h"
+#include "AusterityNight.h"
+#include "AusterityPlan.h"
+#include "AusterityStory.h"
 
 #include "AusterityAxes.h"
 #include "LifeContacts.h"
@@ -6,6 +9,19 @@
 
 using StoryJson::Children;
 using StoryJson::String;
+
+TOptional<FAusterityObjective> UAusterityLife::Errand(bool bMission) const
+{
+	const UAusterityNight* Night = UAusterityNight::Get(this);
+	const UAusterityPlan* Plan = UAusterityPlan::Get(this);
+	const bool bCalm = State()->Stars() == 0;
+	if (Night->IsActive()) return Night->Status();
+	if (Plan->IsBusy()) return Plan->Status();
+	if (!bCalm) return {};
+	if (TOptional<FAusterityObjective> Out = Night->Status()) return Out;
+	if (TOptional<FAusterityObjective> Out = Plan->Status()) return Out;
+	return Status(bMission);
+}
 
 /** The status card of src/life/life.ts: the campaign's objective makes room for it. */
 TOptional<FAusterityObjective> UAusterityLife::Status(bool bMission) const
@@ -32,6 +48,7 @@ TOptional<FAusterityObjective> UAusterityLife::Status(bool bMission) const
 		if (Approach->Line == TEXT("concert")) return Card(TEXT("Sala Palatului"), TEXT("Hora tramvaielor"), TEXT("Joining the orchestra. X to cancel."));
 		return Card(TEXT("Uzina 23 August"), Approach->Line == TEXT("press") ? TEXT("Presa mecanică") : TEXT("Control tehnic"), TEXT("Taking your place at the line. X to cancel."));
 	}
+	if (const TOptional<FAusterityObjective> Errand = Sunday.Status()) return Errand;
 	const FLifeQueue* Here = Waiting();
 	const FLifeQueue* Held = Holding();
 	if (const FLifeQueue* Queue = Here ? Here : Held)
@@ -116,6 +133,6 @@ TOptional<FAusterityObjective> UAusterityLife::Status(bool bMission) const
 		}
 		return Card(FString(Quick.IsNone() ? TEXT("București") : TEXT("București ’89")) + TEXT("   /   ") + Route->Label, Route->Title, Hint);
 	}
-	if (!Quick.IsNone() && State()->Stars() == 0) return Card(TEXT("Orașul liber   /   București ’89"), TEXT("Around the capital"), TEXT("B for the bus map. I for your bag."));
+	if (!Story()->IsRunning() && State()->Stars() == 0) return Card(Quick.IsNone() ? TEXT("Orașul liber   /   București") : TEXT("Orașul liber   /   București ’89"), TEXT("Around the capital"), TEXT("B for the bus map. I for your bag."));
 	return {};
 }
