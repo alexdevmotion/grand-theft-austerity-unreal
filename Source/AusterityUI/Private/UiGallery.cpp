@@ -120,6 +120,23 @@ namespace
 			Hud->Line.Text = TEXT("Vezi că-ți vin din spate. Două Dacii și un ARO.");
 			Hud->Line.English = TEXT("They’re coming up behind you. Two Dacias and an ARO.");
 		}
+		if (Which >= 3)
+		{
+			const bool bWon = Which == 3;
+			Hud->LineFor = 0;
+			Hud->Prompt = Hud->Boarding = FString();
+			Hud->bDriving = bWon;
+			Hud->Vehicle.SpeedKmh = 88;
+			Hud->Vehicle.Gear = 4;
+			Hud->Vehicle.Condition = 90;
+			Hud->Vehicle.Fuel = 0.8f;
+			Hud->Station = TEXT("Radio Plan 102,4");
+			Hud->StationAge = 1;
+			Hud->Health = bWon ? 1 : 0.08f;
+			Hud->HealthAge = 1;
+			Hud->Verdict = bWon ? FUiHud::FVerdict{true, TEXT("Escaped   /   Miliția"), TEXT("Dosar clasat"), TEXT("84.26 s"), 1}
+				: FUiHud::FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), TEXT("41.70 s"), 1};
+		}
 		if (Which == 2)
 		{
 			Hud->Stars = 2;
@@ -130,6 +147,7 @@ namespace
 			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
 			Hud->ReceiptFor = 9;
 			Hud->ReceiptAge = 3;
+			Hud->HealthAge = 0.4f;
 			Hud->Hands.Held = TEXT("pulse");
 			Hud->Hands.Cells = 7;
 			Hud->Hands.Size = 12;
@@ -164,7 +182,7 @@ bool UiGallery::Run(UUiStage& Stage)
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 
 	TArray<FProof> Proofs;
-	for (int32 Which = 0; Which < 3; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	for (int32 Which = 0; Which < 5; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
 	for (const auto& Each : Panels->Values)
 	{

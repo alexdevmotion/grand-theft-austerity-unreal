@@ -103,6 +103,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway` | | Something worth a medal was done. |
 | `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
+| `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
 ## Sent by audio
