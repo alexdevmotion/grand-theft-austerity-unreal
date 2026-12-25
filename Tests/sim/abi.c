@@ -59,5 +59,36 @@ int main(void) {
   pthread_join(t, NULL);
   worker(&here);
   CHECK(!memcmp(&here, &there, sizeof here));
+
+  /* Three small setters no recording uses. */
+  AusBoardState board;
+  OK(aus_board_init(0, &board));
+  board.selected = 0;
+  OK(aus_board_move(&board, -1, 0));
+  CHECK(board.selected == 3);
+  OK(aus_board_move(&board, 0, -1));
+  CHECK(board.selected == 11);
+  OK(aus_board_move(&board, 1, 1));
+  CHECK(board.selected == 0);
+  CHECK(aus_board_move(&board, 2, 0) == AUS_ERR_ARGUMENT);
+  AusFightState body;
+  OK(aus_fight_init(&body));
+  body.health = 40;
+  OK(aus_fight_heal(&body, 25));
+  NEAR(body.health, 65, 1e-12);
+  OK(aus_fight_heal(&body, 1000));
+  NEAR(body.health, 100, 1e-12);
+  body.health = 0;
+  OK(aus_fight_heal(&body, 25));
+  CHECK(body.health == 0);
+  CHECK(aus_fight_heal(&body, NAN) == AUS_ERR_ARGUMENT);
+  AusPursuitState chase;
+  OK(aus_pursuit_init(&chase));
+  chase.pressure = 2;
+  OK(aus_pursuit_ease(&chase, 0.5));
+  NEAR(chase.pressure, 1.5, 1e-12);
+  OK(aus_pursuit_ease(&chase, 9));
+  CHECK(chase.pressure == 0);
+  CHECK(aus_pursuit_ease(&chase, -1) == AUS_ERR_ARGUMENT);
   return finish("abi");
 }

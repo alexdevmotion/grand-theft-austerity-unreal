@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AusterityCar.h"
+#include "AusteritySpring.h"
 #include "Components/ActorComponent.h"
 #include "AusterityCarBody.generated.h"
 
@@ -27,6 +28,9 @@ public:
 	/** Bend and break what a hit reaches. Where and Push are in the car's frame. */
 	void Crumple(AAusterityCar& Car, const FVector& Where, const FVector& Push, float Amount);
 	void ShowDamage(AAusterityCar& Car);
+	/** Open a rear door, the bonnet or the boot in the showroom, 0 to 1. */
+	void OpenPanel(FName Name, float Open);
+	const FAusterityCarMeshes* Sheet() const { return Meshes; }
 
 	/** Centimetres, in the car's frame. */
 	FVector DriverEye() const { return Eye; }
@@ -37,9 +41,6 @@ private:
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY(Transient) TMap<TObjectPtr<UMaterialInterface>, TObjectPtr<UMaterialInstanceDynamic>> Paints;
 	UPROPERTY(Transient) TArray<TObjectPtr<USpotLightComponent>> Beams;
-	/** Turn signals light one side at a time, so their lenses have materials of their own. Left, then right. */
-	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BlinkL;
-	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BlinkR;
 	/** Lamps and glass that can break, with their bit in FAusterityCarDamage. */
 	struct FFragile { FName Part; FVector Centre; int32 Bit; bool bLamp; };
 	TArray<FFragile> Fragile;
@@ -54,11 +55,19 @@ private:
 	float RestCompression[FAusterityCarFrame::MaxWheels] = {};
 	FAusterityWheelFrame Dummy;
 	float SpeedNeedle = 0, SpeedRate = 0, TachNeedle = 0, TachRate = 0;
-	float WiperPhase = 0, BlinkPhase = 0;
+	float WiperPhase = 0, BlinkPhase = 0, BeaconPhase = 0;
+	/** The lever moves a moment after the hand decides. Along, across. */
+	FVector2D Stick = FVector2D::ZeroVector;
+	float ClutchFoot = 0;
+	FAusteritySpring Dangle;
+	FName Hanging, Bumpers[2];
+	FBox BumperBox[2];
 	float Glow = 0;
 	bool bStandIn = true;
 
-	UStaticMeshComponent* AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At, int32 Blinks = 0);
+	UStaticMeshComponent* AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At);
+	FName WheelName(int32 Index) const;
+	void Drop(AAusterityCar& Car, FName Name, const FBox& Box, const FVector& Push);
 	void AddStandIn(AAusterityCar& Car, const FAusterityCarModel& Model);
 	void Clear();
 	/** Set a scalar on every material of the car when it changes. */

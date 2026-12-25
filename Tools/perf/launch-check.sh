@@ -8,14 +8,13 @@ mkdir -p "$out"; rm -f "$out"/{result.json,log.txt,start.png}
 binary=$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)
 log=$out/game.log
 
-Tools/ue exec "$binary" -AusterityCheck -AusterityOut="$out" -RenderOffscreen -ResX=1920 -ResY=1080 -windowed -ForceRes \
-  -unattended -nosplash -NoSound -stdout -FullStdOutLogOutput > "$log" 2>&1 &
-pid=$!
-for _ in $(seq 300); do kill -0 $pid 2>/dev/null || break; sleep 2; done
-if kill -0 $pid 2>/dev/null; then
-  echo "[launch] still running after 10 minutes"; pkill -P $pid; kill $pid; tail -5 "$log"; exit 1
-fi
-wait $pid; code=$?
+# The time limit starts when the slot is ours, not while other work holds it.
+limit='import subprocess, sys
+try: sys.exit(subprocess.run(sys.argv[1:], timeout=600).returncode)
+except subprocess.TimeoutExpired: print("[launch] still running after 10 minutes"); sys.exit(124)'
+Tools/ue exec python3 -c "$limit" "$binary" -NSAppSleepDisabled YES -AusterityCheck -AusterityOut="$out" -RenderOffscreen \
+  -ResX=1920 -ResY=1080 -windowed -ForceRes -unattended -nosplash -NoSound -stdout -FullStdOutLogOutput > "$log" 2>&1
+code=$?
 
 bad=0
 [ $code = 0 ] || { echo "[launch] exit code $code"; bad=1; }

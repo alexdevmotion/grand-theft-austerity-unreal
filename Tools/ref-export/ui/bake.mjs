@@ -52,6 +52,8 @@ const server = await vite.createServer({
       if (id.includes('?raw')) return
       if (file.endsWith('/src/cartography.ts'))
         return code.replace('function basemap(', 'export function basemap(').replace('image.width = image.height = 3328', 'image.width = image.height = 13312')
+      if (file.endsWith('/src/render/channel.ts'))
+        return code.replace('sheet.width = 2048', 'sheet.width = 4096').replace('sheet.height = 3 * 384', 'sheet.height = 6 * 384').replace('setTransform(1, 0, 0, 1, (n % 4) * 512, Math.floor(n / 4) * 384)', 'setTransform(2, 0, 0, 2, (n % 4) * 1024, Math.floor(n / 4) * 768)')
       if (file.endsWith('/src/render/protocol.ts')) return code + '\nexport const feeds = [conference, lockers, pool]\n'
     },
     configureServer(server) {

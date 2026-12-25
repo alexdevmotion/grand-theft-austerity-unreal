@@ -9,6 +9,8 @@ using namespace Streets;
 
 namespace
 {
+	/** Key of the patrol car's own mesh among the styles. */
+	constexpr int32 Cruiser = 100;
 	const FLinearColor Palette[] = {
 		FLinearColor(0.62f, 0.58f, 0.47f), FLinearColor(0.42f, 0.03f, 0.03f), FLinearColor(0.10f, 0.17f, 0.30f), FLinearColor(0.72f, 0.72f, 0.70f),
 		FLinearColor(0.16f, 0.24f, 0.13f), FLinearColor(0.55f, 0.30f, 0.05f), FLinearColor(0.05f, 0.05f, 0.06f), FLinearColor(0.35f, 0.42f, 0.48f)
@@ -47,14 +49,30 @@ UInstancedStaticMeshComponent* AAusterityStreetsView::AddComponent(UStaticMesh* 
 	return Component;
 }
 
+void AAusterityStreetsView::SetupFleet(FFleet& Fleet)
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	TArray<int32> Wanted;
+	for (int32 Style = -2; Style <= 31; ++Style) Wanted.Add(Style);
+	Wanted.Add(Cruiser);
+	for (const int32 Style : Wanted)
+	{
+		const FString Name = Style == Cruiser ? FString(TEXT("SM_Far_Cruiser")) : Style == -1 ? FString(TEXT("SM_Tram")) : Style == -2 ? FString(TEXT("SM_Bus")) : FString::Printf(TEXT("SM_Far_%d"), Style);
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Streets/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (Mesh) Fleet.Styles.Add(Style).Component = AddComponent(Mesh, nullptr, 90000);
+	}
+	for (const FLinearColor& Tint : Palette) Fleet.Paints.AddDefaulted_GetRef().Component = AddComponent(Cube, Colour(Tint), 60000);
+	Fleet.Cabins.Component = AddComponent(Cube, Colour(FLinearColor(0.02f, 0.025f, 0.03f)), 60000);
+	Fleet.Wheels.Component = AddComponent(Cylinder, Colour(FLinearColor(0.015f, 0.015f, 0.015f)), 18000);
+}
+
 void AAusterityStreetsView::Setup(const Traffic& Traffic)
 {
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	for (const FLinearColor& Tint : Palette) Paints.AddDefaulted_GetRef().Component = AddComponent(Cube, Colour(Tint), 60000);
-	Cabins.Component = AddComponent(Cube, Colour(FLinearColor(0.02f, 0.025f, 0.03f)), 60000);
-	Wheels.Component = AddComponent(Cylinder, Colour(FLinearColor(0.015f, 0.015f, 0.015f)), 18000);
-	Trams.Component = AddComponent(Cube, Colour(FLinearColor(0.45f, 0.05f, 0.03f)), 90000);
+	SetupFleet(Moving);
+	SetupFleet(Still);
 	BrakeLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.02f, 0.01f), 14), 60000);
 	HeadLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.86f, 0.62f), 18), 90000);
 	Lights[0].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.03f, 0.01f), 22), 60000);
@@ -134,55 +152,87 @@ void AAusterityStreetsView::ShowLights(const Traffic& Traffic)
 		if (bChanged[Row]) Lights[Row].Component->MarkRenderStateDirty();
 }
 
-void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip)
+void AAusterityStreetsView::Flush(FFleet& Fleet)
+{
+	for (auto& Style : Fleet.Styles) Flush(Style.Value);
+	for (FBatch& Paint : Fleet.Paints) Flush(Paint);
+	Flush(Fleet.Cabins);
+	Flush(Fleet.Wheels);
+}
+
+void AAusterityStreetsView::Add(FFleet& Fleet, const Shape& S, uint32 PaintIndex, double Wheel, const FTransform& Car)
+{
+	if (FBatch* Style = Fleet.Styles.Find(S.style))
+	{
+		Style->Places.Add(Car);
+		return;
+	}
+	const auto Box = [&Car](double X, double Y, double Z, double L, double W, double H) {
+		return FTransform(FQuat::Identity, FVector(X, Y, Z) * 100, FVector(L, W, H)) * Car;
+	};
+	FBatch& Paint = Fleet.Paints[S.kind == Kind::Tram || S.kind == Kind::Bus ? 1 : PaintIndex % UE_ARRAY_COUNT(Palette)];
+	if (S.kind == Kind::Tram || S.kind == Kind::Bus)
+	{
+		Paint.Places.Add(Box(0, 0, 0.35 + (S.height - 0.35) * 0.5, S.length, S.width, S.height - 0.35));
+		Fleet.Cabins.Places.Add(Box(0, 0, S.height * 0.66, S.length * 0.96, S.width + 0.02, S.height * 0.3));
+	}
+	else if (S.kind == Kind::Car)
+	{
+		Paint.Places.Add(Box(0, 0, 0.22 + S.height * 0.2, S.length, S.width, S.height * 0.4));
+		Fleet.Cabins.Places.Add(Box(-S.length * 0.04, 0, S.height * 0.78, S.length * 0.48, S.width * 0.84, S.height * 0.38));
+		Paint.Places.Add(Box(-S.length * 0.05, 0, S.height * 0.985, S.length * 0.4, S.width * 0.82, 0.04));
+	}
+	else
+	{
+		Paint.Places.Add(Box(S.length * 0.36, 0, S.height * 0.55, S.length * 0.26, S.width, S.height * 0.75));
+		Fleet.Cabins.Places.Add(Box(S.length * 0.365, 0, S.height * 0.72, S.length * 0.26, S.width + 0.02, S.height * 0.22));
+		Paint.Places.Add(Box(-S.length * 0.14, 0, S.height * 0.52, S.length * 0.7, S.width * 0.98, S.height * 0.55));
+	}
+	if (S.kind == Kind::Tram) return;
+	const double R = S.kind == Kind::Car ? 0.3 : 0.5;
+	for (int32 W = 0; W < 4; ++W)
+	{
+		const double X = (W < 2 ? 0.5 : -0.5) * S.base, Y = (W % 2 ? 0.5 : -0.5) * (S.width - 0.18);
+		const FRotator Turn(0, W < 2 ? FMath::RadiansToDegrees(Wheel) : 0, 0);
+		Fleet.Wheels.Places.Add(FTransform(FRotator(0, 0, 90).Quaternion(), FVector::ZeroVector, FVector(R * 2, R * 2, 0.17)) *
+			FTransform(Turn, FVector(X, Y, R) * 100) * Car);
+	}
+}
+
+void AAusterityStreetsView::ShowParked(const std::vector<Parked>& Cars, const std::vector<int>& Which)
+{
+	for (const int Index : Which)
+	{
+		const Parked& P = Cars[Index];
+		const FQuat Lean = FRotator(0, FMath::RadiansToDegrees(P.pose.yaw), 0).Quaternion() * FQuat(FVector::ForwardVector, P.lean);
+		Add(Still, P.shape, P.paint, 0, FTransform(Lean, StreetUnits::To(P.pose.at)));
+	}
+	Flush(Still);
+}
+
+void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip, bool bLamps)
 {
 	for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
 	{
 		const Agent& A = Traffic.agents[I];
 		if (!A.active || Skip.Contains(I)) continue;
-		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(A.front.z - A.rear.z, A.shape.base));
-		const FTransform Car(FRotator(Pitch, FMath::RadiansToDegrees(A.pose.yaw), 0), StreetUnits::To(A.pose.at));
 		const Shape& S = A.shape;
-		const auto Box = [&Car](double X, double Y, double Z, double L, double W, double H) {
-			return FTransform(FQuat::Identity, FVector(X, Y, Z) * 100, FVector(L, W, H)) * Car;
-		};
-		if (S.kind == Kind::Tram)
-		{
-			Trams.Places.Add(Box(0, 0, 0.35 + (S.height - 0.35) * 0.5, S.length, S.width, S.height - 0.35));
-			Cabins.Places.Add(Box(0, 0, S.height * 0.66, S.length * 0.96, S.width + 0.02, S.height * 0.3));
-			continue;
-		}
-		FBatch& Paint = Paints[A.paint % UE_ARRAY_COUNT(Palette)];
-		if (S.kind == Kind::Car)
-		{
-			Paint.Places.Add(Box(0, 0, 0.22 + S.height * 0.2, S.length, S.width, S.height * 0.4));
-			Cabins.Places.Add(Box(-S.length * 0.04, 0, S.height * 0.78, S.length * 0.48, S.width * 0.84, S.height * 0.38));
-			Paint.Places.Add(Box(-S.length * 0.05, 0, S.height * 0.985, S.length * 0.4, S.width * 0.82, 0.04));
-		}
-		else
-		{
-			Paint.Places.Add(Box(S.length * 0.36, 0, S.height * 0.55, S.length * 0.26, S.width, S.height * 0.75));
-			Cabins.Places.Add(Box(S.length * 0.365, 0, S.height * 0.72, S.length * 0.26, S.width + 0.02, S.height * 0.22));
-			Paint.Places.Add(Box(-S.length * 0.14, 0, S.height * 0.52, S.length * 0.7, S.width * 0.98, S.height * 0.55));
-		}
-		const double R = S.kind == Kind::Car ? 0.3 : 0.5;
-		for (int32 W = 0; W < 4; ++W)
-		{
-			const double X = (W < 2 ? 0.5 : -0.5) * S.base, Y = (W % 2 ? 0.5 : -0.5) * (S.width - 0.18);
-			const FRotator Turn(0, W < 2 ? FMath::RadiansToDegrees(A.wheel) : 0, 0);
-			Wheels.Places.Add(FTransform(FRotator(0, 0, 90).Quaternion(), FVector::ZeroVector, FVector(R * 2, R * 2, 0.17)) *
-				FTransform(Turn, FVector(X, Y, R) * 100) * Car);
-		}
+		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(A.front.z - A.rear.z, S.base));
+		const FTransform Car(FRotator(Pitch, FMath::RadiansToDegrees(A.pose.yaw), 0), StreetUnits::To(A.pose.at));
+		Shape Drawn = S;
+		if (A.patrol && Moving.Styles.Contains(Cruiser)) Drawn.style = Cruiser;
+		Add(Moving, Drawn, A.paint, A.wheel, Car);
+		const double Height = S.kind == Kind::Tram ? 0.98 : S.kind == Kind::Bus ? 0.9 : 0.62;
 		for (int32 Side = -1; Side <= 1; Side += 2)
 		{
-			HeadLamps.Places.Add(Box(S.length * 0.5, Side * S.width * 0.34, 0.62, 0.04, 0.17, 0.12));
-			if (A.braking) BrakeLamps.Places.Add(Box(-S.length * 0.5, Side * S.width * 0.38, 0.66, 0.04, 0.24, 0.12));
+			const auto Lamp = [&](double X, double Y, double W, double H) {
+				return FTransform(FQuat::Identity, FVector(X, Side * Y, Height) * 100, FVector(0.03, W, H)) * Car;
+			};
+			if (bLamps) HeadLamps.Places.Add(Lamp(S.length * 0.5 + 0.01, S.width * 0.34, 0.15, 0.1));
+			if (A.braking) BrakeLamps.Places.Add(Lamp(-S.length * 0.5 - 0.01, S.width * 0.38, 0.2, 0.1));
 		}
 	}
-	for (FBatch& Paint : Paints) Flush(Paint);
-	Flush(Cabins);
-	Flush(Wheels);
-	Flush(Trams);
+	Flush(Moving);
 	Flush(BrakeLamps);
 	Flush(HeadLamps);
 	ShowLights(Traffic);

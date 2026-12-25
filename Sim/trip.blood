@@ -1,0 +1,175 @@
+// Summer at Costinesti and the road over the mountains: the desks and what they pay. Rules
+// from src/litoral/{holiday,aquatics}.ts and src/carpati/{desks,mountain}.ts.
+namespace austerity_sim
+
+fn stamps_of(s: AusTripState) -> u32 {
+    s.forum + (if s.key == 2 { 1 } else { 0 }) + (if s.mates == 7 { 1 } else { 0 })
+        + (if s.volley_wins > 0 { 1 } else { 0 }) + (if s.dance >= 65 { 1 } else { 0 })
+}
+fn covered(s: AusTripState, lei: i32) -> Deal { deal(if s.pass == 1 { 0 } else { -lei }) }
+
+/// Works on copies. Marks what was done and returns the money and the goods.
+fn trip_deal(mut s: AusTripState, mut p: AusPocketState, action: u32, arg: i32, value: f64, mut e: AusEvents) -> Deal {
+    match action {
+        AUS_TRIP_PASS => {
+            if s.pass == 1 { return refuse(AUS_NO_AGAIN) }
+            s.pass = 1
+            deal(if p.shifts > 0 { -28 } else { -62 })
+        }
+        AUS_TRIP_KEY => {
+            if s.key > 0 { return refuse(AUS_NO_AGAIN) }
+            s.key = 1
+            deal(0)
+        }
+        AUS_TRIP_KEY_BACK => {
+            if s.key != 1 { return refuse(if s.key == 0 { AUS_NO_YET } else { AUS_NO_AGAIN }) }
+            s.key = 2
+            deal(24)
+        }
+        AUS_TRIP_ROOM => {
+            s.forum = 1
+            e.add(AUS_EV_HEAL, 0, 0, 100.0)
+            e.add(AUS_EV_SPRINT, 0, 0, 60.0)
+            covered(s, 12)
+        }
+        AUS_TRIP_DEDICATION => {
+            s.dedications += 1
+            deal(-1)
+        }
+        AUS_TRIP_DISCO | AUS_TRIP_BOAT => covered(s, 3),
+        AUS_TRIP_DANCE => {
+            if arg < 0 || arg > 100 { return refuse(AUS_NO_ROOM) }
+            let first = arg >= 65 && s.dance < 65
+            if arg.to_u32() > s.dance { s.dance = arg.to_u32() }
+            deal(if first { 32 } else { 0 })
+        }
+        AUS_TRIP_TRIAL => {
+            if arg < 1 || arg > 3 || value <= 0.0 || value > 86400.0 { return refuse(AUS_NO_ROOM) }
+            let c = course(arg.to_u32())
+            let time = std.f64.max(1.0, nearest(value * 100.0)).to_u32()
+            let gold = (c.gold * 100.0).to_u32()
+            let old = s.trials[arg.to_u64()]
+            if old > 0 && time >= old { return deal(0) }
+            s.trials[arg.to_u64()] = time
+            deal((if old == 0 { c.pay } else { 0 }) + (if time <= gold && (old == 0 || old > gold) { 15 } else { 0 }))
+        }
+        AUS_TRIP_CHESS => {
+            if arg < 0 || arg > 2 { return refuse(AUS_NO_ROOM) }
+            if bit(s.mates, arg) { return deal(0) }
+            s.mates = s.mates | one(arg)
+            deal(12)
+        }
+        AUS_TRIP_VOLLEY => {
+            s.volley_wins += 1
+            deal(if s.volley_wins == 1 { 45 } else { 0 })
+        }
+        AUS_TRIP_SUMMER => {
+            if s.summer == 1 { return refuse(AUS_NO_AGAIN) }
+            if stamps_of(s) < 5 { return refuse(AUS_NO_YET) }
+            s.summer = 1
+            deal(55)
+        }
+        AUS_TRIP_STAMP => {
+            if arg < 0 || arg > 4 { return refuse(AUS_NO_ROOM) }
+            if bit(s.road_book, arg) { return refuse(AUS_NO_AGAIN) }
+            s.road_book = s.road_book | one(arg)
+            deal(if s.road_book == 31 { 55 } else { 0 })
+        }
+        AUS_TRIP_CABLE => {
+            let up = arg == 1
+            let free = s.rescue == 1 || s.rescue == 2 || (!up && s.free_return == 1)
+            if !up { s.free_return = 0 }
+            s.crossings += 1
+            deal(if free { 0 } else { -AUS_CABLE_FARE })
+        }
+        AUS_TRIP_RESCUE => {
+            if arg < 1 || arg > 3 { return refuse(AUS_NO_ROOM) }
+            if s.rescue >= arg.to_u32() { return refuse(AUS_NO_AGAIN) }
+            if s.rescue + 1 != arg.to_u32() { return refuse(AUS_NO_YET) }
+            s.rescue = arg.to_u32()
+            if arg < 3 { return deal(0) }
+            s.free_return = 1
+            deal(72)
+        }
+        AUS_TRIP_CHEESE => {
+            if arg < 0 || arg > 1 { return refuse(AUS_NO_ROOM) }
+            if s.cheese != arg.to_u32() { return refuse(if arg == 1 { AUS_NO_GOODS } else { AUS_NO_AGAIN }) }
+            s.cheese = 1 - s.cheese
+            if arg == 0 { return deal(0) }
+            s.deliveries += 1
+            deal(58)
+        }
+        AUS_TRIP_CHALET => {
+            if arg < 0 || arg > 1 { return refuse(AUS_NO_ROOM) }
+            if arg == 0 { e.add(AUS_EV_HEAL, 0, 0, 42.0) } else { e.add(AUS_EV_SPRINT, 0, 0, 65.0) }
+            deal(if arg == 0 { -7 } else { -3 })
+        }
+        AUS_TRIP_DESK => {
+            if arg < 30 || arg > 48 { return refuse(AUS_NO_ROOM) }
+            s.desks += 1
+            deal(arg)
+        }
+        AUS_TRIP_POSTCARD => {
+            if arg < 0 || arg > 3 { return refuse(AUS_NO_ROOM) }
+            if s.letter > 0 { return refuse(AUS_NO_AGAIN) }
+            s.letter = 1 + arg.to_u32()
+            deal(-2)
+        }
+        AUS_TRIP_ANSWER => {
+            if s.answered == 1 { return refuse(AUS_NO_AGAIN) }
+            if s.letter == 0 { return refuse(AUS_NO_YET) }
+            s.answered = 1
+            deal(0).with(AUS_ITEM_CAKE, 1)
+        }
+        AUS_TRIP_BREAD => {
+            if p.ration == 1 { return refuse(AUS_NO_AGAIN) }
+            if !bit(s.road_book, 0) { return refuse(AUS_NO_YET) }
+            p.ration = 1
+            deal(-4).with(AUS_ITEM_BREAD, 1)
+        }
+        _ => {
+            if arg < 0 || arg > 300 { return refuse(AUS_NO_ROOM) }
+            deal(arg)
+        }
+    }
+}
+fn trip_act(mut s: AusTripState, mut p: AusPocketState, action: u32, arg: i32, value: f64, mut e: AusEvents) {
+    let book = s
+    let purse = p
+    let d = trip_deal(mut book, mut purse, action, arg, value, mut e)
+    let no = purse.add(d)
+    if no >= 0 {
+        // Nobody rests in a room that was not paid.
+        e = AusEvents.zero()
+        e.add(AUS_EV_REFUSED, no, action.to_i32(), if no == AUS_NO_MONEY { (-d.lei - p.lei).to_f64() } else { 0.0 })
+        return
+    }
+    book.stamps = stamps_of(book)
+    s = book
+    p = purse
+    e.add(AUS_EV_TRIP, d.lei, action.to_i32(), s.stamps.to_f64())
+}
+/// A damaged book loses what is damaged and keeps the rest.
+fn trip_restore(mut s: AusTripState) {
+    s.pass = within(s.pass, 1)
+    s.forum = within(s.forum, 1)
+    s.key = within(s.key, 2)
+    s.mates = within(s.mates, 7)
+    s.dance = within(s.dance, 100)
+    s.summer = within(s.summer, 1)
+    s.road_book = within(s.road_book, 31)
+    s.rescue = within(s.rescue, 3)
+    s.free_return = if s.rescue == 3 { within(s.free_return, 1) } else { 0 }
+    s.cheese = within(s.cheese, 1)
+    s.letter = within(s.letter, 4)
+    s.answered = if s.letter > 0 { within(s.answered, 1) } else { 0 }
+    for i in 0u64..4u64 { s.trials[i] = within(s.trials[i], 8640000) }
+    s.trials[0] = 0
+    let most = MOST.to_u32()
+    s.volley_wins = within(s.volley_wins, most)
+    s.dedications = within(s.dedications, most)
+    s.deliveries = within(s.deliveries, most)
+    s.crossings = within(s.crossings, most)
+    s.desks = within(s.desks, most)
+    s.stamps = stamps_of(s)
+}

@@ -99,6 +99,8 @@ struct FAusterityCarFrame
 	float Boost = 0;
 	float Slip = 0;
 	float SteerFeedback = 0;
+	/** Lean of the load on the roof, m/s2: forward, right. */
+	float CargoX = 0, CargoY = 0;
 	int32 Gear = 0;
 	int32 WheelCount = 4;
 	bool bShifting = false;
