@@ -71,8 +71,9 @@ The run below used the package of commit 2acb9e5 with the "Mac 60" preset, offsc
 
 - **Dense traffic** and **five star chase** drove, slowed by queues and by police cars. The chase reached 67 km/h of the 90 it asks for.
 - **Night rain cockpit** stood behind an obstacle for 18 of its 30 seconds. Its 22 fps is the cockpit view with working mirrors at one spot. It is the slowest view measured so far.
-- **Destruction** reversed away from its street and was towed out of the water. It did not drive through the street furniture.
-- **High speed streaming** drove 51 m and ended in an arrest. Streaming at speed is therefore not measured at all.
+- **Destruction** rolled backwards into the water and was towed out. The script had moved the car while it was still rolling, and a moved car keeps its speed. It did not drive through the street furniture.
+- **High speed streaming** started rolling the wrong way for the same reason, drove 51 m and ended in an arrest. Streaming at speed is therefore not measured at all.
+- The route now lets the car stand before every move and clears the stars. `Tests/perf/driven.json` repeats just these three segments.
 - Not run: the 20-minute warmed-up run, and a comparison of the three presets.
 
 <!-- measurements: written by Tools/perf/report.py -->
