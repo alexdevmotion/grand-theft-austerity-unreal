@@ -1,5 +1,6 @@
 {
  "about": "Raliul R.S.R. against the state car.",
+ "start": "free",
  "limit": 500,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -1,5 +1,6 @@
 {
  "about": "Casete: the eight lost tapes, each played at its crate, and the pirate radio they unlock.",
+ "start": "free",
  "limit": 400,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -1,5 +1,6 @@
 {
  "about": "The five offices of Planul cincinal without the menu: two on foot, three from a car.",
+ "start": "free",
  "limit": 400,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
