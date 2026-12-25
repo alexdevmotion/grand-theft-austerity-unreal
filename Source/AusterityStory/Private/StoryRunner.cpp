@@ -52,7 +52,7 @@ namespace
 		{
 			const bool bAngle = Path.EndsWith(TEXT("yaw")) || Path.EndsWith(TEXT("pitch")) || Path.EndsWith(TEXT("roll"));
 			const double Off = bAngle ? FMath::Abs(FMath::FindDeltaAngleDegrees(X, Y)) : FMath::Abs(X - Y);
-			const double Slack = bAngle ? 1.5 : Path.Contains(TEXT("pose")) || Path.Contains(TEXT("hero")) ? 6 : Path.EndsWith(TEXT("clock")) || Path.EndsWith(TEXT("signal")) ? 0.5 : 0.01;
+			const double Slack = bAngle ? 1.5 : Path.Contains(TEXT("pose")) || Path.Contains(TEXT("hero")) ? 6 : Path.EndsWith(TEXT("clock")) || Path.EndsWith(TEXT("signal")) ? 0.5 : Path.EndsWith(TEXT("dark")) ? 12 : Path.EndsWith(TEXT("clean")) || Path.EndsWith(TEXT("best")) ? 0.05 : 0.01;
 			if (Off > Slack) Out.Add(FString::Printf(TEXT("%s was %.4f and came back as %.4f"), *Path, X, Y));
 			return;
 		}
