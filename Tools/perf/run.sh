@@ -29,7 +29,7 @@ out=${out:-$PWD/Saved/Perf/$route-$(date +%m%d-%H%M%S)}
 mkdir -p "$out"
 
 if [ $editor = 0 ]; then
-  [ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1)
+  [ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1 || true)
   [ -d "$app" ] || { echo "no packaged game, run Tools/package.sh first"; exit 1; }
   app=$(cd "$app" && pwd)
   run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=story")
