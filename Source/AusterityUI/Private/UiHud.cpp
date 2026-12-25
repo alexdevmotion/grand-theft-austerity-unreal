@@ -97,6 +97,7 @@ void FUiHud::Open()
 		LeiAge = Delta ? 0 : LeiAge;
 	});
 	Clash.Attach(Self, Stage);
+	Strip.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
 		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape"), TEXT("vehicle.repair")})
@@ -169,7 +170,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 	else if (Name == TEXT("toast"))
 	{
-		Toast = Event.Text;
+		Toast = Keyed(Event.Text, bDriving);
 		ToastAge = 0;
 		ToastFor = Event.Value > 0 ? Event.Value : 4;
 	}
@@ -311,6 +312,7 @@ void FUiHud::Tick(float Seconds)
 	if (bSpoken) KeysAge -= Seconds;
 	if (Stars) Chase += Seconds;
 	Clash.Tick(Seconds);
+	Strip.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
 	{
@@ -463,6 +465,7 @@ void FUiHud::Paint(FUi& Ui)
 			PaintObjective(Ui);
 			Ui.PopFade();
 		}
+		Strip.Paint(Ui, Edge, SlipBox);
 		PaintStars(Ui);
 		PaintMoney(Ui);
 		PaintMap(Ui);
@@ -988,7 +991,7 @@ void FUiHud::PaintMedal(FUi& Ui)
 	const FUiText Style = Head(34, UiInk::Cream);
 	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
 	constexpr float Tall = 108;
-	const float Under = !Toast.IsEmpty() && ToastAge < ToastFor ? 96 : 26;
+	const float Under = FMath::Max(26.f, Strip.Bottom() + 14) + (!Toast.IsEmpty() && ToastAge < ToastFor ? 70 : 0);
 	Ui.PushFade(In * Out);
 	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
 	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
@@ -1014,7 +1017,7 @@ void FUiHud::PaintToast(FUi& Ui)
 	const float Inner = FMath::Min(Natural + 4, 620.f);
 	const float Height = Ui.Block(0, 0, Inner, Toast, Style, false) + 26;
 	Ui.PushFade(Alpha);
-	Ui.Push(Ui.W / 2, Edge + (Ui.bReducedMotion ? 0 : (1 - UiMath::EaseOut(ToastAge / 0.35f)) * -24));
+	Ui.Push(Ui.W / 2, FMath::Max(Edge, Strip.Bottom() + 14) + (Ui.bReducedMotion ? 0 : (1 - UiMath::EaseOut(ToastAge / 0.35f)) * -24));
 	Sheet(Ui, -Inner / 2 - 26, 0, Inner + 52, Height, 14, 0.97f, Ink(0xf5ecd8));
 	Ui.Box(-Inner / 2 - 26, 0, 5, Height, UiInk::PrintRed);
 	Ui.Block(-Inner / 2, 12, Inner, Toast, Style.Centre());

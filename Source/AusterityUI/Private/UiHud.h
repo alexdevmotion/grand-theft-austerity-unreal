@@ -3,6 +3,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityState.h"
 #include "UiClash.h"
+#include "UiStrip.h"
 #include "UiPrint.h"
 #include "UiStage.h"
 
@@ -84,6 +85,7 @@ public:
 	float Chase = 0;
 
 	FUiClash Clash;
+	FUiStrip Strip;
 	/** The camcorder is on. */
 	bool bRecording = false;
 

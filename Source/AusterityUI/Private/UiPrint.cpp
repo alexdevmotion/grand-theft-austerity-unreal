@@ -1,6 +1,7 @@
 #include "UiPrint.h"
 
 #include "AusterityControls.h"
+#include "AusterityData.h"
 #include "Dom/JsonObject.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonReader.h"
@@ -107,6 +108,69 @@ float UiPrint::Hints(FUi& Ui, float X, float Y, TConstArrayView<FHint> Row, cons
 	const float Width = Run(0, false);
 	Run(Align == EUiAlign::Left ? X : Align == EUiAlign::Centre ? X - Width / 2 : X - Width, true);
 	return Width;
+}
+
+namespace
+{
+	/** Takes the letter off the front and says whose it is. */
+	FName Owner(FString& Words, bool bDriving)
+	{
+		struct FLetter { FString Key; FName Id; FString Group; };
+		static const TArray<FLetter> Letters = []
+		{
+			TArray<FLetter> Out;
+			for (const UiJson::FObject& Each : UiJson::List(AusterityData::Load(TEXT("ui/controls.json")), TEXT("bindings")))
+				for (const TCHAR* Field : {TEXT("key"), TEXT("spare")})
+					if (const FString Name = UiJson::Str(Each, Field); !Name.IsEmpty())
+						Out.Add({UAusterityControls::KeyName(FKey(*Name)), FName(UiJson::Str(Each, TEXT("id"))), UiJson::Str(Each, TEXT("group"))});
+			return Out;
+		}();
+		FString Letter, Rest;
+		if (!Words.Split(TEXT("  "), &Letter, &Rest) || Letter.Len() > 5) return NAME_None;
+		const FLetter* Best = nullptr;
+		int32 Rank = 9;
+		for (const FLetter& Each : Letters)
+		{
+			if (Each.Key != Letter) continue;
+			const bool bWheel = Each.Group == TEXT("Driving");
+			const int32 Next = bWheel == bDriving && Each.Group != TEXT("Anywhere") ? 0 : Each.Group == TEXT("Anywhere") ? 1 : 2;
+			if (Next < Rank) { Rank = Next; Best = &Each; }
+		}
+		if (!Best) return NAME_None;
+		Words = Rest.TrimStart();
+		return Best->Id;
+	}
+}
+
+TArray<UiPrint::FHint> UiPrint::Spoken(const FString& Words, bool bDriving)
+{
+	TArray<FString> Parts;
+	Words.ParseIntoArray(Parts, TEXT("   ·   "));
+	TArray<FHint> Out;
+	for (FString& Each : Parts)
+	{
+		const FName Id = Owner(Each, bDriving);
+		Out.Add({Id.IsNone() ? TEXT("=") : Id.ToString(), Each});
+	}
+	return Out;
+}
+
+FString UiPrint::Keyed(const FString& Words, bool bDriving)
+{
+	FString Out, Left = Words;
+	while (!Left.IsEmpty())
+	{
+		// Up to the next slash or dot between two thoughts.
+		int32 End = Left.Len();
+		for (const TCHAR* Mark : {TEXT("   /   "), TEXT("   ·   ")})
+			if (const int32 At = Left.Find(Mark, ESearchCase::CaseSensitive); At != INDEX_NONE) End = FMath::Min(End, At);
+		FString Part = Left.Left(End);
+		const FName Id = Owner(Part, bDriving);
+		if (!Id.IsNone()) Out += TEXT("{") + Id.ToString() + TEXT("} ");
+		Out += Part + Left.Mid(End, 7);
+		Left.RightChopInline(FMath::Min(Left.Len(), End + 7));
+	}
+	return Out;
 }
 
 UiPrint::FHint UiPrint::Accept(const FString& Label) { return {TEXT("=E|A"), Label}; }

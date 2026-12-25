@@ -15,6 +15,12 @@ struct FAwayBoard
 	float At = -1;
 	/** 0 to 1, or negative for none. */
 	float Progress = -1;
+	/** Seconds to a start, 0 on "Start", negative otherwise. */
+	int32 Count = -1;
+	/** What the co-driver reads next: `straight` `right` `tight` `hairpin`, to the left or not, and how far. */
+	FString Bend, Said, English;
+	bool bLeft = false;
+	int32 Metres = 0;
 
 	bool operator==(const FAwayBoard&) const = default;
 };
