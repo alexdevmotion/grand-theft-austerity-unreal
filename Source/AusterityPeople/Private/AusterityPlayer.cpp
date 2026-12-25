@@ -97,7 +97,20 @@ void AAusterityPlayer::BeginPlay()
 			Threat = Event.Source.Get();
 			ThreatUntil = Clock + 3.5f;
 		});
-		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { bHandsFull = Event.Value > 0; bAim = false; if (bHandsFull) Draw(EAusterityWeapon::Fists); });
+		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
+			bHandsFull = Event.Value > 0;
+			bAim = false;
+			if (bHandsFull) Draw(EAusterityWeapon::Fists);
+			static const FName Names[2] = {TEXT("GripLeft"), TEXT("GripRight")};
+			for (int32 S = 0; S < 2; ++S)
+			{
+				if (Grips[S].IsValid()) Figure->Hold(S, FTransform::Identity, 0);
+				Grips[S] = nullptr;
+				if (const AActor* Owner = bHandsFull ? Event.Source.Get() : nullptr)
+					for (UActorComponent* Part : Owner->GetComponents())
+						if (Part && Part->GetFName() == Names[S]) Grips[S] = Cast<USceneComponent>(Part);
+			}
+		});
 		Events->On(TEXT("player.view")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
 			if (Event.Value > 0 && !ViewBefore) ViewBefore = bFirstPerson;
 			else if (Event.Value > 0 || !ViewBefore) return;
@@ -781,6 +794,8 @@ void AAusterityPlayer::Tick(float Dt)
 	Seek(Dt);
 	Steps(Dt);
 	Attention(Dt);
+	for (int32 S = 0; S < 2; ++S)
+		if (const USceneComponent* Grip = Grips[S].Get()) Figure->Hold(S, Grip->GetComponentTransform(), Grip->IsVisible() ? 1 : 0, false);
 
 	FAusterityMotion& Motion = Figure->Motion;
 	Motion.Velocity = Ride.Step == FAusterityRide::EStep::Seated ? FVector::ZeroVector : GetVelocity();

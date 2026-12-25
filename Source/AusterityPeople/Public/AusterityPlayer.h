@@ -153,6 +153,8 @@ private:
 	bool bGuardDown = false, bAim = false, bTrigger = false;
 	/** Another area has put something in his hands, such as a bow or oars: no punches, and aiming draws nothing. */
 	bool bHandsFull = false;
+	/** Where that thing is held: its owner's components called GripLeft and GripRight, while they are visible. */
+	TWeakObjectPtr<USceneComponent> Grips[2];
 	/** His own choice of view while a ride has another. */
 	TOptional<bool> ViewBefore;
 	TWeakObjectPtr<AActor> Foe;

@@ -103,7 +103,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.heal` | | Health to add | Food, supper and the village table. |
 | `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
 | `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
-| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. When `Source` has scene components called `GripLeft` and `GripRight`, his hands stay on them while they are visible. |
 | `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
 | `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
 | `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
