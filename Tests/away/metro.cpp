@@ -148,6 +148,14 @@ int main(int argc, char** argv)
 		}
 		else CHECK(false, "no seat offered, but '%s'", t.ride.Prompt().c_str());
 		t.Drain();
+		// Within reach of a door, too, when he looks at the seat. Along the coach the door counts.
+		t.me.at = t.ride.Outside(0, {0.2, 5.2});
+		t.me.yaw = std::atan2(-(1.14 - 0.2), -(4.39 - 5.2));
+		t.Step();
+		CHECK(t.ride.Prompt() == "Sit down", "at the seat by the door: '%s'", t.ride.Prompt().c_str());
+		t.me.yaw = 0;
+		t.Step();
+		CHECK(t.ride.Prompt() != "Sit down", "a seat he does not look at");
 		const int from = t.ride.station;
 		t.ride.Skip();
 		t.Drain();
