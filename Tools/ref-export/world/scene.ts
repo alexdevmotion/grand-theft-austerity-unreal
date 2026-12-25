@@ -75,7 +75,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
     if (!s) {
       const [w, h] = image instanceof HTMLCanvasElement ? physicalSize(image) : [image.width, image.height]
       const known: Record<string, string> = { '8192x8192': 'city', '4096x3072': 'capital' }
-      let name = known[w + 'x' + h] ?? slug(title).slice(0, 40)
+      let name = (map!.name === 'cabins' ? 'cabins' : known[w + 'x' + h]) ?? slug(title).slice(0, 40)
       const taken = new Set([...sheets.values()].map((x) => x.name))
       for (let i = 2, first = name; taken.has(name); i++) name = first + '_' + i
       sheets.set(image, (s = new Sheet(name, map!, image as any, w, h)))
@@ -149,7 +149,10 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
             su.push(u1); sv.push(texture!.flipY ? 1 - v1 : v1)
           }
         }
-        let textured = !!su
+        // Glazing of the flats: the place in the pane, then a number for the flat, whether somebody is home, whether it is a loggia.
+        const pane = base === 'evening' && !!uv
+        if (pane) { su = ids.map((i) => uv.getX(i)); sv = ids.map((i) => 1 - uv.getY(i)) }
+        let textured = !!su && !pane
         if (textured && emitted) textured = emitted.paint[(a >> 2) * 2] === 1
         else if (textured && finish) {
           // Batches made elsewhere point plain faces at the white corner of the sheet.
@@ -205,7 +208,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
         }
         // Metres per atlas unit along and down the wall. Windows are cut in metres.
         let mu = 0, mv = 0
-        if (/^(facade|shopfront|casement)/.test(key) && su && !level) {
+        if (/^(facade|shopfront|casement|evening)/.test(key) && su && !level) {
           const s3 = ids.map((i) => world[i * 3] * tx + world[i * 3 + 2] * tz), t3 = ids.map((i) => -world[i * 3 + 1])
           const du1 = su[1] - su[0], dv1 = sv![1] - sv![0], du2 = su[2] - su[0], dv2 = sv![2] - sv![0], det = du1 * dv2 - du2 * dv1
           if (Math.abs(det) > 1e-12) {
@@ -226,7 +229,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
             if (part !== 'metro' && !into && y > -0.03 && y < 0.07 && edge(x, z) < 0) y -= kerb
             const nx = normal ? normals[i * 3] : face.x, ny = normal ? normals[i * 3 + 1] : face.y, nz = normal ? normals[i * 3 + 2] : face.z
             const cr = colour && mat.vertexColors !== false ? colour.getX(i) : 1, cg = colour && mat.vertexColors !== false ? colour.getY(i) : 1, cb = colour && mat.vertexColors !== false ? colour.getZ(i) : 1
-            n = s.vertex([x, y, z], [nx, ny, nz], level ? x : x * tx + z * tz, level ? z : -y, ridge ? 60 : su ? su[j] : 0, ridge ? -32 : sv ? sv[j] : 0, [byte(cr * own.r), byte(cg * own.g), byte(cb * own.b), 255])
+            n = s.vertex([x, y, z], [nx, ny, nz], level ? x : x * tx + z * tz, level ? z : -y, ridge ? 60 : su ? su[j] : 0, ridge ? -32 : sv ? sv[j] : 0, pane ? [Math.round(cr) & 255, cg > 0.5 ? 255 : 0, cb > 0.5 ? 255 : 0, 255] : [byte(cr * own.r), byte(cg * own.g), byte(cb * own.b), 255])
             if (mu) s.measure(n, mu, mv)
             seen.set(tag, n)
           }
