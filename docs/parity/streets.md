@@ -33,4 +33,4 @@ Traces and pictures go to `Saved/Streets`.
 | Helicopter with a searchlight from four stars | `docs/militia.md` | playable | `Tools/blender/streets/coaches.py`, `Private/Helicopter.cpp` |
 | Taking an occupied car, a patrol car or the van | `docs/militia.md` | partial | `-StreetsTake=car,patrol,van`: the occupied car works, the other two are written and not proven |
 | Detention, release and the point to try again from | `docs/militia.md`, `src/checkpoint.ts` | verified | `player.detained` is answered by the story with `pursuit.calm`: log of `-StreetsChase=15,5` |
-| 60 cars around AFI inside 2.5 ms | docs/BRIEF.md | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.6 to 0.96 ms a frame, worst 4 ms after loading |
+| 60 cars around AFI inside 2.5 ms | the brief | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.6 to 0.96 ms a frame, worst 4 ms after loading |
