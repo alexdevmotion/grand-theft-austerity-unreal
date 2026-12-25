@@ -582,6 +582,8 @@ void AAusterityCourse::Tick(float Dt)
 	bool bDone = Clock > Number(Run.Section, TEXT("time"), 30);
 	FString Until;
 	if (Run.Section->TryGetStringField(TEXT("until"), Until) && Until.StartsWith(TEXT("kmh>"))) bDone |= Kmh > FCString::Atod(*Until.Mid(4));
+	// "to" ends a section at that many metres along its line, such as the top of the hill.
+	if (const double To = Number(Run.Section, TEXT("to"), 0); To > 0) bDone |= Hand.Progress > To;
 	const FString Kind = Run.Section->GetStringField(TEXT("drive"));
 	if (Kind == TEXT("stop")) bDone |= Mark >= 0 && Clock - Mark > 0.6 && Frame.Velocity.Size() < 0.08f;
 	else if (Kind == TEXT("liftoff")) bDone |= Mark >= 0 && Clock - Mark > 4;
