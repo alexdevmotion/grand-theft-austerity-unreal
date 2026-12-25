@@ -79,10 +79,12 @@ private:
 
 	/** Automatic driver and camera path, in Unreal centimetres. */
 	TArray<FVector> Path;
-	double Along = 0;
-	double StuckFor = 0;
+	double Along = 0, Reached = 0;
+	/** Seconds without progress on the way, and seconds standing still. */
+	double StuckFor = 0, StillFor = 0;
 	/** Seconds left of backing away from an obstacle. */
 	double Backing = 0;
+	int32 Tries = 0;
 	bool bStopping = false;
 	/** How far the automatic driver goes round something, to the right of its path. */
 	double Swerve = 0;
