@@ -11,7 +11,7 @@
 bool FUiTape::Toggle(UUiStage& Stage)
 {
 	const UAusteritySave* Save = Stage.Save();
-	if (!bOn && !(Save && UiJson::Strings(UiJson::Obj(Save->Section(EAusteritySlot::Profile, TEXT("plan")), TEXT("archive")), TEXT("done")).Contains(TEXT("video")))) return false;
+	if (!bOn && !(Save && UiJson::Strings(UiJson::Obj(Save->Section(EAusteritySlot::Profile, TEXT("plan")), TEXT("archive")), TEXT("done")).Contains(TEXT("viteza")))) return false;
 	bOn = !bOn;
 	return true;
 }

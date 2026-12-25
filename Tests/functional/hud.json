@@ -46,7 +46,7 @@
   {"stars": 0},
   {"wait": 1.2},
   {"shot": "11-escaped"},
-  {"profile": {"plan": {"archive": {"done": ["video"], "best": {}}}}},
+  {"profile": {"plan": {"archive": {"done": ["video", "viteza"], "best": {}}}}},
   {"keys": ["Y"]},
   {"wait": 1},
   {"shot": "12-camcorder"},

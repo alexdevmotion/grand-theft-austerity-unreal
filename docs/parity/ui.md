@@ -13,7 +13,7 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
 | Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | playable | Scripts `interface` on foot and `garage-drives` at the wheel. Gallery `hud3`, `hud4` |
 | Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. |
-| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | Test `Austerity.UI.Camcorder`: Y after the tapes job. Script `hud` takes its picture. `/Game/UI/Workshop/M_Tape` |
+| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | Test `Austerity.UI.Camcorder`: Y after 198.9 km/h (`viteza` in the archive). Script `hud` takes its picture. `/Game/UI/Workshop/M_Tape` |
 | Floor plan of the dispatch office on the mini-map | `src/cartography.ts` | partial | Gallery `hud5` |
 | Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |
 | Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
