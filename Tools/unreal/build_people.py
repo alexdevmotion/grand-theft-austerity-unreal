@@ -263,7 +263,8 @@ def masters(white, flat, sample):
     made['teeth'] = g.finish()
 
     for name, metal in (('Trim', 0), ('Metal', 1)):
-        g = Graph(f'M_Person_{name}', two_sided=True)
+        # Bags and tools are static meshes with Nanite.
+        g = Graph(f'M_Person_{name}', two_sided=True, used_with_nanite=True)
         vc = g.node('VertexColor')
         c, r = weather(g, g.code('return V * T;', V=vc, T=g.colour('Tint')), (vc, 'A'), .4 if not metal else .1)
         g.out('BASE_COLOR', c)
