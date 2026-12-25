@@ -27,7 +27,7 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 
 ## Controls
 
-- **Keyboard**: the rack moves towards full lock while a key is held, returns faster when it is released and faster still when the opposite key asks for countersteer. The three speeds are `steer_keys` in the fleet file. Lock gets smaller with speed because of the steering aid, and the aid can be turned off.
+- **Keyboard**: the rack moves towards full lock while a key is held, returns faster when it is released and faster still when the opposite key asks for countersteer. The three speeds are `steer_keys` in the fleet file. Lock gets smaller with speed because of the steering aid, and the aid can be turned off. A held key also opens the wheel a little when the car turns faster than its grip can carry. Without that the Dacia at 80 km/h swung between 43 and 4 degrees a second with the key held. With it the car stays between 20 and 29. The handbrake switches it off, because then a slide is what the driver wants.
 - **Pad**: the dead zone is the player's setting. A curve of 1.55 gives fine control around the centre. The throttle starts past the engine's own drag, so the first touch does something.
 - **Aids**: countersteer help, stability help, anti-lock, automatic or manual gearbox. An aid moves the driver's own controls. It never pushes the car.
 
@@ -38,3 +38,21 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
 
 <!-- numbers -->
+
+## Why not Chaos Vehicles
+
+`AAusterityStockCar` is Unreal's own wheeled vehicle with the Dacia's mass, engine, gears, springs, brakes and tyre peak. Both cars do the same four tests in the same yard.
+
+<!-- stock -->
+
+## Run it again
+
+```sh
+Tools/ue test Austerity.Drive                  # limits for both cars, water, damage, boarding, T
+Tests/drive/course.sh Saved/Course             # 60 fps, then the same tapes at 30 and 120, then the keyboard
+Tests/drive/report.py Saved/Course docs/handling
+Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
+Tests/drive/stock.py Saved/Stock docs/handling
+```
+
+`-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.
