@@ -37,13 +37,48 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 
 A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
 
-<!-- numbers -->
+### Results
+
+At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
+
+<!-- results -->
+<!-- /results -->
+
+![Standing start, stops and nose dive](handling/straight.svg)
+
+![Slalom, lift-off and handbrake turn](handling/corners.svg)
+
+![Kerb, potholes, hill and hairpins](handling/rough.svg)
+
+### Badge swap
+
+Could a driver tell the two cars apart with the badge covered? "Felt" means the two differ by more than a tenth, which is about where a driver notices.
+
+<!-- badge -->
+<!-- /badge -->
+
+### Frame rate
+
+The largest distance between two cars that got the same input tape at different frame rates.
+
+<!-- rates -->
+<!-- /rates -->
+
+![The same tape at three frame rates](handling/frame-rate.svg)
+
+### Keyboard and pad
+
+<!-- keys -->
+<!-- /keys -->
 
 ## Why not Chaos Vehicles
 
 `AAusterityStockCar` is Unreal's own wheeled vehicle with the Dacia's mass, engine, gears, springs, brakes and tyre peak. Both cars do the same four tests in the same yard.
 
 <!-- stock -->
+<!-- /stock -->
+
+![Our Dacia and the stock vehicle in the same tests](handling/stock.svg)
 
 What the numbers come from, read in the engine's `WheelSystem.cpp`:
 
