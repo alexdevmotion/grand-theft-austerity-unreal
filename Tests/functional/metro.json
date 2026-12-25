@@ -25,7 +25,7 @@
   {"shot": "tunnel"},
   {"expect": {"heard": {"name": "metro.arrive", "times": 2}}, "within": 40, "because": "and Romană"},
   {"expect": {"heard": {"name": "metro.alight"}}, "within": 15, "because": "X asked for this stop"},
-  {"wait": 1},
+  {"wait": 3},
   {"shot": "romana"},
   {"keys": ["X"]},
   {"wait": 3},
