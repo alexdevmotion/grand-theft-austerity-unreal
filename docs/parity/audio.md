@@ -4,7 +4,7 @@
 
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
-| 633 cues with exact Romanian text, English, speaker, origin, licence and trigger | `src/audio/*.json`, `english.ts` | verified as data | `Tools/ref-export/audio-cues.mjs` fails on a line without a recording or a subtitle |
+| 635 cues with exact Romanian text, English, speaker, origin, licence and trigger | `src/audio/*.json`, `english.ts` | verified as data | `Tools/ref-export/audio-cues.mjs` fails on a line without a recording or a subtitle |
 | Import of every cue to `/Game/Audio` | | verified | `Tools/ue py Tools/unreal/build_audio.py` imported 633 of 633 |
 | No recording in Git that may not be published | | verified | `Tools/audio/check-public.py`, and it fails when an ElevenLabs file or the old vehicle bank is put back |
 | Replacements for the ElevenLabs recordings | | playable | 178 cues within 0.5 dB of the loudness they stand in for, 63 composites within 6 dB. The songs are plainer than the originals |
@@ -16,5 +16,5 @@
 | Siren, helicopter, Miliția radio, traffic, crowd, weather | `dispatch.ts`, `street.ts`, `field.ts` | partial | Written and connected to their events. Final levels not measured |
 | Trams | `field.json` | partial | Recordings and code exist. No tram announces itself yet |
 | Voice limits and occlusion | | partial | 64 voices at most. Not measured in the full city |
-| „S-a dat apă!” and „Închide, că se duce!” | caption only | missing | No recording exists. See the register in `docs/provenance.md` |
+| „S-a dat apă!” and „Închide, că se duce!” | caption only | playable | Made by `Tools/audio/shout.py`. A speech recogniser writes down both lines. No actor recorded them, see the register in `docs/provenance.md` |
 | Packaged game with sound | | missing | Not run yet |
