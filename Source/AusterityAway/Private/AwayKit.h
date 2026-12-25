@@ -5,6 +5,9 @@
 #include "AusterityInterfaces.h"
 #include "AusterityState.h"
 #include "GameFramework/Actor.h"
+
+#include <string>
+
 #include "AwayKit.generated.h"
 
 class ACharacter;

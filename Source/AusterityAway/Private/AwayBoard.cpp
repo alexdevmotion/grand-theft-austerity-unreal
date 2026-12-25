@@ -20,7 +20,11 @@ namespace
 		{
 			Faces = MakeShared<FStandaloneCompositeFont>();
 			for (const auto& [Name, File] : { TPair<FName, FString>(TEXT("Heavy"), TEXT("BarlowCondensed-700")), TPair<FName, FString>(TEXT("Plain"), TEXT("Barlow-600")) })
-				Faces->DefaultTypeface.Fonts.Emplace(Name, FFontData(AusterityData::Path(FString::Printf(TEXT("ui/fonts/%s.ttf"), *File)), EFontHinting::Auto, EFontLoadingPolicy::LazyLoad));
+				{
+				FTypefaceEntry& Entry = Faces->DefaultTypeface.Fonts.AddDefaulted_GetRef();
+				Entry.Name = Name;
+				Entry.Font = FFontData(AusterityData::Path(FString::Printf(TEXT("ui/fonts/%s.ttf"), *File)), EFontHinting::Auto, EFontLoadingPolicy::LazyLoad);
+			}
 		}
 		return FSlateFontInfo(Faces, Size, bHeavy ? TEXT("Heavy") : TEXT("Plain"));
 	}

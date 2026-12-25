@@ -219,20 +219,20 @@ void AAusterityMetro::Build()
 	for (int32 I = 0; I < 2; I++)
 	{
 		// Along the edge everything is shut but the doorways of a train that can be boarded.
-		const int32 Way = I == 0 ? 1 : -1;
+		const int32 Toward = I == 0 ? 1 : -1;
 		TArray<double> Doors;
 		for (const Away::Car& Car : Line.cars)
 			for (double Door : Car.doors) Doors.Add(Door);
 		Doors.Sort();
-		const double X = Way * (Line.edge + 0.06), Half = Line.doorWidth / 2;
+		const double X = Toward * (Line.edge + 0.06), Half = Line.doorWidth / 2;
 		double From = -Line.halfLength;
 		for (double Door : Doors)
 		{
-			Block(X, 1.2, Way * (From + Door - Half) / 2, 0.06, 2.4, Door - Half - From, false);
-			Gates[I].Add(Block(X, 1.2, Way * Door, 0.06, 2.4, Line.doorWidth, false));
+			Block(X, 1.2, Toward * (From + Door - Half) / 2, 0.06, 2.4, Door - Half - From, false);
+			Gates[I].Add(Block(X, 1.2, Toward * Door, 0.06, 2.4, Line.doorWidth, false));
 			From = Door + Half;
 		}
-		Block(X, 1.2, Way * (From + Line.halfLength) / 2, 0.06, 2.4, Line.halfLength - From, false);
+		Block(X, 1.2, Toward * (From + Line.halfLength) / 2, 0.06, 2.4, Line.halfLength - From, false);
 	}
 	for (int32 I = 0; I < 4; I++)
 	{
@@ -383,7 +383,7 @@ void AAusterityMetro::Move(ACharacter& Body, int32 Aboard, const Away::Point& Lo
 		{
 			// The coach and the man go together. His feet must not sweep through a kilometre of Bucharest.
 			UPrimitiveComponent* Floor = Body.GetMovementBase();
-			Body.SetBase(nullptr);
+			Body.SetBase(static_cast<UPrimitiveComponent*>(nullptr));
 			Train.Root->SetWorldLocationAndRotation(At, FRotator(0, Service.direction > 0 ? 0 : 180, 0), false, nullptr, ETeleportType::TeleportPhysics);
 			if (!bSeated)
 			{
