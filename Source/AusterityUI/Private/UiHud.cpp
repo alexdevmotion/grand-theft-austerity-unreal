@@ -408,6 +408,7 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 	if (Car && Car->VehicleStatus().Driver == EAusterityDriver::Nobody && Car->VehicleStatus().Condition < 94) return {{TEXT("call"), TEXT("Hold to repair")}};
 	if (Walked < 12) return {{TEXT("move"), TEXT("Walk")}, {TEXT("sprint"), TEXT("Sprint")}, {TEXT("jump"), TEXT("Jump")}, {TEXT("map"), TEXT("Map")}};
 	if (bErrand) return {{TEXT("cancel"), TEXT("Give up")}, {TEXT("map"), TEXT("Map")}};
+	if (Walked < 24 && Objective.Id == TEXT("life")) return {{TEXT("bag"), TEXT("Bag")}, {TEXT("bus"), TEXT("Bus")}, {TEXT("view"), TEXT("View")}, {TEXT("map"), TEXT("Map")}};
 	if (Walked < 24) return {{TEXT("call"), TEXT("Call your car")}, {TEXT("draw"), TEXT("Draw")}, {TEXT("photo"), TEXT("Photo")}};
 	return {};
 }
