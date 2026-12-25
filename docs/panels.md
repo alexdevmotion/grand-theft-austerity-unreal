@@ -234,6 +234,10 @@ Every counter, desk, kitchen table and noticeboard in București ’89 and after
 
 `slips` is a list of label and value rows under the text.
 
+More prints: `savings` `{"branch": "24", "number": "184 297", "mark": "ÎNSCRIS"}` on `passbook`, `cec` and `draw` is Dad's green book. `stations` (`title`, `band`, `mark` 0 to 1) and `channel` (0 is off) are the dial on `wireless`. `broadcast` also has `segment`, `minute` after 19:00, `dial` 0 to 10 and `blackout`.
+
+On `clothes` a row is chosen twice: the first `choose` is a free fitting and comes back with `selected` on that row, the second pays. Pages added since: `marquee`, `circus`, `concert`, `review`, `evening`, `wardrobe`, `statement`, `passbook`, `cec`, `draw`, `collection`, `article`, `guide`, `postcard`.
+
 ## `shift`
 
 The factory line. `PanelDial` is the press pointer.
@@ -246,7 +250,7 @@ The factory line. `PanelDial` is the press pointer.
 }
 ```
 
-Actions: `{"act":"pass"}` (A), `{"act":"return"}` (D) on `inspection`, `{"act":"strike"}` (Space) on `press`, `{"act":"cancel"}` leaves without pay. `remaining` is refreshed with each model and runs down in `seconds` seconds. `last` is `{"ok": true, "seq": 3}`.
+Actions: `{"act":"pass"}` (A), `{"act":"return"}` (D) on `inspection`, `{"act":"strike"}` (Space) on `press`, `{"act":"cancel"}` leaves without pay. `remaining` is refreshed with each model and runs down in `seconds` seconds. `last` is `{"ok": true, "seq": 3}`. `moving` is true for the 0.71 s in which the belt brings the next part and no answer counts. On `inspection` `PanelDial` is the time left, 1 to 0.
 
 ## `rhythm`
 

@@ -10,6 +10,7 @@ import { preloadTerrain } from '/src/fringe.ts'
 import { preloadRelief } from '/src/carpati/sheet.ts'
 import { basemap } from '/src/cartography.ts'
 import { feeds } from '/src/render/protocol.ts'
+import { channelArt } from '/src/render/channel.ts'
 import { emblem } from '/src/achievements/emblems.ts'
 import { district } from '/src/world.ts'
 import creditsSource from '/src/credits.ts?raw'
@@ -55,6 +56,10 @@ async function maps() {
 }
 
 async function pictures() {
+  // Canal 0's idents and programme cards, four across: the plan is met, then the plan is met for one entrance only.
+  await document.fonts.load('900 40px "Barlow Condensed"')
+  await document.fonts.load('800 40px Barlow')
+  for (const block of [false, true]) await send(`SourceArt/UI/art/channels_${block ? 'block' : 'city'}.png`, await blob(channelArt(block).image as HTMLCanvasElement))
   const c = document.createElement('canvas')
   c.width = 1024; c.height = 576
   const pen = c.getContext('2d')!

@@ -95,7 +95,7 @@ save('landmarks.json', {
 
 save('transit.json', {
   buses: transitStops.map((s, i) => ({ key: s.key, name: s.name, board: s.board, line: s.line, stand: !!s.stand, ...lift(s), boarding: lift(boardingPlaces[i]), bay: lift(busArrival(s, 1)) })),
-  metro: metro.metroStops.map((s) => ({ key: s.key, name: s.name, landing: lift(s.landing) })),
+  metro: metro.metroStops.map((s) => ({ key: s.key, name: s.name, landing: lift(s.landing), origin: { x: s.landing.x, y: -40, z: s.landing.z, yaw: 0 } })),
   platform: {
     ...metro.platform,
     columns: metro.columnStops,

@@ -1,4 +1,5 @@
 import type { Box } from '/src/world.ts'
+import { metroStops } from '/src/metro-stops.ts'
 import { groundY } from '/src/render/carpati/grade.ts'
 import { localLights } from '/src/render/life/lamps.ts'
 import { build } from './parts.ts'
@@ -48,6 +49,9 @@ function lights() {
   // AFI Park 1: ceiling strips of the lobby and of the dispatch office above it.
   for (const z of [219, 233, 236]) add('lobby', -275, 4.1, z, 0xffdcb4, 1900)
   for (const x of [-280, -271]) for (const z of [217.5, 226, 236]) add('office', x, 9.3, z, z === 226 ? 0xd9f1ff : 0xffe2bb, 2100)
+  // Underground halls stand 40 m below their street entrance.
+  for (const { landing: { x, z } } of metroStops)
+    for (let along = -52; along <= 36; along += 11) for (const side of [-2.6, 2.6]) add('metro', x + side, -36.4, z + along, 0xf3f0d8, 1500, 11)
   return document({ about: 'Lamps under a roof and on the bridges. `candles` burn in a blackout only. `mains` lamps die with the power, `night` ones come on at dusk.' }, { lights: rows })
 }
 

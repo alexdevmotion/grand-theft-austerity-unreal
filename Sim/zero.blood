@@ -965,3 +965,377 @@ pub fn AusNote.zero() -> AusNote {
         time: 0.0
     }
 }
+
+pub fn AusVolleyState.zero() -> AusVolleyState {
+    AusVolleyState {
+        size: std.mem.size_of<AusVolleyState>().to_u32()
+        version: AUS_ABI_VERSION
+        ours: 0
+        theirs: 0
+        server: 0
+        waiting: 0
+        done: 0
+        rallies: 0
+        combo: 0
+        streak: 0
+        digs: 0
+        spikes: 0
+        flying: 0
+        to: 0
+        stroke: 0
+        viable: 0
+        armed: 0
+        green: 0
+        serving: 0
+        attack: 0
+        aim: 0
+        player_stroke: [0; 4]
+        reserved_flags: 0
+        player_x: [0.0; 4]
+        player_y: [0.0; 4]
+        player_speed: [0.0; 4]
+        player_phase: [0.0; 4]
+        player_jump: [0.0; 4]
+        ball: [0.0; 3]
+        mark_x: 0.0
+        mark_y: 0.0
+        left: 0.0
+        window: 0.0
+        from: [0.0; 3]
+        goal: [0.0; 3]
+        span: 0.0
+        elapsed: 0.0
+        quality: 0.0
+        pause: 0.0
+        rest: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusDanceState.zero() -> AusDanceState {
+    AusDanceState {
+        size: std.mem.size_of<AusDanceState>().to_u32()
+        version: AUS_ABI_VERSION
+        good: 0
+        perfect: 0
+        errors: 0
+        streak: 0
+        best_streak: 0
+        finished: 0
+        percent: 0
+        reserved_flags: 0
+        grades: [0; 34]
+        time: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusSwimInput.zero() -> AusSwimInput {
+    AusSwimInput {
+        size: std.mem.size_of<AusSwimInput>().to_u32()
+        version: AUS_ABI_VERSION
+        fast: 0
+        brake: 0
+        guided: 0
+        reserved_flags: 0
+        right: 0.0
+        forward: 0.0
+        view_yaw: 0.0
+        yaw: 0.0
+        speed: 0.0
+        depth: 0.0
+        room: 0.0
+        away_x: 0.0
+        away_y: 0.0
+        x: 0.0
+        y: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusSwimState.zero() -> AusSwimState {
+    AusSwimState {
+        size: std.mem.size_of<AusSwimState>().to_u32()
+        version: AUS_ABI_VERSION
+        trial: 0
+        boat: 0
+        finished: 0
+        started: 0
+        index: 0
+        fast: 0
+        reverse: 0
+        chain: 0
+        cycle: 0
+        struck: 0
+        time: 0.0
+        phase: 0.0
+        effort: 0.0
+        afloat: 0.0
+        steer: 0.0
+        drive: 0.0
+        push: 0.0
+        warned: 0.0
+        yaw: 0.0
+        velocity_x: 0.0
+        velocity_y: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusChessState.zero() -> AusChessState {
+    AusChessState {
+        size: std.mem.size_of<AusChessState>().to_u32()
+        version: AUS_ABI_VERSION
+        study: 0
+        left: 0
+        won: 0
+        check: 0
+        man: [0; 8]
+        white: [0; 8]
+        at: [0; 8]
+        cursor: 0
+        selected: 0
+        slide_from: 0
+        slide_to: 0
+        slide_white: 0
+        retry: 0
+        reply_from: 0
+        reply_to: 0
+        hint_from: 0
+        hint_to: 0
+        time: 0.0
+        slide_time: 0.0
+        retry_time: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusDeskState.zero() -> AusDeskState {
+    AusDeskState {
+        size: std.mem.size_of<AusDeskState>().to_u32()
+        version: AUS_ABI_VERSION
+        pattern: [0; 5]
+        round: 0
+        length: 0
+        pointer: 0
+        hits: 0
+        strikes: 0
+        calling: 0
+        done: 0
+        lamp: 0
+        pressed: 0
+        pay: 0
+        reserved_flags: 0
+        time: 0.0
+        flash: 0.0
+        error: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusPackInput.zero() -> AusPackInput {
+    AusPackInput {
+        size: std.mem.size_of<AusPackInput>().to_u32()
+        version: AUS_ABI_VERSION
+        quarry: 0
+        driving: 0
+        car_speed: 0.0
+        x: 0.0
+        y: 0.0
+        lift: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusPackState.zero() -> AusPackState {
+    AusPackState {
+        size: std.mem.size_of<AusPackState>().to_u32()
+        version: AUS_ABI_VERSION
+        hunters: 0
+        warned: 0
+        time: 0.0
+        next_strike: 0.0
+        next_roar: 0.0
+        next_snarl: 0.0
+        next_display: 0.0
+        next_prowl: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusBearInput.zero() -> AusBearInput {
+    AusBearInput {
+        size: std.mem.size_of<AusBearInput>().to_u32()
+        version: AUS_ABI_VERSION
+        helpless: 0
+        blocked: 0
+        x: 0.0
+        y: 0.0
+        target_x: 0.0
+        target_y: 0.0
+        health: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusBearState.zero() -> AusBearState {
+    AusBearState {
+        size: std.mem.size_of<AusBearState>().to_u32()
+        version: AUS_ABI_VERSION
+        awake: 0
+        mood: 0
+        slot: 0
+        den: 0
+        cue: 0
+        dead: 0
+        den_x: 0.0
+        den_y: 0.0
+        goal_x: 0.0
+        goal_y: 0.0
+        since: 0.0
+        until: 0.0
+        swipe: 0.0
+        next_swipe: 0.0
+        yaw: 0.0
+        velocity_x: 0.0
+        velocity_y: 0.0
+        accel: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusTripState.zero() -> AusTripState {
+    AusTripState {
+        size: std.mem.size_of<AusTripState>().to_u32()
+        version: AUS_ABI_VERSION
+        pass: 0
+        forum: 0
+        key: 0
+        mates: 0
+        volley_wins: 0
+        dance: 0
+        summer: 0
+        dedications: 0
+        trials: [0; 4]
+        stamps: 0
+        road_book: 0
+        rescue: 0
+        free_return: 0
+        cheese: 0
+        deliveries: 0
+        crossings: 0
+        desks: 0
+        letter: 0
+        answered: 0
+        reserved: [0; 8]
+    }
+}
+
+pub fn AusKnockInput.zero() -> AusKnockInput {
+    AusKnockInput {
+        size: std.mem.size_of<AusKnockInput>().to_u32()
+        version: AUS_ABI_VERSION
+        body: 0
+        falling: 0
+        closing: 0.0
+        car_x: 0.0
+        car_y: 0.0
+        car_yaw: 0.0
+        car_velocity_x: 0.0
+        car_velocity_y: 0.0
+        hit_x: 0.0
+        hit_y: 0.0
+        yaw: 0.0
+        reserved: 0.0
+    }
+}
+
+pub fn AusKnock.zero() -> AusKnock {
+    AusKnock {
+        size: std.mem.size_of<AusKnock>().to_u32()
+        version: AUS_ABI_VERSION
+        hurt: 0
+        falls: 0
+        damage: 0.0
+        stunned: 0.0
+        down: 0.0
+        up: 0.0
+        push_x: 0.0
+        push_y: 0.0
+        yaw: 0.0
+        spin: 0.0
+        side: 0.0
+        reserved: 0.0
+    }
+}
+
+pub fn AusCityState.zero() -> AusCityState {
+    AusCityState {
+        size: std.mem.size_of<AusCityState>().to_u32()
+        version: AUS_ABI_VERSION
+        file: 0
+        tuned: 0
+        concert: 0
+        escapes: 0
+        courses: [0; 4]
+        gate: 0
+        reserved_flags: 0
+        seconds: 0.0
+        best: 0.0
+        repair: 0.0
+        reserved: [0.0; 5]
+    }
+}
+
+pub fn AusCityInput.zero() -> AusCityInput {
+    AusCityInput {
+        size: std.mem.size_of<AusCityInput>().to_u32()
+        version: AUS_ABI_VERSION
+        driving: 0
+        repairing: 0
+        spanner: 0
+        reserved_flags: 0
+        x: 0.0
+        y: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusTrainState.zero() -> AusTrainState {
+    AusTrainState {
+        size: std.mem.size_of<AusTrainState>().to_u32()
+        version: AUS_ABI_VERSION
+        direction: 0
+        boarding: 0
+        phase: 0.0
+        doors: 0.0
+        metres: 0.0
+        speed: 0.0
+        wait: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusMeritState.zero() -> AusMeritState {
+    AusMeritState {
+        size: std.mem.size_of<AusMeritState>().to_u32()
+        version: AUS_ABI_VERSION
+        count: 0
+        last: 0
+        marks: [0; 48]
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusMeritInput.zero() -> AusMeritInput {
+    AusMeritInput {
+        size: std.mem.size_of<AusMeritInput>().to_u32()
+        version: AUS_ABI_VERSION
+        campaign: 0
+        driving: 0
+        speed: 0.0
+        x: 0.0
+        y: 0.0
+        reserved: 0.0
+    }
+}

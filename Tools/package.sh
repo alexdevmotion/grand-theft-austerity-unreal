@@ -3,6 +3,8 @@
 #
 #   Tools/package.sh                 build, cook, stage, sign to run locally, verify, launch
 #     --clean                        regenerate all content and cook from nothing (default: only what changed)
+#     --partial                      package even when an area's content fails, and still end with an error
+#     --no-content                   cook the content that is already in Content/
 #     --shipping                     Shipping instead of Development
 #     --out DIR                      where the app goes (default Packages/)
 #     --no-launch                    skip the launch test
@@ -12,10 +14,12 @@ cd "$(dirname "$0")/.."
 root=$PWD
 UE_ROOT=${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}
 
-clean=0; config=Development; out=$root/Packages; launch=1; verify=
+clean=0; partial=0; content=1; broken=; config=Development; out=$root/Packages; launch=1; verify=
 while [ $# -gt 0 ]; do
   case $1 in
     --clean) clean=1 ;;
+    --partial) partial=1 ;;
+    --no-content) content=0 ;;
     --shipping) config=Shipping ;;
     --out) out=$2; shift ;;
     --no-launch) launch=0 ;;
@@ -34,15 +38,22 @@ if [ -z "$verify" ]; then
   # The editor cooks, so its modules must match the source.
   step "editor modules"
   Tools/ue build AusterityEditor Development > "$logs/editor.log" 2>&1 || { grep -E 'error:|Error:' "$logs/editor.log" | head -20; fail "editor build, see $logs/editor.log"; }
-  step "content"
-  if [ $clean = 1 ]; then Tools/build-content.sh || fail content; else Tools/build-content.sh --changed || fail content; fi
+  if [ $content = 1 ]; then
+    step "content"
+    only=(--changed); [ $clean = 1 ] && only=()
+    Tools/build-content.sh ${only[@]+"${only[@]}"} || { broken=content; [ $partial = 1 ] || fail content; }
+  fi
+  [ -e Content/Maps/Romania.umap ] || fail "no map, run Tools/build-content.sh"
 
   step "compile $config"
   Tools/ue build Austerity $config > "$logs/game.log" 2>&1 || { grep -E 'error:|Error:|Undefined symbols' -A4 "$logs/game.log" | head -30; fail "game build, see $logs/game.log"; }
   step "cook, stage and sign"
-  iterate=(-iterate); [ $clean = 1 ] && iterate=(-clean)
+  # A first cook compiles every shader and needs the whole machine. Later ones only touch what changed.
+  heavy=; iterate=(-iterate)
+  [ -d Saved/Cooked/Mac ] || heavy=--heavy
+  if [ $clean = 1 ]; then heavy=--heavy; iterate=(-clean); fi
   mkdir -p "$out"
-  Tools/ue exec "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$root/Austerity.uproject" -platform=Mac \
+  Tools/ue $heavy exec "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$root/Austerity.uproject" -platform=Mac \
     -clientconfig=$config -nop4 -utf8output -unattended -skipbuild -cook -stage -pak -iostore -package -archive -archivedirectory="$out" \
     "${iterate[@]}" > "$logs/uat.log" 2>&1 || {
       grep -E 'Error:|error:|BUILD FAILED|ERROR:' "$logs/uat.log" | sort -u | head -30; fail "BuildCookRun, see $logs/uat.log"; }
@@ -54,7 +65,8 @@ if [ -z "$verify" ]; then
 else
   app=$verify
 fi
-[ -d "$app" ] || fail "no app in $out"
+[ -d "$app" ] || fail "no app in ${verify:-$out}"
+app=$(cd "$app" && pwd)
 
 step "check $app"
 name=$(defaults read "$app/Contents/Info" CFBundleExecutable)
@@ -81,4 +93,5 @@ done < <(find Data -type f ! -name '.*')
 step "contents are complete: arm64, signed, $(find Data -type f ! -name '.*' | wc -l | tr -d ' ') data files, $(du -sh "$app" | cut -f1)"
 
 if [ $launch = 1 ]; then Tools/perf/launch-check.sh "$app" || fail "launch"; fi
+[ -z "$broken" ] || fail "$app runs, but some $broken did not build"
 step "ready: $app"

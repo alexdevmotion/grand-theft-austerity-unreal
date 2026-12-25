@@ -276,9 +276,13 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
   await log(chunks.size + ' models in ' + regions.size + ' regions, ' + Math.round(bytes / 1e6) + ' MB')
   await exportProps(props, extent, kinds, solids, crowd, send, log)
   for (const s of sheets.values()) {
-    if (s.image instanceof HTMLImageElement) continue
     const type = s.alpha ? 'image/png' : 'image/jpeg'
-    const source = s.image as HTMLCanvasElement
+    let source = s.image as HTMLCanvasElement
+    if (!(s.image instanceof HTMLCanvasElement)) {
+      source = document.createElement('canvas')
+      ;[source.width, source.height] = [s.image.width, s.image.height]
+      source.getContext('2d')!.drawImage(s.image, 0, 0)
+    }
     const blob = await new Promise<Blob>((r, x) => source.toBlob((b) => (b ? r(b) : x(new Error('No image for ' + s.name))), type, 0.95))
     await send('SourceArt/World/sheets/' + s.name + (s.alpha ? '.png' : '.jpg'), blob)
     await log('  ' + s.name + ' ' + s.w + '×' + s.h + (s.alpha ? ' with holes' : '') + ', ' + Math.round(blob.size / 1e5) / 10 + ' MB')

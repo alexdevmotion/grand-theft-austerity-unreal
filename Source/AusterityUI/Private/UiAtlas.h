@@ -20,6 +20,8 @@ namespace UiAtlas
 		FVector2f At;
 		/** 0 is always shown, 1 only when the map is close. */
 		int32 Zoom = 0;
+		/** The big map shows it from this enlargement on. 0 for the places everybody knows. */
+		float From = 0;
 	};
 
 	const TArray<FSheet>& Sheets();

@@ -11,6 +11,7 @@ from html import escape
 from pathlib import Path
 
 BUDGET = 1000 / 60
+SWAPPING_MB = 32  # More swap traffic than this during a segment, and its numbers do not count.
 
 
 def read(run):
@@ -31,6 +32,7 @@ def summarise(rows, width, height):
     mean = lambda key: statistics.fmean(row[key] for row in rows)
     fractions = [row['screen_fraction'] for row in rows]
     low = 1000 / statistics.fmean(worst)
+    swap_io = round(rows[-1].get('mac_swap_io_mb', 0) - rows[0].get('mac_swap_io_mb', 0))
     return {
         'frames': len(rows), 'seconds': round(sum(times) / 1000, 1),
         'fps': round(1000 / statistics.fmean(times), 1), 'median_fps': round(1000 / statistics.median(times), 1),
@@ -40,7 +42,9 @@ def summarise(rows, width, height):
         'gpu_ms': round(mean('gpu_ms'), 2), 'memory_mb': round(max(row['memory_mb'] for row in rows)),
         'draws': round(mean('draws')), 'top_speed_kmh': round(max(row['speed_kmh'] for row in rows)),
         'internal': f'{round(width * min(fractions))}x{round(height * min(fractions))} to {round(width * max(fractions))}x{round(height * max(fractions))}',
-        'pass': low >= 59.5,
+        'mac_free_mb': round(min(row.get('mac_free_mb', 0) for row in rows)), 'mac_swap_mb': round(max(row.get('mac_swap_mb', 0) for row in rows)),
+        'mac_swap_io_mb': swap_io, 'valid': swap_io <= SWAPPING_MB,
+        'pass': low >= 59.5 and swap_io <= SWAPPING_MB,
     }
 
 
@@ -95,11 +99,15 @@ def table(run, summary, result, machine, load):
         lines += [f"Other load during the run, in percent of one core (this Mac has {machine.get('cores', '?')}): Defender {mean('defender_cpu'):.0f}, "
                   f"builds {mean('build_cpu'):.0f}, everything else {mean('other_cpu'):.0f}. Load average {mean('load'):.0f}. "
                   f"Lowest free memory {min(float(r['memory_free_percent']) for r in load):.0f}%, swap up to {max(float(r['swap_mb']) for r in load):.0f} MB.", '']
-    lines += ['| Segment | Average | Median | 1% low | Worst frame | Hitches | Game | Render | GPU | Internal resolution | Memory | 60 fps |',
-              '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --- | --: | --- |']
+    lines += ['| Segment | Average | Median | 1% low | Worst frame | Hitches | Game | Render | GPU | Internal resolution | Memory | Mac free | Mac swap | 60 fps |',
+              '| --- | --: | --: | --: | --: | --: | --: | --: | --: | --- | --: | --: | --: | --- |']
     for name, s in summary.items():
         lines.append(f"| {name.replace('_', ' ')} | {s['fps']} | {s['median_fps']} | **{s['low_1_percent_fps']}** | {s['worst_ms']} ms | {s['hitches']} | "
-                     f"{s['game_ms']} ms | {s['render_ms']} ms | {s['gpu_ms']} ms | {s['internal']} | {s['memory_mb'] / 1024:.1f} GB | {'yes' if s['pass'] else 'NO'} |")
+                     f"{s['game_ms']} ms | {s['render_ms']} ms | {s['gpu_ms']} ms | {s['internal']} | {s['memory_mb'] / 1024:.1f} GB | "
+                     f"{s['mac_free_mb'] / 1024:.1f} GB | {s['mac_swap_mb'] / 1024:.1f} GB, {s['mac_swap_io_mb']} MB moved | "
+                     f"{'yes' if s['pass'] else 'NO' if s['valid'] else 'not a result'} |")
+    if not all(s['valid'] for s in summary.values()):
+        lines += ['', f'The Mac moved more than {SWAPPING_MB} MB to or from swap during the segments marked "not a result". Their frame times do not describe the game.']
     if result['failures']:
         lines += ['', 'Problems on the way: ' + '; '.join(result['failures'])]
     return lines
