@@ -4,6 +4,7 @@
 #include "AusterityCarSim.h"
 #include "AusterityCourse.h"
 #include "AusterityEvents.h"
+#include "AusterityInterfaces.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -119,6 +120,15 @@ namespace
 			return -1;
 		}
 	};
+
+	/** No passers-by for as long as this lives. A player controller would fill the yard with them. */
+	struct FNoCrowd
+	{
+		IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"));
+		const int32 Before = Crowd ? Crowd->GetInt() : 0;
+		FNoCrowd() { if (Crowd) Crowd->Set(0, ECVF_SetByCode); }
+		~FNoCrowd() { if (Crowd) Crowd->Set(Before, ECVF_SetByCode); }
+	};
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveFleetTest, "Austerity.Drive.Fleet", Flags)
@@ -192,27 +202,57 @@ bool FDriveBoardTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveHandsTest, "Austerity.Drive.Hands", Flags)
 bool FDriveHandsTest::RunTest(const FString&)
 {
-	// A player at a desk would fill the yard with passers-by.
-	IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"));
-	const int32 Before = Crowd ? Crowd->GetInt() : 0;
-	if (Crowd) Crowd->Set(0, ECVF_SetByCode);
+	const FNoCrowd Empty;
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	ADefaultPawn* Ilie = Yard.Walker(FVector(50, -300, 0));
+	APlayerController* Player = Yard.World->SpawnActor<APlayerController>();
+	Player->Possess(Ilie);
+	TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
+	Yard.Follow(Car, Ilie, 8);
+	TestTrue(FString::Printf(TEXT("The player has the car. Told: \"%s\""), *Yard.Told()), Player->GetPawn() == Car);
+	TestEqual(TEXT("and it knows"), Car->VehicleStatus().Driver, EAusterityDriver::Player);
+	Yard.Tick(1);
+	TestTrue(TEXT("Leaving a car that stands still begins"), Car->BeginLeaving(Ilie));
+	Yard.Follow(Car, Ilie, 5);
+	TestTrue(TEXT("The player has legs again"), Player->GetPawn() == Ilie);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrivePasserTest, "Austerity.Drive.Passer", Flags)
+bool FDrivePasserTest::RunTest(const FString&)
+{
+	// The people live in another module, so ask for one by name.
+	UClass* Somebody = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityPerson"));
+	if (!TestNotNull(TEXT("There are people"), Somebody)) return false;
+	const FNoCrowd Empty;
+	FYard Yard;
+	// The crowd only works round a player.
+	Yard.World->SpawnActor<APlayerController>()->Possess(Yard.Walker(FVector(0, -2000, 0)));
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	Car->SetDriver(EAusterityDriver::Civilian, nullptr);
+	FAusterityDriveInput Go;
+	Go.Throttle = 0.7f;
+	Car->SetDriveInput(Go);
+	Yard.Tick(20, [&] { return Car->VehicleStatus().SpeedKmh > 45; });
+	const float Before = Car->VehicleStatus().SpeedKmh;
+	TestTrue(TEXT("The Dacia is moving"), Before > 45);
+	// Too close to jump clear.
+	AActor* Passer = Yard.World->SpawnActor(Somebody, nullptr, nullptr);
+	if (!TestNotNull(TEXT("One of them stands in the road"), Passer)) return false;
+	Passer->SetActorLocation(Car->GetActorLocation() + Car->GetActorForwardVector() * 290 + FVector(0, 0, 90));
+	float Slowest = Before;
+	for (float Gone = 0; Gone < 1; Gone += Frame)
 	{
-		FYard Yard;
-		AAusterityCar* Car = Yard.Car(0);
-		Yard.Tick(1);
-		ADefaultPawn* Ilie = Yard.Walker(FVector(50, -300, 0));
-		APlayerController* Player = Yard.World->SpawnActor<APlayerController>();
-		Player->Possess(Ilie);
-		TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
-		Yard.Follow(Car, Ilie, 8);
-		TestTrue(FString::Printf(TEXT("The player has the car. Told: \"%s\""), *Yard.Told()), Player->GetPawn() == Car);
-		TestEqual(TEXT("and it knows"), Car->VehicleStatus().Driver, EAusterityDriver::Player);
-		Yard.Tick(1);
-		TestTrue(TEXT("Leaving a car that stands still begins"), Car->BeginLeaving(Ilie));
-		Yard.Follow(Car, Ilie, 5);
-		TestTrue(TEXT("The player has legs again"), Player->GetPawn() == Ilie);
+		Yard.Step();
+		Slowest = FMath::Min(Slowest, Car->VehicleStatus().SpeedKmh);
 	}
-	if (Crowd) Crowd->Set(Before, ECVF_SetByCode);
+	const IAusterityPerson* Person = Cast<IAusterityPerson>(Passer);
+	TestTrue(TEXT("The car bowls them over"), Person && Person->IsDown());
+	TestTrue(FString::Printf(TEXT("and rolls on, from %.1f to %.1f km/h at the slowest"), Before, Slowest), Slowest > Before * 0.9f);
+	TestEqual(TEXT("without a dent"), Car->Damage.Worst(), 0.f);
 	return true;
 }
 
