@@ -26,14 +26,11 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 | `vehicle.siren` | `cruiser`, `van` | 1 on, 0 off | |
 | `vehicle.joint` | `joint`, `kerb`, `pothole`, `rail` | Speed, m/s | A wheel crossed an edge. |
 | `vehicle.tyre` | | 1 burst | |
-<<<<<<< HEAD
 | `traffic` | `horn`, `long_horn`, `brakes`, `tram_bell`, `shout` | Style of the car | Somebody in traffic: a tap on the horn, a held horn, a hard stop, a tram ringing people off the rails, a driver shouting. `Source` is empty for cars that are only drawn. |
 | `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Story sends it at Scara B after the ending. |
-=======
 | `vehicle.takeover` | `civilian`, `militia` | Door: -1 left, 1 right | Somebody is getting into a car with a driver in it. `Source` is the car, `Target` the person. Whoever steers the car lets go of it. |
 | `vehicle.driver_out` | `civilian`, `militia` | Unreal yaw | The driver stands on the pavement at `Location`. `Target` is their body, or nothing when the car had none and the crowd may put somebody there. |
 | `vehicle.wiper` | | | The wipers turn round at the far end. |
->>>>>>> ad78bd5 (Get in and out of cars, hail them and pull drivers out)
 | `impact` | `car` `dacia` `van` `tram` `wreck` `metal` `fence` `pole` `drum` `wood` `crate` `cone` `person` `body` `glass` `water` | Closing speed, m/s | Any vehicle or body hitting something. |
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |
 | `prop_broken` | The prop's id in `Data/world/props.json`, such as `street:30`, or `lamp:12` | Energy it took, kJ | For rules and saves. Sent with `break`, once per mesh. `Source` is the loose piece. |
@@ -45,8 +42,12 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
-| `job` | `press` `power` `video` `taxi` `rally` | | A Planul cincinal job was finished. |
-| `tape` | `vhs1` to `vhs9` | 1 play, 0 stop | |
+| `job` | `press` `power` `video` `taxi` `rally` | Seconds, turns or lei | A Planul cincinal job was finished. |
+| `tape` | `vhs1` to `vhs9`, `hit` | 1 play, 0 stop. For `hit` the damage | `hit` is a bump that wears the cassette during the video job. |
+| `plan.track` | A job, `vhs-1` to `vhs-8`, `cinema`, `file`, `circuit`, `None` clears it | | The map puts an errand of Planul cincinal on the GPS. |
+| `plan.cancel`, `night.cancel` | | | Give up the running job or night event. X does the same. |
+| `night.track` | `fight` `heist` `gallery` `circuit`, `None` clears it | | The map puts a night event on the GPS. |
+| `city.lights` | `obor` | Seconds | The windows of the block come on one after the other. |
 | `story.stage` | The original's stage: `brief` `meter` `load` `escape` `alex` `nicu` `evade` `petition` `tower` `hold` `gate` `lift` `desk` `free` | | Sent on entering a stage. |
 | `story.ending` | `city`, `block` | | |
 | `roadblock` | `left`, `right` | | The side that is **open**. |
@@ -61,7 +62,7 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `session.start` | `story`, `continue`, `outing`, `outing:<id>`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun, from `?Start=`. Story starts on `story`, `continue` and the outings, and stays away on the rest. |
-| `session.request` | `new`, `continue`, `outing`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. `outing` goes on with the last day of 1989, `outing:line` `works` `promenade` `ignat` `sea` `pass` starts that one with 75 lei. |
+| `session.request` | `new`, `continue`, `outing`, `outing:<id>`, `job:<id>`, `night:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. `outing` goes on with the last day of 1989, `outing:line` `works` `promenade` `ignat` `sea` `pass` starts that one with 75 lei. A job or a night event as the `<id>` lends its car and starts there. The title does the same with `?Start=outing?Outing=<id>`. |
 | `story.checkpoint` | The stage | | The campaign file was written. |
 | `story.act` | `1` to `4` | | A new act began. |
 | `story.news` | `city`, `block` | Seconds | The water is running and Canal 0 cuts in. |
@@ -81,7 +82,8 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
 | `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
 | `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
-| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret` | | Something worth a medal was done. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway` | | Something worth a medal was done. |
+| `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
