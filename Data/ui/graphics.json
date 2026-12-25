@@ -1,5 +1,5 @@
 {
- "about": "The Picture page. 'scale' is r.ScreenPercentage when the player leaves Render scale on Preset. Set by the interface with game-setting priority, so the command line and DefaultEngine.ini win. A single variable outranks the quality groups and stays set when the player changes the preset, so every preset has to name the same ones. Tune the numbers here after measuring, see docs/performance.md.",
+ "about": "The Picture page. 'scale' is r.ScreenPercentage when the player leaves Render scale on Preset. In 'vars' the quality groups (sg.*) are set first and single variables after them, in any order of writing. A single variable stays above its group until a preset without it is chosen. All presets name the same groups. Set by the interface with game-setting priority, so the command line, the console and DefaultEngine.ini win. Tune the numbers here after measuring.",
  "presets": [
   {
    "id": "performance",
