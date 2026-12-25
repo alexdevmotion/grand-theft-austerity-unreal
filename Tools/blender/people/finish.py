@@ -410,6 +410,10 @@ eb = rig.data.edit_bones
 root = eb.new('Root')
 root.head, root.tail = (0, 0, 0), (0, 0, .1)
 eb['Hips'].parent = root
+# What he wears round his neck came with a joint of its own beside the skeleton. It belongs to the chest.
+stray = [b.name for b in eb if b.parent is None and b != root]
+for name in stray:
+    eb.remove(eb[name])
 hip, knee = blender(B['Hips']), blender((B['LeftLeg'] + B['RightLeg']) / 2)
 hems = []
 for name, angle in (('HemFL', 35), ('HemL', 95), ('HemBL', 155), ('HemBR', 205), ('HemR', 265), ('HemFR', 325)):
@@ -424,6 +428,13 @@ for name, angle in (('HemFL', 35), ('HemL', 95), ('HemBL', 155), ('HemBR', 205),
         bone.parent = eb['Hips'] if level == 0 else eb[f'{name}1']
     hems.append((name, a))
 bpy.ops.object.mode_set(mode='OBJECT')
+for name in stray:
+    own, chest = body.vertex_groups[name], body.vertex_groups.get('Spine2') or body.vertex_groups.new(name='Spine2')
+    for v in me.vertices:
+        for weight in [g.weight for g in v.groups if g.group == own.index]:
+            chest.add([v.index], weight, 'ADD')
+    body.vertex_groups.remove(own)
+    print('moved from', name, 'to the chest')
 
 loose = {slots[s['slot']] for s in table if any(w in s['slot'] for w in ('Overcoat', 'Coat', 'Skirt', 'Apron', 'Gown', 'Tunic'))}
 if loose:
