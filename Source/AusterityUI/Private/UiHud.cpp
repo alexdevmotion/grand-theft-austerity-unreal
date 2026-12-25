@@ -134,9 +134,8 @@ void FUiHud::OnObjective(const FAusterityObjective& Next)
 		ObjectiveAge = SolvedAge < 1 ? -1.1f : 0;
 	}
 	Objective = Next;
-	// The campaign's hints were written for a keyboard.
-	Objective.Hint.ReplaceInline(TEXT("Press E "), TEXT("Press {interact} "));
-	Objective.Hint.ReplaceInline(TEXT("press E "), TEXT("press {interact} "));
+	// The hints were written for a keyboard.
+	Objective.Hint = Keyed(Objective.Hint, false);
 }
 
 void FUiHud::OnLine(const FAusterityLine& Next)
