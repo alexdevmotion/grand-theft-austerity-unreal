@@ -333,7 +333,7 @@
    ]
   },
   "sea": {"cue": "summerSea", "level": 0.36, "radius": 90},
-  "disco": {"cue": "summerRing", "level": 0.45, "radius": 70},
+  "disco": {"cue": "summerRing", "level": 0.45, "radius": 70, "open": [[13, 15.04], [17.88, 22.02]]},
   "relay": {"cue": "summerTrain", "level": 0.3, "radius": 60},
   "waterfall": {"cue": "passFalls", "level": 0.42, "radius": 80},
   "pass": {"cue": "passWind", "level": 0.24, "radius": 400},

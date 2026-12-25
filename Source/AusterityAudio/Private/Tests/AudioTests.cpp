@@ -78,6 +78,16 @@ bool FAusterityAudioData::RunTest(const FString&)
 			for (FName Cue : Shot.Sound.Cues) TestTrue(FString::Printf(TEXT("Bed %s plays %s"), *Name.ToString(), *Cue.ToString()), Rig.Book->Has(Cue));
 	}
 	TestTrue(TEXT("The places are on the map"), Town.Parts().Places.Num() > 100);
+	const FAusterityBed& Disco = Rig.Triggers.Beds.FindChecked(TEXT("disco"));
+	TestTrue(TEXT("Ring dances at two and at eight"), Disco.IsOpen(14) && Disco.IsOpen(20));
+	TestFalse(TEXT("Ring is shut at half past five"), Disco.IsOpen(17.5f));
+	TestTrue(TEXT("The sea has no hours"), Rig.Triggers.Beds.FindChecked(TEXT("sea")).IsOpen(4));
+	Town.Send(TEXT("life.dance"), TEXT("ring"), 1);
+	Town.Run(0.1f);
+	TestEqual(TEXT("The radio gives way to the dance"), Town.Parts().Places.Music, 1.f);
+	Town.Send(TEXT("life.dance"), TEXT("ring"), 0);
+	Town.Run(0.1f);
+	TestEqual(TEXT("And comes back after it"), Town.Parts().Places.Music, 0.f);
 	TestTrue(TEXT("Engine clips are there"), UAusterityEngineVoice::Bank() != nullptr);
 	return true;
 }
