@@ -57,17 +57,28 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `session.start` | `story`, `continue`, `outing`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun. Story starts on `story` and `continue`, and stays away on the rest. |
-| `session.request` | `new`, `continue`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. |
+| `session.start` | `story`, `continue`, `outing`, `outing:<id>`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun, from `?Start=`. Story starts on `story`, `continue` and the outings, and stays away on the rest. |
+| `session.request` | `new`, `continue`, `outing`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. `outing` goes on with the last day of 1989, `outing:line` `works` `promenade` `ignat` `sea` `pass` starts that one with 75 lei. |
 | `story.checkpoint` | The stage | | The campaign file was written. |
 | `story.act` | `1` to `4` | | A new act began. |
 | `story.news` | `city`, `block` | Seconds | The water is running and Canal 0 cuts in. |
 | `story.relay` | `0` to `5` | Relays so far | A radio relay was pirated. |
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
-| `map.pin` | What it is: `home`, `relay` | 1 | Put the player's own pin at `Location`. |
+| `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
 | `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
+| `player.heal` | | Health to add | Food, supper and the village table. |
+| `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
+| `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
+| `life.start` | The outing | | A day in 1989 has begun. |
+| `life.open` | `bag`, `bus` | | A menu or the map opens the bag or the bus ticket. |
+| `life.travel` | A stop's `key` in `stops` in `Data/story/life.json` | | The map asks for the bus. Story says why when it cannot come. |
+| `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
+| `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
+| `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret` | | Something worth a medal was done. |
 | `toast` | | Seconds | Short English notice in `Text`. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
