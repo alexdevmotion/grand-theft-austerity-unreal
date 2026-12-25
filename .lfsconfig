@@ -1,0 +1,4 @@
+# A clone fetches the large files with Tools/get-art.sh, not by itself. GitHub allows a free account 10 GiB of LFS
+# downloads a month, about seven clones. The same files are attached to a release, which has no such limit.
+[lfs]
+	fetchexclude = *
