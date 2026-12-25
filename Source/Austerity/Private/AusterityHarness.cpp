@@ -290,11 +290,8 @@ void UAusterityHarness::Initialize(FSubsystemCollectionBase& Collection)
 	const TCHAR* Line = FCommandLine::Get();
 	FString Script;
 	const bool bAsked = FParse::Value(Line, TEXT("AusterityPlay="), Script) || FParse::Value(Line, TEXT("AusterityPerf="), Script);
-	if (!bAsked && !FParse::Param(Line, TEXT("AusterityCheck"))) return;
-	bOwnSaves = true;
-	Collection.InitializeDependency<UAusteritySave>();
 	if (bAsked && !Play(Script)) FPlatformMisc::RequestExitWithStatus(false, 2);
-	else if (!bAsked)
+	else if (!bAsked && FParse::Param(Line, TEXT("AusterityCheck")))
 	{
 		const TSharedRef<FJsonObject> Wait = MakeShared<FJsonObject>(), Look = MakeShared<FJsonObject>();
 		Wait->SetNumberField(TEXT("wait"), 5);
@@ -339,13 +336,6 @@ void UAusterityHarness::Begin()
 	if (!FParse::Value(FCommandLine::Get(), TEXT("AusterityOut="), OutDir)) OutDir = FPaths::ProjectSavedDir() / TEXT("Harness") / Name;
 	OutDir = FPaths::ConvertRelativePathToFull(OutDir);
 	IFileManager::Get().MakeDirectory(*OutDir, true);
-	// Every run starts as a new player and leaves the real player's progress alone. The editor tests bring their own folder.
-	if (bOwnSaves)
-	{
-		const FString Saves = OutDir / TEXT("save");
-		IFileManager::Get().DeleteDirectory(*Saves, false, true);
-		GetGameInstance()->GetSubsystem<UAusteritySave>()->SetDirectory(Saves);
-	}
 	Failures.Reset(); Log.Reset(); Frames.Reset(); Segments.Reset(); Heard.Reset(); Path.Reset();
 	Index = -1; Step = nullptr; StepBegun = false;
 	ScriptStart = LastTime = LoadStart = FPlatformTime::Seconds();

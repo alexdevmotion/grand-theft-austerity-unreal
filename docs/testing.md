@@ -14,7 +14,7 @@
 
 Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
 
-Every script starts as a new player. Its saves go to `save/` in the results folder, so a run never touches your own progress, and every measurement uses the default preset.
+Every script starts as a new player. Its saves go to `ScriptProgress/` in the results folder, so a run never touches your own progress, and every measurement uses the default preset.
 
 `limit` is the time a script may take, in seconds. It counts from the first frame the map draws, and stands still while another session loads. Loading has its own `load_limit`, 1800 seconds unless the script says otherwise, because a cold shader cache can hold back the first frame for minutes. `"strict": true` ends the run at its first failure, for long scripts where every step needs the one before it.
 
