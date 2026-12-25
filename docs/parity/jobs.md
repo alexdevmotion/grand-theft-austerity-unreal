@@ -14,7 +14,7 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Motorcade: the Ministry van, four stars, 650 m, 180 lei | `club.ts` | partial | `night-heist` in the packaged game: the van is there, F takes it, four stars and the medal follow. The getaway of 650 m has not been driven to the prize yet |
 | Sound check: 15 speakers in three banks in front of the beating bars, 72 lei | `src/night/gallery.ts`, `src/render/sound-wall.ts` | playable | `night-gallery`, 25 December, packaged game. Pictures `1-quay`, `3-singing`, `4-done` |
 | Outer circuit: 32 gates, best lap, 210 lei | `club.ts`, `venues.ts` | partial | `night-circuit` in the packaged game: the first gate counts. No full lap yet |
-| Retry with E within eight seconds, X gives up | `club.ts`, `activity.ts` | partial | `night-again` passed in the packaged game: E brings the lost van back within eight seconds. X is in `night-on-foot` and `job-on-foot` |
+| Retry with E within eight seconds, X gives up | `club.ts`, `activity.ts` | playable | `night-again` passed in the packaged game on 25 December: Ilie leaves the van, the card says "E to go again", E brings one new van into the bay, the stars go out and the card disappears. Pictures `1-lost` and `2-again` looked at. X is in `night-on-foot` and `job-on-foot`, still to be played |
 | Ediție specială at the typewriter, 55 lei | `src/plan/workbench.ts` | playable | `job-press`, 25 December |
 | A repeat that is no faster pays the desk fee of 8 lei | `activity.ts` | playable | `job-press-again`, 25 December |
 | Lumină la bloc at the junction box, 80 lei | `workbench.ts` | playable | `job-power`, 25 December |

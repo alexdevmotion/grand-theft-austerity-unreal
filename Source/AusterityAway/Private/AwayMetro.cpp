@@ -322,13 +322,37 @@ void AAusterityMetro::Tick(float Dt)
 		return;
 	}
 	if (Ride) Underground(Dt);
+	else Catch(Dt);
+}
+
+void AAusterityMetro::Catch(float Dt)
+{
+	const ACharacter* Body = AwayKit::Walker(this);
+	if (!Body || Entering >= 0) return;
+	const FVector Feet = AwayKit::Feet(*Body);
+	if (Feet.Z > -800)
+	{
+		Under = 0;
+		if (Body->GetCharacterMovement()->IsMovingOnGround()) Safe = Feet;
+		return;
+	}
+	// The hall is no floor to stay on either, once the visit is over.
+	FHitResult Floor;
+	const FCollisionQueryParams Skip(NAME_None, false, Body);
+	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, Feet + FVector(0, 0, 20), Feet - FVector(0, 0, 200), ECC_Visibility, Skip);
+	Under = bFloor && Floor.GetActor() != this ? 0 : Under + Dt;
+	if (Under < 1 || Safe.IsZero()) return;
+	Under = 0;
+	UE_LOG(LogAusterity, Warning, TEXT("He was under the world at %s"), *Feet.ToCompactString());
+	AwayKit::Place(this, Safe, Body->GetActorRotation().Yaw);
 }
 
 /** The ride is over, wherever he is now. */
 void AAusterityMetro::End()
 {
-	if (ACharacter* Body = AwayKit::Walker(this)) Rise(*Body);
+	// Without a ride he gets up where he is now, not in the aisle of a train he has left.
 	Ride.Reset();
+	if (ACharacter* Body = AwayKit::Walker(this)) Rise(*Body);
 	Leaving = -1;
 	Way.Reset();
 	UAusterityEvents::Send(this, TEXT("acoustics"), TEXT("hall"), 0);
@@ -350,9 +374,9 @@ void AAusterityMetro::Underground(float Dt)
 	if (!Body) return;
 	const FVector Feet = AwayKit::Feet(*Body);
 	// Something else took him away: an arrest, a hospital, a story.
-	if (FMath::Abs(Feet.Z - World({}).Z) > 1500) return End();
 	Away::Rider Me;
 	Me.at = Frame(Feet);
+	if (FMath::Abs(Feet.Z - World({}).Z) > 1500 || FMath::Abs(Me.at.x) > 40) return End();
 	Me.yaw = YawToRef(Body->GetControlRotation().Yaw);
 	Me.moving = AwayKit::IsPushing(*Body) && Way.IsEmpty();
 	const int32 Before = Ride->aboard;
