@@ -179,6 +179,9 @@ void AAusterityTurntable::Show(int32 Style, const FString& Edition)
 	Car->SetTickableWhenPaused(true);
 	Cast<UPrimitiveComponent>(Car->GetRootComponent())->SetSimulatePhysics(false);
 	Car->SetActorEnableCollision(false);
+	// The capture is no viewer to the texture streamer, which would leave signs and roundels blurred.
+	TInlineComponentArray<UMeshComponent*> Parts(Car);
+	for (UMeshComponent* Part : Parts) Part->PrestreamTextures(600, false);
 	Reach = 0;
 	if (bDented) ShowDamage(true);
 }

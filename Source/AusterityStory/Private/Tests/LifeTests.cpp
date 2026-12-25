@@ -582,7 +582,12 @@ bool FLifeFamilyTest::RunTest(const FString&)
 	if (StoryActors::Read(Car, TEXT("Edition")) != TEXT("prize")) return AddInfo(TEXT("The stand-in car has no edition")), true;
 	TestTrue(TEXT("The red one brings Dad to the gate"), Family.IsNearby() && !Family.Prompt().IsEmpty());
 	const FVector Parked = Car->GetActorLocation();
+	IAusterityVehicle* Body = Cast<IAusterityVehicle>(Car);
+	Body->ApplyImpact(Parked + Car->GetActorForwardVector() * 200, Car->GetActorForwardVector() * -100000, 0.3f);
+	const float Dented = Body->VehicleStatus().Condition;
+	TestTrue(TEXT("The road has left its mark"), Dented < 99);
 	TestTrue(TEXT("E"), Family.Use() && Family.IsActive() && Day.State()->bPlayerLocked && !Day.State()->PlayerVehicle.IsValid());
+	TestTrue(TEXT("Before the lens the car is as new"), Body->VehicleStatus().Condition > 99);
 	Family.Replay();
 	int32 Lines = 0;
 	const FDelegateHandle Ear = Day.State()->OnLine.AddLambda([&](const FAusterityLine& Line) { Lines += Line.Speaker == TEXT("Tata"); });
@@ -597,6 +602,7 @@ bool FLifeFamilyTest::RunTest(const FString&)
 	Day.Tick();
 	TestTrue(TEXT("X leaves"), !Family.IsActive() && !Day.State()->bPlayerLocked);
 	TestTrue(TEXT("The car is where it was parked"), FVector::Dist2D(Car->GetActorLocation(), Parked) < 60);
+	TestTrue(TEXT("With its dents"), FMath::Abs(Body->VehicleStatus().Condition - Dented) < 2);
 	return true;
 }
 

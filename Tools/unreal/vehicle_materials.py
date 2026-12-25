@@ -63,7 +63,7 @@ float3 w = car.weights(n0);
 #define TRI(T, k) (w.x * Texture2DSample(T, T##Sampler, float2(P.z, -P.y) * (k)) + w.y * Texture2DSample(T, T##Sampler, P.xz * (k) + 0.37) + w.z * Texture2DSample(T, T##Sampler, float2(P.x, -P.y) * (k) + 0.71))
 float hit;
 car.dent(P, Zones, Roof, Dent, hit);
-hit = saturate(hit + Damage * 0.35);
+hit = saturate(hit + Damage * 0.15);
 float up = saturate(n0.y);
 float seam = Tint.a;
 float near = saturate(1.4 - Depth / 1400);
@@ -116,9 +116,11 @@ float rough = 0.36 + 0.25 * worn;
 float metal = Flake * 0.6;
 base *= 1 + Flake * (pit2.g - 0.5) * 0.6 * near;
 // Old scratches show primer, fresh ones along a dent show steel.
-float scar = saturate(max(fine.a, cloud.a) * 1.5 - 0.35) * saturate(0.12 * Fade + hit * 1.7);
-float flakeoff = saturate((pit2.r * 0.75 + pit.b * 0.6 - 1.02 + hit * 0.95) * 5) * saturate(hit * 3);
-base = lerp(base, float3(0.21, 0.2, 0.19), scar * 0.8);
+float scar = saturate(max(fine.a, cloud.a) * 1.5 - 0.35) * saturate(0.12 * Fade + hit * 1.1);
+// Paint only leaves the steel where it is crushed hard, and there in patches, or a dented flank looks like camouflage.
+float crush = car.s((hit - 0.4) / 0.6);
+float flakeoff = saturate((pit2.r * 0.55 + pit.b * 0.6 + fine.a * 0.3 - 1.05 + crush * 0.75) * 4) * crush * saturate((cloud.r - 0.55) * 4);
+base = lerp(base, float3(0.21, 0.2, 0.19), scar * 0.6);
 base = lerp(base, float3(0.36, 0.35, 0.34), flakeoff);
 metal = lerp(metal, 0.85, flakeoff);
 rough = lerp(rough, 0.45, max(scar, flakeoff));
@@ -302,6 +304,11 @@ float3 o = car.dent(Position.xyz, Zones, Roof, Dent, hit);
 return float3(-o.z, o.x, o.y) * 100;
 '''
 
+# Prints lie on panels with other corners, so a dent would let the panel through. They rise a little with it, number plates more.
+OFFSET_PRINT = OFFSET.replace('return float3(-o.z', '''float3 n = normalize(N);
+float plate = step(0.9, abs(n.x)) * step(Position.y, 1.0);
+return n * hit * lerp(0.4, 1.6, plate) + float3(-o.z''')
+
 kF = unreal.CustomMaterialOutputType
 MP = unreal.MaterialProperty
 
@@ -411,11 +418,11 @@ class Graph:
             raise RuntimeError(f'{self.path}: no output {out}')
         self.link(turn, '', prop)
 
-    def finish(self, dents=True):
+    def finish(self, dents=True, raised=False):
         if dents:
             s = self.shared()
-            keys = ('Position', 'Zones', 'Dent', 'Roof')
-            e = self.program(OFFSET, {k: s[k] for k in keys}, {}, 'Dent')
+            keys = ('Position', 'Zones', 'Dent', 'Roof') + (('N',) if raised else ())
+            e = self.program(OFFSET_PRINT if raised else OFFSET, {k: s[k] for k in keys}, {}, 'Dent')
             self.world(e, '', MP.MP_WORLD_POSITION_OFFSET)
         lib.recompile_material(self.m)
         unreal.EditorAssetLibrary.save_loaded_asset(self.m, only_if_is_dirty=False)
@@ -527,7 +534,7 @@ def build(force=False):
         e = g.program(PRINT, dict(common(g), Sheet=g.texture('Sheet', blank), Lit=light(g), GlowColor=g.colour('GlowColor', (0.9, 0.75, 0.42, 1), 'Slot'),
                                   Rough=g.scalar('Rough', 0.45, 'Slot'), Exposed=g.scalar('Exposed', mode, 'Slot')), out, name[5:])
         wire(g, e, out if mode else {k: v for k, v in out.items() if k != 'Mask'})
-        made[name] = g.finish()
+        made[name] = g.finish(raised=name == 'M_CarPrint')
     say('made', len(made), 'vehicle masters')
     return made
 
