@@ -9,6 +9,7 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Round mini-map with district names, route and militia | `src/cartography.ts` | playable | Scripts `interface` and `garage-drives` with patrols on it. Gallery `hud0`, `hud1` |
 | Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | playable | Scripts `opening` and `garage-drives` (a line, its English, the speaker, `[horn]`). Gallery `hud2` |
 | Guard, dodge and counter cues, blow results, bar over the opponent, which side they are on, corners of the boxing match | `src/combat/hud.ts` | partial | Gallery `hud5`, `hud6`, `hud7`. Works from `action` and `bout` |
+| Plate for the metro, a stage of the pass with the co-driver's next bend and the start, the cable car and the volleyball score; which way the bears are | `src/metro/hud.ts`, `src/carpati/hud.ts`, `src/litoral/hud.ts` | partial | Gallery `hud9`, `hud10`, `hud11`, `hud12`, test `Austerity.UI.Strip`. Away sends `strip` and `threat` |
 | Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
 | Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | playable | Scripts `interface` on foot and `garage-drives` at the wheel. Gallery `hud3`, `hud4` |
 | Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. |
