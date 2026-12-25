@@ -1,0 +1,20 @@
+{
+ "about": "A Dacia at 60 km/h goes through a row of barriers. They fall, the car keeps going and loses speed.",
+ "limit": 240,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"teleport": {"anchor": "story.dacia", "dx": -2.2}},
+  {"wait": 1},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": true}, "within": 10, "because": "Ilie gets into the Dacia"},
+  {"teleport": {"x": 92, "y": 0, "z": -164, "yaw": -1.5708}},
+  {"wait": 2},
+  {"shot": "1-before"},
+  {"drive": {"path": [[92, -164], [130, -164], [176, -164]], "speed": 60}, "seconds": 6},
+  {"shot": "2-through"},
+  {"expect": {"heard": {"name": "prop_broken", "times": 3}}, "within": 6, "because": "barriers give way"},
+  {"expect": {"moved_min": 0, "engine": true}, "within": 2, "because": "the car survives them"},
+  {"wait": 2},
+  {"shot": "3-after"}
+ ]
+}

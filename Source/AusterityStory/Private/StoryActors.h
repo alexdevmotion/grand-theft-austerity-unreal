@@ -31,7 +31,7 @@ private:
 	TFunction<void()> Use;
 };
 
-/** Mission scenery made of plain shapes until art replaces it. */
+/** Mission scenery: models from /Game/Story, and painted shapes for what is too simple to need one. */
 UCLASS(NotBlueprintable, NotPlaceable)
 class AAusterityStoryProp : public AActor
 {
@@ -43,12 +43,22 @@ public:
 	/** Centre and size in centimetres, in the prop's own space. */
 	class UStaticMeshComponent* Part(EShape Shape, const FVector& Centre, const FVector& Size, const FLinearColor& Colour,
 		const FRotator& Turn = FRotator::ZeroRotator, bool bSolid = false);
+	/** SM_`Name` of /Game/Story. Its origin and axes are the ones it was modelled with, the original's. */
+	class UStaticMeshComponent* Model(const TCHAR* Name, const FVector& At = FVector::ZeroVector, const FRotator& Turn = FRotator::ZeroRotator, bool bSolid = false);
+	/** Something nobody sees and nobody walks through. */
+	void Block(const FVector& Centre, const FVector& Size);
+	/** Paint one slot again, and let it shine. */
+	static void Shine(class UStaticMeshComponent* Mesh, const FLinearColor& Colour, float Strength, FName Slot = NAME_None);
 	class UTextRenderComponent* Sign(const FString& Text, const FVector& At, float Yaw, float Height, const FColor& Colour);
 	/** Candela and centimetres. */
 	class UPointLightComponent* Glow(const FVector& At, const FLinearColor& Colour, float Intensity, float Radius);
 	/** A loose ball. */
 	class UStaticMeshComponent* Roll(const FVector& At, float Size, const FLinearColor& Colour);
 	void Show(bool bVisible);
+
+private:
+	/** The engine's shapes and its picture material. The cooker only packs what a class refers to. */
+	UPROPERTY() TArray<TObjectPtr<UObject>> Packed;
 };
 
 /** A box on wheels that keeps the campaign playable before the vehicles area has landed. */

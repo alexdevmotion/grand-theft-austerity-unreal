@@ -131,7 +131,7 @@ def _hold(p):
 
 def assign(meshes, choose, save=True):
     """Set the material of every slot from its imported name. `choose(slot)` returns an asset, a path or None."""
-    missing = set()
+    missing, done = set(), []
     cache = {}
     for mesh in meshes.values():
         if not isinstance(mesh, (unreal.StaticMesh, unreal.SkeletalMesh)):
@@ -150,19 +150,25 @@ def assign(meshes, choose, save=True):
                 slot.set_editor_property('material_interface', cache[name])
             out.append(slot)
         mesh.set_editor_property(key, out)
-        if save:
-            library.save_loaded_asset(mesh, only_if_is_dirty=False)
+        done.append(mesh)
+    if save and done:
+        # All at once. One by one, each waits for its own build and opens a progress window.
+        unreal.EditorLoadingAndSavingUtils.save_packages([m.get_outermost() for m in done], False)
     if missing:
         say('no material for', ', '.join(sorted(missing)))
     return missing
 
 
-def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtual=False, size=None, height=False):
+def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtual=False, size=None, height=False, stream=True):
     """Import one image as a texture, once per version of the file."""
     name = name or 'T_' + os.path.splitext(os.path.basename(path))[0]
     where = folder + '/' + name
     if not stale(where, path):
-        return asset(where)
+        t = asset(where)
+        if t.get_editor_property('never_stream') == stream and not height:
+            t.set_editor_property('never_stream', not stream)
+            library.save_loaded_asset(t)
+        return t
     task = unreal.AssetImportTask()
     task.set_editor_properties({'filename': source(path), 'destination_path': folder, 'destination_name': name,
                                 'automated': True, 'replace_existing': True, 'save': False})
@@ -179,6 +185,8 @@ def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtua
         t.set_editor_property('filter', unreal.TextureFilter.TF_NEAREST)
     if normal:
         t.set_editor_property('flip_green_channel', False)
+    # Streaming cannot see how large a texture is drawn when only HLSL samples it, and leaves it blurred.
+    t.set_editor_property('never_stream', not stream or height)
     if virtual:
         t.set_editor_property('virtual_texture_streaming', True)
     if size:

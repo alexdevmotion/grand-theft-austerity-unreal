@@ -14,6 +14,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 
@@ -21,6 +22,8 @@ namespace
 {
 	constexpr int32 SpotCount = 56, PointCount = 20;
 	constexpr float LampReach = 15000;
+
+	TAutoConsoleVariable<int32> LampShadows(TEXT("Austerity.LampShadows"), 5, TEXT("How many of the nearest street lamps cast shadows."));
 
 	UStaticMesh* Mesh(const FString& Path)
 	{
@@ -70,6 +73,7 @@ void AAusterityStreet::BeginPlay()
 	LoadClutter();
 	Flush();
 	LoadFires();
+	LoadRides();
 	const auto Make = [this](auto* Light)
 	{
 		Light->SetupAttachment(RootComponent);
@@ -292,6 +296,65 @@ void AAusterityStreet::LoadFires()
 	}
 }
 
+/** The big wheel, the carousel and the swings of the Luna Park. */
+void AAusterityStreet::LoadRides()
+{
+	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/rides.json"));
+	if (!Data) return;
+	for (const TSharedPtr<FJsonValue>& Row : Data->GetArrayField(TEXT("rides")))
+	{
+		const TSharedPtr<FJsonObject> R = Row->AsObject();
+		UStaticMesh* M = Mesh(TEXT("/Game/World/Rides/") + R->GetStringField(TEXT("mesh")));
+		if (!M) continue;
+		FRide& Ride = Rides.AddDefaulted_GetRef();
+		Ride.At = AusterityAxes::FromRef(FVector(R->GetNumberField(TEXT("x")), R->GetNumberField(TEXT("y")), R->GetNumberField(TEXT("z"))));
+		Ride.Yaw = R->GetNumberField(TEXT("yaw"));
+		Ride.Spin = R->GetNumberField(TEXT("spin"));
+		Ride.bUpright = R->GetStringField(TEXT("axis")) == TEXT("z");
+		R->TryGetNumberField(TEXT("ring"), Ride.Ring);
+		R->TryGetNumberField(TEXT("radius"), Ride.Radius);
+		const TArray<TSharedPtr<FJsonValue>>* Bob;
+		if (R->TryGetArrayField(TEXT("bob"), Bob)) Ride.Bob = FVector2f((*Bob)[0]->AsNumber(), (*Bob)[1]->AsNumber());
+		for (int32 I = 0; I < FMath::Max(1, Ride.Ring); I++)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+			C->SetupAttachment(RootComponent);
+			C->SetStaticMesh(M);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCullDistance(90000);
+			C->RegisterComponent();
+			Ride.First = I ? Ride.First : Turning.Num();
+			Turning.Add(C);
+		}
+	}
+}
+
+void AAusterityStreet::TurnRides()
+{
+	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	const float T = GetWorld()->GetTimeSeconds();
+	for (const FRide& R : Rides)
+	{
+		// They stop with the mains, and nobody sees them from across the city.
+		if (!Eye || FVector::DistSquared(Eye->GetCameraLocation(), R.At) > FMath::Square(90000.0)) continue;
+		// Turns in the original run the other way round in Unreal's left-handed space.
+		const FQuat Stand(FVector::UpVector, -R.Yaw);
+		const float A = FMath::Fmod(RideClock * R.Spin, 2 * UE_PI);
+		if (!R.Ring)
+		{
+			const FQuat Turn = R.bUpright ? Stand * FQuat(FVector::ForwardVector, A) : FQuat(FVector::UpVector, -A - R.Yaw);
+			Turning[R.First]->SetWorldLocationAndRotation(R.At + FVector(0, 0, 100 * R.Bob.X * FMath::Cos(RideClock * R.Bob.Y)), Turn);
+			continue;
+		}
+		for (int32 I = 0; I < R.Ring; I++)
+		{
+			const float B = A + 2 * UE_PI * I / R.Ring;
+			const FVector Rim = AusterityAxes::FromRef(FVector(FMath::Cos(B), FMath::Sin(B), 0) * R.Radius);
+			Turning[R.First + I]->SetWorldLocationAndRotation(R.At + Stand.RotateVector(Rim), Stand * FQuat(FVector::ForwardVector, .057f * FMath::Sin(1.7f * T + I * .69f)));
+		}
+	}
+}
+
 void AAusterityStreet::Quench(FName Prop)
 {
 	int32 Item;
@@ -318,7 +381,7 @@ void AAusterityStreet::LoadLamps()
 			// Tired sodium lamps: no two quite the same.
 			const float Age = FMath::Frac(FMath::Sin(Index * 12.9898f) * 43758.5453f);
 			L.Colour = FMath::Lerp(FLinearColor(1, .43f, .12f), FLinearColor(1, .62f, .3f), Age * Age);
-			L.Lumens = FMath::Lerp(5200.f, 9000.f, Age);
+			L.Lumens = FMath::Lerp(13000.f, 23000.f, Age);
 			L.Shimmer = Age > .96f ? .5f : 0;
 			L.Radius = 2300;
 			L.Cone = 74;
@@ -347,6 +410,9 @@ void AAusterityStreet::LoadLamps()
 void AAusterityStreet::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (const AAusterityWeather* Weather = AAusterityWeather::Get(this)) RideSpeed = FMath::FInterpTo(RideSpeed, Weather->MainsPower() > .5f ? 1.f : 0.f, DeltaSeconds, .4f);
+	RideClock += DeltaSeconds * RideSpeed;
+	TurnRides();
 	VehicleClock -= DeltaSeconds;
 	if (VehicleClock <= 0)
 	{
@@ -512,6 +578,14 @@ void AAusterityStreet::ShareLights(float DeltaSeconds)
 		};
 		Share(Near[0], Spots, SpotLamp);
 		Share(Near[1], Points, PointLamp);
+		// Near is sorted by now. A lamp keeps its shadow a little longer than it would earn one, so that it does not flicker between two.
+		const int32 Most = LampShadows.GetValueOnGameThread();
+		for (int32 I = 0; I < Spots.Num(); I++)
+		{
+			const int32 Rank = SpotLamp[I] == INDEX_NONE ? MAX_int32 : Near[0].IndexOfByPredicate([&](const FNear& N) { return N.Lamp == SpotLamp[I]; });
+			const bool bShadow = Rank < (Spots[I]->CastShadows ? Most + (Most > 0 ? 2 : 0) : Most);
+			if (bShadow != bool(Spots[I]->CastShadows)) Spots[I]->SetCastShadows(bShadow);
+		}
 	}
 	const float T = GetWorld()->GetTimeSeconds();
 	const auto Drive = [&](auto& Pool, const TArray<int32>& Owner)

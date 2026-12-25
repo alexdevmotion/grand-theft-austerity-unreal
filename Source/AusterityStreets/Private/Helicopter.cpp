@@ -23,12 +23,13 @@ AAusterityHelicopter::AAusterityHelicopter()
 	Search->SetupAttachment(Hull);
 	Search->SetRelativeLocation(FVector(262, 0, -145));
 	Search->SetIntensityUnits(ELightUnits::Candelas);
-	Search->SetIntensity(260000);
+	// About 12 lux on the road: a pool of light at dusk, all there is to see by at night and nothing at noon.
+	Search->SetIntensity(42000);
 	Search->SetOuterConeAngle(8.5f);
 	Search->SetInnerConeAngle(5.5f);
 	Search->SetAttenuationRadius(9000);
 	Search->SetLightColor(FLinearColor(0.86f, 0.93f, 1));
-	Search->SetVolumetricScatteringIntensity(4);
+	Search->SetVolumetricScatteringIntensity(2.2f);
 	Beacon = CreateDefaultSubobject<UPointLightComponent>(TEXT("Beacon"));
 	Beacon->SetupAttachment(Hull);
 	Beacon->SetRelativeLocation(FVector(-874, 0, 304));

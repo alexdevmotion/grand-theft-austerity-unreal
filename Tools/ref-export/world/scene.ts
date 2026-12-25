@@ -9,14 +9,19 @@ import type { Part } from './parts.ts'
 
 type Send = (path: string, body: BodyInit) => Promise<unknown>
 type Log = (...text: unknown[]) => unknown
-/** Buildings are cut into small pieces, because Lumen describes each mesh with a handful of flat cards. */
-const cell = { solid: 32, soft: 128 }
+/** Buildings are cut into small pieces, because Lumen describes each mesh with a handful of flat cards. Beyond the middle of the city pieces are larger, for the sake of loading. */
+const cell = { solid: 32, block: 128, soft: 128 }
+type Kind = keyof typeof cell
 const names = ['render', 'brick', 'metal', 'light', 'ash', 'canvas', 'fabric', 'fabric', 'beacon', 'wood', 'boarding', 'vertical', 'frost', 'shingle', 'conifer', 'conifer', 'wallpaper', 'textile', 'cable', 'shopfront', 'neon', 'floodlit']
 /** Nothing walks on, or bumps into, these. */
 const soft = /^(cable|conifer|fabric|light|beacon|neon|glow|sign|glass)|__m$/
 // The story spawns the last three itself, because they change with its stage.
 const skipped = /^Punct termic$|^Ministry barricade$|\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
-const tile = (kind: 'solid' | 'soft', x: number, z: number) => kind + '_' + Math.floor(x / cell[kind]) + '_' + Math.floor(z / cell[kind])
+/** Fairground rides turn, so each moving part is a mesh of its own, placed by rides.json. */
+const rides: Record<string, string> = { 'Roata Mare / spițe': 'ride_wheel', 'Roata Mare / nacelă': 'ride_cabin', 'Carusel / alb': 'ride_horse_1', 'Carusel / roib': 'ride_horse_2', 'Luna Park / scaune': 'ride_swing' }
+/** The regions the story walks through. Same rule as `near` in build_world.py. */
+const near = (x: number, z: number) => x >= -1024 && x < 1024 && z >= -512 && z < 512
+const tile = (kind: Kind, x: number, z: number) => kind + '_' + Math.floor(x / cell[kind]) + '_' + Math.floor(z / cell[kind])
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase()
 
 class Sheet {
@@ -61,6 +66,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
   const extent = new Map<string, number[]>()
   const crowd: Record<string, { mesh: T.InstancedMesh; name: string }> = {}
   const census: Record<string, number> = {}
+  const moving: [string, Model][] = []
 
   function sheet(map: T.Texture | null | undefined, title: string) {
     const image = map?.image as any
@@ -77,7 +83,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
     return s
   }
 
-  function add(part: string, mesh: T.Mesh, matrix: T.Matrix4, title: string, tint?: T.Color) {
+  function add(part: string, mesh: T.Mesh, matrix: T.Matrix4, title: string, tint?: T.Color, into?: Model) {
     const geo = mesh.geometry
     const mats = [mesh.material].flat() as any[]
     const position = geo.attributes.position
@@ -172,7 +178,8 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
         const mx = (world[a * 3] + world[b * 3] + world[c * 3]) / 3, my = (world[a * 3 + 1] + world[b * 3 + 1] + world[c * 3 + 1]) / 3, mz = (world[a * 3 + 2] + world[b * 3 + 2] + world[c * 3 + 2]) / 3
         const id = owner?.[a]
         let model: Model
-        if (id) {
+        if (into) model = into
+        else if (id) {
           model = props.get(id) ?? new Map()
           props.set(id, model)
           const x = extent.get(id) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
@@ -180,7 +187,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
           for (const i of ids) for (let q = 0; q < 3; q++) { x[q] = Math.min(x[q], world[i * 3 + q]); x[q + 3] = Math.max(x[q + 3], world[i * 3 + q]) }
           if (kinds.get(id) === 'tree') continue
         } else {
-          const layer = ridge ? 'ridge_' + Math.floor(mx / 1024) + '_' + Math.floor(mz / 1024) : part === 'metro' ? 'metro_' + title.split('|')[1] : tile(soft.test(key) ? 'soft' : 'solid', mx, mz)
+          const layer = ridge ? 'ridge_' + Math.floor(mx / 1024) + '_' + Math.floor(mz / 1024) : part === 'metro' ? 'metro_' + title.split('|')[1] : tile(soft.test(key) ? 'soft' : near(mx, mz) ? 'solid' : 'block', mx, mz)
           model = chunks.get(layer) ?? new Map()
           chunks.set(layer, model)
         }
@@ -216,7 +223,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
             const x = world[i * 3], z = world[i * 3 + 2]
             let y = world[i * 3 + 1]
             // Whatever stood on the flat street now stands on asphalt a kerb lower.
-            if (part !== 'metro' && y > -0.03 && y < 0.07 && edge(x, z) < 0) y -= kerb
+            if (part !== 'metro' && !into && y > -0.03 && y < 0.07 && edge(x, z) < 0) y -= kerb
             const nx = normal ? normals[i * 3] : face.x, ny = normal ? normals[i * 3 + 1] : face.y, nz = normal ? normals[i * 3 + 2] : face.z
             const cr = colour && mat.vertexColors !== false ? colour.getX(i) : 1, cg = colour && mat.vertexColors !== false ? colour.getY(i) : 1, cb = colour && mat.vertexColors !== false ? colour.getZ(i) : 1
             n = s.vertex([x, y, z], [nx, ny, nz], level ? x : x * tx + z * tz, level ? z : -y, ridge ? 60 : su ? su[j] : 0, ridge ? -32 : sv ? sv[j] : 0, [byte(cr * own.r), byte(cg * own.g), byte(cb * own.b), 255])
@@ -242,7 +249,17 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
       if (name === 'metro' && o.parent?.name === 'Metrou / stație') station = String(o.parent.children.indexOf(o))
       const m = o as T.InstancedMesh
       const title = o.name || o.parent?.name || name
-      if (m.isMesh) {
+      const ride = m.isMesh && rides[o.name]
+      if (ride) {
+        const model: Model = new Map()
+        moving.push([ride, model])
+        // The wheel sets its cabins every frame, so there is no place to copy. The horses stand still on a floor that turns.
+        for (let i = 0; i < (m.isInstancedMesh && ride !== 'ride_cabin' ? m.count : 1); i++) {
+          const k = new T.Matrix4()
+          if (m.isInstancedMesh && ride !== 'ride_cabin') m.getMatrixAt(i, k)
+          add(name, m, k, title, undefined, model)
+        }
+      } else if (m.isMesh) {
         if (m.isInstancedMesh) {
           if (name === 'range') crowd[title + '|' + m.id] = { mesh: m, name: title }
           else for (let i = 0; i < m.count; i++) {
@@ -263,7 +280,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
   let bytes = 0
   const regions = new Map<string, [string, Model][]>()
   for (const [name, model] of chunks) {
-    const [kind, x, z] = [name.split('_')[0] as 'solid' | 'soft', ...name.split('_').slice(1).map(Number)]
+    const [kind, x, z] = [name.split('_')[0] as Kind, ...name.split('_').slice(1).map(Number)]
     const span = 512 / (cell[kind] ?? 128)
     const region = name.startsWith('metro') ? 'metro' : name.startsWith('ridge') ? 'mountain_ridge' : 'city_' + Math.floor(x / span) + '_' + Math.floor(z / span)
     regions.set(region, [...(regions.get(region) ?? []), [name, model]])
@@ -274,6 +291,8 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
     await send('SourceArt/World/regions/' + name + '.glb', blob)
   }
   await log(chunks.size + ' models in ' + regions.size + ' regions, ' + Math.round(bytes / 1e6) + ' MB')
+  await send('SourceArt/World/rides.glb', glb(moving))
+  await log(moving.length + ' moving parts of rides')
   await exportProps(props, extent, kinds, solids, crowd, send, log)
   for (const s of sheets.values()) {
     const type = s.alpha ? 'image/png' : 'image/jpeg'
@@ -306,7 +325,7 @@ async function shelter(chunks: Map<string, Model>, props: Map<string, Model>, se
     return tiles.get(key(i, j))?.[gx - i * side + (gz - j * side) * side] ?? -1000
   }
   for (const [name, model] of chunks) {
-    if (!name.startsWith('solid')) continue
+    if (!/^(solid|block)/.test(name)) continue
     for (const s of model.values()) for (let t = 0; t < s.count; t += 3) {
       const [a, b, c] = [s.index[t] * 3, s.index[t + 1] * 3, s.index[t + 2] * 3], p = s.position
       if (Math.abs(s.normal[a + 1]) < 0.35) continue
