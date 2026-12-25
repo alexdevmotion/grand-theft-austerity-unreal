@@ -53,6 +53,7 @@ Tests/drive/course.sh Saved/Course             # 60 fps, then the same tapes at 
 Tests/drive/report.py Saved/Course docs/handling
 Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
 Tests/drive/stock.py Saved/Stock docs/handling
+Tests/drive/fleet.sh                            # all 32 vehicles without Unreal, in seconds
 ```
 
 `-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.
