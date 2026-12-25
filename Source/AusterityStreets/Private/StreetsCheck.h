@@ -48,6 +48,7 @@ private:
 	TArray<TArray<double>> Queue;
 	TPimplPtr<FTakeCheck> Take;
 	bool bLitShot = false, bBlockShot = false;
+	double LitAt = -1;
 	double Begun = 2.5, NextNote = 0;
 	double NextRow = 0, Started = -1, Decided = -1, Travelled = 0, Nearest = 1e9;
 	int32 Peak = 0;
