@@ -24,7 +24,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | playable | Stage `talk` starts and stops the lips with a line, `faces` |
 | Front crawl and breaststroke in the original's time, started over with each cycle of the water | `src/models/water-sports.ts` | partial | Drawn as stick figures from `moves.bin`. Not seen in the water yet |
 | Bow and bear spray | `src/combat/hunting.ts` | | Belongs to away: `AwayHunt.cpp` and its own page. `player.hands` keeps his fists down meanwhile |
-| Automatic cover: standing still behind a bonnet or a low wall he ducks while an officer aims, and the shot stops there | not in the original | partial | Test `Austerity.People.Cover` is written and has not run yet |
+| Automatic cover: standing still behind a bonnet or a low wall he ducks while an officer aims, and the shot stops there | not in the original | partial | Test `Austerity.People.Cover`: behind a low wall he ducks and the shot stops there, in the open it hurts. No bonnet in it, and not seen in a picture |
 
 `Tools/ue test Austerity.People` walks, fights, dresses and hides Ilie in a bare world without a screen. `Tools/ue test Austerity.People.Portraits -Portraits=all` puts a face and a whole figure of everybody in `Saved/People/portrait-*.png`; name some ids or `clothes` instead of `all` for less.
 
