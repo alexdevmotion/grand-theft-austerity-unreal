@@ -62,9 +62,8 @@ void AAusterityCoast::Wade()
 	const FVector At = Body->GetActorLocation(), Ref = AusterityAxes::ToRef(At);
 	if (!AtSea(Ref) && !OnLake(Ref)) return;
 	const double Deep = Sound(At.X / 100, At.Y / 100, AtSea(Ref) ? 0 : 1);
-	// The map's own sand decides whether he stands in the water or on a pier over it.
-	const double Feet = AwayKit::Feet(*Body).Z / 100;
-	if (Deep < AUS_SWIM_DEPTH || Feet > -0.35) return;
+	// The original counts depth in metres out from the edge of the water. A pier or a rock is above it.
+	if (Deep < AUS_SWIM_DEPTH || AwayKit::Feet(*Body).Z > 60) return;
 	bSea = AtSea(Ref);
 	Swim.Emplace(AUS_SWIM_FREE, false, Body->GetVelocity().Size2D() / 100);
 	// He comes back out where he went in.
@@ -208,7 +207,7 @@ void AAusterityCoast::Row(float Dt)
 	const double Heading = FMath::RadiansToDegrees(Now.yaw), Wave = Level(0, 0);
 	const double Pulse = FMath::Sin(Now.phase * 2 * PI) * Now.effort;
 	// The camera looks from his middle, so that stays a little over the water.
-	At.Z = Wave + 62;
+	At.Z = FMath::FInterpTo(At.Z, Wave + 62, double(Dt), 7.0);
 	Body->SetActorLocationAndRotation(At, FRotator(0, bBoat ? Heading + 180 : Heading, 0), false, nullptr, ETeleportType::TeleportPhysics);
 	Body->GetCharacterMovement()->Velocity = FVector::ZeroVector;
 	USkeletalMeshComponent* Look = Seen(*Body);
@@ -240,7 +239,7 @@ void AAusterityCoast::Row(float Dt)
 	{
 		// Flat on the water once his feet leave the sand, and rolling from arm to arm.
 		const double Flat = Ease((Now.afloat - 0.1) / 0.5);
-		Look->SetRelativeLocationAndRotation(FMath::Lerp(FVector(0, 0, -62 - FMath::Min(110.0, Deep * 100)), FVector(-88, 0, -74 + 2.5 * Pulse), Flat), FRotator(-80 * Flat, 0, 9 * Flat * Pulse));
+		Look->SetRelativeLocationAndRotation(FMath::Lerp(FVector(0, 0, -72 - 95 * FMath::Clamp(Now.afloat * 2, 0.0, 1.0)), FVector(-88, 0, -74 + 2.5 * Pulse), Flat), FRotator(-80 * Flat, 0, 9 * Flat * Pulse));
 		if (Person && Now.effort > 0.12 && !bAsked) Cast<IAusterityPerson>(Body)->PlayGesture(TEXT("climb"), 3600);
 		bAsked = Now.effort > 0.12;
 	}
