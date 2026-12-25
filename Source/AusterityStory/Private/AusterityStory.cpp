@@ -14,6 +14,9 @@
 #include "LifeData.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
+#include "StoryCity.h"
+#include "StoryGarage.h"
+#include "StoryNetwork.h"
 #include "StoryScript.h"
 #include "StorySet.h"
 #include "StoryWorld.h"
@@ -166,10 +169,15 @@ void UAusterityStory::BuildSet()
 	Set = World->SpawnActor<AAusterityCampaignSet>();
 	Set->Build();
 	After = World->SpawnActor<AAusterityAftermath>();
+	Pipes = World->SpawnActor<AAusterityNetwork>();
+	Favours = World->SpawnActor<AAusterityCity>();
+	Yard = World->SpawnActor<AAusterityGarage>();
 	Marker = AAusterityStoryPoint::Spawn(World, TEXT("objective"), FVector::ZeroVector,
 		[this] {
 			const uint32 Now = Rules.State.stage;
-			return StoryWorld::IsDriving(this) || State()->HasPanel() ? FString() : FStoryScript::Get().Beat(Now, Rules.State.supply).Verb;
+			if (StoryWorld::IsDriving(this) || State()->HasPanel()) return FString();
+			if (Now == AUS_STAGE_LIFT && Favours && Favours->IsDark()) return FString(TEXT("The lift has no power. Take the stairs"));
+			return FStoryScript::Get().Beat(Now, Rules.State.supply).Verb;
 		},
 		[this] { Use(); });
 	Points.Add(Marker);
@@ -230,6 +238,12 @@ void UAusterityStory::ClearSet()
 	Set = nullptr;
 	if (After) After->Destroy();
 	After = nullptr;
+	if (Pipes) Pipes->Destroy();
+	Pipes = nullptr;
+	if (Favours) Favours->Destroy();
+	Favours = nullptr;
+	if (Yard) Yard->Destroy();
+	Yard = nullptr;
 }
 
 /** Everything the current stage shows, on starting it and on loading it. */
@@ -243,6 +257,8 @@ void UAusterityStory::Present(bool bLoaded)
 	UAusterityEvents::Send(this, TEXT("story.stage"), Stage());
 	SayLine(Beat.Line);
 	ShowAftermath();
+	if (Favours) Favours->Enter(Rules.State.stage, false);
+	if (Yard) Yard->Enter(Rules.State.stage, false);
 	StoryWorld::Cue(this, TEXT("start"));
 	if (bLoaded) UAusterityEvents::Send(this, TEXT("pursuit.calm"), NAME_None, 6);
 	State()->bPlayerLocked = false;
@@ -318,7 +334,9 @@ void UAusterityStory::ShowAftermath()
 {
 	if (!After) return;
 	const bool bWater = Rules.State.stage == AUS_STAGE_FREE && bFlowing;
-	After->Set(!bWater ? FName() : Rules.State.supply == AUS_SUPPLY_BLOCK ? FName(TEXT("block")) : FName(TEXT("city")));
+	const FName Supply = !bWater ? FName() : Rules.State.supply == AUS_SUPPLY_BLOCK ? FName(TEXT("block")) : FName(TEXT("city"));
+	After->Set(Supply);
+	if (Pipes) Pipes->Set(Supply);
 }
 
 /** Nothing points at it. The notice only says where home is. */
@@ -527,6 +545,8 @@ void UAusterityStory::EnterStage(uint32 Old, uint32 Next)
 	Set->Show(Rules);
 	Set->PlaceMeter(Next, StoryWorld::Player(this), Car.Get());
 	PlaceMarker();
+	if (Favours) Favours->Enter(Next, true);
+	if (Yard) Yard->Enter(Next, true);
 	if (Script.Beat(Next, Supply).Act != Script.Beat(Old, 0).Act && Next != AUS_STAGE_FREE)
 		UAusterityEvents::Send(this, TEXT("story.act"), FName(*FString::FromInt(Script.Beat(Next, Supply).Act + 1)));
 	UAusterityEvents::Send(this, TEXT("story.stage"), Stage());
@@ -581,6 +601,14 @@ void UAusterityStory::Use()
 		else StoryWorld::PutInCar(this, Yellow.Get());
 		return;
 	}
+	if (Rules.State.stage == AUS_STAGE_LIFT && Favours && Favours->IsDark())
+		return Favours->Climb([this] {
+			LookAround();
+			// Unless he was fetched off the stairs.
+			Rules.World.at_marker = Metres(TEXT("lift")) < 6;
+			Apply(Rules.Act(AUS_ACT_USE));
+			if (bRunning) Rules.World.at_marker = 0;
+		});
 	Rules.World.at_marker = 1;
 	Apply(Rules.Act(AUS_ACT_USE));
 	if (bRunning) Rules.World.at_marker = 0;
@@ -630,7 +658,7 @@ void UAusterityStory::ShowDispatch()
 {
 	if (!bRunning || State()->HasPanel()) return;
 	Revision = 1;
-	State()->OpenPanel(TEXT("dispatch"), StoryJson::Text(StoryPanels::Dispatch(Rules, Revision)), FAusterityPanelResult());
+	State()->OpenPanel(TEXT("dispatch"), StoryJson::Text(StoryPanels::Dispatch(Rules, Revision, Pipes ? Pipes->News() : FStoryNetworkNews())), FAusterityPanelResult());
 	State()->bPlayerLocked = true;
 }
 
@@ -800,6 +828,13 @@ TSharedRef<FJsonObject> UAusterityStory::Capture() const
 	Out->SetObjectField(TEXT("rules"), Rules.Save());
 	Out->SetBoolField(TEXT("coda"), Coda.IsDone());
 	if (After && bFlowing) Out->SetObjectField(TEXT("after"), After->Save());
+	if (Pipes) Out->SetObjectField(TEXT("network"), Pipes->Save());
+	if (Favours) Out->SetObjectField(TEXT("city"), Favours->Save());
+	if (Yard)
+	{
+		Yard->LetGo();
+		Out->SetObjectField(TEXT("garage"), Yard->Save());
+	}
 	if (Life()->Mode() == UAusterityLife::EMode::Campaign) Out->SetObjectField(TEXT("life"), Life()->Capture());
 	Out->SetNumberField(TEXT("lei"), State()->Money());
 	Out->SetNumberField(TEXT("stars"), State()->Stars());
@@ -844,6 +879,9 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 	if (Car != Yellow) Car->Tags.Add(TEXT("StoryCar"));
 	BuildSet();
 	if (const TSharedPtr<FJsonObject> Street = StoryJson::Child(Saved, TEXT("after"))) After->Load(*Street);
+	if (const TSharedPtr<FJsonObject> Trail = StoryJson::Child(Saved, TEXT("network"))) Pipes->Load(*Trail);
+	if (const TSharedPtr<FJsonObject> Help = StoryJson::Child(Saved, TEXT("city"))) Favours->Load(*Help);
+	if (const TSharedPtr<FJsonObject> Repairs = StoryJson::Child(Saved, TEXT("garage"))) Yard->Load(*Repairs);
 
 	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(StoryWorld::Player(this)))
 		if (const TSharedPtr<FJsonObject> Condition = StoryJson::Child(Saved, TEXT("body"))) Body->LoadState(*Condition);

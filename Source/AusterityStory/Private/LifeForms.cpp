@@ -2,6 +2,9 @@
 
 #include "AusterityStory.h"
 #include "LifeData.h"
+#include "StoryCity.h"
+#include "StoryGarage.h"
+#include "StoryNetwork.h"
 
 using StoryJson::Child;
 using StoryJson::Children;
@@ -66,6 +69,8 @@ FLifeForm UAusterityLife::Write(FName For)
 
 	if (For == TEXT("bus")) return WriteBus();
 	if (For == TEXT("panel1989")) return WriteRiser();
+	if (For == TEXT("valvebook") && Story()->Network()) return Story()->Network()->Page();
+	if (For == TEXT("garage") && Story()->Garage()) return Story()->Garage()->Page();
 	if (For == TEXT("metro")) return WriteMetro();
 	if (For == TEXT("returns") || For == TEXT("bottles")) return WriteBottles(For == TEXT("returns"));
 	if (For == TEXT("peco") || For == TEXT("coupon") || For == TEXT("waybill")) return WritePeco(For);
@@ -579,6 +584,8 @@ FLifeForm UAusterityLife::WriteBus()
 	Out.Issuer = TEXT("I.T.B.   /   Bilet de călătorie");
 	Out.Title = TEXT("Autobuzul");
 	Out.Text = TEXT("Where to? The fare is one leu. Without a coin the driver looks the other way.");
+	if (Story()->City() && Story()->City()->IsDark())
+		Out.Text = TEXT("The trams have stopped, so everybody is on this one. You can ride on the step. Watch your pockets.");
 	if (const FLifeQueue* Held = Holding())
 		Out.Stamp = Milk.IsActive() && Fruit.IsActive() ? FString(TEXT("Leaving will cost you both places in line.")) : FString::Printf(TEXT("Leaving will cost you your place at %s."), Held->Name());
 	for (const FLifeStop& Stop : FLifeData::Get().Stops)

@@ -18,6 +18,7 @@
 #include "LifeData.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
+#include "StoryCity.h"
 
 using StoryJson::Child;
 using StoryJson::Children;
@@ -672,17 +673,20 @@ bool UAusterityLife::Travel(FName Key)
 	if (!Stop || !CannotTravel().IsEmpty()) return false;
 	Close();
 	if (Pocket.Lei()) Pocket.Post(TEXT("Bilet I.T.B."), -1);
+	// Everybody whose tram has stopped is on this bus, and one of them works here.
+	const int32 Lifted = Story() && Story()->City() ? FMath::Min(Story()->City()->PocketMoney(), Pocket.Lei()) : 0;
+	if (Lifted > 0) Pocket.Post(TEXT("Buzunar · autobuz"), -Lifted);
 	Milk.Cancel();
 	Fruit.Cancel();
 	Plate = -1;
 	Cue(TEXT("door"));
 	StoryWorld::Fade(this, 3);
 	const FStoryPose At = Stop->Landing;
-	Arrive(At, [this, At, Name = Stop->Name] {
+	Arrive(At, [this, At, Lifted, Name = Stop->Name] {
 		StoryWorld::PutOnFoot(this, StoryWorld::Footing(this, At.At), At.Yaw);
 		State()->bPlayerLocked = false;
 		Cue(TEXT("door"));
-		Toast(Name + TEXT("   /   I.T.B."), 3);
+		Toast(Lifted > 0 ? FString::Printf(TEXT("%s   /   Packed. Somebody got off with your %d lei"), *Name, Lifted) : Name + TEXT("   /   I.T.B."), 3);
 		if (PinAt && Metres(*PinAt) < 4) Untrack();
 		if (Running == EMode::Outing) SaveOuting();
 		else if (Story()) Story()->SaveSoon();

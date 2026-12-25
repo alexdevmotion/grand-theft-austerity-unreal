@@ -68,6 +68,13 @@ public:
 	TOptional<FVector> Target() const;
 	AActor* Dacia() const { return Yellow.Get(); }
 	AAusterityAftermath* Aftermath() const { return After; }
+	class AAusterityNetwork* Network() const { return Pipes; }
+	/** The neighbour, the staircase and the power cut. */
+	class AAusterityCity* City() const { return Favours; }
+	/** Nea Fănică and the brakes of the yellow Dacia. */
+	class AAusterityGarage* Garage() const { return Yard; }
+	/** No line of the story is being said. */
+	bool MayTalk() const { return LineLeft <= 0; }
 
 	TSharedRef<FJsonObject> Capture() const;
 	void Restore(const FJsonObject& Saved);
@@ -99,6 +106,10 @@ private:
 	UPROPERTY() TObjectPtr<AAusterityStoryPoint> Marker;
 	/** What the ending left on the street. */
 	UPROPERTY() TObjectPtr<AAusterityAftermath> After;
+	/** The pipes under the city. */
+	UPROPERTY() TObjectPtr<class AAusterityNetwork> Pipes;
+	UPROPERTY() TObjectPtr<class AAusterityCity> Favours;
+	UPROPERTY() TObjectPtr<class AAusterityGarage> Yard;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Points;
 	TWeakObjectPtr<AActor> Yellow;
 	/** The car the player drove last. */

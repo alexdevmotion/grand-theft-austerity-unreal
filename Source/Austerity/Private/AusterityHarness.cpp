@@ -325,6 +325,7 @@ bool UAusterityHarness::Play(const FString& Script)
 	Name = FPaths::GetBaseFilename(File);
 	Limit = Number(*Root, TEXT("limit"), 900);
 	LoadLimit = Number(*Root, TEXT("load_limit"), 1800);
+	bStrict = Root->HasField(TEXT("strict"));
 	Steps = *List;
 	Begin();
 	return true;
@@ -451,6 +452,7 @@ bool UAusterityHarness::Tick(float)
 		if (!Run(Now - StepStart, Dt)) return true;
 		StepBegun = false;
 		Index++;
+		if (bStrict && Failures.Num()) { Finish(); return false; }
 		// Anything that moves the world needs a frame before the next step looks at it.
 		if (Step->HasField(TEXT("teleport")) || Step->HasField(TEXT("start")) || Step->HasField(TEXT("take"))) return true;
 	}
