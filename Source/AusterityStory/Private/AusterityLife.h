@@ -137,6 +137,10 @@ private:
 	TOptional<FVector> PinAt;
 	FName PinId;
 	int32 SavedRevision = -1;
+	/** What the vehicles were last told about the call key. */
+	double RepairTime = 2.5;
+	FString CallRule;
+	void TellGarage();
 	float SaveWait = 0;
 	/** The errand of a save, until its car is there. */
 	TSharedPtr<FJsonObject> KeptSunday;

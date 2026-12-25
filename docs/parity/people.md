@@ -2,7 +2,7 @@
 
 Status: `missing`, `partial`, `playable` or `verified`. A row counts only with proof that ran.
 
-The stage is a set of short scenes inside the game: `Tools/ue game /Engine/Maps/Entry -PeopleStage=<lineup|faces|moves|player|fight|car|all>`, and `-PeopleStage=town` on `/Game/Maps/Romania`. It logs a line for every check and puts its pictures in `Saved/People`.
+The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps/Entry?Start=free" -PeopleStage=<lineup|faces|clothes|moves|player|fight|talk|nerves|stairwell|car|all>`, and `-PeopleStage=town` on `/Game/Maps/Romania?Start=free`. Join scenes with `+`. Without `Start=free` the story holds the player while it waits for ground that the empty map does not have. It logs a line for every check and puts its pictures in `Saved/People`.
 
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |

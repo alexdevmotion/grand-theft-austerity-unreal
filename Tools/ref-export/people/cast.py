@@ -31,6 +31,8 @@ for pid, profile in PROFILE.items():
     if table.exists():
         made = json.loads(table.read_text())
         people.append({'id': pid, 'name': made['name'], 'height': made['height'], **profile, 'slots': made['slots']})
+# Ilie's other clothes are whole bodies of their own, named after the rack in Data/story/life.json.
+wardrobe = [{'id': table.stem, 'slots': json.loads(table.read_text())['slots']} for table in sorted(studio.glob('ilie_*.slots'))]
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps({'people': people}, indent=1, ensure_ascii=False) + '\n')
-print(len(people), 'people')
+out.write_text(json.dumps({'people': people, 'wardrobe': wardrobe}, indent=1, ensure_ascii=False) + '\n')
+print(len(people), 'people,', len(wardrobe), 'outfits')

@@ -243,7 +243,13 @@ void AAusterityGarage::Drive(float Seconds, AActor& Car)
 		Best = FMath::Max(Best, Clean);
 		if (Rubber == Soft) Air = FMath::Min(Air + Moved / 1000 * Setting(TEXT("wear"), TEXT("leak")), 0.55);
 	}
-	if (Rubber == Soft && Dials.Tyres && Dials.Tyres->IsValidIndex(1)) (*Dials.Tyres)[1] = FMath::Max((*Dials.Tyres)[1], float(Air));
+	if (Rubber == Soft && Dials.Tyres && Dials.Tyres->IsValidIndex(1))
+	{
+		float& Flat = (*Dials.Tyres)[1];
+		// A quick repair elsewhere pumps this one up as well.
+		if (Flat < Air - 0.02) Air = Flat;
+		else Flat = FMath::Max(Flat, float(Air));
+	}
 
 	if (LastCondition >= 0 && LastCondition - Is.Condition > Setting(TEXT("wear"), TEXT("knock")) && State == EFault::Fixed)
 	{
@@ -297,6 +303,7 @@ void AAusterityGarage::Visit()
 			StoryWorld::Toast(this, TEXT("Bring the yellow Dacia here first   /   Park it next to the ramps"), 5);
 			return Tell(TEXT("bring"));
 		}
+		if (bPart && Done >= 2) Raise();
 	}
 	Again();
 }
@@ -648,8 +655,8 @@ void AAusterityGarage::Tick(float Seconds)
 	{
 		Drive(Seconds, *Car);
 		Nose->SetActorLocation(Car->GetActorLocation() + Car->GetActorForwardVector() * 235 + FVector(0, 0, 70));
-		// He may drive off the ramps when he likes.
-		if (bOnRamps && FVector::Dist2D(Car->GetActorLocation(), Bay.At) > 500) Lower();
+		// He may drive off the ramps when he likes. If he walks away, it is taken down for him, so that he can call it.
+		if (bOnRamps && (FVector::Dist2D(Car->GetActorLocation(), Bay.At) > 500 || FVector::Dist2D(StoryWorld::Where(this), Bay.At) > 6000)) Lower();
 	}
 	if ((Wait -= Seconds) > 0) return;
 	Wait = 0.3f;

@@ -90,6 +90,9 @@ private:
 	enum class EVault : uint8 { None, Over, Up };
 
 	UPROPERTY() TObjectPtr<UAusterityBody> Figure;
+	/** What he has on, by its id in the rack of Data/story/life.json. None is the courier's jacket. */
+	FName Outfit;
+	void Wear(FName Next);
 	/** Casts the whole man's shadow while the head is hidden from his own eyes. */
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Shade;
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> InHand;

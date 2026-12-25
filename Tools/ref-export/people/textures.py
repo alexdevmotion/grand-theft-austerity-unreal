@@ -118,6 +118,8 @@ def copy(name, mode='RGB', limit=2048):
 
 
 def mask(pid):
+    if pid.split('_')[0] == 'ilie':
+        return  # his skin is shared by the whole wardrobe, shorts included
     picture = Image.new('L', (2048, 2048), 0)
     pen = ImageDraw.Draw(picture)
     for tri in np.load(studio / f'{pid}.uv.npy'):
@@ -147,8 +149,9 @@ for path in sorted(studio.glob('*.json')):
         continue
     pid, slots = person['id'], person['materials']
     find = lambda n: next((s for s in slots if s['name'] == n), None)
-    colour, normal = skin(pid, find('Skin'), find('Skin details'))
-    atlas, places = fuzz(pid, slots)
+    # Ilie_cojoc is Ilie in another coat.
+    colour, normal = skin(pid.split('_')[0], find('Skin'), find('Skin details'))
+    atlas, places = fuzz(pid.split('_')[0], slots)
     record = {'skin': colour, 'skin_n': normal, 'fuzz': atlas, 'fuzz_places': places, 'maps': {}}
     for i, s in enumerate(slots):
         if s['name'] in ('Skin', 'Mouth', 'Skin details', 'Eyebrows', 'Eyelashes', 'Tongue') or s['name'].startswith('Beard'):
