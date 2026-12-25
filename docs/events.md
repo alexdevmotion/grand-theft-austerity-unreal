@@ -162,4 +162,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`, with `?Style=<n>` for another car) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

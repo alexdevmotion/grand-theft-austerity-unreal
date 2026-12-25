@@ -14,6 +14,7 @@ import { channelArt } from '/src/render/channel.ts'
 import { emblem } from '/src/achievements/emblems.ts'
 import { district } from '/src/world.ts'
 import creditsSource from '/src/credits.ts?raw'
+import briefingSource from '/src/plan/briefing.ts?raw'
 import { groups, groupSize, ids, medals, target } from '/src/achievements/profile.ts'
 import { outings, routes, symbols, mapStops } from '/src/life/places.ts'
 import { challenges, venues } from '/src/night/venues.ts'
@@ -200,6 +201,7 @@ function quarters() {
 function words() {
   const page = new DOMParser().parseFromString(indexSource, 'text/html')
   const cards = arrivalSource
+  const assignment = literal(briefingSource, 'assignment')
   return {
     about: 'Written by Tools/ref-export/ui/bake.mjs from the original. Do not edit by hand.',
     dateline: page.querySelector('#dateline')!.textContent,
@@ -210,7 +212,7 @@ function words() {
     help: literal(cards, 'help'),
     outings: outings.map((id) => ({ id, ...pick(routes[id], ['title', 'label', 'guide', 'hint', 'location', 'goal', 'style']) })),
     night: challenges.map((id) => ({ id, ...pick(venues[id], ['title', 'site', 'sport', 'sub', 'keys', 'style']), goal: xz(venues[id].goal) })),
-    jobs: jobs.map((id) => ({ id, ...papers[id], ...xz(offices[id].goal) })),
+    jobs: jobs.map((id) => ({ id, ...papers[id], ...xz(offices[id].goal), type: assignment[id].type, ...(offices[id].car && { style: assignment[id].style }) })),
     tapes: tapes.map((t) => ({ id: t.id, n: t.n, label: t.label, clue: t.clue, voice: t.voice, transcript: t.transcript, near: xz(t.near) })),
     drives,
     garage: garageOrder.map((style) => ({ style, name: garageName(style), kind: logbook('body')[style], note: logbook('notes')[style] })),
