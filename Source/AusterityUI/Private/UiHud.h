@@ -113,6 +113,11 @@ public:
 	/** The cockpit has its own dials. */
 	bool bInCockpit = false;
 	FAusterityVehicleStatus Vehicle;
+	/** What each side of the body has taken, 0 to 1. */
+	struct FWear { float Front = 0, Rear = 0, Left = 0, Right = 0; } Wear;
+	/** The car he has just got into. */
+	FString RideName;
+	float RideAge = 100;
 	float Health = 1;
 	float HealthAge = 100;
 
@@ -140,6 +145,7 @@ private:
 	FBox2f SlipBox = FBox2f(FVector2f(-99), FVector2f(-98));
 	/** The slip steps aside while something is aimed. */
 	float SightFade = 0;
+	TWeakObjectPtr<AActor> LastRide;
 	/** An officer on foot is close enough to hit. */
 	bool bCornered = false;
 	FDelegateHandle Handles[8];
@@ -157,6 +163,8 @@ private:
 	void PaintMap(FUi& Ui);
 	void PaintOffice(FUi& Ui, float X, float Y, float Radius) const;
 	void PaintDials(FUi& Ui);
+	void PaintBody(FUi& Ui, float X, float Y) const;
+	void PaintRide(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
 	void PaintHands(FUi& Ui);
 	void PaintToast(FUi& Ui);

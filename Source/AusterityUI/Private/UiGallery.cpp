@@ -100,6 +100,9 @@ namespace
 			Hud->Vehicle.Gear = 3;
 			Hud->Vehicle.Condition = 28;
 			Hud->Vehicle.Fuel = 0.08f;
+			Hud->Wear = {0.7f, 0.1f, 0, 0.35f};
+			Hud->RideName = TEXT("Dacia 1300");
+			Hud->RideAge = 1;
 			Hud->Stars = 3;
 			Hud->StarsAge = 5;
 			Hud->Health = 0.62f;
