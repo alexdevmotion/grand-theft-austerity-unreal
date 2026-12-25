@@ -32,13 +32,6 @@ namespace
 		return Words;
 	}
 
-	/** How far a repair is, 0 to 1. The field arrives with the garage's own branch. */
-	template <typename TStatus> float Mended(const TStatus& Status)
-	{
-		if constexpr (requires { Status.Repair; }) return Status.Repair;
-		else return 0;
-	}
-
 	// The vehicles are not a dependency, so what their status leaves out is asked by property name.
 	FString Edition(const AActor* Car)
 	{
@@ -360,7 +353,7 @@ void FUiHud::Tick(float Seconds)
 		if (!Stars || Filter->Age > 40 || Filter->Metres > Filter->Nearest + 30) Filter.Reset();
 	}
 	const IAusterityVehicle* OnJacks = Cast<IAusterityVehicle>(Patient.Get());
-	Repair = OnJacks ? Mended(OnJacks->VehicleStatus()) : 0;
+	Repair = OnJacks ? OnJacks->VehicleStatus().Repair : 0;
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
 	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
