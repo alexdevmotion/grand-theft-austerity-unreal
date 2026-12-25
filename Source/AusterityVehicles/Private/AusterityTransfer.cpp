@@ -24,6 +24,8 @@ namespace
 	constexpr double Headway = 40, Patience = 1.5;
 	/** After so long on foot there is time for one more way at most. */
 	constexpr double LastTry = 4.4;
+	/** The least time to get through the door, seconds. */
+	constexpr double Hurry = 0.35;
 	const FCollisionObjectQueryParams Solid(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
 		| ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Destructible));
 	const FCollisionObjectQueryParams SolidAndPeople(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
@@ -218,6 +220,8 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 {
 	const double Speed = Car.GetVelocity().Size() / 100;
 	if (!Person.IsValid()) return EStep::Cancelled;
+	const double Left = Deadline - Car.GetWorld()->GetTimeSeconds();
+	if (bOwn && IsApproaching() && Left < Hurry && Speed < 1.8) return EStep::Seated;
 	const auto Give = [this](const TCHAR* Why) { Trouble = Why; return EStep::Cancelled; };
 	if (bStopping)
 	{
@@ -239,7 +243,7 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 			SinceProgress = 0;
 		}
 		else SinceProgress += Dt;
-		if (SinceProgress > Patience || (bOwn && Walked > LastTry + 2 * Patience)) return Otherwise(TEXT("Approach the door again"));
+		if (SinceProgress > Patience) return Otherwise(TEXT("Approach the door again"));
 		if (Away > (Path.Num() > 1 ? 45 : 22)) return EStep::Going;
 		if (Path.Num() == 1)
 		{
@@ -268,6 +272,7 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 	// Somebody standing in the swing stops the door. Never push them aside with it.
 	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11))
 	{
+		if (bOwn) return EStep::Seated;
 		if (bEntering) return Give(TEXT("Door blocked"));
 		// There is another door, as long as the legs are not through this one.
 		if (bTurned || T() < 0.6 || !DoorClear(-Side, true, 0)) return Give(TEXT("Exit blocked"));
@@ -276,7 +281,10 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 		Elapsed = 0;
 		return EStep::Going;
 	}
-	Elapsed += Dt / (bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16);
+	double Length = bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16;
+	// Late at the door of the own car means quick through it.
+	if (bOwn) Length = FMath::Min(Length, FMath::Max(Left, 0.05) / FMath::Max(1 - Elapsed, 0.05));
+	Elapsed += Dt / Length;
 	if (bOccupied && Pull < 1 && Elapsed >= 0.31)
 	{
 		Elapsed = 0.31;

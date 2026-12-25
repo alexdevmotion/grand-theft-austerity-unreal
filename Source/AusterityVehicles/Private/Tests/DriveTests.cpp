@@ -444,7 +444,7 @@ bool FDriveBarrierTest::RunTest(const FString&)
 		Goals.Reset();
 		TestTrue(TEXT("Boarding begins with no legs"), Car->BeginBoarding(Ilie));
 		const float Took = Board(Car, Ilie, false, Goals);
-		TestTrue(FString::Printf(TEXT("It ends after %.1f s and %d ways"), Took, Goals.Num()), Took > 3 && Took < 6.5f && Goals.Num() > 2);
+		TestTrue(FString::Printf(TEXT("It ends after %.1f s and %d ways"), Took, Goals.Num()), bOwn ? Took <= 3 && Goals.Num() > 1 : Took > 3 && Took < 6.5f && Goals.Num() > 2);
 		TestEqual(TEXT("Only his own car takes him"), Car->DriverActor() == Ilie, bOwn);
 		TestEqual(TEXT("with the wheel in the player's hands"), Player->GetPawn() == Car, bOwn);
 	}
@@ -461,7 +461,26 @@ bool FDriveBarrierTest::RunTest(const FString&)
 		Yard.Tick(1);
 		TestTrue(TEXT("Boarding begins between two walls"), Car->BeginBoarding(Ilie));
 		const float Took = Board(Car, Ilie, true, Goals);
-		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took < 6.5f);
+		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took <= 3);
+	}
+
+	// Asking again and again does not start the wait again, neither on the way nor after letting go.
+	for (const bool bLetGo : {false, true})
+	{
+		const FVector Spot(6000, bLetGo ? 6000 : 3000, 0);
+		AAusterityCar* Car = Yard.Car(0, Spot);
+		ADefaultPawn* Ilie = Yard.Walker(Spot + FVector(200, 330, 0));
+		Yard.Player(Ilie);
+		UAusterityState::Get(Yard.World)->StoryVehicle = Car;
+		Yard.Tick(1);
+		float Took = 0;
+		for (int32 Press = 0; Press < 20 && Car->DriverActor() != Ilie; ++Press)
+		{
+			TestTrue(TEXT("Every press is heard"), Car->BeginBoarding(Ilie));
+			for (float Gone = 0; Gone < 0.4f && Car->DriverActor() != Ilie; Gone += Frame, Took += Frame) Yard.Step();
+			if (bLetGo) Car->CancelBoarding(Ilie);
+		}
+		TestTrue(FString::Printf(TEXT("He sits %.1f s after the first press, let go %d"), Took, bLetGo), Car->DriverActor() == Ilie && Took <= 3);
 	}
 	return true;
 }
