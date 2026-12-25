@@ -17,7 +17,7 @@
     {"shot": "3-meter"},
     {"walk": {"to": "story.dacia", "radius": 3}},
     {"keys": ["E"]},
-    {"expect": {"objective": "escape"}, "within": 32, "again": {"keys": ["E"], "every": 6}, "because": "E loads the meter and Ilie gets in"},
+    {"expect": {"objective": "escape"}, "within": 10, "because": "one E loads the meter and Ilie gets in"},
     {"expect": {"vehicle": true, "style": 0}, "within": 10, "because": "he sits in the yellow Dacia"},
     {"wait": 2},
     {"shot": "4-driving"},
