@@ -111,14 +111,13 @@ def bring(name, folder, see_through=(), blocks=()):
         return
     made = import_glb(path, folder, nanite=True)
     assign(made, lambda slot: MATERIALS + '/MI_' + slot)
-    unreal_mesh = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     for key, mesh in made.items():
         if not isinstance(mesh, unreal.StaticMesh):
             continue
         if any(k in key for k in see_through):
-            settings = unreal_mesh.get_nanite_settings(mesh)
+            settings = mesh.get_editor_property('nanite_settings')
             settings.set_editor_property('enabled', False)
-            unreal_mesh.set_nanite_settings(mesh, settings, apply_changes=True)
+            mesh.set_editor_property('nanite_settings', settings)
             library.save_loaded_asset(mesh, only_if_is_dirty=False)
         if key in blocks or blocks == 'all':
             solid(mesh)
