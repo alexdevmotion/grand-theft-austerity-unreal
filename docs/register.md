@@ -103,8 +103,8 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - Gamepad hints always show Xbox letters, also for other controllers.
 - A screen reader finds nothing. The original's menus were web pages with labels, and these are drawn.
 - Only the subtitles can be made larger. All other text has one size for each window height.
-- Some papers were tested with scripted keys and printed with sample data, but not seen in the running city: the factory press, the bag, the savings book, the radio and television pages, the țambal and the videotapes.
-- The Miliția filter at a roadblock and the short cues to guard or dodge have not been seen in the running game yet.
+- On the handling course the mini-map still draws the streets of Bucharest.
+- The sign that shows the open lane at a roadblock, the dodge and counter cues, the household ledger and Dad's savings book have only been seen in test prints, not in the running game.
 
 ## Different from the original on purpose
 
