@@ -5,11 +5,15 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
 | One car class for all 32 vehicles, numbers from `fleet.json` | `src/fleet.ts` | verified | `Austerity.Drive.Fleet`, `Austerity.Drive.Rest` |
-| Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | Handling course telemetry, see [handling.md](../handling.md) |
+| Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | `Austerity.Drive.Handling`, course telemetry in [handling.md](../handling.md) |
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding` |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
 | Damage, fuel and engine survive a checkpoint | `src/checkpoint.ts` | verified | `Austerity.Drive.Checkpoint` |
+| Damage has a direction and changes the handling. An extreme hit takes one wheel | new | playable | `Austerity.Drive.Damage` |
+| Hold T by the car: 2.5 seconds with the spanner put it right | `src/simulation.ts` | playable | `Austerity.Drive.Damage` |
+| T brings the car | `src/simulation.ts` | playable | `Austerity.Drive.Call` |
+| Deep water drowns the engine, then a tow to dry ground with the dents kept | `src/water.ts` | playable | `Austerity.Drive.Water` |
 
 ## How a body gets into a car
 
