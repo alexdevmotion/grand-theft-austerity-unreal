@@ -1,18 +1,32 @@
 # Interface parity
 
-Proof prints come from `Tools/ue game "" -game -UiGallery=<dir>`: the real Slate pages, drawn with the models in `SourceArt/UI/proofs.json`. A row is `partial` until it has been used with live input in the running game.
+Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery=<dir> -UiOnly=<page> -UiSizes=1920x1080`: the real Slate pages, drawn with the models in `SourceArt/UI/proofs.json`. A row is `partial` until it has been used with live input in the running game, which `Tests/functional/interface.json` does for the pages in its list. `Austerity.UI.*` tests the presets, the saved settings, key swaps and the street route.
 
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
-| Objective, marker, stars, money, speed and gear, prompt, toast | `src/hud.ts`, `hud.css` | partial | Gallery pages `hud0`, `hud1`, `hud2` |
-| Round mini-map with district names, route and militia | `src/cartography.ts` | partial | Gallery pages `hud0`, `hud1` |
-| Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | partial | Gallery page `hud2` |
-| The bill | `src/paperwork.ts` | partial | Gallery page `bill` at 1920x1080 and 3024x1964 |
-| Meter register | `src/paperwork.ts` | partial | Gallery page `meter_register` at 1920x1080 and 2560x1080 |
-| Accounting, final notice, form | `src/paperwork.ts` | partial | Gallery page `accounting` printed |
-| Preferences and key bindings, saved in the Profile slot | `src/settings.ts` | partial | `UAusteritySettings`, `Data/ui/controls.json`. No page yet |
-| Pipes, tuner, valves, dispatch, shift | `src/arrival.ts`, `src/paperwork.ts` | missing | |
-| Title, opening, pause | `src/home.css`, `src/game.ts` | missing | |
-| Settings page and remapping | `src/settings.ts` | missing | |
-| City map, bus map, bag, ledger, wardrobe, postcards | `src/cartography.ts`, `src/life` | missing | Art and data are baked |
-| Photo mode, album, contact sheet | `src/photo` | missing | |
+| Objective, marker, stars, money, speed and gear, prompt, toast | `src/hud.ts`, `hud.css` | partial | Gallery `hud0`, `hud1`, `hud2` |
+| Weapon belt, charges, crosshair | `src/combat/hud.ts` | partial | Gallery `hud2`. Needs `UAusterityState::Hands` from the player pawn |
+| Round mini-map with district names, route and militia | `src/cartography.ts` | partial | Gallery `hud0`, `hud1` |
+| Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | partial | Gallery `hud2` |
+| Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
+| Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | partial | Gallery `title`, `ask`, `credits` |
+| Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | partial | Gallery `outings`, `night`, `jobs`. They open `?Start=outing\|night\|job` with `?Outing=<id>` |
+| Garage | `src/garage.ts` | partial | Gallery `garage`. Opens `?Start=garage` with `?Style` and `?Mode` |
+| Achievements cabinet | `src/achievements` | partial | Gallery `medals`. Reads Profile `medals` |
+| Canal 0 opening and the news after the valves | `src/arrival.ts` | partial | Gallery `opening0` to `opening7`, `news` |
+| Pause | `src/game.ts` | partial | Gallery `pause` |
+| Settings: picture, sound, subtitles, comfort, driving, controls | `src/settings.ts`, `src/controls.ts` | partial | Gallery `settings*`, tests `Austerity.UI.Settings` and `Austerity.UI.Graphics` |
+| The bill | `src/paperwork.ts` | partial | Gallery `bill` |
+| Meter register, accounting | `src/paperwork.ts` | partial | Gallery `meter_register`, `accounting` |
+| Pipes, tuner, valves, dispatch | `src/arrival.ts`, `src/paperwork.ts` | partial | Gallery `pipes*`, `tuner`, `valves`, `dispatch` |
+| Factory line, press | `src/life/shift.ts` | partial | Gallery `shift`, `press` |
+| Țambal and dance, typewriter, junction box, chess, tapes | `src/life/concert.ts`, `src/plan` | partial | Gallery `rhythm`, `dance`, `typewriter`, `switchboard`, `chess`, `cinema*` |
+| Counters, bag, ledger, wardrobe, savings book, radio, television, postcards | `src/life/counters.ts`, `passbook.ts`, `wireless.ts` | partial | Gallery `form*`. Story owns the pages, the interface draws them |
+| City map with places, pins, route, tracks and bus map | `src/cartography.ts` | partial | Gallery `map`, `buses`, test `Austerity.UI.Map` |
+| Photo mode, album, contact sheet | `src/photo` | partial | Gallery `photo`, `album` |
+
+## Different from the original
+
+- The jobs book opens from the map with B, or a click of the right stick, and from the pause menu.
+- The title offers "Continue the day" when an outing was left unfinished.
+- Prints are JPG files in `Saved/Fotoclub`, so they can be shared.

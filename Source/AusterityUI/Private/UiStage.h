@@ -96,6 +96,8 @@ public:
 	/** Clears the glass and asks Story for one of its own pages, such as `life.open` `bag` or `plan.open` `plan`. */
 	void AskStory(const TCHAR* Name, FName Id);
 	bool IsOpen(FName Name) const;
+	/** Any page over the game, even one on its way out. */
+	bool HasPage() const { return Screens.Num() > 0; }
 	/** The page that has the keyboard, if any. */
 	FUiScreen* Top() const;
 

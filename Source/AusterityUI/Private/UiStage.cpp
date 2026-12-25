@@ -21,6 +21,7 @@
 #include "UiMenu.h"
 #include "UiPages.h"
 #include "UiRoot.h"
+#include "UiRumble.h"
 
 namespace
 {
@@ -51,6 +52,8 @@ void UUiStage::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UAusterityState>();
 	Collection.InitializeDependency<UAusterityControls>();
 	Collection.InitializeDependency<UAusteritySettings>();
+	Collection.InitializeDependency<UAusterityEvents>();
+	UiRumble::Listen(*this);
 	Library = NewObject<UUiArt>(this);
 	if (UAusterityState* Shared = State()) Shared->OnPanel.AddUObject(this, &UUiStage::OnPanel);
 	if (UAusteritySettings* Live = Settings()) Live->OnChanged.AddUObject(this, &UUiStage::OnPreferences);
