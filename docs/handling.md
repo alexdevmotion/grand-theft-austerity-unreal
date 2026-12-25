@@ -59,7 +59,7 @@ Could a driver tell the two cars apart with the badge covered? "Felt" means the 
 
 ### Frame rate
 
-The largest distance between two cars that got the same input tape at different frame rates.
+The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. The largest gap is in parking: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster on the same pedal. A driver holds a speed and a line and would not see it.
 
 <!-- rates -->
 <!-- /rates -->

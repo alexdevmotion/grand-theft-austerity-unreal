@@ -356,6 +356,8 @@ AAusterityCar* UAusterityGarage::StartDrive(int32 Style, EAusterityGarageDrive N
 	UAusterityState* State = UAusterityState::Get(this);
 	if (!Cars || !State) return nullptr;
 	Mode = NextMode;
+	// The state outlives the level, so the card of the campaign would hang over a drive that has no task.
+	State->SetObjective(FAusterityObjective());
 	// Where the original's test drives begin, on the street in front of Scara B.
 	StartPlace = FTransform(AusterityAxes::RotationFromRef(0), AusterityAxes::FromRef(-298, 0, 239));
 	Sky(Mode == EAusterityGarageDrive::Night ? 21.4f : 16.35f, Mode == EAusterityGarageDrive::Night ? TEXT("night_rain") : TEXT("dry_day"));
