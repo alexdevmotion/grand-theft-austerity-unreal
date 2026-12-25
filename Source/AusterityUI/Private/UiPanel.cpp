@@ -40,6 +40,7 @@ void FUiPanel::Load(const FString& Json)
 		Choice.TitleEnglish = UiJson::Str(Each, TEXT("titleEnglish"));
 		Choice.Detail = UiJson::Str(Each, TEXT("detail"));
 		Choice.Badge = UiJson::Str(Each, TEXT("badge"));
+		Choice.bSelected = UiJson::Flag(Each, TEXT("selected"));
 		Choice.bEnabled = UiJson::Flag(Each, TEXT("enabled"), true);
 	}
 	ModelAge = 0;
@@ -245,7 +246,14 @@ float FUiPanel::PaintChoices(FUi& Ui, float X, float Y, float Width, bool bDraw)
 			}
 			Ui.PushFade(Fainter);
 			Ui.RoundFrame(X + 18, Y + Used + Tall / 2 - 16, 32, 32, 3, 1.8f, Front);
-			Ui.Text(X + 34, Y + Used + Tall / 2 + 7.5f, FString::FromInt(At + 1), FUiText(EUiFace::Heavy, 20, Front).Centre());
+			if (Each.bSelected)
+			{
+				const float Middle = Y + Used + Tall / 2;
+				Ui.Round(X + 18, Middle - 16, 32, 32, 3, UiInk::Gold);
+				Ui.Line(X + 26, Middle + 1, X + 32, Middle + 8, 4, Ink(0x142a31));
+				Ui.Line(X + 32, Middle + 8, X + 44, Middle - 9, 4, Ink(0x142a31));
+			}
+			else Ui.Text(X + 34, Y + Used + Tall / 2 + 7.5f, FString::FromInt(At + 1), FUiText(EUiFace::Heavy, 20, Front).Centre());
 			Ui.Fit(X + 66, Y + Used + 32, Inner, Each.Title, Name.In(Front));
 			if (Under) Ui.Block(X + 66, Y + Used + 39, Inner, Sub, Note.In(Fade(Front, 0.8f)));
 			if (!Each.bEnabled) Ui.Line(X + 64, Y + Used + 23, X + 70 + FMath::Min(Inner, Ui.Measure(Each.Title, Name)), Y + Used + 23, 2.4f, UiInk::PrintRed);
