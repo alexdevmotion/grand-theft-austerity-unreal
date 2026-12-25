@@ -593,6 +593,108 @@ bool FLifeFamilyTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLifeUnireaTest, "Austerity.Story.Life.Unirea", Flags)
+bool FLifeUnireaTest::RunTest(const FString&)
+{
+	FDay Day(*this, Scratch(TEXT("unirea")));
+	UAusterityLife& Life = Day.Life;
+	const FLifeData& Data = FLifeData::Get();
+	Day.Start(TEXT("line"));
+	Day.State()->SetMoney(2000);
+	int32 Before = 2000;
+	const auto Spent = [&] { const int32 Lei = Before - Day.State()->Money(); Before = Day.State()->Money(); return Lei; };
+
+	// A free fitting, then the till, and the coat is in the wardrobe.
+	const FName Came = Life.Outfit();
+	Day.Press(TEXT("clothes"));
+	Day.Pick(Data.Rack[1].Name);
+	TestTrue(TEXT("Trying it on is free"), Spent() == 0 && !Life.Pocket.Owns(1) && Life.Page() == TEXT("clothes"));
+	Day.Pick(Data.Rack[1].Name);
+	TestTrue(TEXT("The second time he pays"), Spent() == Data.Rack[1].Price && Life.Pocket.Owns(1) && Life.Outfit() == Data.Rack[1].Id);
+	Life.Show(TEXT("wardrobe"));
+	Day.Pick(Data.Rack[FMath::Max(0, Data.OutfitIndex(Came))].Name);
+	TestTrue(TEXT("His own coat is still there"), Life.Outfit() == Came && Spent() == 0);
+
+	Day.Press(TEXT("electro"));
+	Day.Pick(TEXT("Radio cu tranzistori"));
+	TestTrue(TEXT("The radio plays at once"), Day.Book().Radio && Spent() == Data.Price(TEXT("radio")));
+	Day.Press(TEXT("pots"));
+	Day.Pick(TEXT("Cratiță emailată"));
+	TestTrue(TEXT("A pot for the peas"), Day.Book().Pot && Spent() == Data.Price(TEXT("pot")));
+	Day.Press(TEXT("pots"));
+	Day.Pick(TEXT("Am deja una"));
+
+	Day.Press(TEXT("cafe"));
+	for (const ELifeItem Item : { ELifeItem::Cake, ELifeItem::Coffee })
+	{
+		if (Life.Page() != TEXT("cafe")) Day.Press(TEXT("cafe"));
+		Day.Pick(Data.Good(Item).Name);
+		TestTrue(Data.Good(Item).Name, Day.Has(Item) == 1 && Spent() == Data.Good(Item).Price);
+	}
+	Life.Show(TEXT("bag"));
+	Day.Pick(Data.Good(ELifeItem::Coffee).Name);
+	TestTrue(TEXT("Coffee is for running"), Day.Has(ELifeItem::Coffee) == 0 && Life.Page().IsNone());
+
+	Day.Press(TEXT("parts"));
+	Day.Pick(Data.Good(ELifeItem::Kit).Name);
+	TestTrue(TEXT("A repair kit"), Day.Has(ELifeItem::Kit) == 1 && Spent() == Data.Good(ELifeItem::Kit).Price);
+	if (Life.Page() != TEXT("parts")) Day.Press(TEXT("parts"));
+	Day.Pick(TEXT("Cheie franceză"));
+	TestTrue(TEXT("A spanner"), Life.Pocket.HasSpanner() && Spent() == Data.Price(TEXT("spanner")));
+	Day.Press(TEXT("parts"));
+	Day.Pick(TEXT("Pistol de semnalizare"));
+	TestTrue(TEXT("Four flares"), Day.Book().Signal && Day.Book().Flares == 4 && Spent() == Data.Price(TEXT("signalKit")));
+
+	// The first hire costs money. With 200 lei at CEC the next one does not.
+	const TSharedPtr<FJsonObject> Rental = StoryJson::Children(*Data.Root, TEXT("rentals"))[0];
+	Day.Press(TEXT("hire"));
+	Day.Pick(StoryJson::String(*Rental, TEXT("name")));
+	TestEqual(TEXT("Hired"), Spent(), int32(StoryJson::Number(*Rental, TEXT("price"))));
+	TestTrue(TEXT("and marked on the map"), Life.Tracked() == TEXT("car") && Life.Pin().IsSet());
+	Day.Press(TEXT("bank"));
+	const TArray<FLifeChoice>& Sums = Life.Paper().Choices;
+	const int32 Deposit = Sums.IndexOfByPredicate([](const FLifeChoice& Choice) { return Choice.Title == TEXT("Depunere") && Choice.Badge.StartsWith(TEXT("200")); });
+	TestTrue(TEXT("A deposit of 200 lei"), Sums.IsValidIndex(Deposit));
+	if (Sums.IsValidIndex(Deposit)) Life.Choose(Deposit);
+	TestTrue(TEXT("In the savings book"), Day.Book().Savings == 200 && Spent() == 200);
+	Life.Close();
+	Day.Press(TEXT("hire"));
+	Day.Pick(StoryJson::String(*Rental, TEXT("name")));
+	TestEqual(TEXT("Free for a saver"), Spent(), 0);
+
+	for (int32 I = 0; I < Data.Sights.Num(); I++)
+	{
+		Day.Press(FName(TEXT("sight"), I + 1), Data.Sights[I].At.At);
+		TestTrue(Data.Sights[I].Name, Life.Page() == TEXT("postcard") && Life.Paper().Title == Data.Sights[I].Name && Day.Book().Visits >> I & 1);
+		Life.Close();
+	}
+	TestEqual(TEXT("Eight postcards"), Day.Book().Visits, 255);
+
+	// Two lei, a seat, and out again after the curtain call.
+	Day.Press(TEXT("circus"));
+	Day.Pick(TEXT("Ia loc"));
+	TestTrue(TEXT("On his way to the seat"), Day.State()->bPlayerLocked);
+	Day.Run(6);
+	TestEqual(TEXT("A ticket to the circus"), Spent(), 2);
+	TestTrue(TEXT("The curtain falls"), Day.Until([&] { return !Day.State()->bPlayerLocked; }, 40));
+
+	// Every note of the hora.
+	Day.Press(TEXT("concert"));
+	Day.Pick(TEXT("Urcă pe scenă"));
+	TestTrue(TEXT("The orchestra waits for him"), Day.Until([&] { return Life.Game.IsValid(); }, 8) && Day.State()->Panel() == TEXT("rhythm"));
+	int32 Next = 0;
+	Day.Until([&] {
+		if (!Life.Game.IsValid()) return true;
+		const FLifeRhythm& Song = *static_cast<const FLifeRhythm*>(Life.Game.Get());
+		while (Song.Notes.IsValidIndex(Next) && Song.Notes[Next].At <= Song.Time + 0.02)
+			Day.Act(*FString::Printf(TEXT("{\"act\":\"hit\",\"lane\":%d}"), Song.Notes[Next++].Lane));
+		return false;
+	}, 70);
+	TestTrue(TEXT("The jury"), Life.Page() == TEXT("review") && Day.Book().BestConcert >= 90);
+	TestTrue(TEXT("A prize"), Spent() < 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryRiserTest, "Austerity.Story.Riser", Flags)
 bool FStoryRiserTest::RunTest(const FString&)
 {

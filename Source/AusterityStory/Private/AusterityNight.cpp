@@ -354,7 +354,13 @@ void UAusterityNight::Finish(bool bWon, const FString& Why)
 		if (Story()->IsRunning()) Story()->SaveSoon();
 	}
 	if (!Quick.IsNone()) RetryUntil = Now + 8;
-	Toast(Done.Title + TEXT("   /   ") + Detail + (Quick.IsNone() ? TEXT("") : TEXT("   /   E to go again")), 8);
+	if (!Quick.IsNone()) Detail += TEXT("   /   {interact} to go again");
+	FAusterityEvent Verdict;
+	Verdict.Name = TEXT("verdict");
+	Verdict.Id = bWon ? TEXT("won") : TEXT("lost");
+	Verdict.Value = 8;
+	Verdict.Text = StoryJson::Text(StoryJson::Make({ { TEXT("case"), bWon ? TEXT("After dark   /   Complete") : TEXT("After dark   /   Try again") }, { TEXT("title"), Done.Title }, { TEXT("detail"), Detail } }));
+	UAusterityEvents::Send(this, Verdict);
 	Cue(bWon ? TEXT("win") : TEXT("fail"));
 }
 
