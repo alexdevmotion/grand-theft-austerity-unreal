@@ -24,7 +24,7 @@ def end_of(i, metres=45):
     s = json.loads(json.dumps(steps[i])); s['drive']['path'] = [[round(x, 1), round(z, 1)] for x, z in tail]; s['drive']['speed'] = min(45, s['drive']['speed'])
     return jump(tail[0], tail[1]) + [s]
 
-def play(run, first, skipped, seed):
+def play(run, first, skipped, seed, calm):
     """Returns (index of the failed step or None, reason, last objective index passed)."""
     out = f'{OUT}/{run}'; os.makedirs(out)
     list_, origin = [], []
@@ -35,9 +35,11 @@ def play(run, first, skipped, seed):
         stage = dict(marks).get(first - 1)
         if stage in ('alex', 'petition'):
             before = max(d for d in drives if d < first); p = steps[before]['drive']['path']
-            for s in jump(p[-2], p[-1]): add(s, first)
+            n = math.dist(p[-2], p[-1]); q = [p[-1][k] - (p[-1][k] - p[-2][k]) / n * 2.5 for k in (0, 1)]
+            for s in jump(q, p[-1]): add(s, first)
             say(f'  {run}: the car is brought to the end of the drive before "{stage}"')
     for i in range(first, len(steps)):
+        if calm and steps[i].get('keys') == ['F']: add({'stars': 0}, i)
         for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
         if 'drive' in steps[i]: add({'shot': f'arrive-{i}'}, i)
     json.dump({'about': data['about'], 'limit': data['limit'], 'strict': False, 'steps': list_}, open(out + '/script.json', 'w'), ensure_ascii=False)
@@ -68,10 +70,10 @@ def play(run, first, skipped, seed):
     if failed is None and '[harness] PASSED' not in text: failed = (None, 'the game ended before the script')
     return failed, passed, out
 
-first, skipped, seed, tried, run = 0, set(), None, {}, 1
+first, skipped, seed, tried, run, calm = 0, set(), None, {}, 1, False
 while run < 12:
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
-    failed, passed, out = play(run, first, skipped, seed)
+    failed, passed, out = play(run, first, skipped, seed, calm)
     if failed is None: say('reached the end'); break
     step, why = failed
     say(f'  failed at step {step}: {why}' + (f' | {json.dumps(steps[step], ensure_ascii=False)[:160]}' if step is not None else ''))
@@ -80,9 +82,10 @@ while run < 12:
     if step is None or passed < 0: break
     tried[step] = tried.get(step, 0) + 1
     if step in drives: skipped.add(step)
-    elif tried[step] > 1: say('  failed twice, stops here'); break
+    elif tried[step] > 2: say('  failed three times, stops here'); break
+    elif tried[step] > 1 and not calm: calm = True; say('  failed twice: from here on the stars are cleared whenever he gets in or out')
     seed = f'{OUT}/seed-{run}'; shutil.copytree(out + '/ScriptProgress', seed); first = passed + 1; run += 1
 total = sum(sum(math.dist(a, b) for a, b in zip(steps[i]['drive']['path'], steps[i]['drive']['path'][1:])) for i in drives)
 for i in drives:
     p = steps[i]['drive']['path']; say(f"drive {i} from {p[0]} to {p[-1]}: " + ('skipped but for its last 45 m' if i in skipped else 'by keys' if failed is None or (step is not None and i < step) else 'not reached'))
-say('PASSED by keys, whole' if failed is None and not skipped and run == 1 else 'NOT passed whole')
+say('PASSED by keys, whole' if failed is None and not skipped and not calm and run == 1 else 'NOT passed whole')

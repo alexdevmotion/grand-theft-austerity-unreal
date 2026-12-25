@@ -590,12 +590,18 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		const TSharedPtr<FJsonObject>* Until = nullptr;
 		FString Why;
 		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
-		if (bArrived || bOver || bDone || StuckFor > 20)
+		// Behind a queue at a red light a driver waits. "patience" says for how many seconds.
+		const double Patience = Number(**Inner, TEXT("patience"), 20);
+		if (bArrived || bOver || bDone || StuckFor > Patience)
 		{
 			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); bStopping = true; }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
 			if (bDone) Note(TEXT("ok: ") + Text(S, TEXT("because")));
-			else if (StuckFor > 20) Fail(TEXT("the automatic driver is stuck"));
+			else if (StuckFor > Patience)
+			{
+				const AActor* Car = Vehicle();
+				Fail(TEXT("the automatic driver is stuck") + (Car ? TEXT(" at ") + AusterityAxes::ToRef(Car->GetActorLocation()).ToString() : FString()));
+			}
 			else if (Until) Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 			else if (!bArrived && Seconds <= 0) Fail(TEXT("never arrived"));
 			return true;
@@ -612,10 +618,17 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 			if ((*Inner)->TryGetArrayField(TEXT("path"), List)) for (const auto& Point : *List) Path.Add(Triple(Point->AsArray()));
 			// No name is not a place: an empty one would find the root of the file and send everyone to (0, 0).
 			const FString To = Text(**Inner, TEXT("to"));
-			const TSharedPtr<FJsonObject> Place = To.IsEmpty() ? nullptr : Anchor(To);
+			// "car" is the nearer front door of the player's own car, wherever it came to rest.
+			const AActor* Parked = Vehicle() ? nullptr : State->StoryVehicle.Get();
+			const FVector From = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+			const bool bCar = To == TEXT("car");
+			if (bCar && Parked) Path.Add(Parked->GetActorTransform().TransformPositionNoScale(
+				FVector(30, Parked->GetActorTransform().InverseTransformPositionNoScale(From).Y < 0 ? -190 : 190, 0)));
+			const TSharedPtr<FJsonObject> Place = To.IsEmpty() || bCar ? nullptr : Anchor(To);
 			if (Place) Path.Add(AusterityAxes::FromRef(Number(*Place, TEXT("x"), 0) + Number(**Inner, TEXT("dx"), 0), Number(*Place, TEXT("y"), 0),
 				Number(*Place, TEXT("z"), 0) + Number(**Inner, TEXT("dz"), 0)));
 			if (Path.IsEmpty()) { Fail(TEXT("nowhere to walk to")); return true; }
+			if (Parked) GoRound(*Parked, From);
 			if (S.HasField(TEXT("run"))) Press(EKeys::LeftShift, true);
 			Press(EKeys::W, true);
 		}
@@ -996,6 +1009,24 @@ FTransform UAusterityHarness::PathAt(double Distance, double& Total) const
 	return Found;
 }
 
+void UAusterityHarness::GoRound(const AActor& Parked, const FVector& From)
+{
+	// The first leg of a walk goes round the shorter end of the player's parked car instead of into it.
+	const FTransform At = Parked.GetActorTransform();
+	const FVector Start = At.InverseTransformPositionNoScale(From), Goal = At.InverseTransformPositionNoScale(Path[0]);
+	bool bThrough = false;
+	for (double Part = 0.05; Part < 1; Part += 0.05)
+	{
+		const FVector Spot = FMath::Lerp(Start, Goal, Part);
+		bThrough |= FMath::Abs(Spot.X) < 270 && FMath::Abs(Spot.Y) < 130;
+	}
+	// On the same side a straight line may only graze the car.
+	if (!bThrough || Start.Y * Goal.Y > 0) return;
+	const double End = Start.X + Goal.X >= 0 ? 340 : -340;
+	Path.Insert(At.TransformPositionNoScale(FVector(End, FMath::Sign(Goal.Y) * 170, 0)), 0);
+	Path.Insert(At.TransformPositionNoScale(FVector(End, FMath::Sign(Start.Y) * 170, 0)), 0);
+}
+
 void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 {
 	AActor* Actor = Vehicle();
@@ -1064,7 +1095,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	// Against a wall or another car: back out for two seconds with the wheel the other way, then try again.
 	StuckFor = Backing > 0 || (FMath::Abs(Speed) < 0.6 && Target > 2) ? StuckFor + Dt : FMath::Max(0.0, StuckFor - Dt);
 	// The way round that led here is no good, so start again from the lane.
-	if (Backing <= 0 && StuckFor > 2 && FMath::Abs(Speed) < 0.6) { Backing = 2.2; Swerve = 0; }
+	// With traffic ahead and beside it, it waits longer before it does.
+	if (Backing <= 0 && StuckFor > (bRoom ? 2 : 15) && FMath::Abs(Speed) < 0.6 && FMath::Fmod(StuckFor, 6) < 3) { Backing = 2.2; Swerve = 0; }
 	if ((Backing -= Dt) > 0)
 	{
 		Input.Steer = -FMath::Sign(Input.Steer) * 0.8;
