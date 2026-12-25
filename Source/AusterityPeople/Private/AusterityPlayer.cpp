@@ -240,7 +240,12 @@ void AAusterityPlayer::OnLookStick(const FInputActionValue& Value)
 void AAusterityPlayer::OnVehicle()
 {
 	if (Ride.Step == FAusterityRide::EStep::Approach && Ride.Vehicle()) Ride.Vehicle()->CancelBoarding(this);
-	else if (IsFree() && NearCar.IsValid()) Board(NearCar.Get());
+	else if (IsFree())
+	{
+		// The search runs every 0.12 s. A key pressed on arrival must not fall between two of them.
+		if (!NearCar.IsValid()) Seek(NextFocus);
+		if (NearCar.IsValid()) Board(NearCar.Get());
+	}
 }
 
 // ---- Walking ----
@@ -504,6 +509,7 @@ void AAusterityPlayer::Seek(float Dt)
 
 bool AAusterityPlayer::UseFocus()
 {
+	if (!FocusActor.IsValid()) Seek(NextFocus);
 	IAusterityInteractable* Use = Cast<IAusterityInteractable>(FocusActor.Get());
 	if (!Use || !IsFree() || Use->InteractionPrompt(this).IsEmpty()) return false;
 	const FVector To = Use->InteractionPoint() - GetActorLocation();

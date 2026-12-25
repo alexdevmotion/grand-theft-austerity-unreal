@@ -18,7 +18,6 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 - **The rally on the pass.** The scripted driver got stuck before the finish.
 - **The paper at the coast** keeps asking for the summer pass after it is bought.
 - **Repairs at the car.** Holding the key works, but one slow frame of more than 0.12 seconds cancels it, and no test has seen a repair through to the end.
-- **The city from the title's garage.** In the app of 25 December, 08:42 the desks at Tipografia and Electrica offer "E" there and nothing opens, and jobs, the midnight circuit and the night events run without their card, clock and marker. Fixed in the source and tested in the editor, in no package yet.
 - **PECO, the video tapes, quick starts.** Their last test scripts were stopped or started on the wrong screen.
 - **Traffic for ten minutes.** Red lights, collisions and jams were counted without the engine. In the game it ran for a few minutes at a time.
 - The areas' own lists: [story](parity/story.md), [night and jobs](parity/jobs.md), [away](parity/away.md), [interface](parity/ui.md), [people](parity/people.md).
