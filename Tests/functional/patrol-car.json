@@ -1,10 +1,12 @@
 {
- "about": "Take a patrol car from its crew with the keyboard, sound its siren and be wanted for it.",
+ "about": "Take a patrol car from its crew with the keyboard, drive off in it and be wanted for it.",
  "limit": 240,
  "steps": [
   {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
-  {"teleport": {"x": -262, "y": 0, "z": 150}},
-  {"wait": 14},
+  {"teleport": {"anchor": "sites.alex"}},
+  {"wait": 6},
+  {"console": "streets.Patrol"},
+  {"wait": 4},
   {"teleport": {"beside": "Militia"}},
   {"wait": 0.5},
   {"shot": "before"},

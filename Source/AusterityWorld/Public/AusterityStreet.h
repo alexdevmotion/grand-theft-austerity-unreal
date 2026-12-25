@@ -49,6 +49,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Austerity") bool Break(FName Id, FVector Velocity);
 	UFUNCTION(BlueprintCallable, Category = "Austerity") bool IsBroken(FName Id) const { return Broken.Contains(Id); }
 	const TSet<FName>& BrokenProps() const { return Broken; }
+	/** Every mesh this actor places. Held here so that they load with the level and are packaged with the game. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") TArray<TObjectPtr<UStaticMesh>> Kit;
 	/** For loading a save. Breaks without a sound. */
 	void RestoreBroken(const TArray<FName>& Ids);
 
@@ -68,6 +70,8 @@ private:
 	void LoadFires();
 	/** A fire goes out when the wreck or drum it burns in is knocked away. */
 	void Quench(FName Prop);
+	void LoadRides();
+	void TurnRides();
 	void HitProps();
 	void ShareLights(float DeltaSeconds);
 	static const FKind& KindOf(FName Kind);
@@ -85,6 +89,10 @@ private:
 	TMap<FName, int32> Fires;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Flames;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Smoke;
+	struct FRide { FVector At; float Yaw = 0, Spin = 0; double Radius = 0; int32 Ring = 0, First = 0; FVector2f Bob = FVector2f::ZeroVector; bool bUpright = false; };
+	TArray<FRide> Rides;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Turning;
+	float RideClock = 0, RideSpeed = 1;
 	TArray<TWeakObjectPtr<AActor>> Vehicles;
 	float VehicleClock = 0, LightClock = 0;
 };

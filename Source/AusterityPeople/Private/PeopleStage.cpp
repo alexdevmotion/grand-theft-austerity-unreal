@@ -124,6 +124,9 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	if (bAll || Name.Contains(TEXT("moves"))) Moves();
 	if (bAll || Name.Contains(TEXT("player"))) OnFoot();
 	if (bAll || Name.Contains(TEXT("fight"))) Brawl();
+	if (bAll || Name.Contains(TEXT("talk"))) Talk();
+	if (bAll || Name.Contains(TEXT("nerves"))) Nerves();
+	if (bAll || Name.Contains(TEXT("stairwell"))) Stairwell();
 	if (bAll || Name.Contains(TEXT("car"))) Wheels();
 }
 
@@ -276,6 +279,110 @@ void UPeopleStage::Brawl()
 	Then([this, Us] { if (Us()) { Us()->Hurt(200, FVector(-1, 0, 0), nullptr); Check(Us()->IsDown(), TEXT("goes down at nothing left")); } }, 1.2f, TEXT("fight-fallen"));
 	Then([] {}, 1.6f);
 	Then([this, Us] { if (Us()) Check(!Us()->IsDown() && Us()->Health() > 99, TEXT("gets up again")); Clear(); });
+}
+
+void UPeopleStage::Talk()
+{
+	static TWeakObjectPtr<AAusterityPerson> Mara;
+	Then([this] {
+		Mara = Person(TEXT("mara"), FVector::ZeroVector, 180);
+		Mara->LookAt(Lens);
+		const float Eye = 168 * Mara->Body()->Scale();
+		Look(FVector(-92, -16, Eye - 1), FVector(-8, 0, Eye - 3), 27);
+	}, 1.2f);
+	Then([this] {
+		if (UAusterityState* State = UAusterityState::Get(this)) State->Say(this, TEXT("stage"), TEXT("Mara|Hai, Ilie, că se răcește ciorba și vine iar controlul la contoare."));
+	}, 0.35f);
+	for (int32 I = 0; I < 4; ++I) Then([] {}, 0.31f, FString::Printf(TEXT("talk-%d"), I));
+	Then([this] { Check(Mara.IsValid() && Mara->Body()->IsSpeaking(), TEXT("lips move with a line of the story")); }, 7);
+	Then([this] { Check(Mara.IsValid() && !Mara->Body()->IsSpeaking(), TEXT("and stop when it is over")); Clear(); });
+}
+
+void UPeopleStage::Nerves()
+{
+	const auto Us = [this] { return Player(); };
+	static TWeakObjectPtr<AAusterityPerson> Them, Far;
+	static FVector Was;
+	Then([this, Us] {
+		if (!Us()) return;
+		Us()->Draw(EAusterityWeapon::Fists);
+		Us()->PlaceOnFoot(FVector(0, 2600, 0), 0);
+		Them = Person(TEXT("vera"), FVector(130, 2600, 0), 0);
+		Far = Person(TEXT("anton"), FVector(700, 2900, 0), 0);
+		Look(FVector(250, 1950, 210), FVector(300, 2650, 90), 66);
+	}, 0.8f);
+	Then([Us] { if (Us()) Us()->Strike(false); }, 0.5f, TEXT("nerves-hit"));
+	Then([] {}, 1.8f, TEXT("nerves-run"));
+	Then([this, Us] {
+		if (!Us() || !Them.IsValid() || !Far.IsValid()) return;
+		Check(Them->Health() < 100 && Them->IsAfraid(), TEXT("somebody who is hit is afraid"));
+		Check(FVector::Dist2D(Them->GetActorLocation(), Us()->GetActorLocation()) > 450, TEXT("and runs"));
+		Check(Far->IsAfraid() || FVector::Dist2D(Far->GetActorLocation(), FVector(700, 2900, 0)) > 60, TEXT("a witness is scared too"));
+	}, 7);
+	// Much later they have calmed down, and still keep away.
+	Then([this, Us] {
+		if (!Us() || !Them.IsValid()) return;
+		Was = Them->GetActorLocation();
+		Us()->PlaceOnFoot(FVector(Was.X - 300, Was.Y, 0), 0);
+		Them->Hold(TEXT("Bag"));
+	}, 1.6f);
+	Then([this, Us] {
+		if (!Us() || !Them.IsValid()) return;
+		Check(FVector::Dist2D(Them->GetActorLocation(), Us()->GetActorLocation()) > 420, TEXT("remembers who did it"));
+		Them->Destroy();
+		Them = Person(TEXT("doru"), FVector(0, 2600, 0), 90);
+		Look(FVector(-650, 2300, 190), FVector(0, 2600, 70), 60);
+	}, 0.6f);
+	Then([] { if (Them.IsValid()) Them->Bowled(FVector(8, 0, 0), nullptr); }, 0.35f, TEXT("nerves-bowled"));
+	Then([this] { Check(Them.IsValid() && Them->IsDown(), TEXT("a car knocks people over")); }, 1.2f, TEXT("nerves-lying"));
+	Then([] {}, 9.5f);
+	Then([this] { Check(Them.IsValid() && !Them->IsDown(), TEXT("and they get up again")); Clear(); });
+}
+
+void UPeopleStage::Stairwell()
+{
+	// Two flights of eight steps round a wall, 2.5 m wide in all, with 2.6 m above every step.
+	const auto Us = [this] { return Player(); };
+	const FVector At(-2500, -2500, 0);
+	const auto Cramped = [this, Us](const TCHAR* What) {
+		const APlayerController* Control = GetWorld()->GetFirstPlayerController();
+		if (!Us() || !Control || !Control->PlayerCameraManager) return;
+		const FVector Eye = Control->PlayerCameraManager->GetCameraLocation();
+		FHitResult Hit;
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(StageEye), false, Us());
+		const bool bBuried = GetWorld()->OverlapAnyTestByChannel(Eye, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(6), Query);
+		const bool bHidden = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Us()->GetActorLocation() + FVector(0, 0, 60), ECC_WorldStatic, Query);
+		UE_LOG(LogAusterity, Display, TEXT("[stage] %s: camera %.0f cm away"), What, FVector::Dist(Eye, Us()->GetActorLocation()));
+		Check(!bBuried && !bHidden, What);
+	};
+	Then([this, Us, At] {
+		if (!Us()) return;
+		const float Wide = 122, Rise = 17, Tread = 29;
+		for (int32 I = 0; I < 8; ++I)
+		{
+			Box(At + FVector(I * Tread, 0, 0), FVector(Tread, Wide, Rise * (I + 1)), 0.4f);
+			Box(At + FVector((7 - I) * Tread, Wide + 10, Rise * 9), FVector(Tread, Wide, Rise * (I + 1)), 0.4f);
+		}
+		Box(At + FVector(8 * Tread + 60, Wide / 2 + 5, 0), FVector(148, Wide * 2 + 10, Rise * 9), 0.4f);
+		Box(At + FVector(-90, Wide + 10, Rise * 9), FVector(150, Wide, Rise * 9), 0.4f);
+		// Walls all round, the spine between the flights and a roof.
+		Box(At + FVector(60, -Wide / 2 - 8, 0), FVector(660, 14, 620), 0.55f);
+		Box(At + FVector(60, Wide * 1.5f + 18, 0), FVector(660, 14, 620), 0.55f);
+		Box(At + FVector(8 * Tread + 141, Wide / 2 + 5, 0), FVector(14, 270, 620), 0.55f);
+		Box(At + FVector(-250, Wide / 2 + 5, 0), FVector(14, 270, 620), 0.55f);
+		Box(At + FVector(100, Wide / 2 + 5, 0), FVector(230, 8, 620), 0.5f);
+		Box(At + FVector(60, Wide / 2 + 5, 575), FVector(660, 270, 12), 0.5f);
+		Us()->SetFirstPerson(false);
+		Us()->PlaceOnFoot(At + FVector(-120, 0, 0), 0);
+		Play();
+	}, 1.2f, TEXT("stairwell-0"));
+	Then([Cramped] { Cramped(TEXT("sees Ilie at the foot of the stairs")); });
+	Then([Us] { if (Us()) Us()->Move(FVector2D(0, 1), false); }, 0.55f, TEXT("stairwell-1"));
+	Then([Cramped] { Cramped(TEXT("sees Ilie on the first flight")); }, 0.6f);
+	Then([Us, At] { if (Us()) { Us()->Move(FVector2D::ZeroVector, false); Us()->PlaceOnFoot(At + FVector(290, 125, 153), 180); } }, 0.8f, TEXT("stairwell-2"));
+	Then([Cramped] { Cramped(TEXT("sees Ilie on the landing")); });
+	Then([Us] { if (Us()) Us()->Move(FVector2D(0, 1), false); }, 0.6f, TEXT("stairwell-3"));
+	Then([Cramped, Us] { Cramped(TEXT("sees Ilie on the second flight")); if (Us()) Us()->Move(FVector2D::ZeroVector, false); }, 0.3f);
 }
 
 AActor* UPeopleStage::Car(int32 Style, const FVector& At, float Yaw)

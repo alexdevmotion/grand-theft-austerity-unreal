@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
 #include "LifeContacts.h"
 #include "LifeData.h"
 #include "StoryActors.h"
@@ -43,7 +44,10 @@ void UAusterityLife::BuildPoints()
 	for (const FLifeContact& Contact : LifeContacts::All()) Add(Contact.Id, Station(Contact.Id).At, Contact.Radius, 50);
 	for (int32 I = 0; I < Data.Sights.Num(); I++) Add(FName(TEXT("sight"), I + 1), Data.Sights[I].At.At, Data.Sights[I].Id == TEXT("village") ? 7 : 14, 10);
 	const TArray<TSharedPtr<FJsonObject>> Metro = Children(*Data.Root, TEXT("metro"));
-	for (int32 I = 0; I < Metro.Num(); I++) Add(FName(TEXT("metro"), I + 1), FStoryPlaces::Pose(*Metro[I]).At, 3.35, 55);
+	// Where real trains run, their own stairs answer E. The paper ticket is for a level without them.
+	UClass* Rails = FindObject<UClass>(nullptr, TEXT("/Script/AusterityAway.AusterityMetro"));
+	if (!Rails || !UGameplayStatics::GetActorOfClass(World, Rails))
+		for (int32 I = 0; I < Metro.Num(); I++) Add(FName(TEXT("metro"), I + 1), FStoryPlaces::Pose(*Metro[I]).At, 3.35, 55);
 	Places[0] = Add(TEXT("ration"), Milk.Goal().At, 3.85, 60);
 	Places[1] = Add(TEXT("fruit"), Fruit.Goal().At, 3.85, 60);
 	for (int32 I = 0; I < Data.BottlePlaces.Num(); I++)
@@ -69,6 +73,13 @@ void UAusterityLife::BuildPoints()
 		Carriers.Add(Carrier);
 	}
 
+	DressRiser();
+	Family.Hang();
+	AAusterityStoryPoint* Dad = AAusterityStoryPoint::Spawn(World, TEXT("father"), FLifeFamily::Gate().At + FVector(0, 0, 110),
+		[this] { return StoryWorld::IsDriving(this) ? FString() : Family.Prompt(); }, [this] { Family.Use(); });
+	Dad->Reach = 2500;
+	Dad->Priority = 15;
+	Points.Add(Dad);
 	for (const TSharedPtr<FJsonObject>& Row : Children(*FStoryPlaces::Get().Root, TEXT("residents")))
 	{
 		FResident Resident;
@@ -88,6 +99,9 @@ void UAusterityLife::ClearPoints()
 	for (AAusterityStoryPoint* Point : Points)
 		if (Point) Point->Destroy();
 	Points.Reset();
+	Family.TakeDown();
+	if (Riser) Riser->Destroy();
+	Riser = nullptr;
 	for (AActor* Carrier : Carriers)
 		if (Carrier) Carrier->Destroy();
 	Carriers.Reset();
@@ -148,6 +162,7 @@ bool UAusterityLife::Use(FName Id)
 		else Show(TEXT("metro"));
 	}
 	else if (Id == TEXT("well")) Draw();
+	else if (Id == TEXT("riser")) OpenRiser();
 	else
 	{
 		if (Id == TEXT("host") && Pocket.Visit(7) && Pocket.Post(FString(), 0, FLifeBasket::Of({ { ELifeItem::Bread, 1 } }))) Toast(TEXT("Veta gave you a loaf   /   I   Open bag"), 5);

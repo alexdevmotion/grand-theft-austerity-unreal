@@ -174,36 +174,45 @@ void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
 	if (Decided < 0 && !bBlockShot && Force.block.up && Streets::dist(Force.block.at.at, Now.at) < 60) bBlockShot = true, Picture(TEXT("roadblock"));
 	if (Decided >= 0 && Time > Decided + 4)
 	{
-		if (Queue.IsEmpty()) Quit = Time;
-		else
+		// On to the next car, or let the city run until it is time to go.
+		const bool bLast = Queue.IsEmpty();
+		Fresh(Streets);
+		if (bLast)
 		{
-			// On to the next car, with a clean sheet and a new city around it.
-			UAusterityState* State = UAusterityState::Get(World.Get());
-			State->PlayerVehicle = nullptr;
-			State->SetHeat(0);
-			if (Car.IsValid()) Car.Actor->Destroy();
-			Streets.Patrols->Force.setStars(0);
-			Streets.Patrols->Force.stats = {};
-			Streets.Clear();
-			Chase = Queue[0];
-			Queue.RemoveAt(0);
-			Driver = {};
-			Started = Decided = -1;
-			Begun = Time + 1;
-			CameraAt = FVector::ZeroVector;
-			const Streets::Vec Back = At.Num() >= 2 ? Streets::Vec{ At[0], At[1], 4 } : Streets::StreetMap::fromRef(-290, 4, 180);
-			if (Camera.IsValid()) Camera->SetActorLocation(StreetUnits::To(Back));
-			Nearest = 1e9;
-			Travelled = 0;
-			Peak = 0;
+			Chase.Reset();
+			if (Quit < Time) Quit = Time;
 			return;
 		}
+		Chase = Queue[0];
+		Queue.RemoveAt(0);
+		return;
 	}
 	// A camera of our own, so the test does not depend on anybody else's.
 	const FVector Body = Car.Actor->GetActorLocation(), Nose = Car.Actor->GetActorForwardVector().GetSafeNormal2D();
 	const FVector Goal = Body - Nose * 780 + FVector(0, 0, 300);
 	CameraAt = CameraAt.IsZero() ? Goal : FMath::VInterpTo(CameraAt, Goal, Dt, 6);
 	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(CameraAt, (Body + FVector(0, 0, 110) - CameraAt).Rotation());
+}
+
+void FStreetsCheck::Fresh(FStreets& Streets)
+{
+	// A clean sheet and a new city around it.
+	UAusterityState* State = UAusterityState::Get(World.Get());
+	State->PlayerVehicle = nullptr;
+	State->SetHeat(0);
+	if (Car.IsValid()) Car.Actor->Destroy();
+	Streets.Patrols->Force.setStars(0);
+	Streets.Patrols->Force.stats = {};
+	Streets.Clear();
+	Driver = {};
+	Started = Decided = -1;
+	Begun = Time + 1;
+	CameraAt = FVector::ZeroVector;
+	const Streets::Vec Back = At.Num() >= 2 ? Streets::Vec{ At[0], At[1], 4 } : Streets::StreetMap::fromRef(-290, 4, 180);
+	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(StreetUnits::To(Back), FRotator(-8, 0, 0));
+	Nearest = 1e9;
+	Travelled = 0;
+	Peak = 0;
 }
 
 void FStreetsCheck::Picture(const TCHAR* Name) const
@@ -224,8 +233,13 @@ void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
 	if (bBlackout) Owner->SetBlackout(true), bBlackout = false;
 	APlayerController* Player = World.IsValid() ? World->GetFirstPlayerController() : nullptr;
 	if (Camera.IsValid() && Player && Player->GetViewTarget() != Camera.Get()) Player->SetViewTarget(Camera.Get());
-	if (Chase.Num() && Streets.Patrols) RunChase(Streets, Dt);
-	if (Take && Take->Tick(Streets, Dt, Camera.Get())) Take.Reset(), Quit = Time + 1;
+	if (Take && Take->Tick(Streets, Dt, Camera.Get()))
+	{
+		Take.Reset();
+		Fresh(Streets);
+		if (Chase.IsEmpty() && Quit < Time) Quit = Time + 1;
+	}
+	if (!Take && Chase.Num() && Streets.Patrols) RunChase(Streets, Dt);
 	if (Taken < Shots.Num() && Time >= Shots[Taken])
 	{
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Streets") / FString::Printf(TEXT("shot-%d.png"), Taken));

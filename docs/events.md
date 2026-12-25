@@ -57,6 +57,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
 | `job` | `press` `power` `video` `taxi` `rally` | Seconds, turns or lei | A Planul cincinal job was finished. |
 | `tape` | `vhs1` to `vhs9`, `hit` | 1 play, 0 stop. For `hit` the damage | `hit` is a bump that wears the cassette during the video job. |
+| `plan.open` | `plan`, `night`, `tapes`, `city`, `protocol` | | The map and the pause menu open the book of jobs, night events, tapes, rumours and Ministry cars. Story answers with a `form` panel. |
 | `plan.track` | A job, `vhs-1` to `vhs-8`, `cinema`, `file`, `circuit`, `None` clears it | | The map puts an errand of Planul cincinal on the GPS. |
 | `plan.cancel`, `night.cancel` | | | Give up the running job or night event. X does the same. |
 | `night.track` | `fight` `heist` `gallery` `circuit`, `None` clears it | | The map puts a night event on the GPS. |
@@ -79,13 +80,15 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `session.start` | `story`, `continue`, `outing`, `outing:<id>`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun, from `?Start=`. Story starts on `story`, `continue` and the outings, and stays away on the rest. |
+| `session.start` | `story`, `continue`, `outing`, `job`, `night`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun, from `?Start=`. Story starts on `story`, `continue` and the outings, and stays away on the rest. |
 | `session.request` | `new`, `continue`, `outing`, `outing:<id>`, `job:<id>`, `night:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. `outing` goes on with the last day of 1989, `outing:line` `works` `promenade` `ignat` `sea` `pass` starts that one with 75 lei. A job or a night event as the `<id>` lends its car and starts there. The title does the same with `?Start=outing?Outing=<id>`. |
 | `story.checkpoint` | The stage | | The campaign file was written. |
 | `story.act` | `1` to `4` | | A new act began. |
 | `story.news` | `city`, `block` | Seconds | The water is running and Canal 0 cuts in. |
 | `story.relay` | `0` to `5` | Relays so far | A radio relay was pirated. |
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
+| `story.riser` | Who signed the repair: `anica`, `ilie`, `block` | 3 | In 1989 the riser of Scara B has been repaired, or in 2039 the old elbow got its quarter turn. |
+| `story.after` | `bath` `laundry` `tap` `bank` `argument` | Visits so far | The player looked at something the ending has left behind. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
@@ -99,10 +102,13 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
 | `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
 | `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
+| `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
+| `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |
 | `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
-| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway` | | Something worth a medal was done. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway`. From the coast, the pass, the metro and the water: the medal’s own id, `subway` `property` `forumKey` `doubles` `checkmate` `ringDance` `swimTime` `lakeTime` `seaTime` `tripleGold` `cable` `circuitBoard` `saved` `mountainBook` `cheese` `stageDriver` `passDriver` `raceGold` | For those, how much of it is done so far, or nothing for all of it | Something worth a medal was done. |
 | `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
+| `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
 ## Sent by audio
@@ -127,4 +133,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing`, `outing:<id>`, `night:<id>` (`fight` `heist` `gallery` `circuit`), `job:<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
