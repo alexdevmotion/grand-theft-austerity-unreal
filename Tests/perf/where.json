@@ -1,0 +1,22 @@
+{
+ "about": "Where the time goes while the camera moves: a CSV profile and one GPU profile at the station and at the beach.",
+ "limit": 200,
+ "steps": [
+  {"wait": 8},
+  {"console": "r.GPUCsvStatsEnabled 1"},
+  {"console": "r.ProfileGPU.ShowUI 0"},
+  {"console": "Austerity.Weather dry_day"},
+  {"segment": "station_first", "warmup": 4, "seconds": 9, "camera": {"path": [[-262, 1.7, -16], [-250, 1.7, -22], [-236, 1.7, -30], [-225, 1.7, -45]], "speed": 6}},
+  {"console": "csvprofile start"},
+  {"segment": "station_profiled", "warmup": 0, "seconds": 8, "camera": {"path": [[-262, 1.7, -16], [-250, 1.7, -22], [-236, 1.7, -30], [-225, 1.7, -45]], "speed": 6}},
+  {"console": "csvprofile stop"},
+  {"console": "ProfileGPU"},
+  {"wait": 2},
+  {"segment": "beach_first", "warmup": 4, "seconds": 9, "camera": {"path": [[1040, 1.7, 760], [1055, 1.7, 850], [1066, 1.7, 930], [1060, 1.7, 1000]], "speed": 25}},
+  {"console": "csvprofile start"},
+  {"segment": "beach_profiled", "warmup": 0, "seconds": 8, "camera": {"path": [[1040, 1.7, 760], [1055, 1.7, 850], [1066, 1.7, 930], [1060, 1.7, 1000]], "speed": 25}},
+  {"console": "csvprofile stop"},
+  {"console": "ProfileGPU"},
+  {"wait": 2}
+ ]
+}

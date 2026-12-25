@@ -20,6 +20,8 @@ You need no Apple developer account. The app is signed to run locally.
 
 `Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app.
 
+After `git pull`, run `Tools/bootstrap.sh` again or at least `Tools/get-art.sh`. A pull changes the text that stands for a large file, not the file. `Tools/ue` puts files in place that are already on the disk and stops if one is missing.
+
 ## The parts
 
 | Command | What it does |
