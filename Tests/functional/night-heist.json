@@ -15,9 +15,9 @@
   {"expect": {"stars_min": 4}, "within": 3, "because": "the whole Miliția is after it"},
   {"wait": 1},
   {"shot": "3-away"},
-  {"drive": {"via": [[-632, 60], [-632, 480], [-400, 632], [0, 632]], "speed": 80}, "seconds": 100},
+  {"drive": {"path": [[-632, -140], [-632, -52.3], [-632, 95.4], [-632, 243.1], [-632, 390.8], [-607.3, 534.2], [-494.6, 624.1], [-347.7, 632], [-200, 632], [-52.3, 632], [95.4, 632]], "speed": 85}},
   {"shot": "4-clear"},
-  {"expect": {"heard": {"name": "cue", "id": "win", "times": 1}}, "within": 150, "because": "nobody follows and the van is safe"},
+  {"drive": {"path": [[95.4, 632], [243.1, 632], [390.8, 632], [534.2, 607.3], [624.1, 494.6], [632, 347.7], [632, 200], [632, 52.3], [632, -95.4], [632, -243.1], [632, -390.8], [607.3, -534.2], [494.6, -624.1], [347.7, -632], [200, -632], [52.3, -632], [-95.4, -632], [-243.1, -632], [-390.8, -632], [-534.2, -607.3], [-624.1, -494.6], [-632, -347.7], [-632, -200]], "speed": 75}, "seconds": 200, "until": {"heard": {"name": "cue", "id": "win", "times": 1}}, "because": "nobody follows and the van is safe"},
   {"shot": "5-won"},
   {"expect": {"money_min": 255}, "within": 3, "because": "the prize is 180 lei"},
   {"expect": {"saved": {"slot": "profile", "section": "night", "field": "heist"}}, "within": 3, "because": "the time is in the profile"}

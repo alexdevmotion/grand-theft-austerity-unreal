@@ -1,0 +1,8 @@
+{"space": "ref-m-yup-negz", "about": "Moving parts of the Luna Park. spin is radians a second about the axis. ring hangs that many copies upright from a turning rim. bob is metres and radians a second.",
+"rides": [
+ {"mesh": "ride_wheel", "x": 666, "y": 32.6, "z": 60, "yaw": -0.83, "axis": "z", "spin": 0.103},
+ {"mesh": "ride_cabin", "x": 666, "y": 32.6, "z": 60, "yaw": -0.83, "axis": "z", "spin": 0.103, "ring": 24, "radius": 29.2},
+ {"mesh": "ride_horse_1", "x": 584, "y": 0, "z": 94, "yaw": 0, "axis": "y", "spin": 0.48, "bob": [0.238, 2.42]},
+ {"mesh": "ride_horse_2", "x": 584, "y": 0, "z": 94, "yaw": 0, "axis": "y", "spin": 0.48, "bob": [-0.238, 2.42]},
+ {"mesh": "ride_swing", "x": 667, "y": 0, "z": -279, "yaw": 0, "axis": "y", "spin": 0.561}
+]}
