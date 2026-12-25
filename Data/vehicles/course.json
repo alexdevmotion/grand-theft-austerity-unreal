@@ -12,8 +12,8 @@
   {"name": "rail right", "surface": "Rail", "centre": [230, 161.47, 0.004], "size": [70, 0.07, 0.024], "yaw": 12},
   {"name": "shoulder", "surface": "Gravel", "centre": [380, 163.5, -0.47], "size": [140, 3.4, 1.0]},
   {"name": "hill foot", "surface": "Asphalt", "centre": [-15, 205, -0.5], "size": [60, 12, 1.02]},
-  {"name": "kerb corner", "surface": "Pavement", "centre": [1112.4, -80, 0], "size": [60, 24, 0.3], "yaw": 45},
-  {"name": "post corner", "surface": "Pavement", "centre": [1112.4, -130, 0], "size": [60, 24, 0.3], "yaw": 45},
+  {"name": "kerb corner", "surface": "Pavement", "centre": [1087, -80, 0], "size": [60, 24, 0.3], "yaw": 45},
+  {"name": "post corner", "surface": "Pavement", "centre": [1087, -130, 0], "size": [60, 24, 0.3], "yaw": 45},
   {"name": "post", "surface": "Concrete", "centre": [1072.6, -129.35, 2], "size": [0.24, 0.24, 4]}
  ],
  "holes": [
@@ -40,7 +40,7 @@
   {"id": "kerb", "title": "Kerb strike at 30 km/h, potholes, tram rails, loose shoulder", "start": [20, 160, 0.01], "yaw": 0, "time": 40, "drive": "path", "pace": 30, "tight": 0.6, "path": [{"straight": 290}, {"turn": 4, "radius": 60}, {"straight": 20}, {"turn": -4, "radius": 60}, {"straight": 60}]},
   {"id": "liftoff", "title": "Lift off in a 55 m bend", "start": [700, -150, 0], "yaw": 0, "time": 40, "drive": "liftoff", "radius": 55, "pace": 73},
   {"id": "handbrake", "title": "Handbrake turn at 45 km/h", "start": [200, -100, 0], "yaw": 0, "time": 24, "drive": "handbrake", "pace": 45},
-  {"id": "backout", "title": "Over a 15 cm kerb at 45 degrees, then back out", "start": [1015, -80, 0], "yaw": 0, "time": 15, "drive": "tape", "tape": [[0, 0, 1, 0], [5.4, 0, 0, 1], [15, 0, 0, 1]]},
+  {"id": "backout", "title": "Over a 15 cm kerb at 45 degrees, then back out", "start": [1015, -80, 0], "yaw": 0, "time": 15, "drive": "tape", "tape": [[0, 0, 1, 0], [6.0, 0, 0, 1], [15, 0, 0, 1]]},
   {"id": "post", "title": "Over the kerb into a lamp post, then back out", "start": [1015, -130, 0], "yaw": 0, "time": 15, "drive": "tape", "tape": [[0, 0, 1, 0], [6.4, 0, 0, 1], [15, 0, 0, 1]]},
   {"id": "hill1", "title": "Hill restart on 18 %, first gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 1},
   {"id": "hill3", "title": "Hill restart on 18 %, third gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 3},

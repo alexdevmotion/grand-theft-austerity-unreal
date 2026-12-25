@@ -138,15 +138,18 @@ bool FAusterityTransfer::Plan()
 	Sides.Add(-Sides[0]);
 	double Shortest = TNumericLimits<double>::Max();
 	bool bFound = false;
+	// On the way out a door with nobody in front of it comes first. A person may still step aside, a wall does not.
+	if (!bEntering)
+		for (const bool bCountPeople : {true, false})
+			for (const int32 At : Sides)
+				if (!bFound && DoorClear(At, bCountPeople, 0))
+				{
+					Side = At;
+					bFound = true;
+				}
 	for (const int32 At : Sides)
 	{
-		if (!DoorClear(At, false, 0)) continue;
-		if (!bEntering)
-		{
-			Side = At;
-			bFound = true;
-			break;
-		}
+		if (!bEntering || !DoorClear(At, false, 0)) continue;
 		TArray<FVector> Way;
 		double Length = 0;
 		if (!Route(At, Way, Length) || Length >= Shortest) continue;
@@ -221,7 +224,16 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 
 	const bool bHeavy = Car.Model().bHeavy;
 	// Somebody standing in the swing stops the door. Never push them aside with it.
-	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11)) return Give(bEntering ? TEXT("Door blocked") : TEXT("Exit blocked"));
+	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11))
+	{
+		if (bEntering) return Give(TEXT("Door blocked"));
+		// There is another door, as long as the legs are not through this one.
+		if (bTurned || T() < 0.6 || !DoorClear(-Side, true, 0)) return Give(TEXT("Exit blocked"));
+		bTurned = true;
+		Side = -Side;
+		Elapsed = 0;
+		return EStep::Going;
+	}
 	Elapsed += Dt / (bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16);
 	if (bOccupied && Pull < 1 && Elapsed >= 0.31)
 	{

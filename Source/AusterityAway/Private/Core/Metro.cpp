@@ -179,6 +179,16 @@ namespace Away
 		return best;
 	}
 
+	bool Journey::AtSeat() const
+	{
+		const Seat* s = NearSeat();
+		if (!s) return false;
+		const Point me = Inside(aboard, who.at);
+		const double yaw = who.yaw + (trains[size_t(aboard)].direction < 0 ? M_PI : 0), dx = s->x - me.x, dz = s->z - me.z;
+		// Doors are never far, so a seat counts first when he looks straight at it.
+		return -(std::sin(yaw) * dx + std::cos(yaw) * dz) > 0.85 * std::hypot(dx, dz);
+	}
+
 	std::string Journey::Prompt() const
 	{
 		if (time < wayUntil) return "";
@@ -192,7 +202,7 @@ namespace Away
 		if (seat) return "Stand up";
 		const int t = Preview();
 		const Service& T = trains[size_t(t)];
-		if (Nearest(t).gap < DoorReach)
+		if (Nearest(t).gap < DoorReach && !AtSeat())
 		{
 			if (atDoor >= 0) return "Stop waiting for the doors";
 			if (aboard >= 0)
@@ -214,7 +224,7 @@ namespace Away
 		if (seat) return Outside(aboard, {seat->x, seat->z});
 		const int t = Preview();
 		const Doorway d = Nearest(t);
-		if (d.gap < DoorReach) return aboard >= 0 ? Outside(t, {-1.5, d.z}) : Point{(line.track - 1.5) * trains[size_t(t)].direction, d.z * trains[size_t(t)].direction};
+		if (d.gap < DoorReach && !AtSeat()) return aboard >= 0 ? Outside(t, {-1.5, d.z}) : Point{(line.track - 1.5) * trains[size_t(t)].direction, d.z * trains[size_t(t)].direction};
 		if (const Seat* s = NearSeat()) return Outside(aboard, {s->x, s->z});
 		return who.at;
 	}
@@ -331,7 +341,7 @@ namespace Away
 		if (seat) return StandUp();
 		const int t = Preview();
 		const Service& T = trains[size_t(t)];
-		if (Nearest(t).gap < DoorReach)
+		if (Nearest(t).gap < DoorReach && !AtSeat())
 		{
 			if (atDoor >= 0)
 			{

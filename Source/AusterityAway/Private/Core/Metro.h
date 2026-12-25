@@ -158,6 +158,8 @@ namespace Away
 		Doorway Nearest(int Train) const;
 		bool Exists(int I) const { return I >= 0 && I <= line.Last(); }
 		const Seat* NearSeat() const;
+		/** He looks at a free seat within reach. */
+		bool AtSeat() const;
 		bool OnStairs() const;
 		bool AtCounter() const;
 		bool AtFind() const;

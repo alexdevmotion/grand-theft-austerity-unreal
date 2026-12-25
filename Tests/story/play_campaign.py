@@ -24,7 +24,7 @@ def end_of(i, metres=45):
     s = json.loads(json.dumps(steps[i])); s['drive']['path'] = [[round(x, 1), round(z, 1)] for x, z in tail]; s['drive']['speed'] = min(45, s['drive']['speed'])
     return jump(tail[0], tail[1]) + [s]
 
-def play(run, first, skipped, seed):
+def play(run, first, skipped, seed, calm):
     """Returns (index of the failed step or None, reason, last objective index passed)."""
     out = f'{OUT}/{run}'; os.makedirs(out)
     list_, origin = [], []
@@ -39,9 +39,13 @@ def play(run, first, skipped, seed):
             for s in jump(q, p[-1]): add(s, first)
             say(f'  {run}: the car is brought to the end of the drive before "{stage}"')
     for i in range(first, len(steps)):
+        if calm and steps[i].get('keys') == ['F']: add({'stars': 0}, i)
         for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
-        if 'drive' in steps[i]: add({'shot': f'arrive-{i}'}, i)
-    json.dump({'about': data['about'], 'limit': data['limit'], 'strict': False, 'steps': list_}, open(out + '/script.json', 'w'), ensure_ascii=False)
+        if 'drive' in steps[i]:
+            # Going round in circles is not driving: every drive has its time, and has to end where it should.
+            p = steps[i]['drive']['path']; list_[-1] = {**list_[-1], 'seconds': 60 + round(sum(math.dist(a, b) for a, b in zip(p, p[1:])) / 5)}
+            add({'shot': f'arrive-{i}'}, i); add({'expect': {'near': {'x': p[-1][0], 'z': p[-1][1], 'radius': 15}}, 'within': 1, 'because': 'the car is where the drive ends'}, i)
+    json.dump({'about': data['about'], 'limit': data['limit'], 'steps': list_}, open(out + '/script.json', 'w'), ensure_ascii=False)
     log = out + '/unreal.log'
     game = subprocess.Popen([APP + '/Contents/MacOS/Austerity', f"/Game/Maps/Romania?Start={'continue' if first else 'story'}", '-NSAppSleepDisabled', 'YES', '-unattended', '-nosplash', '-RenderOffscreen',
         '-windowed', '-ForceRes', '-ResX=1280', '-ResY=720', '-NoSound', f'-AusterityPlay={out}/script.json', f'-AusterityOut={out}', f'-abslog={log}', '-stdout', '-FullStdOutLogOutput'],
@@ -69,10 +73,14 @@ def play(run, first, skipped, seed):
     if failed is None and '[harness] PASSED' not in text: failed = (None, 'the game ended before the script')
     return failed, passed, out
 
-first, skipped, seed, tried, run = 0, set(), None, {}, 1
+first, skipped, seed, tried, run, calm = 0, set(), None, {}, 1, False
+# A fourth argument is the save folder of an earlier attempt, a fifth its stage. "--short" plays only the last 45 m of every drive.
+rest = [a for a in sys.argv[4:] if a != '--short']
+if '--short' in sys.argv: skipped = set(drives)
+if len(rest) == 2: seed, first = rest[0], next(i for i, name in marks if name == rest[1]) + 1
 while run < 12:
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
-    failed, passed, out = play(run, first, skipped, seed)
+    failed, passed, out = play(run, first, skipped, seed, calm)
     if failed is None: say('reached the end'); break
     step, why = failed
     say(f'  failed at step {step}: {why}' + (f' | {json.dumps(steps[step], ensure_ascii=False)[:160]}' if step is not None else ''))
@@ -81,9 +89,10 @@ while run < 12:
     if step is None or passed < 0: break
     tried[step] = tried.get(step, 0) + 1
     if step in drives: skipped.add(step)
-    elif tried[step] > 1: say('  failed twice, stops here'); break
+    elif tried[step] > 2: say('  failed three times, stops here'); break
+    elif tried[step] > 1 and not calm: calm = True; say('  failed twice: from here on the stars are cleared whenever he gets in or out')
     seed = f'{OUT}/seed-{run}'; shutil.copytree(out + '/ScriptProgress', seed); first = passed + 1; run += 1
 total = sum(sum(math.dist(a, b) for a, b in zip(steps[i]['drive']['path'], steps[i]['drive']['path'][1:])) for i in drives)
 for i in drives:
     p = steps[i]['drive']['path']; say(f"drive {i} from {p[0]} to {p[-1]}: " + ('skipped but for its last 45 m' if i in skipped else 'by keys' if failed is None or (step is not None and i < step) else 'not reached'))
-say('PASSED by keys, whole' if failed is None and not skipped and run == 1 else 'NOT passed whole')
+say('PASSED by keys, whole' if failed is None and not skipped and not calm and run == 1 else 'NOT passed whole')

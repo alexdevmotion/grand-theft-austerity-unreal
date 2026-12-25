@@ -39,7 +39,7 @@ A driver model drives each section once at 60 fps through the same inputs as a p
 
 ### Results
 
-> First full run, 25 December, 04:50. The driver never reached 90 km/h, so the stop from 90 is empty. The replays of the two hill starts lost their first gear change, so their gaps are wrong. The run at the hill ends in a fall behind the crest. All three are fixed and wait for the next run.
+> In this run the car stopped before the kerb in the section that backs out of it. The kerb is in its place now and the section waits for the next run. The section with the lamp post is right.
 
 At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 
@@ -48,16 +48,16 @@ At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 | --- | --- | --- |
 | 0 to 50 km/h, s | 5.5 | 5.1 |
 | 0 to 100 km/h, s | 17.1 | 16.7 |
-| Stop from 50 km/h, m, dry / wet | 11.6 / 15.6 | 11.1 / 15.2 |
-| Stop from 90 km/h, m, dry / wet | ? / ? | ? / ? |
+| Stop from 50 km/h, m, dry / wet | 12.1 / 15.9 | 11.5 / 15.3 |
+| Stop from 90 km/h, m, dry / wet | 36.6 / 49.4 | 34.8 / 47.9 |
 | Stop from 50 km/h on wet cobbles, m | 20.3 | 19.6 |
 | Slalom, s, dry / wet | 25.1 / 29.2 | 25.1 / 28.7 |
 | Roll through the slalom, degrees side to side | 10.1 | 6.1 |
 | Peak side force in the slalom, m/s² | 7.1 | 6.2 |
-| Dive in the stop from 90 km/h, degrees | 2.4 | 1.4 |
+| Dive in the stop from 90 km/h, degrees | 6.3 | 3.0 |
 | Turning circle at the middle of the car, m | 7.9 | 6.9 |
 | Kerb at 30 km/h, peak up, m/s² | 31.4 | 47.1 |
-| Handbrake turn, degrees, dry / wet | 190 / 204 | 194 / 250 |
+| Handbrake turn, degrees, dry / wet | 189 / 204 | 194 / 249 |
 | Hill restart in first, km/h after 11 s | 49.4 | 39.5 |
 | Hill restart in third, km/h after 11 s | 0.0 | 0.0 |
 | Hairpin descent, s, dry / wet | 37.1 / 41.4 | 36.3 / 41.2 |
@@ -68,7 +68,7 @@ At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 
 ![Slalom, lift-off and handbrake turn](handling/corners.svg)
 
-In the high-speed section two puddles, 16 mm deep, lie across the lane at 107 km/h. The tyres float for about a second and the car goes straight on, whatever the driver does. Then the grip comes back all at once, with up to 12 degrees of slide in the Dacia. The tyres begin to float at 44 km/h in water that deep. Slower than that, the same puddles only splash.
+In the high-speed section two puddles, 16 mm deep, lie across the lane at 107 km/h. The tyres float for about a second and the car goes straight on, whatever the driver does. Then the grip comes back all at once. The Dacia slides by up to 12 degrees. The Tico is lighter and worse: on the pad in the rain it goes sideways and is caught, and on the keyboard it weaves on and turns round when it brakes at the end. The tyres begin to float at 44 km/h in water that deep. Slower than that, the same puddles only splash.
 
 ![Kerb, potholes, hill and hairpins](handling/rough.svg)
 
@@ -84,7 +84,7 @@ Could a driver tell the two cars apart with the badge covered? "Felt" means the 
 | Time to 50 km/h | 5.5 s | 5.1 s | 7 % | no |
 | Roll in the slalom, side to side | 10.1 degrees | 6.1 degrees | 50 % | yes |
 | Delay from the wheel to the turn | 0.133 s | 0.067 s | 67 % | yes |
-| Nose dive in the stop from 90 km/h | 2.4 degrees | 1.4 degrees | 57 % | yes |
+| Nose dive in the stop from 90 km/h | 6.3 degrees | 3.0 degrees | 71 % | yes |
 | Suspension travel over the kerb, front left | 0.219 m | 0.188 m | 15 % | yes |
 | Jolt over the kerb and potholes | 21.6 m/s² | 37.2 m/s² | 53 % | yes |
 | Pitching over the kerb and potholes | 8.6 degrees | 10.2 degrees | 16 % | yes |
@@ -92,41 +92,45 @@ Could a driver tell the two cars apart with the badge covered? "Felt" means the 
 
 ### Frame rate
 
-The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. The largest gap is in parking: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster on the same pedal. A driver holds a speed and a line and would not see it.
+The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. On the road the gaps stay under 5 m. In parking they come from the pedal: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster. A driver holds a speed and a line and would not see it. A crash is different, because it multiplies the smallest difference. The Tico that hits the lamp post at close to 60 km/h ends 18 m away at 30 fps.
 
 <!-- rates -->
 | Section | Car | Driven, m | Largest gap 30 to 60 fps, m | Largest gap 120 to 60 fps, m |
 | --- | --- | --- | --- | --- |
-| parking | Dacia 1300 | 71 | 2.97 | 0.52 |
-| parking | Daewoo Tico | 71 | 3.53 | 0.76 |
+| parking | Dacia 1300 | 71 | 3.00 | 0.54 |
+| parking | Daewoo Tico | 71 | 3.52 | 0.75 |
 | turning | Dacia 1300 | 74 | 0.30 | 0.10 |
 | turning | Daewoo Tico | 78 | 0.19 | 0.08 |
 | launch | Dacia 1300 | 297 | 0.46 | 0.23 |
 | launch | Daewoo Tico | 293 | 0.46 | 0.23 |
-| stop50 | Dacia 1300 | 62 | 0.29 | 0.12 |
-| stop50 | Daewoo Tico | 56 | 0.22 | 0.12 |
-| stop90 | Dacia 1300 | 1343 | 6.23 | 6.60 |
-| stop90 | Daewoo Tico | 1354 | 6.13 | 6.84 |
-| slalom | Dacia 1300 | 274 | 0.35 | 0.13 |
-| slalom | Daewoo Tico | 273 | 0.42 | 0.47 |
-| cobbles | Dacia 1300 | 261 | 0.64 | 0.21 |
-| cobbles | Daewoo Tico | 260 | 0.59 | 0.21 |
-| kerb | Dacia 1300 | 317 | 0.67 | 0.22 |
-| kerb | Daewoo Tico | 318 | 2.33 | 2.49 |
-| liftoff | Dacia 1300 | 296 | 0.77 | 0.18 |
+| stop50 | Dacia 1300 | 53 | 0.25 | 0.14 |
+| stop50 | Daewoo Tico | 49 | 0.23 | 0.12 |
+| stop90 | Dacia 1300 | 249 | 0.90 | 0.23 |
+| stop90 | Daewoo Tico | 235 | 0.46 | 0.21 |
+| slalom | Dacia 1300 | 274 | 0.37 | 0.13 |
+| slalom | Daewoo Tico | 273 | 0.28 | 0.26 |
+| cobbles | Dacia 1300 | 261 | 0.53 | 0.21 |
+| cobbles | Daewoo Tico | 260 | 1.01 | 0.52 |
+| kerb | Dacia 1300 | 317 | 0.56 | 0.37 |
+| kerb | Daewoo Tico | 318 | 2.33 | 2.47 |
+| liftoff | Dacia 1300 | 296 | 0.51 | 0.30 |
 | liftoff | Daewoo Tico | 298 | 0.77 | 0.18 |
-| handbrake | Dacia 1300 | 48 | 0.45 | 0.11 |
-| handbrake | Daewoo Tico | 50 | 0.21 | 0.10 |
-| hill1 | Dacia 1300 | 81 | 147.01 | 147.39 |
-| hill1 | Daewoo Tico | 86 | 151.64 | 152.03 |
-| hill3 | Dacia 1300 | 0 | 37.47 | 37.61 |
-| hill3 | Daewoo Tico | 0 | 60.15 | 60.47 |
-| climb | Dacia 1300 | 330 | 0.95 | 0.15 |
-| climb | Daewoo Tico | 344 | 3.77 | 0.54 |
-| hairpin | Dacia 1300 | 440 | 1.13 | 0.26 |
-| hairpin | Daewoo Tico | 440 | 3.85 | 0.55 |
-| highspeed | Dacia 1300 | 1223 | 0.53 | 0.96 |
-| highspeed | Daewoo Tico | 1225 | 2.66 | 0.28 |
+| handbrake | Dacia 1300 | 48 | 0.44 | 0.11 |
+| handbrake | Daewoo Tico | 50 | 0.34 | 0.16 |
+| backout | Dacia 1300 | 119 | 0.28 | 0.14 |
+| backout | Daewoo Tico | 118 | 0.24 | 0.12 |
+| post | Dacia 1300 | 98 | 0.26 | 0.13 |
+| post | Daewoo Tico | 121 | 18.35 | 0.48 |
+| hill1 | Dacia 1300 | 81 | 0.19 | 0.11 |
+| hill1 | Daewoo Tico | 86 | 0.31 | 0.09 |
+| hill3 | Dacia 1300 | 0 | 0.00 | 0.00 |
+| hill3 | Daewoo Tico | 0 | 0.00 | 0.00 |
+| climb | Dacia 1300 | 245 | 0.21 | 0.14 |
+| climb | Daewoo Tico | 245 | 0.20 | 0.19 |
+| hairpin | Dacia 1300 | 440 | 2.51 | 0.80 |
+| hairpin | Daewoo Tico | 440 | 4.52 | 0.69 |
+| highspeed | Dacia 1300 | 1223 | 2.89 | 1.55 |
+| highspeed | Daewoo Tico | 1225 | 2.08 | 0.57 |
 <!-- /rates -->
 
 ![The same tape at three frame rates](handling/frame-rate.svg)
@@ -137,13 +141,13 @@ The largest distance between two cars that got the same input tape at different 
 | Section | Car | Pad, s | Keyboard, s | Largest slide on the keyboard, degrees |
 | --- | --- | --- | --- | --- |
 | slalom | Dacia 1300 | 25.1 | 25.4 | 3.2 |
-| slalom | Daewoo Tico | 25.1 | 25.1 | 2.0 |
+| slalom | Daewoo Tico | 25.1 | 25.1 | 1.6 |
 | kerb | Dacia 1300 | 40.0 | 40.0 | 0.6 |
 | kerb | Daewoo Tico | 40.0 | 40.0 | 1.1 |
-| hairpin | Dacia 1300 | 37.1 | 37.9 | 5.0 |
-| hairpin | Daewoo Tico | 36.3 | 37.3 | 5.9 |
-| highspeed | Dacia 1300 | 51.4 | 52.1 | 12.4 |
-| highspeed | Daewoo Tico | 52.3 | 51.5 | 27.0 |
+| hairpin | Dacia 1300 | 37.1 | 37.9 | 5.2 |
+| hairpin | Daewoo Tico | 36.3 | 37.4 | 5.9 |
+| highspeed | Dacia 1300 | 51.4 | 52.1 | 12.2 |
+| highspeed | Daewoo Tico | 52.2 | 52.3 | 52.0 |
 <!-- /keys -->
 
 ## Why not Chaos Vehicles
@@ -151,11 +155,25 @@ The largest distance between two cars that got the same input tape at different 
 `AAusterityStockCar` is Unreal's own wheeled vehicle with the Dacia's mass, engine, gears, springs, brakes and tyre peak. Both cars do the same four tests in the same yard.
 
 <!-- stock -->
+| Measure | Ours | Stock Chaos |
+| --- | --- | --- |
+| Stop from 50 km/h, m | 12.3 | 14.3 |
+| Dive in that stop, degrees | 6.3 | 5.6 |
+| Stop from 50 km/h on wet cobbles, m | 14.8 | 15.8 |
+| Most side force at 60 km/h, m/s² | 7.6 | 7.3 |
+| Lock where it peaks, share of full | 0.24 | 0.86 |
+| Lock between 80 % of the peak and the peak | 0.08 | 0.27 |
+| Side force left at full lock, share of the peak | 0.93 | 0.96 |
+| Pitch over the kerb and potholes, degrees | 8.4 | 7.6 |
+| Sharpest vertical jolt there, m/s² | 14 | 18 |
+| Slowest speed there, km/h | 31.9 | 33.2 |
 <!-- /stock -->
 
 ![Our Dacia and the stock vehicle in the same tests](handling/stock.svg)
 
-What the numbers come from, read in the engine's `WheelSystem.cpp`:
+What the four tests say: the two cars are close in a stop and over a kerb. The clear difference is the steering at 60 km/h. The stock car needs most of its lock for the grip that ours has at a quarter. On dry asphalt ours keeps 93 % of its side force at full lock, so the peak is real but shallow.
+
+The reasons we kept ours are not all in that table. Read in the engine's `WheelSystem.cpp`:
 
 - **Side force.** A stock tyre pushes in proportion to its slip angle and is then cut off at the friction circle. A graph can replace the straight line, but the force follows the angle at once, and twice the load gives twice the grip. Ours has a peak, falls off past it and needs some distance to build up, so a slide announces itself and can be caught.
 - **Wheel spin.** The stock wheel turns at road speed plus the torque the tyre could not hold, worked out anew in every step. A locked wheel loses a tenth of its speed per step, so how fast it locks depends on how long a physics step is. Ours has a mass that the engine, the brakes and the road turn against each other. Wheelspin, a locked wheel and a stall come out of that.

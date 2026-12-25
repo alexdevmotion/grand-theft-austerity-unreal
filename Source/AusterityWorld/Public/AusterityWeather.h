@@ -74,6 +74,9 @@ public:
 private:
 	static const TMap<FName, FAusteritySky>& Presets();
 	void Apply();
+	/** Has the engine drop the light it remembers after the clock has leapt. */
+	void Forget(float DeltaSeconds);
+	float SeenHour = 0, OldLight = 0;
 	/** sky.hour, life.blackout and city.lights. */
 	void Hear(const struct FAusterityEvent& Event);
 	/** Where the windows are coming back on: x, y, how many of them from 0 to 1, and the radius. Centimetres. */
