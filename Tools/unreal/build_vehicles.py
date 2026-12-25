@@ -1,7 +1,7 @@
 """Import the fleet: `Tools/ue py Tools/unreal/build_vehicles.py [slug ...] [--force]`.
 
 Each GLB in SourceArt/Vehicles becomes one static mesh per part, named as Data/vehicles/meshes.json says, with material
-instances for its slots. A car is skipped while its GLB, its entry and this folder's scripts are unchanged.
+instances for its slots. Named cars come in the order given. A car is skipped while its GLB, its entry and this folder's scripts are unchanged.
 Arguments after a + go to showroom.py in the same run; a - before it imports nothing.
 """
 import hashlib
@@ -152,10 +152,10 @@ def main(args):
     mats.build(force='--materials' in args)
     data = json.load(open(source('Data/vehicles/meshes.json')))
     cars = data['cars'].values() if isinstance(data['cars'], dict) else data['cars']
+    if wanted:
+        cars = sorted((c for c in cars if c['slug'] in wanted), key=lambda c: wanted.index(c['slug']))
     report, failed = {}, []
     for car in cars:
-        if wanted and car['slug'] not in wanted:
-            continue
         try:
             result = build(car, force)
         except Exception as error:

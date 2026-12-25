@@ -306,7 +306,7 @@ def surround(p, block, sign):
     return q.weld()
 
 
-def headlamps(b, prims, home=lambda p: 'Body'):
+def headlamps(b, prims, home=lambda p: 'Body', bend=lambda q: q):
     """Replace every painted headlamp face with a real unit. Returns the prims this swallowed."""
     gone = set()
     ref = b.ref
@@ -334,12 +334,13 @@ def headlamps(b, prims, home=lambda p: 'Body'):
                 tight = np.all(a[:2] < p.lo[:2] + 0.004) and np.all(c[:2] > p.hi[:2] - 0.004) and max(p.lo[0] - a[0], c[0] - p.hi[0], p.lo[1] - a[1], c[1] - p.hi[1]) < 0.15 and q.kind in ('grid', 'bezel')
                 if tight and a[2] < tip + 0.018 and c[2] - a[2] > 0.02 and classify.family(q, -1) in ('Rubber', 'Plastic', 'Chrome') and q.mesh == p.mesh:
                     gone.add(id(q))
-                    b.at(home(q)).add(surround(p, q, sign))
+                    b.at(home(q)).add(bend(surround(p, q, sign)))
                     continue
                 back.append(a[2])
         depth = float(np.clip((min(back) if back else tip + 0.05) - tip - 0.007, 0.008, 0.045))
         fog = classify.family(p, -1) == 'LensFog'
         glass, rest = lamp(p, sign, min(depth, 0.02) if fog else depth, mat='LensFog' if fog else 'LensHead')
+        glass, rest = [bend(q) for q in glass], [bend(q) for q in rest]
         side = 'L' if p.mid[0] < 0 else 'R'
         b.part(('LampFog' if fog else 'LampHead') + side, 'lamp', breakable=True).add(glass)
         b.at(home(p)).add(rest)

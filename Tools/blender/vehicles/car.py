@@ -372,8 +372,9 @@ def body(b):
     eave = s.get('eave', 1.4)
     skip = {'Steering wheel', 'Horn badge', 'Speedometer', 'Tachometer', 'Wiper', 'Driver wiper', 'Passenger wiper'}
     outside = [p for p in ref.prims if p.mesh == 'dacia / steel' and not p.meta.get('proxy') and p.finish > -0.4]
-    b.flat = bow_ends(b, outside, zones) if new else []
-    gone = detail.headlamps(b, outside, lambda p: owner(b, p, zones))
+    b.flat = flat_panels(b, outside, zones) if new else []
+    bend = (lambda q: bow(b.shell.form, q, b.flat)) if b.flat else (lambda q: q)
+    gone = detail.headlamps(b, outside, lambda p: owner(b, p, zones), bend)
     if new:
         detail.underside(b)
         cabin.fit_out(b)
@@ -413,6 +414,8 @@ def body(b):
             continue
         lens = classify.lens_part(p, fam, eave) if fam.startswith('Lens') else None
         piece = p.piece(fam)
+        if not owner(b, p, zones).startswith('Bumper'):
+            piece = bend(piece)
         fixed = new and (1 if p.mid[2] > 0 else -1) in plates and max(abs(p.lo[2]), abs(p.hi[2])) > b.shell.form.end + 0.004 and p.dims[2] < 0.2
         if new and not inside and not fixed and not owner(b, p, zones).startswith('Bumper'):
             piece = clothe(b.shell, piece)
@@ -460,43 +463,39 @@ def coarse(v):
     return np.diff(np.unique(np.round(v[:, 0], 4))).max(initial=0) > 0.1
 
 
-def bow_ends(b, prims, zones):
-    """Grilles, plates and lamp bands across the nose and tail only had corners at their ends, so the curved body showed
-    through the middle. Lay them on the curve, with everything that is fixed to them. Returns the panels, widest first."""
+def flat_panels(b, prims, zones):
+    """Bounds of the grilles, plates and lamp bands across the nose and tail, widest first. They only had corners at
+    their ends, so the curved body showed through the middle."""
     F = b.shell.form
     if F.vintage:
         return []
-    prims = [p for p in prims if on_end(F, p) and not owner(b, p, zones).startswith('Bumper') and not (p.site and p.site[0] in REPLACED)]
-    flat = sorted((p for p in prims if p.kind in ('bezel', 'box', 'rod') and p.dims[0] > 0.25 and coarse(p.v)), key=lambda p: -p.dims[0])
-    flat = [(p.lo, p.hi) for p in flat]
-    for p in prims:
-        q = Piece(p.v, p.f, p.uv, shade=p.tint)
-        r = bow(F, q, flat)
-        if r is not q:
-            p.v, p.f, p.uv, p.tint = r.v, r.f, r.uv, r.shade
-    return flat
+    prims = [p for p in prims if on_end(F, p) and p.kind in ('bezel', 'box', 'rod') and p.dims[0] > 0.25 and coarse(p.v) and not owner(b, p, zones).startswith('Bumper')]
+    return [(p.lo, p.hi) for p in sorted(prims, key=lambda p: -p.dims[0])]
 
 
-def lift(F, flat, c, v):
-    """How far the panel under point c comes forward at the points v."""
+def lift(F, flat, piece, v=None):
+    """How far the panel under a piece comes forward at the points v. What is larger than the panel is not fixed to it."""
+    v = piece.v if v is None else v
+    c, d = piece.mid, piece.hi - piece.lo
     s = np.sign(c[2])
     for lo, hi in flat:
-        if lo[2] * s > 0 and np.all(lo[:2] - 0.012 < c[:2]) and np.all(c[:2] < hi[:2] + 0.012):
+        if lo[2] * s > 0 and np.all(d[:2] < hi[:2] - lo[:2] + 0.03) and np.all(lo[:2] - 0.012 < c[:2]) and np.all(c[:2] < hi[:2] + 0.012):
             body = lambda x: np.abs(F.contour(x, v[:, 1], np.full(len(v), s * F.end)))
             t = (v[:, 0] - lo[0]) / (hi[0] - lo[0])
             return s * (body(v[:, 0]) - (1 - t) * body(np.full(len(v), lo[0])) - t * body(np.full(len(v), hi[0])))
 
 
 def bow(F, piece, flat):
-    if not on_end(F, piece) or lift(F, flat, piece.mid, piece.v) is None:
+    """Lay a panel, or anything that is fixed to one, on the curve."""
+    if not on_end(F, piece) or lift(F, flat, piece) is None:
         return piece
-    c, rows = piece.mid, [piece.copy()]
+    rows = [piece.copy()]
     if coarse(piece.v):
         rows[0].normals = None
         for at in np.arange(np.ceil(piece.lo[0] / 0.045 + 0.1), np.floor(piece.hi[0] / 0.045 - 0.1) + 1) * 0.045:
             rows = [q for p in rows for q in (p.split(lambda v: v[:, 0] - at, smooth=False) if p.lo[0] < at < p.hi[0] else [p]) if q is not None]
     out = join(rows)
-    out.v[:, 2] += lift(F, flat, c, out.v)
+    out.v[:, 2] += lift(F, flat, piece, out.v)
     return out.weld()
 
 
@@ -577,7 +576,7 @@ def printed(b, hinge, zones):
             f = q['f'][keep] - start
             piece = Piece(q['v'][start:start + count], f, q['uv'][start:start + count], fam, tag='print')
             if is_plate(ref, label, piece):
-                if b.flat and (up := lift(b.shell.form, b.flat, piece.mid, piece.mid[None])) is not None:
+                if b.flat and (up := lift(b.shell.form, b.flat, piece, piece.mid[None])) is not None:
                     piece.v[:, 2] += up[0]
                 plate(b, piece, zones)
                 continue
