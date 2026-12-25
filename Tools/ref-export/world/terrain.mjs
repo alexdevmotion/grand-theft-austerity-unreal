@@ -148,7 +148,7 @@ function curb(p, q) {
       const k = paved ? [0, 0, 0] : cover(x, z)
       return s.vertex([x, y, z], [-g[i][0] * out, up, -g[i][1] * out], x * t[0] + z * t[1], paved ? d - y : -d, d, 0, paved ? [128, 126, 121, open(x, z)] : [Math.round(k[0] * 255), Math.round(Math.max(k[1], 0.6) * 255), 0, open(x, z)])
     })
-    if (previous) { s.tri(previous[0], previous[1], row[1]); s.tri(previous[0], row[1], row[0]) }
+    if (previous) { s.tri(previous[0], row[1], previous[1]); s.tri(previous[0], row[0], row[1]) }
     previous = row
   }
 }
