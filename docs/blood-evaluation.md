@@ -1,6 +1,6 @@
 # Blood evaluation
 
-Decision: **Blood stays the gameplay language.** No blocker was found in compilation, linking, correctness or speed. A packaged Mac build and stepping in a debugger are still to be shown, see the end.
+Decision: **Blood stays the gameplay language.** No blocker was found in compilation, linking, correctness or speed. A packaged Mac app plays through the rules. Stepping in a debugger is still to be shown, see the end.
 
 ## Versions
 
@@ -85,6 +85,7 @@ A build with `--dev` steps a car in about 6 µs. Always link the release build.
 - 3,100 cars loaded, driven and dropped: the heap did not grow and each result matched its first run.
 - 1,000 threads, each with a car of its own: the heap did not grow.
 - Every C test but `cost.c` also passes with AddressSanitizer in both the callers and the library (`blood build --asan`). `cost.c` measures the heap, which the sanitizer itself fills.
+- The packaged, cooked Mac app runs the same static library. On 25 December it drove a taxi run of 43 lei on the driving model and decided a round of the ring in it.
 - The editor started several times with the library linked in. The ABI check in `AusteritySimModule.cpp` logged `Gameplay rules 1.1` each time.
 
 ## Is it the same game?
@@ -114,6 +115,5 @@ None of these is a blocker. Each was reproduced in a package of a few lines.
 
 ## Not shown yet
 
-- **A packaged, cooked Mac build** that plays through a rule. Linking there is the same static library, but only the editor has run it here.
 - **Stepping in lldb.** With `--symbols`, lldb finds `sunday.blood:82` and its inlined caller. Developer Mode is off on this Mac, so lldb stops at an administrator prompt and no breakpoint was hit.
 - **Windows or Intel.** The pinned compiler and the script are for Apple Silicon only.
