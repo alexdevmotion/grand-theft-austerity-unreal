@@ -15,8 +15,8 @@ site = {k: (v['x'], v['z']) for k, v in A['sites'].items()}
 pt = lambda p: [round(p[0], 1), round(p[1], 1)]
 LOT, LANDING = (618, 17), (A['stations']['landing']['x'], A['stations']['landing']['z'])
 
-def inward(way, by=2.6):
-    """Moves a drive off the outer lane, between the two: the car can then go round others without touching the kerb, its trees or its barriers."""
+def inward(way, by=3.6):
+    """Moves a drive from the outer lane to the inner one: the car can then go round others without touching the kerb, its trees or its barriers."""
     dense = [way[0]]
     for p in way[1:]:
         q = dense[-1]; n = max(1, int(math.dist(p, q) / 5)) if math.dist(p, q) > 12 else 1
@@ -34,6 +34,7 @@ def inward(way, by=2.6):
 class Play:
     def __init__(self, about, limit):
         self.head, self.steps, self.at, self.facing, self.car, self.miss = {'about': about, 'limit': limit}, [], (A['story']['hero']['x'], A['story']['hero']['z']), (0, -1), (A['story']['dacia']['x'], A['story']['dacia']['z']), []
+        self.parked = False
     def do(self, **step): self.steps.append(step); return self
     def keys(self, *k, hold=None, wait=0.8):
         # A person lets go of W and sees the prompt before pressing anything.
@@ -42,7 +43,11 @@ class Play:
     def shot(self, name): return self.do(shot=name)
     def expect(self, within, because, **what): return self.do(expect=what, within=within, because=because)
     def walk(self, goal, radius=1.6, run=False, floor=0.0, near=None, margin=30):
+        # The parked car stands in the way like everything else, with room for not stopping on the mark.
+        (x, z), (fx, fz) = self.car, self.facing
+        if self.parked: w.boxes.append([x, 0, z, 2.3, 1.5, 5.4, math.atan2(fx, fz)])
         way = w.walk(self.at, goal, floor, near=near or radius * 0.8, margin=margin)
+        if self.parked: w.boxes.pop()
         if way is None: self.miss.append(('walk', self.at, goal)); way = [goal]
         way = way[:-1] + [goal]
         seconds = round(25 + sum(math.dist(p, q) for p, q in zip([self.at] + way, way)))
@@ -70,9 +75,12 @@ class Play:
         return self.do(drive={'path': [pt(p) for p in out], 'speed': speed, **({} if tail else {'halt': True})}, **({'seconds': seconds} if seconds else {}))
     def enter(self): 
         self.walk(self.car, 3.4, near=3.0)
-        self.keys('F'); self.expect(14, 'Ilie gets in', vehicle=True).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; return self.do(wait=1)
+        self.keys('F'); self.expect(14, 'Ilie gets in', vehicle=True).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; self.parked = False; return self.do(wait=1)
     def leave(self): 
-        self.do(wait=1.5).keys('F'); self.expect(14, 'Ilie gets out', vehicle=False).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; return self.do(wait=0.6)
+        self.do(wait=1.5).keys('F'); self.expect(14, 'Ilie gets out', vehicle=False).steps[-1]['again'] = {'keys': ['F'], 'every': 6}
+        # Out on the driver's side.
+        self.at, self.parked = (self.car[0] + 2.1 * self.facing[1], self.car[1] - 2.1 * self.facing[0]), True
+        return self.do(wait=0.6)
 
 def campaign(block):
     p = Play('The whole campaign on the keyboard, ' + ('Scara B gets the water' if block else 'all of Bucharest gets the water') + ': every walk is walked and every road is driven.', 1800)
@@ -103,20 +111,22 @@ def campaign(block):
     # Off the southbound lanes, a quarter turn, and straight at the shutter.
     p.enter()
     turn = [(-293 - 12.6 * math.cos(a), 213.4 + 12.6 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
-    p.drive([(-305.6, 213)], 60, turn + [(-284, 226), (-277, 226)]) if not block else p.drive([(-294.4, 232)], 55)
+    p.drive([(-305.6, 213)], 60, turn + [(-284, 226), (-279, 226)]) if not block else p.drive([(-294.4, 232)], 55)
     if block: p.leave().walk((-286.6, 226), 1.8).shot('19-seal').keys('E', hold=1.5)
     p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
-    if not block: p.at = p.car = (-284, 226); p.leave(); p.at = (-287, 224)
+    if not block: p.leave()
     p.walk(site['lift'], 1.8).shot('21-lift').keys('E').expect(14, 'he is upstairs', objective='desk').do(wait=1.5).shot('22-dispatch')
     p.at = site['down']; p.walk(site['desk'], 1.6, floor=5.1).keys('E').expect(4, 'the valves', panel='valves').do(wait=1).shot('23-valves')
     p.keys('Two' if block else 'One').expect(6, 'the water is on', objective='free').expect(30, 'the annual accounts arrive', panel='accounting').do(wait=1).shot('24-accounts')
     p.keys('One').expect(4, 'the notice is put away', panel='')
     p.walk(site['down'], 1.6, floor=5.1).keys('E').do(wait=2).shot('25-street')
-    p.at = site['lift']; p.walk((-287.5, 226), 1.6)
-    p.walk(p.car, 3.4, near=3).keys('F').expect(12, 'home by car', vehicle=True).do(wait=1)
+    p.at = site['lift']
+    p.enter()
+    # Out of the lobby backwards, to the middle of the road.
+    if not block: p.keys('S', hold=3.2, wait=0).keys('SpaceBar', hold=0.8, wait=0.2).shot('25-back-out'); p.car, p.facing = (-294.4, 230), (0, -1)
     p.drive([LOT], 60).do(wait=2).shot('26-home').leave().do(wait=2.5)
     p.walk((LANDING[0] + 2.2, LANDING[1]), 1.2).do(wait=3).shot('27-stairwell')
-    p.expect(3, 'the campaign ended on disk', saved={'slot': 'campaign', 'section': 'campaign', 'field': 'rules'})
+    p.expect(8, 'the last shout has been heard and the end is on disk', saved={'slot': 'campaign', 'section': 'campaign', 'field': 'coda', 'equals': True}).shot('28-end')
     return p
 
 for block in (False, True):

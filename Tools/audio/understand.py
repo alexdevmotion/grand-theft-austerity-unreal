@@ -7,7 +7,7 @@
 
     Tools/audio/proof.sh mix && Tools/audio/understand.py Saved/Audio/mix
 
-The two should say the same. Every step of the take whose name contains "line" is compared. Fails under 80 % of the letters.
+The two should say the same. Every step of the take whose name contains "line" or "floor" is compared. Fails under 80 % of the letters.
 """
 import re, sys
 from difflib import SequenceMatcher
@@ -31,7 +31,7 @@ def hear(name, start, end):
 
 worst = 1
 for (_, name), start, end in zip(marks, starts, starts[1:]):
-    if 'line' not in name: continue
+    if not re.search('line|floor', name): continue
     alone, mixed = hear('voices.wav', start, end), hear('output.wav', start, end)
     plain = [re.sub(r'\W', '', t.lower()) for t in (alone, mixed)]
     same = SequenceMatcher(None, *plain, autojunk=False).ratio()

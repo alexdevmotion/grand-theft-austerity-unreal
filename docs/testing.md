@@ -26,7 +26,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"keys": ["W", "LeftShift"], "hold": 3}` | Holds keys. Without `hold` it taps them |
 | `{"press": ["W"]}`, `{"release": ["W"]}` | Holds a key across steps |
 | `{"axes": {"MouseX": 200}, "seconds": 1}` | Moves the mouse (per second) or a pad stick |
-| `{"teleport": {"anchor": "sites.meter", "dx": 1}}` | Moves the player, or the car the player drives |
+| `{"teleport": {"anchor": "sites.meter", "dx": 1}}` | Moves the player, or the car the player drives. Takes `x`, `z` and `yaw` in place of an anchor |
 | `{"teleport": {"beside": "Civilian", "side": -1}}` | Stands at the door of the nearest car with that kind of driver: `Nobody`, `Civilian` or `Militia` |
 | `{"walk": {"to": "contacts.mara", "radius": 2}, "run": true}` | Faces the place and holds W until it is there. `path` takes points to pass on the way |
 | `{"start": "continue"}` | Loads the level again with that session, as the menu does |
