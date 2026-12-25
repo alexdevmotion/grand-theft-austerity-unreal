@@ -13,14 +13,6 @@
 
 namespace
 {
-	/** The body people see, by the name of its class: the area that owns it is not a dependency. */
-	USkeletalMeshComponent* Seen(const ACharacter& Body)
-	{
-		TInlineComponentArray<USkeletalMeshComponent*> Parts(&Body);
-		for (USkeletalMeshComponent* Part : Parts)
-			if (Part->GetClass()->GetName() == TEXT("AusterityBody")) return Part;
-		return nullptr;
-	}
 	/** Where the lines of buoys hang, reference metres. */
 	bool AtSea(const FVector& Ref) { return Ref.X > 1045 && Ref.X < 1270 && Ref.Z >= 662 && Ref.Z <= 1124; }
 	bool OnLake(const FVector& Ref) { return Ref.X > 849 && Ref.X < 957 && Ref.Z > 861 && Ref.Z < 955; }
@@ -72,7 +64,7 @@ void AAusterityCoast::Wade()
 	bGuided = false;
 	bAsked = false;
 	Lend(*Body, TEXT("swim"));
-	if (const USkeletalMeshComponent* Look = Seen(*Body)) Figure = Look->GetRelativeTransform();
+	if (const USkeletalMeshComponent* Look = AwayKit::Seen(*Body)) Figure = Look->GetRelativeTransform();
 	AwayKit::Action(this, TEXT("buoy"), 0.6f, At);
 	AwayKit::Toast(this, TEXT("WASD   /   Swim   ·   Shift   /   Crawl   ·   X   /   Shore"), 3.2f);
 }
@@ -89,7 +81,7 @@ void AAusterityCoast::Launch(uint32 Trial, bool bBoat, bool bInSea)
 	{
 		Shore = AwayKit::Feet(*Body);
 		ShoreYaw = Body->GetActorRotation().Yaw;
-		if (const USkeletalMeshComponent* Look = Seen(*Body)) Figure = Look->GetRelativeTransform();
+		if (const USkeletalMeshComponent* Look = AwayKit::Seen(*Body)) Figure = Look->GetRelativeTransform();
 		Lend(*Body, bBoat ? TEXT("oars") : TEXT("swim"));
 	}
 	bSea = bInSea;
@@ -189,7 +181,7 @@ void AAusterityCoast::Row(float Dt)
 	{
 		// His feet find the sand: he walks on from here.
 		const float Yaw = Body->GetActorRotation().Yaw, View = Player->GetControlRotation().Yaw;
-		if (USkeletalMeshComponent* Look = Seen(*Body)) Look->SetRelativeTransform(Figure);
+		if (USkeletalMeshComponent* Look = AwayKit::Seen(*Body)) Look->SetRelativeTransform(Figure);
 		Swim.Reset();
 		AwayBoard::Hide(this);
 		GiveBack(*Body, FVector(At.X, At.Y, -20), Yaw);
@@ -210,9 +202,10 @@ void AAusterityCoast::Row(float Dt)
 	At.Z = FMath::FInterpTo(At.Z, Wave + 62, double(Dt), 7.0);
 	Body->SetActorLocationAndRotation(At, FRotator(0, bBoat ? Heading + 180 : Heading, 0), false, nullptr, ETeleportType::TeleportPhysics);
 	Body->GetCharacterMovement()->Velocity = FVector::ZeroVector;
-	USkeletalMeshComponent* Look = Seen(*Body);
+	USkeletalMeshComponent* Look = AwayKit::Seen(*Body);
 	Boat->SetVisibility(bBoat);
 	for (const auto& Oar : Oars) Oar->SetVisibility(bBoat);
+	for (const auto& Grip : Grips) Grip->SetVisibility(bBoat);
 	if (bBoat)
 	{
 		const double Bow = Level(1.7, 0), Stern = Level(-1.7, 0), Left = Level(0, -0.69), Right = Level(0, 0.69);
@@ -228,6 +221,8 @@ void AAusterityCoast::Row(float Dt)
 			const double Up = 0.112 + Now.effort * (-0.028 + 0.136 * Lift + 0.055 * Pull * (1 - 0.5 * Lift)), Back = -0.02 + Now.effort * (0.397 * Pull - 0.232);
 			const FVector Lock(35.5, S * 72, 15.5), Handle(-Back * 100, -S * FMath::Sqrt(FMath::Max(0.0, 0.602 * 0.602 - Up * Up - Back * Back)) * 100, Up * 100);
 			Oars[I]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Handle, FVector::ForwardVector).ToQuat(), Lock) * Hull);
+			// The wrist is behind the fist.
+			Grips[I]->SetWorldLocation(Hull.TransformPosition(Lock + Handle * 0.93 + FVector(-9, 0, 2)));
 		}
 		if (Look)
 		{
@@ -279,10 +274,11 @@ void AAusterityCoast::Ashore()
 	SetBuoys();
 	Boat->SetVisibility(false);
 	for (const auto& Oar : Oars) Oar->SetVisibility(false);
+	for (const auto& Grip : Grips) Grip->SetVisibility(false);
 	AwayBoard::Hide(this);
 	ACharacter* Body = AwayKit::Walker(this);
 	if (!Body) return;
-	if (USkeletalMeshComponent* Look = Seen(*Body)) Look->SetRelativeTransform(Figure);
+	if (USkeletalMeshComponent* Look = AwayKit::Seen(*Body)) Look->SetRelativeTransform(Figure);
 	if (IAusterityPerson* Person = Cast<IAusterityPerson>(Body)) Person->PlayGesture(TEXT("stand_up"), 0.2f);
 	GiveBack(*Body, Shore, ShoreYaw);
 	AwayKit::Fade(this, 1, 0, 0.5f);

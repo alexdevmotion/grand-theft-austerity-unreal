@@ -86,7 +86,7 @@ function lamp() {
     const a = (i / u) * 2 - 1, b = (k / v) * 2 - 1, sag = 0.075 * Math.sqrt(Math.max(0, (1 - a * a) * (1 - b * b)))
     lens.push(g.vertex([2.22 + a * 0.44, 6.34 - sag, b * 0.17], unit([a * 0.4, -1, b * 0.5]), a, b, 0, 0, paint(1, 0.62, 0.27)))
   }
-  for (let i = 0; i < u; i++) for (let k = 0; k < v; k++) { const a = i * (v + 1) + k; g.tri(lens[a], lens[a + 1], lens[a + v + 2]); g.tri(lens[a], lens[a + v + 2], lens[a + v + 1]) }
+  for (let i = 0; i < u; i++) for (let k = 0; k < v; k++) { const a = i * (v + 1) + k; g.tri(lens[a], lens[a + v + 2], lens[a + 1]); g.tri(lens[a], lens[a + v + 1], lens[a + v + 2]) }
   return m
 }
 

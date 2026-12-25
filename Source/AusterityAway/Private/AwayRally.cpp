@@ -148,7 +148,7 @@ void AAusterityMountain::Drive(float Dt)
 		Said = Count;
 	}
 	const AusPaceNote Note = Race->Note(Speed);
-	FString Heard;
+	FAwayBoard Board;
 	if (Note.present && Note.voice < UE_ARRAY_COUNT(Calls))
 	{
 		const FCall& Call = Calls[Note.voice];
@@ -157,20 +157,23 @@ void AAusterityMountain::Drive(float Dt)
 			LastNote = Note.number;
 			AwayKit::Say(this, Call.Cue, TEXT("Copilot"), Call.Text, Call.English, 65);
 		}
-		static const TCHAR* const Signs[] = { TEXT("←"), TEXT("↑"), TEXT("→") };
-		Heard = FString::Printf(TEXT("%s   %s   %d m"), Signs[FMath::Clamp(Note.turn + 1, 0, 2)], Call.Text, FMath::RoundToInt32(Note.distance));
+		Board.Bend = Note.turn == AUS_TURN_STRAIGHT ? TEXT("straight") : Note.bend == AUS_BEND_HAIRPIN ? TEXT("hairpin") : Note.bend == AUS_BEND_TIGHT ? TEXT("tight") : TEXT("right");
+		Board.bLeft = Note.turn == AUS_TURN_LEFT;
+		Board.Said = Call.Text;
+		Board.English = Call.English;
+		Board.Metres = FMath::RoundToInt32(Note.distance);
 	}
 	const FStage& Stage = Stages[Run.course];
 	const uint32 Best = Total(Book->Tapes[Run.course], Run.sectors);
-	FAwayBoard Board;
 	Board.Badge = TEXT("ACR");
 	Board.Colour = FLinearColor(0.5f, 0.03f, 0.02f);
 	Board.Over = FString::Printf(TEXT("%s   /   %u of %u"), Stage.Name, FMath::Min(Run.done + 1, Run.sectors), Run.sectors);
-	Board.Title = bHeld ? FString::Printf(TEXT("%d"), FMath::CeilToInt32(Run.countdown)) : AwayDesk::Clock(uint32((Run.seconds + Run.penalty) * 100));
+	Board.Count = bHeld ? FMath::CeilToInt32(Run.countdown) : Run.seconds < 0.88 ? 0 : -1;
+	Board.Title = AwayDesk::Clock(uint32((Run.seconds + Run.penalty) * 100));
 	Board.Right = TEXT("Aur ") + AwayDesk::Clock(uint32(Stage.Gold * 100));
 	Board.RightUnder = Best ? TEXT("Best ") + AwayDesk::Clock(Best) : FString::Printf(TEXT("%d km/h"), FMath::RoundToInt32(Speed * 3.6));
 	Board.Progress = float(FMath::Clamp((Run.s - Run.start) / (Run.end - Run.start), 0.0, 1.0));
-	Board.Hint = Run.wrong ? TEXT("Turn round   ·   T  Back on the road, +5 s") : !Heard.IsEmpty() ? Heard : Run.seconds < 9 ? TEXT("T  Back on the road, +5 s   ·   X  Retire") : TEXT("");
+	Board.Hint = Run.wrong ? TEXT("Turn round   ·   T  Back on the road, +5 s") : Run.seconds < 9 && Board.Bend.IsEmpty() ? TEXT("T  Back on the road, +5 s   ·   X  Retire") : TEXT("");
 	AwayBoard::Show(this, Board);
 }
 

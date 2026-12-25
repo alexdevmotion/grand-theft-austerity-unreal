@@ -95,17 +95,23 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.trail` | A manhole (`plant` `victoriei` `ministry` `magheru` `dorobanti` `pool` `obor` `scara-b`), `book`, `copied`, `eased` | Degrees at Scara B | The player read a gauge or the valve book of the heating network, or eased the valve. |
 | `story.city` | `asked` `seated` `home` `gone`, `through`, `cut` `power` `stairs` | Seconds the power stays off for `cut`, crossings so far for `through` | The neighbour with a lift to the TV tower, the staircase during the broadcast and the power cut after it. |
 | `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
+| `strip` | Who sends it | 1 while it is up, 0 to take it down | A plate at the top of the screen for a ride, a race or a match. `Text` is JSON, everything optional but `title`: `badge`, `tone` as 0xRRGGBB, `over`, `value`, `right`, `rightUnder`, `stops` with `at` between them, `progress` 0 to 1, `hint` with keys as "T  Back on the road   ·   X  Retire", `count` to a start with 0 for "Start", and the co-driver's `bend` (`straight` `right` `tight` `hairpin`), `left`, `metres`, `said`, `english`. Send it when it changes. |
+| `threat` | | How many | Where the bears are. `Text` is JSON: `from`, a list of `angle` in degrees right of the view, `near` 0 to 1 and `runs`. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
+| `pursuit.launch` | | | The five cars on the garage's starting grid set off, because the player did. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
 | `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
 | `player.heal` | | Health to add | Food, supper and the village table. |
 | `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
 | `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
-| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. When `Source` has scene components called `GripLeft` and `GripRight`, his hands stay on them while they are visible. |
 | `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.view` | `indoors`, or `seat` from a car's cockpit view | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
 | `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
 | `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
+| `life.dance` | `ring` | 1 starts, 0 ends | The half minute at Disco Ring brings its own copy of the song, in step with the arrows. The bed `disco` should be quiet meanwhile. |
 | `metro.enter` | | Station, 0 to 3 | Takes Ilie down the stairs of a station, for tests and menus. He pays the leu. |
 | `metro.board` | `pipera`, `imgb` | Station, 0 to 3 | The doors have shut and he is on the train. |
 | `metro.arrive`, `metro.alight` | | Station, 0 to 3 | His train has stopped there, and he has stepped onto the platform. |
@@ -160,4 +166,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`, with `?Style=<n>` for another car) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

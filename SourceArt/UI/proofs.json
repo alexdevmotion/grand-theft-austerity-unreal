@@ -1,6 +1,17 @@
 {
  "about": "Sample models for the interface proofs: Tools/ue game -UiGallery=<folder>. Not shipped.",
  "dial": 0.36,
+ "profile": {
+  "medals": {"shift": 1, "broadcast": 1, "combo": 1, "spectrum": 2, "takeover": 1, "redline": 1, "getaway": 1, "paper": 3, "relays": 4, "tapes": 8, "jobs": 3, "journey": 2, "midnight": 1, "provisions": 1, "calendar": 3, "tuning": 1, "album": 5, "subway": 4, "checkmate": 1, "saved": 1, "last": "midnight"},
+  "plan": {"archive": {"done": ["press", "power", "video", "rally"], "best": {"press": 74.2, "power": 9, "video": 131.46, "rally": 55.91}}},
+  "night": {"fight": 48.37, "circuit": 92.04, "gallery": 61.5}
+ },
+ "strips": [
+  {"badge": "M2", "tone": 1057110, "over": "Stația următoare · Pipera", "title": "Piața Romană", "value": "38 s", "stops": ["Universitate", "Romană", "Victoriei", "Aviatorilor"], "at": 0.6, "hint": "Next: Piața Romană"},
+  {"badge": "ACR", "tone": 9049627, "over": "Vidraru – Bâlea   /   3 of 6", "title": "1:42.36", "right": "Aur 3:20.00", "rightUnder": "Best 3:31.18", "progress": 0.46, "bend": "hairpin", "left": true, "metres": 84, "said": "Frână, ac de păr la stânga.", "english": "Brake, hairpin left."},
+  {"badge": "ACR", "tone": 9049627, "over": "Vidraru – Bâlea   /   1 of 6", "title": "0:00.00", "right": "Aur 3:20.00", "rightUnder": "Best 3:31.18", "progress": 0, "count": 2},
+  {"badge": "V", "tone": 1070177, "over": "Cupa B.T.T.   /   2 × 2", "title": "Ilie & Dana  3 – 2  Ana & Mircea", "hint": "J   Serve and dig   ·   V   Spike Dana’s set   ·   X   Leave"}
+ ],
  "panels": {
   "bill": {
    "panel": "bill",

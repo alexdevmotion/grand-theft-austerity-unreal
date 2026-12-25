@@ -36,6 +36,9 @@ struct FAusterityBed
 	FName Cue;
 	float Level = 0.2f, Radius = 30, Pitch = 1;
 	TArray<FAusterityShot> Shots;
+	/** Opening hours, from and to. Always open if there are none. */
+	TArray<FVector2f> Open;
+	bool IsOpen(float Hour) const;
 	float Reach() const;
 };
 

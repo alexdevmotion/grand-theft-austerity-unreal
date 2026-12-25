@@ -11,6 +11,7 @@
 #include "AwayKit.generated.h"
 
 class ACharacter;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 /** Somewhere to press E. The rules behind it decide what it says and does. */
@@ -64,7 +65,9 @@ namespace AwayKit
 
 	UStaticMeshComponent* Mesh(AActor& Owner, USceneComponent* Parent, const TCHAR* Path, bool bSolid = false);
 	/** Somebody from the people area, or null before it is loaded. Duty is a name from EAusterityDuty. */
-	AActor* Person(UWorld* World, FName Id, const TCHAR* Duty, const FVector& Ground, float Yaw);
+	AActor* Person(UWorld* World, FName Id, const TCHAR* Duty, const FVector& Ground, float Yaw, bool bPasserBy = false);
+	/** The figure people see, by the name of its class: the area that owns it is not a dependency. */
+	USkeletalMeshComponent* Seen(const AActor& Somebody);
 	/** The player's own presses, whoever else listens to the same key. */
 	void Bind(UObject* Owner, const TCHAR* Action, TFunction<void()> Do);
 	/** True on the press and false on the release. */

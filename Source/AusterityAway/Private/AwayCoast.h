@@ -3,10 +3,13 @@
 #include "CoreMinimal.h"
 #include "AusteritySimulation.h"
 #include "AwayDesk.h"
+#include "AwayFolk.h"
 #include "GameFramework/Actor.h"
 #include "AwayCoast.generated.h"
 
+class AAusterityAwaySpot;
 class ACharacter;
+class USphereComponent;
 class UStaticMeshComponent;
 
 /** Costinești in August: the holiday pass, the key of room 208, volleyball, chess, Disco Ring, the sea and the lake. */
@@ -53,8 +56,25 @@ private:
 	int32 Notice = 0, Requests = 0;
 	void Announce();
 
+	// ---- People and beach balls ----
+	TOptional<FAwayFolk> Folk;
+	struct FGuest { int32 Folk = 0; FString Name; };
+	TArray<FGuest> Guests;
+	TArray<FVector> Pitches;
+	UPROPERTY() TArray<TObjectPtr<USphereComponent>> Balls;
+	UPROPERTY() TObjectPtr<AAusterityAwaySpot> Chat;
+	/** The guest or the ball in reach, by number. */
+	int32 Beside = INDEX_NONE, AtBall = INDEX_NONE;
+	void Populate();
+	void Mingle(float Dt);
+	void Kick(int32 Which);
+	FAwayForm Talk(int32 Which);
+	bool RingOpen() const;
+
 	// ---- Volleyball ----
 	TOptional<FAusteritySimVolley> Match;
+	/** Dana, Mircea and Ana, by who plays them. */
+	static constexpr const TCHAR* Mates[] = { TEXT(""), TEXT("ema"), TEXT("nicu"), TEXT("ana") };
 	/** Ilie is the first. The others come from the people area and stay for the season. */
 	UPROPERTY() TArray<TObjectPtr<AActor>> Team;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ball;
@@ -94,6 +114,8 @@ private:
 	double BeatUntil = 0;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Boat;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Oars[2];
+	/** Where his hands hold them. The people area finds these by name. */
+	UPROPERTY() TObjectPtr<USceneComponent> Grips[2];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Buoys[4];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
 	FTransform Figure;

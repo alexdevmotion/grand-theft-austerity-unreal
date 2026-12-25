@@ -39,7 +39,7 @@
   {"id": "handbrake", "title": "Handbrake turn at 45 km/h", "start": [200, -100, 0], "yaw": 0, "time": 24, "drive": "handbrake", "pace": 45},
   {"id": "hill1", "title": "Hill restart on 18 %, first gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 1},
   {"id": "hill3", "title": "Hill restart on 18 %, third gear", "start": [60, 205, 6.35], "yaw": 0, "time": 14, "drive": "hill", "gear": 3},
-  {"id": "climb", "title": "Run at the hill in fourth", "start": [-40, 205, 0.01], "yaw": 0, "time": 26, "drive": "climb"},
+  {"id": "climb", "title": "Run at the hill", "start": [-40, 205, 0.01], "yaw": 0, "time": 40, "drive": "climb", "to": 245},
   {"id": "hairpin", "title": "Hairpin descent", "start": [2, 330, 26], "yaw": 0, "time": 75, "drive": "road", "road": "pass", "pace": 62},
   {"id": "highspeed", "title": "High speed, two lane changes and a stop", "start": [-60, 8, 0], "yaw": 0, "time": 75, "drive": "path", "pace": 112, "path": [{"straight": 760}, {"turn": -7, "radius": 230}, {"turn": 7, "radius": 230}, {"straight": 90}, {"turn": 7, "radius": 230}, {"turn": -7, "radius": 230}, {"straight": 260}], "stop": true}
  ]

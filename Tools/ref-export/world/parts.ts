@@ -13,6 +13,7 @@ import { districts } from '/src/render/life/districts.ts'
 import { buildLitoral } from '/src/city/litoral/index.ts'
 import { buildRange } from '/src/render/carpati/land/index.ts'
 import { buildCabins } from '/src/render/carpati/cabins/index.ts'
+import { printAtlas } from '/src/render/carpati/cabins/paint.ts'
 import { resortScenes } from '/src/render/litoral/resort.ts'
 import { obor } from '/src/city/obor.ts'
 import { createQueues } from '/src/city/queues.ts'
@@ -61,6 +62,14 @@ export async function build(log: (...t: unknown[]) => unknown) {
     return r
   })
   const cabins = part('cabins', (s) => buildCabins(s, 2, city.material as T.MeshLambertMaterial, makePerson))
+  // The original paints the cabins' sheet when the player first comes near. Without it every window and sign up there is blank.
+  let printed: T.CanvasTexture | undefined
+  parts.at(-1)!.scene.traverse((o) => {
+    const m = (o as T.Mesh).material as T.MeshLambertMaterial | undefined
+    if (!m || Array.isArray(m) || m.map || !m.onBeforeCompile?.toString().includes('hutLamp')) return
+    m.map = printed ??= new T.CanvasTexture(printAtlas())
+    m.map.name = 'cabins'
+  })
   for (const area of [range, cabins]) {
     city.solids.push(...area.solids)
     city.overhangs.push(...area.overhangs)

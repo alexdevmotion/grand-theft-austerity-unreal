@@ -33,27 +33,143 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 
 ## The course
 
-`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill in fourth, hairpin descent, and high speed with two lane changes.
+`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill, hairpin descent, and high speed with two lane changes.
 
 A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
 
-<!-- numbers -->
+### Results
+
+> First full run, 25 December, 04:50. The driver never reached 90 km/h, so the stop from 90 is empty. The replays of the two hill starts lost their first gear change, so their gaps are wrong. The run at the hill ends in a fall behind the crest. All three are fixed and wait for the next run.
+
+At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
+
+<!-- results -->
+| Measure | Dacia 1300 | Daewoo Tico |
+| --- | --- | --- |
+| 0 to 50 km/h, s | 5.5 | 5.1 |
+| 0 to 100 km/h, s | 17.1 | 16.7 |
+| Stop from 50 km/h, m, dry / wet | 11.6 / 15.6 | 11.1 / 15.2 |
+| Stop from 90 km/h, m, dry / wet | ? / ? | ? / ? |
+| Stop from 50 km/h on wet cobbles, m | 20.3 | 19.6 |
+| Slalom, s, dry / wet | 25.1 / 29.2 | 25.1 / 28.7 |
+| Roll through the slalom, degrees side to side | 10.1 | 6.1 |
+| Peak side force in the slalom, m/s² | 7.1 | 6.2 |
+| Dive in the stop from 90 km/h, degrees | 2.4 | 1.4 |
+| Turning circle at the middle of the car, m | 7.9 | 6.9 |
+| Kerb at 30 km/h, peak up, m/s² | 31.4 | 47.1 |
+| Handbrake turn, degrees, dry / wet | 190 / 204 | 194 / 250 |
+| Hill restart in first, km/h after 11 s | 49.4 | 39.5 |
+| Hill restart in third, km/h after 11 s | 0.0 | 0.0 |
+| Hairpin descent, s, dry / wet | 37.1 / 41.4 | 36.3 / 41.2 |
+| Top speed in the high-speed section, km/h | 108.0 | 108.4 |
+<!-- /results -->
+
+![Standing start, stops and nose dive](handling/straight.svg)
+
+![Slalom, lift-off and handbrake turn](handling/corners.svg)
+
+![Kerb, potholes, hill and hairpins](handling/rough.svg)
+
+### Badge swap
+
+Could a driver tell the two cars apart with the badge covered? "Felt" means the two differ by more than a tenth, which is about where a driver notices.
+
+<!-- badge -->
+| With the badge covered | Dacia 1300 | Daewoo Tico | Apart | Felt |
+| --- | --- | --- | --- | --- |
+| Engine speed at 60 km/h | 4546 rpm | 4509 rpm | 1 % | no |
+| Gear changes to 95 km/h | 2  | 3  | 40 % | yes |
+| Time to 50 km/h | 5.5 s | 5.1 s | 7 % | no |
+| Roll in the slalom, side to side | 10.1 degrees | 6.1 degrees | 50 % | yes |
+| Delay from the wheel to the turn | 0.133 s | 0.067 s | 67 % | yes |
+| Nose dive in the stop from 90 km/h | 2.4 degrees | 1.4 degrees | 57 % | yes |
+| Suspension travel over the kerb, front left | 0.219 m | 0.188 m | 15 % | yes |
+| Jolt over the kerb and potholes | 21.6 m/s² | 37.2 m/s² | 53 % | yes |
+| Pitching over the kerb and potholes | 8.6 degrees | 10.2 degrees | 16 % | yes |
+<!-- /badge -->
+
+### Frame rate
+
+The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. The largest gap is in parking: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster on the same pedal. A driver holds a speed and a line and would not see it.
+
+<!-- rates -->
+| Section | Car | Driven, m | Largest gap 30 to 60 fps, m | Largest gap 120 to 60 fps, m |
+| --- | --- | --- | --- | --- |
+| parking | Dacia 1300 | 71 | 2.97 | 0.52 |
+| parking | Daewoo Tico | 71 | 3.53 | 0.76 |
+| turning | Dacia 1300 | 74 | 0.30 | 0.10 |
+| turning | Daewoo Tico | 78 | 0.19 | 0.08 |
+| launch | Dacia 1300 | 297 | 0.46 | 0.23 |
+| launch | Daewoo Tico | 293 | 0.46 | 0.23 |
+| stop50 | Dacia 1300 | 62 | 0.29 | 0.12 |
+| stop50 | Daewoo Tico | 56 | 0.22 | 0.12 |
+| stop90 | Dacia 1300 | 1343 | 6.23 | 6.60 |
+| stop90 | Daewoo Tico | 1354 | 6.13 | 6.84 |
+| slalom | Dacia 1300 | 274 | 0.35 | 0.13 |
+| slalom | Daewoo Tico | 273 | 0.42 | 0.47 |
+| cobbles | Dacia 1300 | 261 | 0.64 | 0.21 |
+| cobbles | Daewoo Tico | 260 | 0.59 | 0.21 |
+| kerb | Dacia 1300 | 317 | 0.67 | 0.22 |
+| kerb | Daewoo Tico | 318 | 2.33 | 2.49 |
+| liftoff | Dacia 1300 | 296 | 0.77 | 0.18 |
+| liftoff | Daewoo Tico | 298 | 0.77 | 0.18 |
+| handbrake | Dacia 1300 | 48 | 0.45 | 0.11 |
+| handbrake | Daewoo Tico | 50 | 0.21 | 0.10 |
+| hill1 | Dacia 1300 | 81 | 147.01 | 147.39 |
+| hill1 | Daewoo Tico | 86 | 151.64 | 152.03 |
+| hill3 | Dacia 1300 | 0 | 37.47 | 37.61 |
+| hill3 | Daewoo Tico | 0 | 60.15 | 60.47 |
+| climb | Dacia 1300 | 330 | 0.95 | 0.15 |
+| climb | Daewoo Tico | 344 | 3.77 | 0.54 |
+| hairpin | Dacia 1300 | 440 | 1.13 | 0.26 |
+| hairpin | Daewoo Tico | 440 | 3.85 | 0.55 |
+| highspeed | Dacia 1300 | 1223 | 0.53 | 0.96 |
+| highspeed | Daewoo Tico | 1225 | 2.66 | 0.28 |
+<!-- /rates -->
+
+![The same tape at three frame rates](handling/frame-rate.svg)
+
+### Keyboard and pad
+
+<!-- keys -->
+| Section | Car | Pad, s | Keyboard, s | Largest slide on the keyboard, degrees |
+| --- | --- | --- | --- | --- |
+| slalom | Dacia 1300 | 25.1 | 25.4 | 3.2 |
+| slalom | Daewoo Tico | 25.1 | 25.1 | 2.0 |
+| kerb | Dacia 1300 | 40.0 | 40.0 | 0.6 |
+| kerb | Daewoo Tico | 40.0 | 40.0 | 1.1 |
+| hairpin | Dacia 1300 | 37.1 | 37.9 | 5.0 |
+| hairpin | Daewoo Tico | 36.3 | 37.3 | 5.9 |
+| highspeed | Dacia 1300 | 51.4 | 52.1 | 12.4 |
+| highspeed | Daewoo Tico | 52.3 | 51.5 | 27.0 |
+<!-- /keys -->
 
 ## Why not Chaos Vehicles
 
 `AAusterityStockCar` is Unreal's own wheeled vehicle with the Dacia's mass, engine, gears, springs, brakes and tyre peak. Both cars do the same four tests in the same yard.
 
 <!-- stock -->
+<!-- /stock -->
+
+![Our Dacia and the stock vehicle in the same tests](handling/stock.svg)
+
+What the numbers come from, read in the engine's `WheelSystem.cpp`:
+
+- **Side force.** A stock tyre pushes in proportion to its slip angle and is then cut off at the friction circle. A graph can replace the straight line, but the force follows the angle at once, and twice the load gives twice the grip. Ours has a peak, falls off past it and needs some distance to build up, so a slide announces itself and can be caught.
+- **Wheel spin.** The stock wheel turns at road speed plus the torque the tyre could not hold, worked out anew in every step. A locked wheel loses a tenth of its speed per step, so how fast it locks depends on how long a physics step is. Ours has a mass that the engine, the brakes and the road turn against each other. Wheelspin, a locked wheel and a stall come out of that.
+- **The road under the wheel.** A stock wheel asks for the ground once, with a ray or a swept shape. Ours takes seven rays along the tread under the player's car and three under others, so a kerb lifts the wheel before the axle is on it and a pothole narrower than the tyre does not swallow it.
+- **Outside Unreal.** Our car is a function in the simulation library. All 32 vehicles run their tests in seconds without an editor, and a feel problem can be found and fixed there. The swinging keyboard car above was.
+
+The stock vehicle would have given us less code of our own and Epic's debugging tools. For a slow city car the four points above matter more, so ours stayed.
 
 ## Run it again
 
 ```sh
-Tools/ue test Austerity.Drive                  # limits for both cars, water, damage, boarding, T
-Tests/drive/course.sh Saved/Course             # 60 fps, then the same tapes at 30 and 120, then the keyboard
-Tests/drive/report.py Saved/Course docs/handling
-Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
-Tests/drive/stock.py Saved/Stock docs/handling
+Tools/ue test Austerity.Drive                   # limits for both cars, water, damage, boarding, T
+Tools/ue test Austerity.Measure -Measure=Saved/Measure   # 60 fps, the same tapes at 30 and 120, the keyboard, the stock vehicle
+Tests/drive/report.py Saved/Measure docs/handling
+Tests/drive/stock.py Saved/Measure/stock docs/handling
 Tests/drive/fleet.sh                            # all 32 vehicles without Unreal, in seconds
 ```
 
-`-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.
+To look at a section, start `/Engine/Maps/Entry?game=/Script/Engine.GameModeBase` with `Tools/ue game` and `-Course=<folder>`. `-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.

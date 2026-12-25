@@ -240,7 +240,8 @@ void AAusterityAftermath::Dress(const FStoryAfterPlace& Place, AAusterityStoryPr
 	else if (Place.Id == TEXT("laundry"))
 	{
 		// The kiosk's street side is 1.4 m behind the counter.
-		Prop.Model(bBlock ? TEXT("LaundryShut") : TEXT("LaundryOpen"), At(-1.31, 2.72, 0));
+		// It used to sell records. The new board hides the old one.
+		Prop.Model(bBlock ? TEXT("LaundryShut") : TEXT("LaundryOpen"), At(-1.15, 3.61, 0))->SetRelativeScale3D(FVector(1.2));
 		Prop.Model(bBlock ? TEXT("NoticeShut") : TEXT("NoticeOpen"), At(-1.31, 1.72, 1.55));
 		if (bBlock)
 		{

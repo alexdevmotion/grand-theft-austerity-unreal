@@ -10,7 +10,11 @@
     Tools/ue game /Game/Maps/Romania -AusterityPlay=<name>          in a game window
     <app>/Contents/MacOS/Austerity -AusterityPlay=/full/path.json   in the packaged game
 
+`Tools/play.sh` plays all of them in the packaged game, one after the other, and writes a table to `Saved/Play/results.txt`. Give it names to play only those. `story:city` and `story:block` play the whole campaign to that ending. `--again` leaves out what has already passed with this build of the app.
+
 Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
+
+Every script starts as a new player. Its saves go to `ScriptProgress/` in the results folder, so a run never touches your own progress, and every measurement uses the default preset.
 
 `limit` is the time a script may take, in seconds. It counts from the first frame the map draws, and stands still while another session loads. Loading has its own `load_limit`, 1800 seconds unless the script says otherwise, because a cold shader cache can hold back the first frame for minutes. `"strict": true` ends the run at its first failure, for long scripts where every step needs the one before it.
 
@@ -32,6 +36,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
+| `{"profile": {"plan": {"archive": {"done": ["viteza"]}}}}` | Replaces sections of the Profile slot, for what an earlier evening unlocks |
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
 | `{"shot": "gate"}` | Saves a picture |
@@ -43,4 +48,4 @@ Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames f
 
 Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `money_max`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
 
-`take`, `teleport`, `impact` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
+`take`, `teleport`, `impact`, `profile` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.

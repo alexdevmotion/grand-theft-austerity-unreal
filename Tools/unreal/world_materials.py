@@ -20,11 +20,14 @@ struct F {
   static float fbm(float2 p) { return noise(p) * .53 + noise(p * 2.17 + 7.3) * .28 + noise(p * 4.41 + 3.1) * .19; }
   static float3 bump(float4 t, float k) { float2 n = (t.rg * 2 - 1) * k; return normalize(float3(n, sqrt(saturate(1 - dot(n, n))))); }
   // The original lit its walls lavender to fight a warm sky. Real light does not need that, so pale violets go grey and strong colours stay.
-  static float3 paint(float3 v) {
-    float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4)), c = pow(max(l, 0), 2.2) * 2;
+  static float3 calm(float3 c) {
     float high = max(c.r, max(c.g, c.b)), sat = (high - min(c.r, min(c.g, c.b))) / max(high, .001);
     c.rb -= max(min(c.r, c.b) - c.g, 0) * .9 * (1 - smoothstep(.45, .75, sat));
     return c;
+  }
+  static float3 paint(float3 v) {
+    float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4));
+    return calm(pow(max(l, 0), 2.2) * 2);
   }
   static float2 ripple(float2 p, float t) {
     float2 c = floor(p), f = frac(p); float2 h = float2(hash(c), hash(c + 17.7)); float2 d = f - (.25 + .5 * h);
@@ -81,6 +84,9 @@ float2 cell = Cell, lo = 0, hi = 0; float cols = 3, beam = .28, deep = .17, porc
   cols = kind < 4 ? 3 : 2; beam = kind < 4 ? .27 : 2; deep = .1;
   any = kind < 10;
   if (kind >= 8) { bare = 1; }
+#elif EVENING
+  // Real timber frames stand in front of these. Vertex: number of the flat, somebody at home, glazed loggia.
+  cols = 1; beam = 2; deep = .02; hi = 1; odds = Vertex.g > .5 ? .85 : .16;
 #else
   int kind = (int)tile.x + (int)tile.y * 4;
   bool classic = kind < 4; office = kind >= 10; bool social = kind >= 4 && kind < 8;
@@ -90,7 +96,7 @@ float2 cell = Cell, lo = 0, hi = 0; float cols = 3, beam = .28, deep = .17, porc
 float2 at = floor(st / cell); float2 q = st - at * cell;
 float2 centre = Metres + ((at + .5) * cell - st) * mpp * sgn;
 float seed = f.hash(floor(centre * 2 + .37) * float2(1.7, 3.1) + floor(dot(World, N) * .004 + .5) * 7.7);
-#if !CASEMENT
+#if BLOCK
   bool loggia = (social && (at.x == 1 || at.x == 4)) || (kind == 8 && at.x == 0);
   float ww = cell.x * (office ? .94 : loggia ? .89 : classic ? .48 : .7), wh = office ? cell.y * .82 : classic ? 107 : 89;
   lo = float2((cell.x - ww) * .5, office ? 9 : 32); hi = lo + float2(ww, wh);
@@ -104,7 +110,11 @@ float seed = f.hash(floor(centre * 2 + .37) * float2(1.7, 3.1) + floor(dot(World
 float2 m = q * mpp, a = lo * mpp, z = hi * mpp, whole = cell * mpp;
 float2 edge = min(m - a, z - m); float inside_ = min(edge.x, edge.y);
 if (any && inside_ > 0 && abs(N.z) < .5) {
+#if EVENING
+  float3 stone = float3(.3, .28, .25);
+#else
   float3 stone = Texture2DSampleLevel(Sheet, SheetSampler, (tile * Cell + at * cell + float2(cell.x * .045, cell.y * .55)) / Grid, 5).rgb * tint;
+#endif
   float2 p = m; float shade_ = 1; bool jamb = false; float3 jn = float3(0, 0, 1); float back = porch > 0 ? porch : deep;
   p = m + dir.xy / dir.z * back;
   if (p.x < a.x || p.x > z.x || p.y < a.y || (p.y > z.y && porch == 0)) {
@@ -140,7 +150,7 @@ if (any && inside_ > 0 && abs(N.z) < .5) {
       float cold = step(.86, f.hash(float2(seed * 71, 1.3)));
       float3 colour = office ? float3(.8, .95, 1) : lerp(float3(1, .58, .26), float3(.45, .75, 1), cold * .8);
       float flick = cold > 0 && !office ? .55 + .45 * f.noise(float2(View.GameTime * 5, seed * 90)) : 1;
-      float candle = step(.8, f.hash(float2(seed * 13, 8.8))) * (.7 + .3 * f.noise(float2(View.GameTime * 6, seed * 40)));
+      float candle = step(.93, f.hash(float2(seed * 13, 8.8))) * (.7 + .3 * f.noise(float2(View.GameTime * 6, seed * 40)));
       float3 lamp = colour * on * flick * Windows * Power + float3(1, .42, .12) * candle * (1 - Power) * step(.15, Night) * Windows * .05;
       float3 inner; float3 size = float3(max(s.x + .9, 2.2), max(s.y + .9, 2.5), office ? 6.5 : 3.6);
       float3 seen = Opening::room(float3(w.x + .45, w.y + .35, 0), dir, size, seed, 1, inner);
@@ -185,7 +195,7 @@ SHOP = r"""
   float2 slip = float2(-dot(V, T), V.z) / max(dot(V, N), .25) * .38 / max(abs(Size), .01) * sgn;
   float2 from = Place + slip * show; float2 low = floor(Place * float2(8, 16)) / float2(8, 16);
   from = clamp(from, low + float2(16. / 4096, 76. / 4096), low + float2(490. / 4096, 226. / 4096));
-  float3 seen = Texture2DSampleLevel(Sheet, SheetSampler, from, 1).rgb;
+  float3 seen = f.calm(Texture2DSampleLevel(Sheet, SheetSampler, from, 1).rgb);
   if (show > 0) { base = seen * .55; rough = .06 + .2 * saturate(f.fbm(Metres * 2) * 1.4 - .5); cut = normalize(float3((f.noise(Metres * 1.7) - .5) * .02, (f.noise(Metres * 1.3 + 7) - .5) * .02, 1)); hole = 1; gleam = 1; glint = seen * seen * 70 * Night * Power; }
   else if (st.y < 70) glint = page.rgb * page.rgb * 90 * Night * Power;
 }
@@ -199,6 +209,7 @@ float inside = 1 - Vertex.a;
 float4 page = float4(1, 1, 1, 1);
 #if SHEET
 page = Texture2DSample(Sheet, SheetSampler, Place);
+if (Shine < 30) page.rgb = f.calm(page.rgb);
 #endif
 float3 scan = Texture2DSample(Diffuse, DiffuseSampler, uv).rgb;
 float3 mean = max(Texture2DSampleLevel(Diffuse, DiffuseSampler, uv, 12).rgb, .02);
@@ -220,14 +231,22 @@ float open = 1 - inside;
 float wet = saturate(Wetness * open * lerp(.35 + .75 * smoothstep(.2, .55, streak), 1, saturate(Up)));
 float3 cut = float3(0, 0, 1), glint = 0; float hole = 0, gleam = 0;
 //CUT
+float cover = Snow * open * smoothstep(.6, .85, Up) * smoothstep(.3, .46, broad + .1);
+base = lerp(base, float3(.68, .71, .75), cover); rough = lerp(rough, .72, cover); metal *= 1 - cover;
+float zone = 1;
+if (Rows < 1) {
+  // The mountain sheet keeps its two window panes in the last column.
+  zone = step(.875, Place.x) * step(Rows, Place.y) * step(Place.y, .708);
+  if (zone > 0) { base *= .5; rough = .07; gleam = 1; hole = 1; }
+}
 float porous = saturate(rough * 1.5 - .3) * (1 - metal) * (1 - gleam);
-base *= lerp(1, .52, wet * porous);
-rough = lerp(rough, lerp(.42, .1, saturate(Up)), wet * .85 * (1 - hole));
+base *= lerp(1, lerp(.7, .5, smoothstep(.4, .62, broad)), wet * porous);
+rough = lerp(rough, lerp(.42, lerp(.36, .07, smoothstep(.4, .62, broad)), saturate(Up)), wet * .85 * (1 - hole));
 Normal = lerp(f.bump(Texture2DSample(Bump, BumpSampler, uv), BumpScale * (1 - .5 * wet)), cut, hole);
 Rough = rough;
 Metal = metal;
 float lamp = smoothstep(.55, .95, page.r) * smoothstep(.2, .5, 1 - page.b / max(page.r, .01));
-Glow = max(tint - 1, 0) * 40 + tint * page.rgb * (Shine * (.25 + .75 * Night) + (Windows * lamp * (1 - Cut) + Lens) * Night) * Power;
+Glow = max(tint - 1, 0) * 40 + tint * page.rgb * (Shine * (.25 + .75 * Night) + (Windows * lamp * zone * (1 - Cut) + Lens) * Night) * Power;
 if (Cut > .5) Glow = glint;
 Specular = lerp(.42, .95, gleam);
 Mask = page.a;
@@ -250,7 +269,7 @@ float3 base; float rough; float ao = 1; float tall = .5;
   n = f.bump(lerp(Texture2DSample(TarN, TarNSampler, a), Texture2DSample(TarN, TarNSampler, b), w), 1.15);
   tall = t.g;
   // Winter-worn asphalt, close to grey, with square repairs in fresher tar.
-  base = lerp(dot(t, .333).xxx, t, .55) * .78;
+  base = lerp(dot(t, .333).xxx, t, .35) * .57;
   rough = r.g; ao = r.r;
   float2 cell = floor(p / float2(5.3, 7.1)); float2 q = frac(p / float2(5.3, 7.1));
   float h = f.hash(cell + 3.7);
@@ -271,7 +290,7 @@ float3 base; float rough; float ao = 1; float tall = .5;
   float2 a = p / 2.6;
   float3 t = Texture2DSample(PaveC, PaveCSampler, a).rgb, r = Texture2DSample(PaveR, PaveRSampler, a).rgb;
   n = f.bump(Texture2DSample(PaveN, PaveNSampler, a), 1.1);
-  base = lerp(dot(t, .333).xxx, t, .7) * (.62 + .4 * broad); rough = r.g; ao = r.r; tall = t.g;
+  base = lerp(dot(t, .333).xxx, t, .4) * (.5 + .4 * broad); rough = r.g; ao = r.r; tall = t.g;
   float2 g = p / 3.3;
   float3 mudC = Texture2DSample(MudC, MudCSampler, g).rgb;
   float soil = smoothstep(.3, .62, k.g + .5 * (mudC.g * 1.6 - .5) + .3 * (mid - .5)) * step(.02, k.g);
@@ -316,6 +335,14 @@ if (Rain > .01 && far < .3) {
 }
 n = normalize(lerp(n, still, puddle));
 n = normalize(float3(n.xy * (1 - .35 * film), n.z));
+// Snow settles on pavements first and tyres sweep it off the lanes.
+#if ROAD
+float settle = -.02 - .32 * track;
+#else
+float settle = .17;
+#endif
+float cover = saturate(Snow * Open) * smoothstep(.36, .6, broad * .55 + mid * .25 + .2 * (1 - tall) + settle);
+base = lerp(base, float3(.68, .71, .75) * (.84 + .2 * fine), cover); rough = lerp(rough, .72, cover); n = normalize(lerp(n, float3(0, 0, 1), cover * .55)); puddle *= 1 - cover;
 Normal = n; Rough = saturate(rough); AO = ao; Specular = lerp(.35, .28, puddle);
 return saturate(base);
 '''
@@ -352,15 +379,15 @@ float3 w = pow(abs(N), 6); w /= w.x + w.y + w.z;
 float2 r1 = float2(p.x, -h) / 6.1, r2 = float2(p.y, -h) / 6.1, r3 = p / 6.1;
 float3 rockC = Texture2DSample(RockC, RockCSampler, r1).rgb * w.x + Texture2DSample(RockC, RockCSampler, r2).rgb * w.y + Texture2DSample(RockC, RockCSampler, r3).rgb * w.z;
 float3 rockFar = Texture2DSample(RockC, RockCSampler, r1 * .13).rgb * w.x + Texture2DSample(RockC, RockCSampler, r2 * .13).rgb * w.y + Texture2DSample(RockC, RockCSampler, r3 * .13).rgb * w.z;
-rockC = lerp(rockC, rockFar, .35 + .45 * far);
+rockC = lerp(rockC, rockFar, .35 + .45 * far); rockC = lerp(dot(rockC, .333).xxx * float3(.95, 1, 1.05), rockC, .3) * .78;
 float4 b1 = Texture2DSample(RockN, RockNSampler, r1), b2 = Texture2DSample(RockN, RockNSampler, r2), b3 = Texture2DSample(RockN, RockNSampler, r3);
 float2 g1 = b1.rg * 2 - 1, g2 = b2.rg * 2 - 1, g3 = b3.rg * 2 - 1;
 // Back to Unreal axes: north is -z, east is x.
 float3 rockN = normalize(N + 1.1 * (w.x * float3(0, g1.x, -g1.y) + w.y * float3(-g2.x, 0, -g2.y) + w.z * float3(-g3.y, g3.x, 0)));
 float2 a = p / 2.9, c = turn / 7.3;
-float3 turf = lerp(Texture2DSample(GrassC, GrassCSampler, a).rgb, Texture2DSample(GrassC, GrassCSampler, c).rgb, .5) * lerp(float3(.8, .78, .7), float3(1.15, 1, .72), mid);
+float3 turf = lerp(Texture2DSample(GrassC, GrassCSampler, a).rgb, Texture2DSample(GrassC, GrassCSampler, c).rgb, .5) * lerp(float3(.6, .68, .5), float3(.92, .9, .66), mid); turf = lerp(dot(turf, .333).xxx * float3(.95, 1.05, .8), turf, .55);
 float3 needles = lerp(Texture2DSample(FloorC, FloorCSampler, a).rgb, Texture2DSample(FloorC, FloorCSampler, c).rgb, .5) * float3(.62, .58, .5);
-float3 stones = lerp(Texture2DSample(StoneC, StoneCSampler, p / 3.3).rgb, Texture2DSample(StoneC, StoneCSampler, turn / 9.1).rgb, .45) * (.6 + .5 * fine);
+float3 stones = lerp(Texture2DSample(StoneC, StoneCSampler, p / 3.3).rgb, Texture2DSample(StoneC, StoneCSampler, turn / 9.1).rgb, .45) * (.6 + .5 * fine); stones = lerp(dot(stones, .333).xxx, stones, .4) * .85;
 float3 snowC = Texture2DSample(SnowC, SnowCSampler, p / 4.1).rgb;
 float3 base = lerp(turf * (.75 + .5 * broad), needles, trees * smoothstep(.3, .6, broad + .3 * (fine - .5)));
 base = lerp(base, stones, saturate(scree * .85 + smoothstep(.09, .2, steep) * (1 - trees) * smoothstep(.45, .65, mid)));
@@ -454,9 +481,9 @@ def surface(name, sheet, masked, world, defaults, cut=None):
               'Diffuse': g.texture('Diffuse', C), 'Bump': g.texture('Bump', N, S.SAMPLERTYPE_NORMAL), 'Arm': g.texture('Arm', R, S.SAMPLERTYPE_MASKS)}
     if sheet:
         inputs['Sheet'] = g.texture('Sheet', C)
-    for key, value in {'Tile': 2, 'Detail': .5, 'BumpScale': 1, 'RoughScale': 1, 'Metallic': 0, 'Grime': 1, 'Shine': 0, 'Turn': 0, 'Seed': 0, 'Windows': 0, 'Lens': 0, 'Cut': 1 if cut else 0, 'Odds': .34}.items():
+    for key, value in {'Tile': 2, 'Detail': .5, 'BumpScale': 1, 'RoughScale': 1, 'Metallic': 0, 'Grime': 1, 'Shine': 0, 'Turn': 0, 'Seed': 0, 'Windows': 0, 'Lens': 0, 'Cut': 1 if cut else 0, 'Odds': .34, 'Rows': 1}.items():
         inputs[key] = g.scalar(key, value)
-    for key in ('Wetness', 'Night', 'Power'):
+    for key in ('Wetness', 'Night', 'Power', 'Snow'):
         inputs[key] = g.shared(world, key)
     code = SURFACE.replace('#if SHEET', '#if %d' % int(sheet))
     if cut:
@@ -465,8 +492,8 @@ def surface(name, sheet, masked, world, defaults, cut=None):
         inputs['Face'] = up
         inputs['World'] = place
         inputs['Eye'] = g.node(unreal.MaterialExpressionCameraPositionWS)
-        body = SHOP if cut == 'shop' else FACADE.replace('#if CASEMENT', '#if %d' % (cut == 'casement')).replace('#if !CASEMENT', '#if %d' % (cut != 'casement'))
-        grid, cell = ('float2(4096, 3072)', '512') if cut == 'casement' else ('4096', '1024')
+        body = SHOP if cut == 'shop' else FACADE.replace('#if CASEMENT', '#if %d' % (cut == 'casement')).replace('EVENING', '%d' % (cut == 'evening')).replace('#if BLOCK', '#if %d' % (cut == 'block'))
+        grid, cell = {'casement': ('float2(4096, 3072)', '512'), 'evening': ('1', '1')}.get(cut, ('4096', '1024'))
         body = body.replace('Grid', grid).replace('Cell', cell)
         code = code.replace('//CUT', body)
         if cut != 'shop':
@@ -501,7 +528,7 @@ def ground(name, road, world, tail=None):
         inputs[key + 'N'] = g.texture(key + 'N', N, S.SAMPLERTYPE_NORMAL)
         if key in ('Tar', 'Pave', 'Mud'):
             inputs[key + 'R'] = g.texture(key + 'R', R, S.SAMPLERTYPE_MASKS)
-    for key in ('Wetness', 'Rain', 'Damp', 'Salt'):
+    for key in ('Wetness', 'Rain', 'Damp', 'Salt', 'Snow'):
         inputs[key] = g.shared(world, key)
     if tail:
         inputs['StoneC'] = g.texture('StoneC', scans('gravel')[0])
@@ -603,6 +630,29 @@ return lerp(lerp(Shallow.rgb, Deep.rgb, saturate(Depth * .45)), .45, foam * .6);
     g.out(P.MP_NORMAL, r['Normal'])
     g.out(P.MP_ROUGHNESS, r['Rough'])
     g.out(P.MP_SPECULAR, g.scalar('Specular', .3))
+    return g.done()
+
+
+def cascade(world):
+    """The fall at Bâlea. `Place` is across the stream (-1 to 1) and down its course in metres, longer where it drops."""
+    g = Graph(HOME + '/M_Cascade', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    r = g.hlsl(COMMON + r'''
+float t = View.GameTime * 5.7, c = Place.x, y = Place.y;
+float strand = f.noise(float2(c * 6.5, y * .19)), sheet = f.noise(float2(c * 11, y * .62 - t * .55));
+float air = f.noise(float2(c * 23, y * 1.9 - t * 1.6)), foam = f.fbm(float2(c * 4.7, y * 1.1 - t));
+float crash = 1 - smoothstep(0, .44, abs(frac(y / 24 - .3) - .5));
+float white = smoothstep(.3, .74, .24 * sheet + .18 * air + .26 * strand + .24 * foam + .16 * crash);
+float edge = 1 - smoothstep(.72, 1.05, abs(c) + .32 * (sheet - .46));
+Alpha = saturate(edge * (.34 + .62 * white));
+Rough = lerp(.12, .75, white);
+Normal = normalize(float3((air - .5) * .5, (sheet - .5) * .5, 1));
+return lerp(float3(.03, .075, .08), float3(.78, .84, .87), white);
+''', {'Place': g.uv(1)}, {'Base': 3, 'Normal': 3, 'Rough': 1, 'Alpha': 1}, 'cascade')
+    g.out(P.MP_BASE_COLOR, r['Base'])
+    g.out(P.MP_NORMAL, r['Normal'])
+    g.out(P.MP_ROUGHNESS, r['Rough'])
+    g.out(P.MP_OPACITY, r['Alpha'])
     return g.done()
 
 
@@ -775,6 +825,7 @@ def build(sections):
     printed = surface('M_SurfaceSheet', True, False, world, default)
     cut = surface('M_SurfaceCut', True, True, world, default)
     openings = {'facade': surface('M_Facade', True, False, world, default, 'block'), 'casement': surface('M_Casement', True, False, world, default, 'casement'),
+                'evening': surface('M_Evening', False, False, world, default, 'evening'),
                 'shopfront': surface('M_Shop', True, False, world, default, 'shop')}
     pages = sheets()
     made['asphalt'] = instance(HOME + '/MI_asphalt', ground('M_Road', True, world))
@@ -786,6 +837,7 @@ def build(sections):
     made['rail'] = instance(HOME + '/MI_rail', simple('M_Plain', (.3, .29, .28, 1), .28, 1), {'Roughness': .24, 'Metallic': 1}, {'Tint': (.42, .4, .38, 1)})
     made['groove'] = instance(HOME + '/MI_groove', asset(HOME + '/M_Plain'), {'Roughness': .8, 'Metallic': 0}, {'Tint': (.012, .011, .01, 1)})
     made['glass'] = instance(HOME + '/MI_glass', glass(world))
+    made['cascade'] = instance(HOME + '/MI_cascade', cascade(world))
     made['rain'] = instance(HOME + '/MI_rain', rain(world))
     made['flame'] = instance(HOME + '/MI_flame', puff(world, False))
     made['smoke'] = instance(HOME + '/MI_smoke', puff(world, True))
@@ -820,6 +872,12 @@ def build(sections):
             t['Sheet'] = pages[page]
             if kind in openings and (kind != 'casement' or page == 'capital'):
                 parent = openings[kind]
+        if kind == 'evening':
+            parent = openings[kind]
+            s['Windows'] = 60
+        if page == 'cabins':
+            # Rows is where the panes begin on the mountain sheet.
+            s['Windows'], s['Rows'] = 34, .375
         if kind == 'lens':
             s['Lens'] = 2600
         if kind in ('facade', 'casement'):

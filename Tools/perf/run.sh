@@ -30,9 +30,10 @@ mkdir -p "$out"
 if [ $editor = 0 ]; then
   [ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1)
   [ -d "$app" ] || { echo "no packaged game, run Tools/package.sh first"; exit 1; }
-  run=("$app/Contents/MacOS/$(defaults read "$PWD/${app#"$PWD"/}/Contents/Info" CFBundleExecutable)")
+  app=$(cd "$app" && pwd)
+  run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=free")
 else
-  run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" -game)
+  run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" "/Game/Maps/Romania?Start=free" -game)
 fi
 # macOS slows down an app without a window on the screen. Cocoa reads the last argument.
 args=(-NSAppSleepDisabled YES -AusterityPerf="$script" -AusterityOut="$out" -ResX=${size%x*} -ResY=${size#*x} -nosplash -unattended -NoVerifyGC)

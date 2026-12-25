@@ -59,7 +59,9 @@ public:
 	virtual bool ShowsHud() const { return false; }
 	/** Without the rest of the HUD, for pages that play while somebody speaks. */
 	virtual bool ShowsSubtitles() const { return false; }
-	virtual void PaintSubtitle(FUi& Ui) {}
+	/** How far subtitles keep off the bottom edge, as a share of the height, when the page has something to read there. */
+	virtual float SubtitleLift() const { return 0; }
+	virtual void PaintSubtitle(FUi& Ui, float Lift = 0) {}
 	/** Panels belong to Story, which locks the player itself. */
 	virtual bool Locks() const { return true; }
 	/** Focus the first item when nothing has the focus. */

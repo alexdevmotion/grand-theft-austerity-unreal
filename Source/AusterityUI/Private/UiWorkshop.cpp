@@ -111,8 +111,8 @@ void FUiWorkshop::Build()
 
 	TArray<FTransform> Irons, Rusts, Sills, Ochres, Tubes, Ambers, Panes, Rows;
 	// Floor, back wall, roof, and three walls nobody sees that keep the sun out.
-	Batch(Ground, {Box(0, -0.1f, -2, 44, 0.2f, 26)});
-	Batch(Brick, {Box(0, 4.35f, 7.44f, 44, 8.9f, 0.45f), Box(0, 8.75f, -2, 44, 0.35f, 26), Box(-21, 4.35f, -2, 0.4f, 9, 26), Box(21, 4.35f, -2, 0.4f, 9, 26), Box(0, 4.35f, -14, 44, 9, 0.4f)});
+	Batch(Ground, {Box(0, -0.1f, -6, 44, 0.2f, 34)});
+	Batch(Brick, {Box(0, 4.35f, 7.44f, 44, 8.9f, 0.45f), Box(0, 8.75f, -6, 44, 0.35f, 34), Box(-21, 4.35f, -6, 0.4f, 9, 34), Box(21, 4.35f, -6, 0.4f, 9, 34), Box(0, 4.35f, -22, 44, 9, 0.4f)});
 	Irons.Add(Box(0, 0.26f, 7.12f, 42, 0.52f, 0.33f));
 	Ochres.Append({Box(0, 1.29f, 7.11f, 42, 0.128f, 0.26f), Box(0, 1.54f, 7.11f, 42, 0.07f, 0.26f)});
 	for (const float X : {-10.2f, 0.f, 10.2f})
@@ -205,7 +205,7 @@ void FUiWorkshop::Build()
 	Look.bOverride_AutoExposureMethod = Look.bOverride_AutoExposureBias = Look.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Look.AutoExposureMethod = AEM_Manual;
 	Look.AutoExposureApplyPhysicalCameraExposure = false;
-	Look.AutoExposureBias = -Stops;
+	Look.AutoExposureBias = 0.5f - Stops;
 	Look.bOverride_MotionBlurAmount = Look.bOverride_VignetteIntensity = Look.bOverride_BloomIntensity = true;
 	Look.MotionBlurAmount = 0;
 	Look.VignetteIntensity = 0.3f;
@@ -247,8 +247,9 @@ void FUiWorkshop::Tick(float Seconds, bool bReduced)
 	if (!Camera.IsValid()) return;
 	constexpr float Half = 14.5f;
 	const float Tall = FMath::Tan(FMath::DegreesToRadians(Half));
-	// The wall behind the camera is 13.8 m away.
-	const float Depth = FMath::Min(13.3f, FMath::Max(Length * 0.97f / Aspect / 0.371f, Length * (bHeavy ? 1.765f : 1.6f)) * Distance);
+	// Seen from the front corner a car covers 0.89 of its length. It has to fit between the list and the sheet, and under the roof. The wall behind is 21.8 m away.
+	const float Fits = Length * 0.89f / (2 * Tall * Aspect * Space);
+	const float Depth = FMath::Min(21.f, FMath::Max(Fits, Length * (bHeavy ? 1.765f : 1.6f)) * Distance);
 	const float Middle = Height * 0.362f, Up = FMath::DegreesToRadians(Pitch);
 	// A step to the side, not a turn of the head, so the car moves on the glass and the wall stays square.
 	const float Aside = Across * Tall * Aspect * Depth;
@@ -261,8 +262,9 @@ void FUiWorkshop::Tick(float Seconds, bool bReduced)
 	if (Player.IsValid()) Player->UpdateCameraManager(0);
 }
 
-void FUiWorkshop::Aim(float NewAcross, float NewAspect)
+void FUiWorkshop::Aim(float NewAcross, float NewAspect, float NewSpace)
 {
+	Space = NewSpace;
 	Across = NewAcross;
 	Aspect = NewAspect;
 }

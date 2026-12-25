@@ -114,11 +114,15 @@ void AAusterityTurntable::Build()
 		Light->SetAttenuationRadius(2600);
 		Light->SetBarnDoorAngle(88);
 		Light->RegisterComponent();
+		return Light;
 	};
 	Tube(FVector(0, -2.2, 5.5), FRotator(-90, 0, 0), 5.5, 0.5, FLinearColor(1, 0.86f, 0.68f), 1500);
 	Tube(FVector(0, 2.2, 5.5), FRotator(-90, 0, 0), 5.5, 0.5, FLinearColor(1, 0.86f, 0.68f), 1100);
 	Tube(FVector(-7, 6, 2.6), FRotator(-8, -40, 0), 1.4, 2.2, FLinearColor(0.55f, 0.82f, 1), 520);
 	Tube(FVector(7, -7, 2.2), FRotator(-6, 135, 0), 1.4, 1.8, FLinearColor(1, 0.5f, 0.26f), 520);
+	// A lamp over each wall, or the car stands in a black void.
+	for (int32 Side = 0; Side < 4; ++Side)
+		Tube(FRotator(0, Side * 90, 0).RotateVector(FVector(9.5, 0, 6.8)), FRotator(-38, Side * 90, 0), 12, 0.3, FLinearColor(1, 0.86f, 0.68f), 420)->SetCastShadows(false);
 
 	Image = NewObject<UTextureRenderTarget2D>(this, NAME_None, RF_Transient);
 	Image->ClearColor = FLinearColor::Black;
@@ -133,6 +137,10 @@ void AAusterityTurntable::Build()
 	Eye->bCaptureOnMovement = false;
 	Eye->bAlwaysPersistRenderingState = true;
 	Eye->FOVAngle = 34;
+	// A soft light beside the visitor, so the flank that faces them never goes black.
+	URectLightComponent* Fill = Tube(FVector(0, -1.6, 1.4), FRotator(-8, 10, 0), 3, 2, FLinearColor(0.86f, 0.93f, 1), 800);
+	Fill->SetCastShadows(false);
+	Fill->AttachToComponent(Eye, FAttachmentTransformRules::KeepRelativeTransform);
 	FEngineShowFlags& Flags = Eye->ShowFlags;
 	// No weather down here.
 	Flags.SetDirectionalLights(false);
@@ -148,7 +156,7 @@ void AAusterityTurntable::Build()
 	Look.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Look.AutoExposureApplyPhysicalCameraExposure = false;
 	Look.bOverride_AutoExposureBias = true;
-	Look.AutoExposureBias = -5.2f;
+	Look.AutoExposureBias = -4.5f;
 	Look.bOverride_VignetteIntensity = true;
 	Look.VignetteIntensity = 0.45f;
 	Eye->PostProcessBlendWeight = 1;
@@ -207,8 +215,7 @@ void AAusterityTurntable::Tick(float Dt)
 	if (const FAusterityCarMeshes* Sheet = Car->Body()->Sheet())
 	{
 		for (const FAusterityCarMeshes::FDoor& Door : Sheet->RearDoors) Car->Body()->OpenPanel(Door.Part, Open);
-		for (const FAusterityCarMeshes::FPart& Part : Sheet->Parts)
-			if (Part.Group == TEXT("panel")) Car->Body()->OpenPanel(Part.Name, Open);
+		// The bonnet and the boot lid stay shut: their meshes have no underside, so an open one is a hole.
 	}
 	const FVector Size = Car->Model().Size * 100;
 	// Every car fills about the same share of the picture, and a lorry still looks like one.
@@ -267,6 +274,8 @@ void UAusterityGarage::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Events->On(TEXT("session.start")).AddUObject(this, &UAusterityGarage::OnSession);
 		Events->On(TEXT("player.detained")).AddUObject(this, &UAusterityGarage::OnDetained);
+		// The clock of an escape starts with the first press of the throttle.
+		Events->On(TEXT("pursuit.launch")).AddWeakLambda(this, [this](const FAusterityEvent&) { Began = GetWorld()->GetTimeSeconds(); });
 		for (const TCHAR* Name : TurntableEvents) Events->On(Name).AddUObject(this, &UAusterityGarage::OnShow);
 	}
 	if (FString Folder; FParse::Value(FCommandLine::Get(), TEXT("Atelier="), Folder))
@@ -287,7 +296,7 @@ void UAusterityGarage::Deinitialize()
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
 		Events->On(TEXT("session.start")).RemoveAll(this);
-		Events->On(TEXT("player.detained")).RemoveAll(this);
+		for (const TCHAR* Name : { TEXT("player.detained"), TEXT("pursuit.launch") }) Events->On(Name).RemoveAll(this);
 		for (const TCHAR* Name : TurntableEvents) Events->On(Name).RemoveAll(this);
 	}
 	if (UAusterityState* State = UAusterityState::Get(this)) State->OnStars.Remove(Stars);
@@ -347,6 +356,8 @@ AAusterityCar* UAusterityGarage::StartDrive(int32 Style, EAusterityGarageDrive N
 	UAusterityState* State = UAusterityState::Get(this);
 	if (!Cars || !State) return nullptr;
 	Mode = NextMode;
+	// The state outlives the level, so the card of the campaign would hang over a drive that has no task.
+	State->SetObjective(FAusterityObjective());
 	// Where the original's test drives begin, on the street in front of Scara B.
 	StartPlace = FTransform(AusterityAxes::RotationFromRef(0), AusterityAxes::FromRef(-298, 0, 239));
 	Sky(Mode == EAusterityGarageDrive::Night ? 21.4f : 16.35f, Mode == EAusterityGarageDrive::Night ? TEXT("night_rain") : TEXT("dry_day"));
@@ -414,6 +425,8 @@ void UAusterityGarage::OnDetained(const FAusterityEvent& Event)
 	Car->Tow(StartPlace);
 	Seat(*Car);
 	Toast(this, TEXT("Detained   /   The neighbours paid your fine"), 4);
+	// The stars go out with the arrest. That is no escape.
+	bChased = false;
 	UAusterityEvents::Send(this, TEXT("pursuit.calm"), TEXT("detained"), 9);
 	State->SetHeat(Mode == EAusterityGarageDrive::Pursuit ? 5 : 0);
 	bChased = Mode == EAusterityGarageDrive::Pursuit;

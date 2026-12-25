@@ -7,7 +7,7 @@
 		"boiler": 23500,
 		"loss": 0.0177,
 		"share": 0.02,
-		"trickle": 0.065,
+		"trickle": 0.06,
 		"surge": 5,
 		"eased": 0.36
 	},

@@ -487,6 +487,9 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (S.TryGetStringField(TEXT("console"), Word) && Player) { Note(TEXT("console ") + Word); Player->ConsoleCommand(Word, true); }
 		if (S.TryGetNumberField(TEXT("stars"), Value)) State->SetHeat(int32(Value));
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
+		if (S.TryGetObjectField(TEXT("profile"), Inner))
+			for (const auto& Each : (*Inner)->Values)
+				Player->GetGameInstance()->GetSubsystem<UAusteritySave>()->SetSection(EAusteritySlot::Profile, FString(Each.Key), Each.Value->AsObject().ToSharedRef());
 		if (S.TryGetObjectField(TEXT("event"), Inner))
 			UAusterityEvents::Send(Player, FName(Text(**Inner, TEXT("name"))), FName(Text(**Inner, TEXT("id"))), Number(**Inner, TEXT("value"), 0));
 		if (S.TryGetNumberField(TEXT("impact"), Value))
@@ -1021,9 +1024,13 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		}
 		return true;
 	};
+	// In a bend the far side is a kerb or oncoming traffic, so only a small swerve is safe there.
+	const double Bends = FMath::Abs(FMath::FindDeltaAngleRadians(PathAt(Along, Total).Rotator().Yaw * PI / 180, PathAt(Along + 2500, Total).Rotator().Yaw * PI / 180));
+	const double Widest = Bends > 0.35 ? 150 : 480;
+	if (FMath::Abs(Swerve) > Widest) Swerve = 0;
 	bool bRoom = false;
-	for (const double Aside : { Swerve, 0.0, 270.0, -270.0, 480.0, -480.0 })
-		if (Free(Aside)) { Swerve = Aside; bRoom = true; break; }
+	for (const double Aside : { Swerve, 0.0, 150.0, -150.0, 270.0, -270.0, 480.0, -480.0 })
+		if (FMath::Abs(Aside) <= Widest && Free(Aside)) { Swerve = Aside; bRoom = true; break; }
 	if (bRoom && Swerve != 0 && Free(0)) Swerve = 0;
 	const double Look = 500 + FMath::Max(Speed, 0.0) * 55;
 	const FVector Goal = PathAt(Along + Look, Total).TransformPositionNoScale(FVector(0, Swerve, 0));
@@ -1051,7 +1058,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	Input.Brake = FMath::Clamp((Speed - Target - 0.8) * 0.3, 0.0, 1.0);
 	// Against a wall or another car: back out for two seconds with the wheel the other way, then try again.
 	StuckFor = Backing > 0 || (FMath::Abs(Speed) < 0.6 && Target > 2) ? StuckFor + Dt : FMath::Max(0.0, StuckFor - Dt);
-	if (Backing <= 0 && StuckFor > 2 && FMath::Abs(Speed) < 0.6) Backing = 2.2;
+	// The way round that led here is no good, so start again from the lane.
+	if (Backing <= 0 && StuckFor > 2 && FMath::Abs(Speed) < 0.6) { Backing = 2.2; Swerve = 0; }
 	if ((Backing -= Dt) > 0)
 	{
 		Input.Steer = -FMath::Sign(Input.Steer) * 0.8;

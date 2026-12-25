@@ -134,6 +134,10 @@ bool FPlanJobsTest::RunTest(const FString&)
 		for (int32 Stop = 0; Stop < 4 && Plan.Ride().IsSet(); Stop++)
 		{
 			Car->SpeedKmh = 40;
+			// With the passenger's door to the pavement.
+			const TSharedPtr<FJsonObject> Bay = StoryJson::Children(*FLifeData::Get().Root, TEXT("fares"))[Stop];
+			const FVector Kerb = FStoryPlaces::Pose(*StoryJson::Child(*Bay, TEXT("stand"))).At - FStoryPlaces::Pose(*StoryJson::Child(*Bay, TEXT("at"))).At;
+			Car->SetActorRotation(FRotator(0, Kerb.Rotation().Yaw - 90, 0));
 			City.Roll(Car, *Plan.Goal());
 			City.Run(0.5f);
 			TestEqual(TEXT("Still waiting"), Plan.Ride()->Index, Stop);
@@ -259,6 +263,7 @@ bool FNightTest::RunTest(const FString&)
 			}
 			return !Night.IsActive();
 		}, 240));
+		TestTrue(TEXT("The scoreboard was kept"), City.Heard.ContainsByPredicate([](const FString& Each) { return Each.StartsWith(TEXT("bout ")); }));
 		TestTrue(TEXT("Won, paid and timed"), Night.Wins == 1 && City.State()->Money() == 75 + 125 && Night.Record(TEXT("fight")) > 5);
 
 		City.Ask(TEXT("night:gallery"));
