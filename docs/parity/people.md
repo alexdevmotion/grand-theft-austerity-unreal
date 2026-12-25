@@ -9,7 +9,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | 18 people on one 53-bone skeleton with clothes, hair and hats, four levels of detail | `src/models/people` | playable | Stage `lineup` and `faces` |
 | 105 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
 | Walk, run, sprint, steps, vault, climb, jump, wade | `src/locomotion.ts` | playable | Test `Austerity.People.Walk`, stage `player` |
-| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. His own lashes stood in his view when he ran. Hiding the body that throws his shadow did not help, a picture showed them again. That body has no lashes since, which no picture has confirmed yet |
+| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. Dark quills stood in his view when he ran. They were taken for lashes, and two repairs of the body that throws his shadow changed nothing. They are 88 loose strands of his hairline in the slot `Trim`, which first person hides since 854930f. No picture of that yet |
 | Combinations, heavy blows, guard, parry, counter, dodge | `src/action.ts` | playable | Tests `Austerity.People.Fight` and `Blows`, stage `fight` |
 | Pulse, Scatter, Arc, spanner, signal pistol | `src/combat/arsenal.ts`, `signal.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
 | Health, recovery, going down and getting up | `src/action.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
