@@ -478,7 +478,7 @@ namespace
 			}
 			Ui.PopFade();
 			PaintCard(Ui, FMath::Max(30.f, X - Card - FMath::Max(26.f, Space * 0.2f)), Ui.H * 0.46f, Card, -1.5f, FString::Printf(TEXT("Răsuciri: %d"), int32(UiJson::Num(Print, TEXT("moves")))), TEXT("Turns so far. Nobody is counting. Officially."));
-			Hints(Ui, X + Wide, Y + High + 34, {{TEXT("=▲▼◄►|D-pad"), TEXT("Pick a contact")}, {TEXT("=E|A"), TEXT("Turn it")}, BackOut(TEXT("Close the box"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
+			Hints(Ui, X + Wide, Y + High + 34, {{TEXT("=▲▼◀▶|D-pad"), TEXT("Pick a contact")}, {TEXT("=E|A"), TEXT("Turn it")}, BackOut(TEXT("Close the box"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
 		}
 	};
 
@@ -712,7 +712,7 @@ namespace
 			Tube(Ui, Sx, Sy, Sw, Sh, Picture, Clear, Offset);
 			const float Time = Dial();
 			const FUiText Osd(EUiFace::Typed, 30, Ink(0xe9fff4));
-			Ui.Text(Sx + 40, Sy + 60, bTuning ? TEXT("TRACKING") : TEXT("► PLAY"), Osd.Haloed(0.8f));
+			Ui.Text(Sx + 40, Sy + 60, bTuning ? TEXT("TRACKING") : TEXT("▶ PLAY"), Osd.Haloed(0.8f));
 			Ui.Text(Sx + Sw - 40, Sy + 60, FString::Printf(TEXT("%02d:%02d"), int32(Time) / 60, int32(Time) % 60), Osd.Right().Haloed(0.8f));
 			if (bTuning)
 			{
@@ -737,7 +737,7 @@ namespace
 			}
 			Ui.PopFade();
 			TArray<FHint> Row;
-			if (bTuning) Row.Add({TEXT("=◄ ►|D-pad"), TEXT("Bring the picture in")});
+			if (bTuning) Row.Add({TEXT("=◀ ▶|D-pad"), TEXT("Bring the picture in")});
 			Row.Add(BackOut(TEXT("Eject")));
 			Hints(Ui, Ui.W - 44, Ui.H - 34, Row, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
 		}
