@@ -86,7 +86,7 @@ private:
 	float NextLook = 0;
 	FDelegateHandle Handles[8];
 
-	void Look();
+	void Survey();
 	void Aim(FUi& Ui);
 	void OnObjective(const FAusterityObjective& Next);
 	void OnLine(const FAusterityLine& Next);

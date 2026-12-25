@@ -134,7 +134,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 }
 
-void FUiHud::Look()
+void FUiHud::Survey()
 {
 	APlayerController* Player = Stage->Player();
 	UAusterityState* State = Stage->State();
@@ -220,7 +220,7 @@ void FUiHud::Tick(float Seconds)
 	if ((NextLook -= Seconds) <= 0)
 	{
 		NextLook = 0.12f;
-		Look();
+		Survey();
 	}
 }
 
