@@ -6,7 +6,6 @@
 #include "AusteritySave.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "StoryJson.h"
 #include "StoryWorld.h"
@@ -220,37 +219,29 @@ void AAusterityAftermath::Arrange(int32 Index, bool bHere)
 void AAusterityAftermath::Dress(const FStoryAfterPlace& Place, AAusterityStoryProp& Prop)
 {
 	const bool bBlock = Ending == TEXT("block");
-	const FLinearColor Zinc(0.42f, 0.45f, 0.46f), Iron(0.09f, 0.1f, 0.1f), Wood(0.2f, 0.11f, 0.05f), Linen(0.75f, 0.74f, 0.68f), Rubber(0.25f, 0.03f, 0.02f), Copper(0.5f, 0.2f, 0.09f);
-	const FLinearColor Pails[] = { FLinearColor(0.05f, 0.14f, 0.42f), FLinearColor(0.5f, 0.05f, 0.04f), FLinearColor(0.65f, 0.6f, 0.5f), Zinc };
+	const FLinearColor Iron(0.035f, 0.036f, 0.036f), Wood(0.2f, 0.11f, 0.05f), Linen(0.75f, 0.74f, 0.68f), Rubber(0.18f, 0.02f, 0.016f);
+	const FLinearColor Pails[] = { FLinearColor(0.03f, 0.1f, 0.34f), FLinearColor(0.4f, 0.03f, 0.025f), FLinearColor(0.62f, 0.55f, 0.42f), FLinearColor(0.4f, 0.43f, 0.45f) };
 	const auto Pail = [&](double X, double Z, int32 Colour) {
-		Prop.Part(EShape::Cylinder, At(X, 0.15, Z), FVector(29, 29, 30), Pails[Colour % 4]);
-		Prop.Part(EShape::Cylinder, At(X, 0.302, Z), FVector(26, 26, 0.6), FLinearColor(0.1f, 0.2f, 0.22f));
+		UStaticMeshComponent* Bucket = Prop.Model(TEXT("Pail"), At(X, 0, Z), FRotator(0, Colour * 67, 0));
+		// Three in four are enamelled.
+		if (Colour % 4 < 3) AAusterityStoryProp::Shine(Bucket, Pails[Colour % 4], 0, TEXT("Zinc"));
 	};
 	if (Place.Id == TEXT("bath"))
 	{
 		// There is no bathroom at No. 16, so the zinc tub stands in the kitchen like it always has.
 		const double Z = 1.3;
-		Prop.Part(EShape::Box, At(0, 0.05, Z), Size(1.5, 0.04, 0.68), Zinc, FRotator::ZeroRotator, true);
-		for (const double Side : { -1.0, 1.0 })
-		{
-			Prop.Part(EShape::Box, At(0, 0.29, Z + Side * 0.33), Size(1.5, 0.52, 0.03), Zinc, FRotator::ZeroRotator, true);
-			Prop.Part(EShape::Box, At(Side * 0.74, 0.29, Z), Size(0.03, 0.52, 0.68), Zinc, FRotator::ZeroRotator, true);
-			Prop.Part(EShape::Cylinder, At(0, 0.55, Z + Side * 0.33), FVector(4, 4, 152), Zinc, FRotator(0, 0, 90));
-		}
-		Water = Prop.Part(EShape::Box, At(0, 0.06 + 0.4 * Level, Z), Size(1.44, 0.02, 0.62), bBlock ? FLinearColor(0.3f, 0.45f, 0.45f) : FLinearColor(0.12f, 0.3f, 0.34f));
+		Prop.Model(TEXT("ZincTub"), At(0, 0, Z), FRotator::ZeroRotator, true);
+		Water = Prop.Part(EShape::Cylinder, At(0, 0.06 + 0.4 * Level, Z), FVector(60, 134, 1.5), bBlock ? FLinearColor(0.3f, 0.45f, 0.45f) : FLinearColor(0.12f, 0.3f, 0.34f));
 		// A hose from the kitchen tap, over the rim.
 		Prop.Part(EShape::Cylinder, At(-0.95, 0.6, Z + 0.1), FVector(3.4, 3.4, 58), Rubber, FRotator(0, 0, 78));
 		Prop.Part(EShape::Cylinder, At(-0.67, 0.5, Z + 0.1), FVector(3.4, 3.4, 22), Rubber);
-		Prop.Part(EShape::Box, At(0.55, 0.59, Z), Size(0.32, 0.05, 0.12), Linen);
 		Prop.Glow(At(0, 1.7, Z), FLinearColor(1, 0.75f, 0.45f), 2.2f, 340);
 	}
 	else if (Place.Id == TEXT("laundry"))
 	{
 		// The kiosk's street side is 1.4 m behind the counter.
-		Prop.Part(EShape::Box, At(-1.37, 2.72, 0), Size(0.08, 0.5, 4.6), bBlock ? FLinearColor(0.12f, 0.12f, 0.12f) : FLinearColor(0.03f, 0.2f, 0.34f));
-		Prop.Sign(TEXT("SPĂLĂTORIA NR. 32"), At(-1.31, 2.72, 0), 90, 34, bBlock ? FColor(150, 146, 136) : FColor(250, 240, 210));
-		Prop.Part(EShape::Box, At(-1.34, 1.72, 1.55), Size(0.03, 0.42, 1.3), Linen);
-		Prop.Sign(bBlock ? TEXT("ÎNCHIS\nN-AVEM APĂ CALDĂ") : TEXT("DESCHIS\nAPĂ CALDĂ ORA 6-22"), At(-1.31, 1.72, 1.55), 90, 13, bBlock ? FColor(150, 20, 18) : FColor(20, 70, 40));
+		Prop.Model(bBlock ? TEXT("LaundryShut") : TEXT("LaundryOpen"), At(-1.31, 2.72, 0));
+		Prop.Model(bBlock ? TEXT("NoticeShut") : TEXT("NoticeOpen"), At(-1.31, 1.72, 1.55));
 		if (bBlock)
 		{
 			// Bundles nobody has washed.
@@ -267,12 +258,8 @@ void AAusterityAftermath::Dress(const FStoryAfterPlace& Place, AAusterityStoryPr
 	else if (Place.Id == TEXT("tap"))
 	{
 		// A pipe out of the cellar window with a brass tap on it, and buckets in the order of arrival.
-		Prop.Part(EShape::Cylinder, At(-1.5, 0.55, 0), FVector(5, 5, 110), Copper, FRotator::ZeroRotator, true);
-		Prop.Part(EShape::Cylinder, At(-2.1, 0.22, 0), FVector(5, 5, 120), Copper, FRotator(0, 0, 90));
-		Prop.Part(EShape::Cylinder, At(-1.38, 1.02, 0), FVector(4, 4, 24), FLinearColor(0.45f, 0.28f, 0.08f), FRotator(0, 0, 90));
-		Prop.Part(EShape::Cylinder, At(-1.27, 0.66, 0), FVector(1.6, 1.6, 70), FLinearColor(0.5f, 0.62f, 0.65f));
-		Prop.Part(EShape::Box, At(-1.5, 1.42, 0), Size(0.03, 0.3, 0.62), Linen);
-		Prop.Sign(TEXT("60 °C\nCÂTE DOUĂ GĂLEȚI"), At(-1.47, 1.42, 0), 90, 9, FColor(150, 20, 18));
+		Prop.Model(TEXT("Standpipe"), At(-1.27, 0, 0), FRotator::ZeroRotator, true);
+		Prop.Model(TEXT("NoticeTap"), At(-1.47, 1.42, 0));
 		for (int32 I = 0; I < 9; I++) Pail(-0.85 + (I % 2) * 0.38, -0.2 - I * 0.68, I * 3 + 1);
 		Prop.Glow(At(-1.1, 2.3, 0), FLinearColor(1, 0.72f, 0.42f), 9, 800);
 	}
@@ -292,7 +279,7 @@ void AAusterityAftermath::Dress(const FStoryAfterPlace& Place, AAusterityStoryPr
 			for (const double Z : { -0.45, 0.45 }) Prop.Part(EShape::Box, At(X, 0.36, Z), Size(0.04, 0.72, 0.04), Iron);
 		Prop.Part(EShape::Box, At(-1.65, 0.89, 0), Size(0.22, 0.3, 0.56), FLinearColor(0.22f, 0.09f, 0.03f));
 		Prop.Part(EShape::Box, At(-1.53, 0.92, 0.1), Size(0.02, 0.18, 0.28), FLinearColor(0.55f, 0.46f, 0.3f));
-		Prop.Part(EShape::Box, At(-1.53, 0.8, 0), Size(0.02, 0.05, 0.48), FLinearColor(1, 0.65f, 0.25f));
+		AAusterityStoryProp::Shine(Prop.Part(EShape::Box, At(-1.53, 0.8, 0), Size(0.02, 0.05, 0.48), Linen), FLinearColor(1, 0.65f, 0.25f), 4);
 		Prop.Part(EShape::Cylinder, At(-1.65, 1.3, -0.2), FVector(0.8, 0.8, 55), Iron);
 		Prop.Glow(At(-1.3, 1.3, 0), FLinearColor(1, 0.7f, 0.4f), 3, 420);
 	}

@@ -65,6 +65,10 @@ private:
 	/** Metres left to the door when the second window shouted. */
 	double Walked = -1;
 	TSharedPtr<FJsonObject> Before;
+	/** Puts whoever was teleported back where they were sent. */
+	TFunction<void()> Hold;
+	FVector Sent = FVector::ZeroVector;
+	float Held = 0;
 
 	void Script();
 	void Add(const FString& Name, TFunction<void()> Do, TFunction<bool()> Done = nullptr, float Limit = 20);
@@ -82,6 +86,7 @@ private:
 	void Record(const FString& What);
 	void MoveOnFoot(const FVector& Ground, float Yaw = 0);
 	void MoveCar(const FVector& Ground, float Yaw);
+	bool Settled(float Seconds);
 	void Send(const TCHAR* ActionJson);
 
 	UAusterityStory* Story() const;
