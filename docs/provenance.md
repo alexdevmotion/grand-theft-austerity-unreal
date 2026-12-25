@@ -4,23 +4,46 @@ Every third-party or generated asset, with its licence and source. Each area own
 
 ## Audio
 
-`Data/audio/cues.json` carries `licence` and `source` for each of the 528 cues. This is the summary. The files are cut from the banks of the original game at revision `d50079d` by `Tools/ref-export/audio-cues.mjs`. The original's own credits are its `public/audio/NOTICES.txt`.
+`Data/audio/cues.json` carries `origin`, `licence` and `source` for each of the 633 cues. This is the summary. The originals are cut from the banks of the original game at revision `d50079d` by `Tools/ref-export/audio-cues.mjs`. The original's own credits are its `public/audio/NOTICES.txt`.
 
-| Recordings | Licence | Source |
+### In this repository
+
+| Origin | Cues | What | Licence and source |
+| --- | --- | --- | --- |
+| `gemini` | 218 | Romanian lines, the shortwave bulletin, the crowd | Made for the original game with Google Gemini 3.8 Flash, 3.8 Flash Lite, 3.1 Flash Preview and 2.5 Flash Preview TTS |
+| `cc0` | 212 | Engines, street, weather, till, paper, glass, animals, instruments | CC0 1.0. Freesound recordings listed below, [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [Versilian Community Sample Library](https://github.com/sgossner/VCSL) |
+| `synthesis` | 138 | Sirens, machines, signals, water, footsteps, music without voices | Rendered from code of the original game or written for this project |
+| `piper` | 7 | Songs and one photograph with voices | Composed for the original game. Voices from Piper `ro_RO-mihai`, trained on a CC0 dataset |
+
+- *Cântecul tricolorului* is a new arrangement of the melody by Ciprian Porumbescu, 1880, public domain, on CC0 instruments.
+- `Data/audio/vehicle-bank.bin` holds engine takes and starters cut by `Tools/ref-export/audio-vehicles.mjs` from CC0 recordings and synthesis.
+- Everything in `SourceArt/Audio/foley` is rendered by `Tools/ref-export/audio-foley.mjs` from the cues above and from synthesis.
+
+Freesound recordings in use, all CC0 1.0: [67041](https://freesound.org/s/67041/), [71738](https://freesound.org/s/71738/), [151624](https://freesound.org/s/151624/), [170744](https://freesound.org/s/170744/), [174819](https://freesound.org/s/174819/), [189895](https://freesound.org/s/189895/), [249636](https://freesound.org/s/249636/), [348243](https://freesound.org/s/348243/), [362069](https://freesound.org/s/362069/), [363092](https://freesound.org/s/363092/), [401551](https://freesound.org/s/401551/), [401552](https://freesound.org/s/401552/), [401555](https://freesound.org/s/401555/), [401556](https://freesound.org/s/401556/), [401557](https://freesound.org/s/401557/), [401558](https://freesound.org/s/401558/), [420356](https://freesound.org/s/420356/), [435656](https://freesound.org/s/435656/), [445783](https://freesound.org/s/445783/), [451962](https://freesound.org/s/451962/), [452572](https://freesound.org/s/452572/), [468080](https://freesound.org/s/468080/), [497561](https://freesound.org/s/497561/), [518459](https://freesound.org/s/518459/), [520998](https://freesound.org/s/520998/), [522129](https://freesound.org/s/522129/), [543559](https://freesound.org/s/543559/), [546827](https://freesound.org/s/546827/), [548384](https://freesound.org/s/548384/), [558146](https://freesound.org/s/558146/), [584878](https://freesound.org/s/584878/), [592388](https://freesound.org/s/592388/), [612677](https://freesound.org/s/612677/), [612680](https://freesound.org/s/612680/), [680686](https://freesound.org/s/680686/), [697758](https://freesound.org/s/697758/), [717907](https://freesound.org/s/717907/), [724095](https://freesound.org/s/724095/), [778603](https://freesound.org/s/778603/), [801435](https://freesound.org/s/801435/), [811952](https://freesound.org/s/811952/), [813116](https://freesound.org/s/813116/), [859009](https://freesound.org/s/859009/), [871628](https://freesound.org/s/871628/), [877216](https://freesound.org/s/877216/).
+
+### ElevenLabs originals, not in this repository
+
+The original game's music, songs, stings and most of its effects were generated with ElevenLabs. Their terms allow use inside a game and restrict the files themselves:
+
+| Provider | Terms | What they say |
 | --- | --- | --- |
-| 216 Romanian lines, the shortwave bulletin and the voices in the family photograph | Made for the original game | Google Gemini 3.8 Flash, 3.8 Flash Lite, 3.1 Flash Preview and 2.5 Flash Preview TTS |
-| Music, songs and stings | Made for the original game | ElevenLabs Music v2.5 |
-| Street, weather, action, transport and household effects | Made for the original game | ElevenLabs Sound Effects v3 |
-| *Cântecul tricolorului* | CC0 instruments, new arrangement | Melody by Ciprian Porumbescu, 1880, public domain. Notes from the Versilian libraries |
-| Engines, till, paper, glass, animals and crowd | CC0 1.0 | Freesound recordings listed below |
-| Instrument notes behind the character motifs | CC0 1.0 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), [Versilian Community Sample Library](https://github.com/sgossner/VCSL) |
-| Turbo whistle, pulse layers of the Lăstun, the Trabant and the six performance cars | Made for the original game | Synthesis, over CC0 intake recordings |
-| `Data/audio/vehicle-bank.bin` | As the recordings in it: CC0 1.0 and synthesis | Engine takes and starters cut by `Tools/ref-export/audio-vehicles.mjs` from the original's engine bank |
-| Everything in `SourceArt/Audio/foley` | Made for this project | Rendered by `Tools/ref-export/audio-foley.mjs` from the cues above and from synthesis |
+| ElevenLabs Sound Effects v3 | ElevenCreative Terms, 18 December 2026, Exhibit 4 §2 | Use inside a game is allowed. Output may not be made available "as isolated audio files or samples" |
+| Eleven Music v2.5 | Music Terms, 9 October 2026, §4.2 | On self-serve plans, output may not be made available for third parties to "use, license, download, or incorporate into their content" |
+| Gemini TTS | Gemini API terms | No bar found. The Google APIs terms and the generative AI use policy were not read |
 
-Freesound recordings in use, all CC0 1.0: [67041](https://freesound.org/s/67041/), [170744](https://freesound.org/s/170744/), [189895](https://freesound.org/s/189895/), [362069](https://freesound.org/s/362069/), [401551](https://freesound.org/s/401551/), [401552](https://freesound.org/s/401552/), [401555](https://freesound.org/s/401555/), [401556](https://freesound.org/s/401556/), [435656](https://freesound.org/s/435656/), [445783](https://freesound.org/s/445783/), [452572](https://freesound.org/s/452572/), [468080](https://freesound.org/s/468080/), [520998](https://freesound.org/s/520998/), [543559](https://freesound.org/s/543559/), [558146](https://freesound.org/s/558146/), [584878](https://freesound.org/s/584878/), [612677](https://freesound.org/s/612677/), [612680](https://freesound.org/s/612680/), [680686](https://freesound.org/s/680686/), [811952](https://freesound.org/s/811952/), [813116](https://freesound.org/s/813116/), [859009](https://freesound.org/s/859009/).
+A repository of WAVs offers them as files, so nothing that is, or is rendered from, an ElevenLabs recording is tracked in Git. That covers 178 cues of the original and 63 composites built on them. Each of those 241 cues has a replacement in `SourceArt/Audio` under the same name. In `cues.json` its `original` block names the withheld recording, its origin and where it goes.
 
-The generated recordings are already public in the original repository. Nobody has checked the providers' terms for offering them as standalone files, which is what a repository of WAVs does. The owner should confirm that before the first release.
+The replacements come from an earlier release of the original, revision `0b3ee63`, which had the same places, songs and actions made from CC0 recordings, CC0 instruments, Piper and synthesis. `Tools/ref-export/audio-public.mjs` cuts or renders them, fills the gaps with new synthesis, and matches each one to the loudness of the recording it stands in for. They are plainer than the originals, the songs most of all.
+
+To use the originals locally, with `GTA_REFERENCE` pointing at a Git checkout of the original game:
+
+1. Run `node --experimental-transform-types Tools/ref-export/audio-cues.mjs`. The recordings land in `Local/Audio/original`, which Git ignores.
+2. Run `node --experimental-transform-types Tools/ref-export/audio-foley.mjs` for the composites.
+3. Run `Tools/ue py Tools/unreal/build_audio.py`. It prefers `Local/Audio/original`, falls back to the replacement under the same asset name, and prints which set it used. Pass `--public` to force the replacements.
+
+The terms allow the originals inside a game. `Content/` and `Local/` hold them as files, so neither may be published.
+
+Run `Tools/audio/check-public.py` before publishing. It fails when a tracked recording has no cue, comes from a restricted origin, is built from one, or has the same samples as a withheld recording. `Tools/audio/withheld.txt` holds the SHA-256 of each of those.
 
 ### Ce Ne Enervează
 
@@ -43,7 +66,7 @@ A packaged game leaves them out even when they are imported, because `Config/Def
 | „Închide, că se duce!” | The answer from the stairwell | No recording exists. The game shows the caption. |
 | Ilie, Mara and the others beyond the 25 campaign lines | Panels, postgame, 1989 | The original has text only. See `written` in `src/audio/english.ts`. |
 | Miliția chatter during a pursuit | Patrol radio | Three recorded calls: `left`, `right`, `chase`. |
-| Engines | All 31 vehicles | Four petrol, two diesel and two three-cylinder recordings exist. The other voices are built from them and synthesis. No model was recorded for the game. |
+| Engines | All 32 registrations | Four petrol, two diesel and two three-cylinder recordings exist. The other voices are built from them and synthesis. No model was recorded for the game. |
 
 ## Interface
 

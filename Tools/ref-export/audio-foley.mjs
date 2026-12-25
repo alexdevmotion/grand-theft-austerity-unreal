@@ -5,13 +5,17 @@
  *   node --experimental-transform-types Tools/ref-export/audio-foley.mjs
  *
  * Runs the original's own cue functions against a small offline stand-in for its `Field`: the same shots, noise
- * bursts and notes, mixed to a buffer instead of an audio context. Run audio-cues.mjs first.
+ * bursts and notes, mixed to a buffer instead of an audio context. Run audio-cues.mjs and audio-public.mjs first.
+ *
+ * A composite that layers a recording from ElevenLabs is made twice: from the replacements for SourceArt, and from
+ * the originals for Local/Audio/original/foley, which Git ignores. `uses` lists the recordings in each composite.
  */
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { loudness, rate, wav } from './audio-wav.mjs'
+import { Offline, biquad, flow, mono, noise, readWav, room, seedWith } from './audio-offline.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const reference = process.env.GTA_REFERENCE ?? join(homedir(), 'pers/toolchains/gta-reference')
@@ -23,177 +27,18 @@ const { turnstile } = await load('audio/metro.ts')
 const { WildSounds } = await load('audio/wild.ts')
 const manifest = JSON.parse(readFileSync(join(root, 'Data/audio/cues.json'), 'utf8'))
 
-// Same seed, same files.
-let seed = 1
-Math.random = () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-
-const pcm = new Map()
-function recording(id) {
-  if (pcm.has(id)) return pcm.get(id)
+const pcm = new Map(), used = new Set()
+/** The takes a composite may layer, from the tracked files or from the local originals. */
+const takes = (local) => (id) => {
   const cue = manifest.cues[id]
   if (!cue) throw Error('No cue ' + id)
-  const file = readFileSync(join(root, cue.file)).subarray(44)
-  const samples = new Float32Array(file.length >> 1)
-  for (let i = 0; i < samples.length; i++) samples[i] = file.readInt16LE(i * 2) / 32768
-  const take = { samples, channels: cue.channels, frames: samples.length / cue.channels }
-  pcm.set(id, take)
-  return take
-}
-function biquad(type, hz, q) {
-  const w = (2 * Math.PI * Math.min(hz, rate * 0.45)) / rate, c = Math.cos(w), a = Math.sin(w) / (2 * q), n = 1 / (1 + a)
-  const [b0, b1, b2] = type === 'bandpass' ? [a * n, 0, -a * n]
-    : type === 'lowpass' ? [((1 - c) / 2) * n, (1 - c) * n, ((1 - c) / 2) * n] : [((1 + c) / 2) * n, -(1 + c) * n, ((1 + c) / 2) * n]
-  const a1 = -2 * c * n, a2 = (1 - a) * n
-  let z1 = 0, z2 = 0
-  return (x) => {
-    const y = b0 * x + z1
-    z1 = b1 * x - a1 * y + z2
-    z2 = b2 * x - a2 * y
-    return y
-  }
-}
-const noise = () => Math.random() * 2 - 1
-
-/** Everything the original's cue functions ask of a Field, written straight into a stereo buffer. */
-class Offline {
-  constructor(seconds) {
-    this.out = new Float32Array(Math.ceil(seconds * rate) * 2)
-    this.frames = this.out.length / 2
-    const top = { gain: 1 }
-    this.space = this.outside = this.game = this.music = this.voice = this.street = top
-    this.direct = { effects: top, voices: top }
-    this.ready = this.radioReady = true
-    this.ctx = {
-      currentTime: 0,
-      createBuffer: (_, length, hz) => { const data = new Float32Array(length); return { length, hz, getChannelData: () => data } },
-      createBufferSource: () => this.source(),
-      createBiquadFilter: () => this.node({ cutoff: true, frequency: this.param(20000), Q: this.param(1) }),
-      createStereoPanner: () => this.node({ side: true, pan: this.param(0) }),
-    }
-  }
-  param(value) { return { value, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} } }
-  node(extra) { const n = { ...extra, connect: (to) => { n.to = to; return to } }; return n }
-  source() {
-    const s = this.node({ playbackRate: this.param(1) })
-    s.start = (at, offset = 0) => {
-      let gain = 1, pan = 0, cut = 20000
-      for (let n = s.to; n; n = n.to) {
-        if (n.cutoff) cut = Math.min(cut, n.frequency.value)
-        if (n.side) pan += n.pan.value
-        if (typeof n.gain === 'number') gain *= n.gain
-      }
-      const data = s.buffer.getChannelData(0), step = (s.playbackRate.value * s.buffer.hz) / rate
-      const air = biquad('lowpass', cut, 0.7)
-      const soft = offset ? 0.055 * rate : 1
-      for (let i = 0, p = offset * s.buffer.hz; p < data.length - 1; i++, p += step) {
-        const k = Math.floor(p)
-        this.add(at, i, air(data[k] + (data[k + 1] - data[k]) * (p - k)) * gain * Math.min(1, i / soft), pan)
-      }
-    }
-    return s
-  }
-  add(at, i, x, pan) {
-    const f = Math.round(at * rate) + i
-    if (f < 0 || f >= this.frames) return
-    // StereoPannerNode, mono input
-    const angle = ((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4
-    this.out[f * 2] += x * (pan ? Math.cos(angle) : 1)
-    this.out[f * 2 + 1] += x * (pan ? Math.sin(angle) : 1)
-  }
-  bus(to, level) { return { gain: level, to } }
-  gainOf(bus) { let g = 1; for (let n = bus; n; n = n.to) g *= n.gain ?? 1; return g }
-  shot(clip, at, level, pan = 0, speed = 1, to = this.space, duration = Infinity, _sources, offset = 0) {
-    const { samples, channels, frames } = recording(clip)
-    const seconds = Math.min(duration, (frames / rate - offset) / speed), gain = level * this.gainOf(to)
-    const n = Math.floor(seconds * rate), release = Math.min(seconds * 0.36, 0.2) * rate
-    for (let i = 0; i < n; i++) {
-      const p = offset * rate + i * speed, k = Math.floor(p), t = p - k
-      const env = gain * Math.min(1, (n - i) / release)
-      const read = (c) => { const a = samples[k * channels + c] ?? 0; return a + ((samples[(k + 1) * channels + c] ?? 0) - a) * t }
-      if (channels === 1) this.add(at, i, read(0) * env, pan)
-      else { this.add(at, i, read(0) * env, -1); this.add(at, i, read(1) * env, 1) }
-    }
-    return seconds
-  }
-  burst(at, freq, duration, level, pan = 0, to = this.space, attack = 0.005) {
-    const band = biquad('bandpass', freq, 0.85), gain = this.gainOf(to)
-    for (let i = 0; i < duration * rate; i++) {
-      const t = i / rate
-      const env = t < attack ? (level * t) / attack : level * (0.0001 / level) ** ((t - attack) / (duration - attack))
-      this.add(at, i, band(noise()) * env * gain, pan)
-    }
-  }
-  rush(at, duration, level, to = this.space) {
-    let low = 0, band = 0
-    const gain = this.gainOf(to)
-    for (let i = 0; i < duration * rate; i++) {
-      const t = i / rate, hz = 320 * (1900 / 320) ** Math.min(1, t / 0.95)
-      const f = 2 * Math.sin((Math.PI * hz) / rate)
-      low += f * band
-      band += f * (noise() - low - band / 0.6)
-      let env = t < 0.35 ? t / 0.35 : t < 0.95 ? 1 : 0.43 + 0.57 * Math.exp(-(t - 0.95) / 0.5)
-      if (t > duration * 0.56) env *= Math.exp(-(t - duration * 0.56) / 0.6)
-      this.add(at, i, (band / 0.6) * env * level * gain, 0)
-    }
-  }
-  note(wave, at, pitch, duration, level, pan = 0, glide = 1, attack = 0.005, to = this.space, sustain = false) {
-    const gain = this.gainOf(to), rise = Math.min(duration * 0.46, attack), hold = duration * 0.78
-    let phase = 0
-    for (let i = 0; i < duration * rate; i++) {
-      const t = i / rate
-      phase += (pitch * (glide === 1 ? 1 : glide ** Math.min(1, t / (duration * 0.68)))) / rate
-      const p = phase % 1
-      const x = wave === 'sine' ? Math.sin(2 * Math.PI * p) : wave === 'triangle' ? 1 - 4 * Math.abs(((p + 0.25) % 1) - 0.5) : 2 * p - 1
-      const fall = (from, start) => from * (0.0001 / from) ** ((t - start) / (duration - start))
-      const env = t < rise ? (level * t) / rise
-        : sustain ? (t < hold ? level * (1 - (0.24 * (t - rise)) / (hold - rise)) : fall(level * 0.76, hold)) : fall(level, rise)
-      this.add(at, i, x * env * gain, pan)
-    }
-  }
+  used.add(id)
+  const { file, channels } = local ? cue.original ?? cue : cue
+  if (!pcm.has(file)) pcm.set(file, readWav(join(root, file), channels))
+  return pcm.get(file)
 }
 
-// ---------------------------------------------------------------- rooms
-
-/** A stairwell: a handful of hard early returns, then a tail that loses its top. */
-function room(input, { early, decay, bright, wet, flutter = 0 }) {
-  const n = input.length, out = Float32Array.from(input)
-  for (const [ms, gain] of early) {
-    const d = Math.round((ms / 1000) * rate), soften = biquad('lowpass', bright, 0.7)
-    for (let i = d; i < n; i++) out[i] += soften(input[i - d]) * gain
-  }
-  // Four combs of unequal length into two allpasses
-  const combs = [1557, 1867, 2131, 2473].map((d) => ({ line: new Float32Array(d), at: 0, low: 0, back: 10 ** ((-3 * d) / rate / decay) }))
-  const damp = Math.exp((-2 * Math.PI * bright) / rate)
-  const passes = [241, 83].map((d) => ({ line: new Float32Array(d), at: 0 }))
-  for (let i = 0; i < n; i++) {
-    let sum = 0
-    for (const c of combs) {
-      const y = c.line[c.at]
-      c.low = y * (1 - damp) + c.low * damp
-      c.line[c.at] = input[i] + c.low * c.back
-      c.at = (c.at + 1) % c.line.length
-      sum += y
-    }
-    for (const p of passes) {
-      const y = p.line[p.at], x = sum + y * 0.6
-      p.line[p.at] = x
-      p.at = (p.at + 1) % p.line.length
-      sum = y - x * 0.6
-    }
-    out[i] += sum * wet
-  }
-  if (flutter) {
-    // Two bare parallel walls
-    const d = Math.round(0.058 * rate)
-    for (let i = d; i < n; i++) out[i] += out[i - d] * flutter
-  }
-  return out
-}
+// ---------------------------------------------------------------- pipes and water
 
 /** What each landing of Scara B does to a knock on the riser. */
 const floors = {
@@ -221,7 +66,6 @@ function tap(floor, hz, strength = 1) {
     }
   return room(mono(f.out), voice.room)
 }
-const mono = (stereo) => { const m = new Float32Array(stereo.length / 2); for (let i = 0; i < m.length; i++) m[i] = (stereo[i * 2] + stereo[i * 2 + 1]) / 2; return m }
 
 /** Water reaching one floor: trapped air knocks its way out, then the pipe fills. The column of air above the
  * water shortens as it rises, so the note climbs the way a bottle does under a tap. */
@@ -250,38 +94,19 @@ function rise(floor, of = 5) {
   return room(mono(f.out), { early: [[8, 0.4], [17, 0.3], [31, 0.2]], decay: 1.1 + 0.25 * floor, bright: 1700 + (3600 * floor) / of, wet: 0.13 })
 }
 
-/** Seamless: the tail is folded over the head. */
-function fold(samples, seconds) {
-  const n = Math.round(seconds * rate), out = samples.slice(0, n)
-  for (let i = 0; i + n < samples.length; i++) {
-    const t = i / (samples.length - n)
-    out[i] = samples[i] * Math.sqrt(t) + samples[i + n] * Math.sqrt(1 - t)
-  }
-  return out
-}
-function flow(seconds, bands, wobble) {
-  const n = Math.round((seconds + 1) * rate), out = new Float32Array(n)
-  for (const [hz, q, gain] of bands) {
-    const band = biquad('bandpass', hz, q)
-    let slow = 0
-    for (let i = 0; i < n; i++) {
-      slow += (noise() - slow) * 0.0006
-      out[i] += band(noise()) * gain * (1 + wobble * slow * 22)
-    }
-  }
-  return fold(out, seconds)
-}
-
 // ---------------------------------------------------------------- the list
 
 const made = {}
+const local = Object.values(manifest.cues).some((c) => c.original && existsSync(join(root, c.original.file)))
 /** Level is already in the file, so play it at 1. */
-function save(id, samples, channels, { category = 'foley', group = 'effects', trigger, loop = false, source = 'Synthesis made for the original game, rendered offline', gain = 1 }) {
+function save(id, file, samples, channels, loop, gain, level) {
   let peak = 0
   for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs((samples[i] *= gain)))
   if (!(peak > 0.001)) throw Error(id + ' is silent')
-  let level = 1
-  if (peak > 0.9) { level = peak / 0.9; for (let i = 0; i < samples.length; i++) samples[i] /= level }
+  // Both versions of a composite are played at the level of the public one.
+  level ??= Math.max(1, peak / 0.9)
+  const bend = peak / level > 0.98
+  for (let i = 0; i < samples.length; i++) samples[i] = bend ? 0.95 * Math.tanh(samples[i] / level / 0.95) : samples[i] / level
   if (!loop) {
     // Trim the silent end
     let end = samples.length / channels
@@ -290,18 +115,34 @@ function save(id, samples, channels, { category = 'foley', group = 'effects', tr
     const n = samples.length / channels, release = Math.min(n, 0.03 * rate)
     for (let i = 0; i < release; i++) for (let c = 0; c < channels; c++) samples[(n - 1 - i) * channels + c] *= i / release
   }
-  const file = `SourceArt/Audio/foley/${id}.wav`, duration = +(samples.length / channels / rate).toFixed(4)
+  const duration = +(samples.length / channels / rate).toFixed(4)
   wav(join(root, file), samples, channels)
-  made[id] = { id, file, asset: `/Game/Audio/Cues/foley/${id}`, bank: 'foley', speaker: '', text: '', english: '', duration,
-    loop: loop ? [0, duration] : null, channels, lufs: +loudness(samples, channels).toFixed(1), category, group, priority: 40,
-    level: +level.toFixed(3), trigger, licence: 'Project original, with CC0-1.0 recordings where the original layers them', source }
+  return [{ file, duration, loop: loop ? [0, duration] : null, channels, lufs: +loudness(samples, channels).toFixed(1) }, level]
 }
 rmSync(join(root, 'SourceArt/Audio/foley'), { recursive: true, force: true })
-function render(id, seconds, play, { stereo = false, ...about } = {}) {
-  seed = [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
-  const f = new Offline(seconds)
-  const result = play(f)
-  save(id, result instanceof Float32Array ? result : stereo ? f.out : mono(f.out), stereo ? 2 : 1, about)
+function render(id, seconds, play, { stereo = false, category = 'foley', group = 'effects', trigger, loop = false,
+  source = 'Synthesis made for the original game, rendered offline', gain = 1 } = {}) {
+  const channels = stereo ? 2 : 1
+  const samples = (from) => {
+    seedWith(id)
+    used.clear()
+    Offline.recording = takes(from)
+    const f = new Offline(seconds), result = play(f)
+    return result instanceof Float32Array ? result : stereo ? f.out : mono(f.out)
+  }
+  const [{ file, duration, loop: turn, lufs }, level] = save(id, `SourceArt/Audio/foley/${id}.wav`, samples(false), channels, loop, gain)
+  const uses = [...used].sort(), stays = uses.some((u) => manifest.cues[u].original)
+  let original = manifest.cues[id]?.original
+  if (stays && local) {
+    const [take] = save(id, `Local/Audio/original/foley/${id}.wav`, samples(true), channels, loop, gain, level)
+    original = { ...take, origin: 'elevenlabs', licence: 'Project original', source: 'ElevenLabs Sound Effects v3 layered with synthesis made for the original game' }
+  }
+  const gemini = uses.some((u) => manifest.cues[u].origin === 'gemini')
+  if (gemini) throw Error(id + ' layers a voice')
+  made[id] = { id, file, asset: `/Game/Audio/Cues/foley/${id}`, bank: 'foley', speaker: '', text: '', english: '', duration,
+    loop: turn, channels, lufs, category, group, priority: 40, level: +level.toFixed(3), trigger,
+    origin: uses.length ? 'cc0' : 'synthesis', licence: uses.length ? 'Project original, with CC0-1.0 recordings in some layers' : 'Project original',
+    source, uses, ...(stays ? { original } : {}) }
 }
 const neighbourhood = { supper() {} }
 
@@ -357,7 +198,7 @@ for (const kind of ['bearRoar', 'bearSnarl', 'bearSwipe', 'bearHurt', 'bowDraw',
     render(kind + (kind.startsWith('bear') ? i : ''), 2.4, (f) => { new WildSounds(f).play(kind, 0, 1, 0, 0) }, { category: 'action', trigger: 'action:' + kind })
 render('wings', 1.6, (f) => {
   // The original's flock: five birds, each slowing as it leaves.
-  const { samples, frames } = recording('fxBird')
+  const { samples, frames } = Offline.recording('fxBird')
   for (let b = 0; b < 5; b++) {
     const start = 0.064 + b * (0.031 + Math.random() * 0.022), length = 0.83 + Math.random() * 0.35, speed = 0.972 + Math.random() * 0.122, close = 0.39 - 0.036 * b
     for (let i = 0, p = (b % 3) * 0.15 * rate; i < length * rate; i++) {
