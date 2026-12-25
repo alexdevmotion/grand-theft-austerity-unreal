@@ -33,6 +33,7 @@ else missing "Unreal Engine 5.9 in $UE_ROOT" "Install 5.9 with the Epic Games La
 if command -v git-lfs > /dev/null; then ok "$(git lfs version | cut -d' ' -f1)"; else missing "Git LFS" "Run: brew install git-lfs"; fi
 command -v python3 > /dev/null && ok "$(python3 --version)" || missing "python3" "It comes with Xcode's command line tools."
 if [ -x "$BLOOD_HOME/blood" ]; then ok "Blood in $BLOOD_HOME (build-sim.sh checks its version and SHA-256)"; else ok "Blood 0.0.22 will be downloaded to $BLOOD_HOME"; fi
+if command -v blender > /dev/null || [ -x /Applications/Blender.app/Contents/MacOS/Blender ]; then ok "Blender"; else printf '  optional %s\n' "Blender. Without it distant cars are plain boxes. Run: brew install --cask blender"; fi
 free=$(df -g . | awk 'NR==2 {print $4}')
 if [ "$free" -ge 40 ]; then ok "$free GB free"; else missing "40 GB of free disk space (found $free)" "The derived data and the package need it."; fi
 [ $bad = 0 ] || { echo "Install what is missing, then run this again."; exit 1; }

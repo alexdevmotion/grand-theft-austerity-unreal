@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rebuild every generated Unreal asset in Content/ from SourceArt/, Data/ and Tools/unreal/build_*.py.
-# Usage: Tools/build-content.sh [area ...]     no arguments builds everything, the world last.
+# Usage: Tools/build-content.sh [area ...]     no arguments builds everything, in an order that works from nothing.
 #        --changed skips an area whose script and inputs match the last successful build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,13 +10,13 @@ for arg in "$@"; do
   case $arg in --changed) changed=1 ;; *) areas+=("$arg") ;; esac
 done
 if [ ${#areas[@]} -eq 0 ]; then
-  for script in Tools/unreal/build_*.py; do
+  # Streets, story and ui use materials of the world, and streets makes its distant cars from the vehicles.
+  # Without those they leave parts out and still succeed. World and vehicles need no other area.
+  for script in Tools/unreal/build_world.py Tools/unreal/build_vehicles.py Tools/unreal/build_*.py; do
     [ -e "$script" ] || continue
     area=${script##*/build_}; area=${area%.py}
-    [ "$area" = world ] || areas+=("$area")
+    [[ " ${areas[*]-} " = *" $area "* ]] || areas+=("$area")
   done
-  # The map places what the other areas import.
-  [ -e Tools/unreal/build_world.py ] && areas+=(world)
 fi
 
 stamps=Saved/ContentStamps; logs=Saved/Logs/content
@@ -58,6 +58,8 @@ for area in ${areas[@]+"${areas[@]}"}; do
   if "${run[@]}" > "$log" 2>&1 && ! grep -qE 'LogPython: Error|Traceback \(most recent call last\)' "$log"; then
     echo "$print" > "$stamps/$area"
     echo "[content] $area done in $((SECONDS - start)) s"
+    # A part that was left out is not an error for the engine, so say it here.
+    grep -oE 'no Blender, so .*|UI workshop: skipped, .*' "$log" | sed "s/^/[content] $area: /" || true
   else
     rm -f "$stamps/$area"; failed+=("$area")
     echo "[content] $area FAILED, see $log"

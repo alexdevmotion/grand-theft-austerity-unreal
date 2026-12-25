@@ -9,6 +9,7 @@ The game builds from a clone with no hand-made steps. Unreal assets are not in t
 - Unreal Engine 5.9. Set `UE_ROOT` if it is not in `/Users/Shared/Epic Games/UE_5.9`.
 - Git LFS (`brew install git-lfs`). Without it the art arrives as small text files.
 - Blood 0.0.22. The build downloads the pinned release and checks its SHA-256. Set `BLOOD_HOME` to use your own copy.
+- Blender, if you want distant cars in their real shape (`brew install --cask blender`). Without it the game draws them as plain boxes.
 
 You need no Apple developer account. The app is signed to run locally.
 
@@ -17,6 +18,26 @@ You need no Apple developer account. The app is signed to run locally.
     git clone https://github.com/alexdevmotion/grand-theft-austerity-unreal.git
     cd grand-theft-austerity-unreal
     Tools/bootstrap.sh
+
+One full run from the public address, without a login, took 1 h 43 min on the reference machine (25 December 2026, commit 5fbddd2):
+
+| Step | Time |
+| --- | --- |
+| `git clone` | 7 s |
+| Check of the tools | 4 s |
+| Art, 1544 files from the release archive | 15 min |
+| Blood library | 2 s |
+| C++ | 11 min |
+| Audio | 5 min 19 s |
+| Away scenes, test course | 1 min 40 s |
+| People | 14 min 30 s |
+| Story, streets, interface | 46 s, but see below |
+| Vehicles | 3 min 29 s |
+| World and map | 50 min |
+
+Your times will differ. Two things made this run slower: up to two games at a time and two package builds ran beside it, and it had a low priority for the second half. One thing made it faster: Unreal's shared cache on this Mac already held data from earlier builds, which a new Mac has to make first. The folder was 10 GB at the end.
+
+That run built streets, story and interface before the world and the vehicles, and so left parts of them out without an error. `Tools/build-content.sh` now starts with the world. In the right order streets takes about 3 minutes, most of it for the distant cars. If your clone is older than this change, delete `Content/Streets`, `Content/Story`, `Content/UI` and the files `streets`, `story` and `ui` in `Saved/ContentStamps`, then run `Tools/bootstrap.sh` again.
 
 `Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app.
 
