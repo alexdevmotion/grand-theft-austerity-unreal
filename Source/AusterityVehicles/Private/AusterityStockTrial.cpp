@@ -8,6 +8,7 @@
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Curves/RichCurve.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -113,6 +114,8 @@ void AAusterityStockTrial::StartFromCommandLine(UWorld& World)
 	Trial->Folder = Folder;
 	Trial->Yard = World.SpawnActor<AAusterityCourse>();
 	AAusterityCourse::KeepPeopleOut();
+	// The stock suspension hangs on constraints that the engine only makes for a skeletal mesh. Without them it has a spring force of its own.
+	if (IConsoleVariable* Springs = IConsoleManager::Get().FindConsoleVariable(TEXT("p.Vehicle.DisableConstraintSuspension"))) Springs->Set(1, ECVF_SetByCode);
 	World.GetTimerManager().SetTimerForNextTick(Trial, &AAusterityStockTrial::Begin);
 }
 
@@ -186,6 +189,8 @@ void AAusterityStockTrial::Tick(float Dt)
 	}
 	else
 	{
+		// It only knows how to wake a skeletal mesh.
+		Stock->Chassis->WakeRigidBody();
 		Stock->Movement->SetSteeringInput(Steer);
 		Stock->Movement->SetThrottleInput(Throttle);
 		Stock->Movement->SetBrakeInput(Brake);

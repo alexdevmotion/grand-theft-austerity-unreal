@@ -472,7 +472,8 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 	{
 		const double At = Number(Run.Section, TEXT("at"));
 		const double Gone = (Car->GetActorLocation() - StartOf(Run.Section->GetStringField(TEXT("id"))).GetLocation()).Size2D() / 100;
-		Hand.Pace = (Pace + 1.5) / 3.6;
+		// Aim past the speed, or the driver would close in on it for ever without reaching the mark.
+		Hand.Pace = (Pace + (Phase == 0 && At <= 0 ? 8 : 1.5)) / 3.6;
 		if (Phase == 0 && ((At <= 0 && Kmh >= Pace) || (At > 0 && Gone >= At))) Phase = 1, Mark = Clock, MarkPlace = Car->GetActorLocation();
 		Out = Hand.Follow(*Car, Line, Dt);
 		if (Phase == 1) Out.Throttle = 0, Out.Brake = 1;

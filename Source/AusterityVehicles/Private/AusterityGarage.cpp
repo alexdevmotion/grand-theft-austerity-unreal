@@ -148,7 +148,7 @@ void AAusterityTurntable::Build()
 	Look.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Look.AutoExposureApplyPhysicalCameraExposure = false;
 	Look.bOverride_AutoExposureBias = true;
-	Look.AutoExposureBias = -5.2f;
+	Look.AutoExposureBias = -4.5f;
 	Look.bOverride_VignetteIntensity = true;
 	Look.VignetteIntensity = 0.45f;
 	Eye->PostProcessBlendWeight = 1;

@@ -7,6 +7,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -33,6 +34,8 @@ namespace
 		UGameInstance* Instance = nullptr;
 		UWorld* World = nullptr;
 		TArray<FAusterityEvent> Heard;
+		/** The fastest a car moved while somebody got in or out, m/s. */
+		float Shoved = 0;
 
 		FYard()
 		{
@@ -67,7 +70,17 @@ namespace
 		ADefaultPawn* Walker(const FVector& Feet)
 		{
 			ADefaultPawn* Pawn = World->SpawnActor<ADefaultPawn>(Feet + FVector(0, 0, 40), FRotator::ZeroRotator);
+			// Like the bodies in the game: cars see it and it does not shove them.
+			Pawn->GetCollisionComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 			return Pawn;
+		}
+		APlayerController* Player(APawn* Body)
+		{
+			APlayerController* Control = World->SpawnActor<APlayerController>();
+			// Without this the engine takes it for somebody on another machine and sends the camera there and back for ever.
+			Control->SetAsLocalPlayerController();
+			Control->Possess(Body);
+			return Control;
 		}
 		AAusterityCar* Car(int32 Style, const FVector& Where = FVector::ZeroVector, float Yaw = 0)
 		{
@@ -116,6 +129,7 @@ namespace
 					Body->SetActorLocationAndRotation(Pose.Body.GetLocation() + FVector(0, 0, 40), Pose.Body.Rotator());
 				}
 				Step();
+				Shoved = FMath::Max(Shoved, float(Car->GetVelocity().Size() / 100));
 			}
 			return -1;
 		}
@@ -176,7 +190,7 @@ bool FDriveBoardTest::RunTest(const FString&)
 	const float Took = Yard.Follow(Car, Ilie, 8, &Phases);
 	TestTrue(FString::Printf(TEXT("At the wheel after %.1f s"), Took), Took > 1 && Took < 6);
 	TestEqual(TEXT("Walked, then entered"), Phases, TArray<EAusterityBoarding>{EAusterityBoarding::Walking, EAusterityBoarding::Entering});
-	TestTrue(FString::Printf(TEXT("Ilie is the driver. Told: \"%s\""), *Yard.Told()), Car->DriverActor() == Ilie);
+	TestTrue(FString::Printf(TEXT("Ilie is the driver. Told: \"%s\", the car moved at up to %.2f m/s"), *Yard.Told(), Yard.Shoved), Car->DriverActor() == Ilie);
 	TestEqual(TEXT("The door opened once"), Yard.Heard.FilterByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("vehicle.door") && Event.Value > 0; }).Num(), 1);
 	Yard.Tick(1);
 	TestTrue(TEXT("and shut"), Car->DoorOpen(-1) == 0 && Car->DoorOpen(1) == 0);
@@ -207,8 +221,7 @@ bool FDriveHandsTest::RunTest(const FString&)
 	AAusterityCar* Car = Yard.Car(0);
 	Yard.Tick(1);
 	ADefaultPawn* Ilie = Yard.Walker(FVector(50, -300, 0));
-	APlayerController* Player = Yard.World->SpawnActor<APlayerController>();
-	Player->Possess(Ilie);
+	APlayerController* Player = Yard.Player(Ilie);
 	TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
 	Yard.Follow(Car, Ilie, 8);
 	TestTrue(FString::Printf(TEXT("The player has the car. Told: \"%s\""), *Yard.Told()), Player->GetPawn() == Car);
@@ -229,7 +242,7 @@ bool FDrivePasserTest::RunTest(const FString&)
 	const FNoCrowd Empty;
 	FYard Yard;
 	// The crowd only works round a player.
-	Yard.World->SpawnActor<APlayerController>()->Possess(Yard.Walker(FVector(0, -2000, 0)));
+	Yard.Player(Yard.Walker(FVector(0, -2000, 0)));
 	AAusterityCar* Car = Yard.Car(0);
 	Yard.Tick(1);
 	Car->SetDriver(EAusterityDriver::Civilian, nullptr);

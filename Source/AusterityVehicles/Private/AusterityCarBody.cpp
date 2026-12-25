@@ -16,6 +16,8 @@
 
 namespace
 {
+	/** Candela, for the exposure of our nights. Other cars' lamps throw no shadows, so they shine through a car in front onto its windscreen. */
+	constexpr float MyBeam = 2400, TheirBeam = 700;
 	UStaticMesh* Shape(const TCHAR* Name)
 	{
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));
@@ -132,12 +134,13 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 		USpotLightComponent* Beam = NewObject<USpotLightComponent>(&Car, Side < 0 ? TEXT("BeamL") : TEXT("BeamR"), RF_Transient);
 		Beam->SetMobility(EComponentMobility::Movable);
 		Beam->SetupAttachment(Car.GetRootComponent());
-		Beam->SetRelativeLocationAndRotation(FVector(Size.X / 2 - 4, Side * Size.Y * 0.34, 62), FRotator(-3.2, Side * 1.5, 0));
+		// In front of the bumper, or the shadowed one would only light the inside of its own headlamp.
+		Beam->SetRelativeLocationAndRotation(FVector(Size.X / 2 + 3, Side * Size.Y * 0.34, 62), FRotator(-1.6, Side * 1.5, 0));
 		Beam->SetIntensityUnits(ELightUnits::Candelas);
-		Beam->SetIntensity(9000);
+		Beam->SetIntensity(MyBeam);
 		Beam->SetLightColor(FLinearColor(1.0f, 0.83f, 0.6f));
-		Beam->SetInnerConeAngle(9);
-		Beam->SetOuterConeAngle(33);
+		Beam->SetInnerConeAngle(6);
+		Beam->SetOuterConeAngle(27);
 		Beam->SetAttenuationRadius(6500);
 		Beam->SetSourceRadius(6);
 		Beam->SetCastShadows(Side < 0);
@@ -297,8 +300,8 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 	const bool bPower = Car.VehicleStatus().Fuel >= 0;
 	Glow = FMath::FInterpTo(Glow, Car.bHeadlamps && bPower ? 1 : 0, Dt, 14);
 	Tell(TEXT("Headlamps"), Glow);
-	const float Tail = Car.bHeadlamps ? 0.22f : 0;
-	Tell(TEXT("Brake"), Frame.Brake > 0.04f && Frame.Gear >= 0 ? 1 : Tail);
+	// The lens takes its tail light from the headlamp switch.
+	Tell(TEXT("Brake"), Frame.Brake > 0.04f && Frame.Gear >= 0 ? 1 : 0);
 	Tell(TEXT("Reverse"), Frame.Gear < 0 && Frame.bEngineOn ? 1 : 0);
 	Tell(TEXT("Dash"), Car.bHeadlamps ? 1 : 0.12f);
 	Tell(TEXT("Wetness"), Rain);
@@ -322,7 +325,7 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 		const bool bMine = Car.VehicleStatus().Driver == EAusterityDriver::Player;
 		const bool bShow = bLit && !bOut && (bMine || Side == 0);
 		if (Beam->IsVisible() != bShow) Beam->SetVisibility(bShow);
-		if (bShow) Beam->SetIntensity(9000 * Glow);
+		if (bShow) Beam->SetIntensity((bMine ? MyBeam : TheirBeam) * Glow);
 	}
 }
 
