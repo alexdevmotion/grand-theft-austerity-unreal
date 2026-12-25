@@ -32,4 +32,4 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 
 ## A crash seen once
 
-On 25 December the packaged game stopped with a segmentation fault 106 seconds into the rally. The report names a check of the engine on a background render task, `FSceneCullingBuilder::ProcessPostSceneUpdate`, `UploadDataProxy == nullptr`. It reads like a race in the asynchronous culling update; no code of the game is in the stack. `r.SceneCulling.Async.Update=0` would take that update off the background task. Nobody has tried whether it helps.
+On 25 December the packaged game stopped with a segmentation fault 106 seconds into the rally. The report names a check of the engine on a background render task, `FSceneCullingBuilder::ProcessPostSceneUpdate`, `UploadDataProxy == nullptr`. It reads like a race in the asynchronous culling update; no code of the game is in the stack. From the fifth package on `r.SceneCulling.Async.Update=0` takes that update off the background task. Whether that prevents the crash has not been shown yet.
