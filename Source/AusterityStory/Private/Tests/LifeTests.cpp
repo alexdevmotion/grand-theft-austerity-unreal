@@ -1,7 +1,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AusterityEvents.h"
+#include "AusterityInterfaces.h"
 #include "AusterityLife.h"
+#include "EngineUtils.h"
 #include "LifeData.h"
 #include "Misc/FileHelper.h"
 #include "StoryJson.h"
@@ -477,6 +479,74 @@ bool FLifeKeptTest::RunTest(const FString&)
 	Day.Until([&] { return Day.Story()->IsRunning(); });
 	TestTrue(TEXT("The bag came along"), Day.Has(ELifeItem::Tinned) == 1);
 	TestFalse(TEXT("No outing was written"), IFileManager::Get().FileExists(*(Folder / TEXT("outing.save"))));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLifeSundayTest, "Austerity.Story.Life.Sunday", Flags)
+bool FLifeSundayTest::RunTest(const FString&)
+{
+	using EPhase = FLifeSunday::EPhase;
+	const FString Folder = Scratch(TEXT("sunday"));
+	TestTrue(TEXT("Odd and even plates"), FLifeSunday::Parity(TEXT("1-B-2436")) == 0 && FLifeSunday::Parity(TEXT("B 107 PAC")) == 1);
+	double Litres = 0;
+	{
+		FDay Day(*this, Folder);
+		Day.Start(TEXT("works"));
+		FLifeSunday& Sunday = Day.Life.Sunday;
+		Day.Press(TEXT("peco"));
+		Day.Pick(TEXT("Dacia mea"));
+		TestEqual(TEXT("The car is in the bay"), Day.Life.Tracked(), FName(TEXT("car")));
+		AActor* Car = nullptr;
+		for (TActorIterator<AActor> It(Day.World); It; ++It)
+			if (const IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(*It); Wheel && FVector::Dist2D(It->GetActorLocation(), FLifeSunday::Lane(-18).At) < 300) Car = *It;
+		if (!TestNotNull(TEXT("There it stands"), Car)) return false;
+		StoryWorld::PutInCar(Day.World, Car);
+		Day.Tick();
+		TestTrue(TEXT("At the tail of the line"), Sunday.CanJoin() && Sunday.Plate() == TEXT("1-B-8130"));
+		Sunday.Use();
+		TestEqual(TEXT("The coupon"), Day.Life.Page(), FName(TEXT("coupon")));
+		Day.Pick(TEXT("Numere impare"));
+		TestTrue(TEXT("Not on an odd Sunday"), Sunday.Phase() == EPhase::None && !Day.Life.Reply().IsEmpty());
+		Day.Pick(TEXT("Numere pare"));
+		TestTrue(TEXT("Three ahead"), Sunday.Phase() == EPhase::Queue && Sunday.Ahead() == 3 && Day.State()->bPlayerLocked);
+		TestTrue(TEXT("The line moves on its own"), Day.Until([&] { return Sunday.Ahead() == 2; }, 6));
+		Sunday.Use();
+		Sunday.Use();
+		TestTrue(TEXT("At the pump"), Sunday.Phase() == EPhase::Pump && FVector::Dist2D(Car->GetActorLocation(), FLifeSunday::Lane(0).At) < 60);
+		Sunday.Use();
+		Day.Run(1);
+		Sunday.Use();
+		TestTrue(TEXT("Five litres at least"), Sunday.Phase() == EPhase::Pump);
+		Day.Until([&] { return Sunday.Litres() > 7; }, 6);
+		Sunday.Use();
+		TestTrue(TEXT("On the road"), Sunday.Phase() == EPhase::Drive && !Day.State()->bPlayerLocked);
+		const FVector Goal = Sunday.Target().At;
+		for (int32 I = 0; I < 400 && FVector::Dist2D(Car->GetActorLocation(), Goal) > 1000; I++)
+		{
+			const FVector Here = Car->GetActorLocation();
+			Car->SetActorLocation(Here + (Goal - Here).GetSafeNormal2D() * 800, false, nullptr, ETeleportType::TeleportPhysics);
+			Day.Tick();
+			if (I == 60) Day.Life.SaveOuting();
+		}
+		TestTrue(TEXT("At the gate with fuel to spare"), Sunday.HasArrived() && Sunday.Remaining() > 1 && Sunday.Remaining() < 5);
+		Day.Run(1);
+		Litres = Sunday.Litres();
+		Sunday.Use();
+		TestTrue(TEXT("The bill adds up"), Day.Life.Page() == TEXT("waybill") && Day.State()->Money() == 75 + 153 + 25 - FMath::RoundToInt32(Litres * 9) && Day.Book().Sundays == 1);
+	}
+	// Half way there a saved errand goes on.
+	const TSharedPtr<FJsonObject> Saved = StoryJson::Make({ { TEXT("litres"), 7.0 }, { TEXT("remaining"), 4.0 }, { TEXT("metres"), 800.0 }, { TEXT("clean"), true }, { TEXT("condition"), 90 } });
+	FDay Later(*this, Folder);
+	Later.Start(TEXT("works"));
+	StoryWorld::PutInCar(Later.World, Later.State()->StoryVehicle.Get());
+	Later.Tick();
+	Later.Life.Sunday.Load(*Saved);
+	TestTrue(TEXT("The errand goes on"), Later.Life.Sunday.Phase() == EPhase::Drive && Later.Life.Sunday.Remaining() == 4);
+	Later.Life.Cancel();
+	TestTrue(TEXT("X puts it down for free"), Later.Life.Sunday.Phase() == EPhase::None && Later.State()->Money() == 75);
+	Saved->SetNumberField(TEXT("remaining"), 12);
+	Later.Life.Sunday.Load(*Saved);
+	TestTrue(TEXT("A forged coupon is worthless"), Later.Life.Sunday.Phase() == EPhase::None);
 	return true;
 }
 

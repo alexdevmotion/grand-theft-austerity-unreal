@@ -4,6 +4,9 @@
 #include "AusterityEvents.h"
 #include "AusterityInterfaces.h"
 #include "AusterityLife.h"
+#include "AusterityMerits.h"
+#include "AusterityNight.h"
+#include "AusterityPlan.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
 #include "Engine/World.h"
@@ -71,14 +74,26 @@ void UAusterityStory::Deinitialize()
 
 void UAusterityStory::OnSession(const FAusterityEvent& Event)
 {
+	// A menu in the running level asks for "outing:line". The title loads the level again with "?Start=outing?Outing=line".
 	const FString Id = Event.Id.ToString();
-	if (Event.Id == TEXT("continue") && Continue()) return;
-	if (Event.Id == TEXT("story") || Event.Id == TEXT("new") || Event.Id == TEXT("continue")) return Begin();
+	FString Kind = Id, Route;
+	if (!Id.Split(TEXT(":"), &Kind, &Route) && Event.Name == TEXT("session.start"))
+		if (const TCHAR* Asked = GetWorld()->URL.GetOption(TEXT("Outing="), nullptr)) Route = Asked;
+
+	const bool bCity = Kind != TEXT("title") && Kind != TEXT("course");
+	UAusterityMerits::Get(this)->Open(bCity);
+	UAusterityPlan* Plan = UAusterityPlan::Get(this);
+	UAusterityNight* Night = UAusterityNight::Get(this);
+	Plan->Open(bCity);
+	Night->Open(bCity);
+	if (Kind == TEXT("continue") && Continue()) return;
+	if (Kind == TEXT("story") || Kind == TEXT("new") || Kind == TEXT("continue")) return Begin();
 	Stop();
-	if (!Id.StartsWith(TEXT("outing"))) return;
-	// "outing" alone goes back to the last one. "outing:sea" starts that one fresh.
-	const FString Route = Id.RightChop(7);
-	if (!Life()->BeginOuting(FName(Route)) && !Life()->ResumeOuting()) Life()->BeginOuting(TEXT("line"));
+	if (Kind != TEXT("outing") && Kind != TEXT("job") && Kind != TEXT("night")) return;
+	const FName Place(Route);
+	if (Plan->QuickStart(Place) || Night->QuickStart(Place) || Life()->BeginOuting(Place)) return;
+	// "outing" alone goes back to the last one.
+	if (!Life()->ResumeOuting()) Life()->BeginOuting(TEXT("line"));
 }
 
 // ---- Starting, stopping and arriving ----
@@ -256,7 +271,8 @@ void UAusterityStory::Tick(float Seconds)
 	if (Notice && !State()->HasPanel() && !StoryWorld::IsDriving(this))
 	{
 		Revision = 1;
-		State()->OpenPanel(TEXT("accounting"), StoryJson::Text(StoryPanels::Accounting(Rules, Notice->Minutes, Notice->Fines, 0, 0, Revision)),
+		const FPlanArchive& Archive = UAusterityPlan::Get(this)->Archive;
+		State()->OpenPanel(TEXT("accounting"), StoryJson::Text(StoryPanels::Accounting(Rules, Notice->Minutes, Notice->Fines, Archive.Annexes(), Archive.Tapes(), Revision)),
 			FAusterityPanelResult());
 		State()->bPlayerLocked = true;
 		Notice.Reset();
@@ -725,7 +741,7 @@ void UAusterityStory::UpdateObjective()
 	const uint32 Now = Rules.State.stage;
 	const FStoryBeat& Beat = Script.Beat(Now, Rules.State.supply);
 	FAusterityObjective Next;
-	const TOptional<FAusterityObjective> Errand = IsRestricted() || State()->Stars() ? TOptional<FAusterityObjective>() : Life()->Status(Rules.State.stage != AUS_STAGE_FREE);
+	const TOptional<FAusterityObjective> Errand = IsRestricted() ? TOptional<FAusterityObjective>() : Life()->Errand(Rules.State.stage != AUS_STAGE_FREE);
 	Next.Id = Stage();
 	Next.Act = Script.Acts.IsValidIndex(Beat.Act) ? Script.Acts[Beat.Act] : FString();
 	Next.Title = Beat.Title;
@@ -747,7 +763,7 @@ void UAusterityStory::UpdateObjective()
 		Next.Hint = TEXT("Drive to Alimentara. Or park, get out with F and press B for the bus.");
 	if (Errand) Next = *Errand;
 	const FAusterityObjective& Shown = State()->Objective();
-	if (Shown.Id == Next.Id && Shown.Title == Next.Title && Shown.Hint == Next.Hint && FMath::Abs(Shown.Progress - Next.Progress) < 0.004f
+	if (Shown.Id == Next.Id && Shown.Act == Next.Act && Shown.Title == Next.Title && Shown.Hint == Next.Hint && FMath::Abs(Shown.Progress - Next.Progress) < 0.004f
 		&& FVector::DistSquared(Shown.Marker, Next.Marker) < 2500)
 		return;
 	State()->SetObjective(Next);
