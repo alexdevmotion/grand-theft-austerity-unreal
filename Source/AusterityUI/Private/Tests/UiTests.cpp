@@ -19,6 +19,7 @@
 #include "UiPrint.h"
 #include "UiRoute.h"
 #include "UiStage.h"
+#include "UiStrip.h"
 #include "UiTape.h"
 #include "Widgets/SVirtualWindow.h"
 
@@ -134,6 +135,21 @@ bool FAusterityUiSettingsTest::RunTest(const FString&)
 	TestEqual(TEXT("the other one swaps"), Controls->Find(Other)->Key, Interact);
 	Controls->ResetBindings();
 	TestEqual(TEXT("back to E"), Controls->Find(TEXT("interact"))->Key, Interact);
+	return true;
+}
+
+/** Keys in somebody else's sentence, and the plate at the top. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiStripTest, "Austerity.UI.Strip", Quick)
+bool FAusterityUiStripTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("letters become controls"), UiPrint::Keyed(TEXT("Urși!   /   7  Bow   ·   8  Bear spray"), false), FString(TEXT("Urși!   /   {weapon_7} Bow   ·   {weapon_8} Bear spray")));
+	TestEqual(TEXT("at the wheel the same letter is another control"), UiPrint::Keyed(TEXT("Radio   /   R   Tune"), true), FString(TEXT("Radio   /   {radio} Tune")));
+	TestEqual(TEXT("a sentence stays a sentence"), UiPrint::Keyed(TEXT("A checkpoint was saved. The Ministry was not told."), false), FString(TEXT("A checkpoint was saved. The Ministry was not told.")));
+	const TArray<UiPrint::FHint> Row = UiPrint::Spoken(TEXT("Turn round   ·   T  Back on the road, +5 s"), true);
+	TestTrue(TEXT("a hint in two parts"), Row.Num() == 2 && Row[0] == UiPrint::FHint{TEXT("="), TEXT("Turn round")} && Row[1] == UiPrint::FHint{TEXT("call"), TEXT("Back on the road, +5 s")});
+	const FUiStrip::FBoard Board = FUiStrip::Read(TEXT(R"({"title": "1:42.36", "stops": ["A", "B"], "at": 0.5, "bend": "hairpin", "left": true, "metres": 84})"));
+	TestTrue(TEXT("the plate"), Board.Title == TEXT("1:42.36") && Board.Stops.Num() == 2 && Board.At == 0.5f && Board.Progress < 0 && Board.Count < 0);
+	TestTrue(TEXT("the bend"), Board.Bend == TEXT("hairpin") && Board.bLeft && Board.Metres == 84);
 	return true;
 }
 
