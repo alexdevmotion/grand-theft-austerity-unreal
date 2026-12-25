@@ -1,5 +1,6 @@
 #include "AusterityNight.h"
 
+#include "Algo/Count.h"
 #include "AusterityAxes.h"
 #include "AusterityControls.h"
 #include "AusterityEvents.h"
@@ -8,6 +9,7 @@
 #include "AusterityPlan.h"
 #include "AusteritySave.h"
 #include "AusterityStory.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "Engine/World.h"
@@ -174,6 +176,7 @@ void UAusterityNight::Clear()
 	for (const FFan& Fan : Fans)
 		if (Fan.Body.IsValid()) Fan.Body->Destroy();
 	Fans.Reset();
+	DropWall();
 	bOpen = false;
 }
 
@@ -649,6 +652,86 @@ void UAusterityNight::Struck(AAusterityLamp* First)
 	if (!Bank.ContainsByPredicate([](const AAusterityLamp* Lamp) { return !Lamp->bLit; })) NextWave = Now + 0.64;
 }
 
+void UAusterityNight::DropWall()
+{
+	if (Wall) Wall->Destroy();
+	Wall = nullptr;
+	for (AAusterityLamp* Lamp : Resting)
+		if (Lamp) Lamp->Destroy();
+	Resting.Reset();
+}
+
+/** The equaliser across the quay beats all evening, and higher with every speaker that is lit. */
+void UAusterityNight::TickWall()
+{
+	const FVector Quay = Venue(TEXT("gallery"))->Goal.At, Ref = AusterityAxes::ToRef(Quay);
+	const double Off = Metres(Quay);
+	if (Off > 150) return DropWall();
+	constexpr int32 Columns = 82, Rows = 26;
+	constexpr double Wide = 1720, High = 508, Foot = 23;
+	if (!Wall)
+	{
+		if (Off > 141) return;
+		Wall = GetWorld()->SpawnActor<AAusterityStoryProp>(AusterityAxes::FromRef(Ref.X, 0, Ref.Z + 14.078), FRotator::ZeroRotator);
+		if (!Wall) return;
+		Wall->Part(EShape::Box, FVector(-3, 0, Foot + High / 2), FVector(6, Wide, High), FLinearColor(0.007f, 0.011f, 0.033f));
+		const auto Many = [this](const FLinearColor& Colour, float Glow) {
+			UInstancedStaticMeshComponent* Mesh = NewObject<UInstancedStaticMeshComponent>(Wall);
+			Mesh->SetupAttachment(Wall->GetRootComponent());
+			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+			Mesh->SetCastShadow(false);
+			Mesh->RegisterComponent();
+			Wall->AddInstanceComponent(Mesh);
+			AAusterityStoryProp::Shine(Mesh, Colour, Glow);
+			return Mesh;
+		};
+		// Blue at the foot, pink at the top.
+		Bars[0] = Many(FLinearColor(0.02f, 0.53f, 0.78f), 3);
+		Bars[1] = Many(FLinearColor(0.48f, 0.28f, 0.6f), 3);
+		Bars[2] = Many(FLinearColor(0.95f, 0.03f, 0.41f), 3);
+		for (const auto& Band : Bars)
+			for (int32 I = 0; I < Columns; I++) Band->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.001)));
+		// Dark lines cut the bars into lamps.
+		UInstancedStaticMeshComponent* Lines = Many(FLinearColor(0.007f, 0.011f, 0.033f), 0);
+		for (int32 I = 1; I < Rows; I++) Lines->AddInstance(FTransform(FQuat::Identity, FVector(2.2, 0, Foot + High * I / Rows), FVector(0.01, Wide / 100, 0.04)));
+		for (int32 I = 0; I < 5; I++)
+		{
+			AAusterityLamp* Lamp = GetWorld()->SpawnActor<AAusterityLamp>();
+			if (!Lamp) break;
+			Lamp->Build(I);
+			// Nobody can hit or aim at one of these.
+			Lamp->bLit = true;
+			Lamp->SetActorEnableCollision(false);
+			Resting.Add(Lamp);
+		}
+	}
+	const bool bPlaying = Running == TEXT("gallery");
+	for (int32 I = 0; I < Resting.Num(); I++)
+	{
+		if (Resting[I]->IsHidden() != bPlaying) Resting[I]->SetActorHiddenInGame(bPlaying);
+		Resting[I]->SetActorLocationAndRotation(AusterityAxes::FromRef(Ref.X + (I - 2) * 3.49, 2.37 + 0.7 * FMath::Sin(Now * 1.58 + I * 1.3), Ref.Z + 11.86), FRotator(0, 180, 0));
+	}
+	if (Now < NextBeat) return;
+	NextBeat = Now + 0.05;
+	const double Share = bPlaying && Bank.Num() ? double(Algo::CountIf(Bank, [](const AAusterityLamp* Lamp) { return Lamp && Lamp->bLit; })) / Bank.Num() : 0;
+	static const double Edges[] = { 0, 0.2, 0.4, 1 };
+	TArray<FTransform> Next[3];
+	for (int32 I = 0; I < Columns; I++)
+	{
+		const double X = double(I) / Columns;
+		double Level = 0.24 + 0.21 * FMath::Sin(X * 14 + Now * 2) * FMath::Cos(Now * 0.93 + X * 6) + 0.047 * FMath::Sin(X * 47 - Now * 6) + 0.16 * FMath::Abs(FMath::Sin(X * 103 + Now * 3)) + 0.31 * Share;
+		Level = FMath::Clamp(FMath::CeilToDouble(Level * Rows) / Rows, 1.0 / Rows, 1.0);
+		for (int32 Band = 0; Band < 3; Band++)
+		{
+			const double Low = Edges[Band], Top = FMath::Clamp(Level, Low, Edges[Band + 1]);
+			Next[Band].Emplace(FQuat::Identity, FVector(1, (X + 0.5 / Columns - 0.5) * Wide, Foot + High * (Low + Top) / 2), FVector(0.02, 0.15, FMath::Max(1e-3, (Top - Low) * High / 100)));
+		}
+	}
+	for (int32 Band = 0; Band < 3; Band++)
+		if (Bars[Band].IsValid()) Bars[Band]->BatchUpdateInstancesTransforms(0, Next[Band], false, true, true);
+}
+
 void UAusterityNight::TickGallery()
 {
 	if (Running != TEXT("gallery")) return;
@@ -711,6 +794,7 @@ void UAusterityNight::Tick(float Seconds)
 	Now += Seconds;
 	if (!bKeysBound) BindKeys();
 	TickFans();
+	TickWall();
 	if (Running == TEXT("fight")) TickRing(Seconds);
 	else if (Running == TEXT("heist")) TickHeist();
 	else if (Running == TEXT("gallery")) TickGallery();

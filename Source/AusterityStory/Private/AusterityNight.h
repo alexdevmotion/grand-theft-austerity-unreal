@@ -125,6 +125,11 @@ private:
 	int32 Wave = 0, Lit = 0;
 	double NextWave = 0;
 	FName Weapon;
+	/** The equaliser behind them, and the five that hover there before anybody has started. */
+	UPROPERTY() TObjectPtr<AAusterityStoryProp> Wall;
+	UPROPERTY() TArray<TObjectPtr<AAusterityLamp>> Resting;
+	TWeakObjectPtr<class UInstancedStaticMeshComponent> Bars[3];
+	double NextBeat = 0;
 
 	// The lap
 	int32 NextGate = 0;
@@ -157,6 +162,8 @@ private:
 	void NextBank();
 	void Struck(AAusterityLamp* Lamp);
 	void TickGallery();
+	void TickWall();
+	void DropWall();
 	void TickLap();
 	void ShowArches();
 	double Metres(const FVector& To) const;
