@@ -289,13 +289,6 @@ void AAusterityCar::Tick(float Dt)
 		Mending = 0;
 		UAusterityEvents::Send(this, TEXT("vehicle.repair"), TEXT("stop"), 0, GetActorLocation(), this);
 	}
-	// From the seat the driver sees his own hands, not the inside of his head. It waits for the view to arrive from the pavement.
-	Seated = Driver == EAusterityDriver::Player && Controller ? Seated + Dt : 0;
-	if (const bool bIn = Seated > 0.45f && CurrentView == EAusterityView::Cockpit; bIn != bEyesIn)
-	{
-		bEyesIn = bIn;
-		UAusterityEvents::Send(this, TEXT("player.view"), TEXT("seat"), bIn, GetActorLocation(), this);
-	}
 	Signal();
 	Rumble(Dt);
 	Dress->Animate(*this, Dt);
