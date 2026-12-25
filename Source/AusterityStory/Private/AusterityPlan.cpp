@@ -165,6 +165,7 @@ bool UAusterityPlan::QuickStart(FName Id)
 	Story()->Stop();
 	if (Lent.IsValid()) Lent->Destroy();
 	Quick = Id;
+	RetryUntil = 0;
 	// The start line faces north at the Video Club and east everywhere else.
 	const float Heading = Id == TEXT("video") ? 0 : 90;
 	FStoryPose Hero = At->Goal, Kerb = At->Goal;
@@ -693,6 +694,11 @@ bool UAusterityPlan::TickCab(float Seconds)
 		Strand(TEXT("Wait for your passenger to get up"));
 		return false;
 	}
+	// Whoever got out first makes room at the door. Two people walking at each other would only stand there.
+	const bool bCrowded = Cab.Fares.ContainsByPredicate([&](const FPlanCab::FFare& Fare) {
+		return Fare.bAway && Fare.Body.IsValid() && FVector::Dist2D(Fare.Body->GetActorLocation(), Door) < 170;
+	});
+	if (bCrowded && Cab.Left > 10) return false;
 	const double Away = FVector::Dist2D(Body->GetActorLocation(), Door) / 100;
 	if (Away < 2.4) Swing(true);
 	if (Away < 0.75)
