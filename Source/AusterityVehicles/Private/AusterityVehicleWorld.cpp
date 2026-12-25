@@ -7,6 +7,7 @@
 #include "AusterityData.h"
 #include "AusterityLog.h"
 #include "AusterityState.h"
+#include "AusterityStockTrial.h"
 #include "Chaos/ChaosScene.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -168,6 +169,7 @@ void UAusterityVehicleWorld::OnWorldBeginPlay(UWorld& InWorld)
 		PostTick = Scene->OnPhysScenePostTick.AddUObject(this, &UAusterityVehicleWorld::AfterPhysics);
 	}
 	AAusterityCourse::StartFromCommandLine(InWorld);
+	AAusterityStockTrial::StartFromCommandLine(InWorld);
 }
 
 void UAusterityVehicleWorld::Unhook()
@@ -263,7 +265,9 @@ void UAusterityVehicleWorld::BeforePhysics(FPhysScene_Chaos* Scene, float Dt)
 	{
 		NextSurvey = Now + 2;
 		SurveyMaterials();
+		SurveyWater();
 	}
+	Serve(Dt);
 	FAusterityCarsInput* In = Callback->GetProducerInputData_External();
 	In->Reset();
 	In->World = GetWorld();

@@ -545,8 +545,16 @@ void AAusterityCourse::Tick(float Dt)
 	Car->SetDriveInput(Input);
 	if (ShotEvery > 0 && Clock >= NextShot)
 	{
-		FScreenshotRequest::RequestScreenshot(Job->Folder / FString::Printf(TEXT("%s_%02d.png"), *Run.Id(), Shots++), false, false);
+		static const TCHAR* const Names[] = {TEXT("chase"), TEXT("cockpit"), TEXT("bonnet")};
+		FScreenshotRequest::RequestScreenshot(Job->Folder / FString::Printf(TEXT("%s_%02d_%s.png"), *Run.Id(), Shots++, Names[uint8(Car->View()) % 3]), false, false);
 		NextShot += ShotEvery;
+		bTurnView = FString(FCommandLine::Get()).Contains(TEXT("-CourseView=all"));
+	}
+	// The picture is taken at the end of the frame, so the next camera waits for the one after.
+	else if (bTurnView)
+	{
+		bTurnView = false;
+		Car->SetView(EAusterityView((uint8(Car->View()) + 1) % 3));
 	}
 	Recorded.Add({Clock, Input});
 	Clock += Dt;

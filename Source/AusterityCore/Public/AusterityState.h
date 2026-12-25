@@ -100,6 +100,8 @@ public:
 	TWeakObjectPtr<APawn> PlayerOnFoot;
 	TWeakObjectPtr<AActor> PlayerVehicle;
 	TWeakObjectPtr<AActor> StoryVehicle;
+	/** The car on the garage's turntable, drawn for the menu. Written by Vehicles after a `garage.show` event. */
+	TWeakObjectPtr<class UTexture> GaragePicture;
 
 	/** 0 clear winter day to 1 heavy rain. Written by World. */
 	float Rain = 0;
