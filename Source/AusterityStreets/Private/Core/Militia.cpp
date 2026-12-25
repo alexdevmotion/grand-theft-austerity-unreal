@@ -261,6 +261,12 @@ namespace Streets
 		footWait = 4;
 	}
 
+	void Militia::grid()
+	{
+		lineup();
+		onGrid = true;
+	}
+
 	Vec Militia::report() const
 	{
 		if (rules.searching == 0 || rules.unseen < 0.2) return suspect.pose.at;
@@ -1021,6 +1027,18 @@ namespace Streets
 	void Militia::step(double dt)
 	{
 		time += dt;
+		if (onGrid)
+		{
+			if (rules.stars > 0 && suspect.driving && !suspect.transfer && suspect.speed() < 0.9)
+			{
+				for (Patrol& p : units)
+					if (p.out()) p.wish = 0, p.siren = p.motor() && p.duty == Duty::Chase;
+				return;
+			}
+			// Off they go. Nobody is boxed in on the starting line.
+			onGrid = false;
+			calm(3);
+		}
 		aus_pursuit_plan(rules.stars, suspect.driving ? 1 : 0, &plan);
 		look(dt);
 		if (rules.searching == 1)

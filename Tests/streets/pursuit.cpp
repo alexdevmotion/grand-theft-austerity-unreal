@@ -23,14 +23,17 @@ struct Result
 	MilitiaStats stats;
 	double wallHits = 0;
 	double hold = 0;
+	// How far the nearest car came while they waited on the grid.
+	double crept = 0;
 };
 
 enum class Plan { Flee, GiveUp };
 
 static bool verbose = false;
 
-static Result chase(const City& city, const TestCar& cruiser, const TestCar& van, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, bool withTraffic = true)
+static Result chase(const City& city, const TestCar& cruiser, const TestCar& van, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, double wait = 0)
 {
+	const bool withTraffic = true;
 	Militia militia(city.map, city.walls);
 	militia.random.state = seed;
 	Traffic traffic(city.map);
@@ -99,11 +102,20 @@ static Result chase(const City& city, const TestCar& cruiser, const TestCar& van
 	look();
 	surroundings();
 	militia.setStars(stars);
-	if (stars >= 5) militia.lineup();
+	if (wait > 0) militia.grid();
+	else if (stars >= 5) militia.lineup();
+	std::array<Vec, Militia::Count> posts;
+	for (int i = 0; i < Militia::Count; i++) posts[i] = militia.units[i].pose.at;
 
 	for (int step = 0; step < limit / dt && !result.escaped && !result.caught; step++)
 	{
 		driver.think(city.map, militia, car.pose, car.v, car.length, car.width, dt);
+		if (militia.time < wait)
+		{
+			driver.wish = driver.push = 0;
+			for (int i = Militia::FirstVan; i < Militia::Count; i++) if (militia.units[i].out()) result.crept = std::max(result.crept, dist(militia.units[i].pose.at, posts[i]));
+			if (!militia.waiting()) result.crept = Far;
+		}
 		car.drive(car.hands.drive(car.pose, car.v, driver.aim, driver.wish, driver.push, car.base, dt), dt);
 		car.crash = 0;
 		car.bounce(city.walls);
@@ -251,5 +263,13 @@ int main(int argc, char** argv)
 					r.seconds, r.km, r.mean, r.stats.deployed, r.stats.hits, r.wallHits, r.stats.blocks, r.slips, r.stats.shots, r.nearest, r.stats.sightings, r.stats.reversals, r.stats.lost);
 				if (plan == Plan::GiveUp) CHECK(r.caught, "somebody who stops has to be arrested: %s, %d stars", car.name.c_str(), stars);
 			}
+	if (only < 0)
+	{
+		// The garage's five-star chase: the cars stand round the player until the first press of the throttle, however long that takes.
+		const Result r = chase(city, cruiser, van, tico, start, 0, 5, Plan::Flee, 16, 240, 25);
+		std::printf("From the grid after 25 s: %s at %.1f s, %.2f km, %d units, nearest %.1f m, moved %.2f m while waiting\n", r.escaped ? "escaped" : r.caught ? "caught" : "running", r.seconds, r.km, r.stats.deployed, r.nearest, r.crept);
+		CHECK(r.crept < 0.5, "the cars on the grid have to wait");
+		CHECK(r.km > 0.05 && r.seconds > 30 && r.stats.deployed >= 5, "and then the chase has to begin");
+	}
 	return failures ? 1 : 0;
 }
