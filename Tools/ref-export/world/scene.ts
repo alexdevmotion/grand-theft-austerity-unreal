@@ -57,6 +57,13 @@ class Sheet {
 
 const byte = (v: number) => Math.round(255 * Math.min(1, Math.max(0, v / 2) ** (1 / 2.2)))
 
+/** Pieces that wait in one pile until the game throws them, like the paper of the last scene. Until then every instance sits at the origin at full size. */
+function piled(m: T.InstancedMesh) {
+  const a = m.instanceMatrix.array
+  for (let i = 0; i < m.count * 16; i++) if (a[i] !== (i % 16 % 5 ? 0 : 1)) return false
+  return m.count > 1
+}
+
 export async function exportScene(parts: Part[], solids: Box[], send: Send, log: Log) {
   const chunks = new Map<string, Model>()
   const sheets = new Map<unknown, Sheet>()
@@ -266,7 +273,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
       } else if (m.isMesh) {
         if (m.isInstancedMesh) {
           if (name === 'range') crowd[title + '|' + m.id] = { mesh: m, name: title }
-          else for (let i = 0; i < m.count; i++) {
+          else if (!piled(m)) for (let i = 0; i < m.count; i++) {
             const k = new T.Matrix4(), c = m.instanceColor ? new T.Color() : undefined
             m.getMatrixAt(i, k)
             if (c) m.getColorAt(i, c)
