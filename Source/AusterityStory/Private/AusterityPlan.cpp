@@ -452,6 +452,8 @@ bool UAusterityPlan::Begin(FName Id)
 		return false;
 	}
 	Track(NAME_None);
+	// The card about the last attempt goes.
+	UAusterityEvents::Send(this, TEXT("verdict"));
 	Cue(TEXT("mission"));
 	if (Id == TEXT("press")) return Life()->Play(TEXT("job:press"), MakeUnique<FLifePress>());
 	if (Id == TEXT("power")) return Life()->Play(TEXT("job:power"), MakeUnique<FLifeSwitchboard>(Archive.Has(Id)));
