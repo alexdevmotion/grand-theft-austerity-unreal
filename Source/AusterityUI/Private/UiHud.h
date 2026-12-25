@@ -2,6 +2,7 @@
 
 #include "AusterityInterfaces.h"
 #include "AusterityState.h"
+#include "UiClash.h"
 #include "UiPrint.h"
 #include "UiStage.h"
 
@@ -82,6 +83,17 @@ public:
 	/** Seconds the Miliția have been after us. */
 	float Chase = 0;
 
+	FUiClash Clash;
+
+	/** A Miliția filter across the road, and which side of it is open. */
+	struct FFilter
+	{
+		FVector At = FVector::ZeroVector;
+		bool bRight = false;
+		float Age = 0, Metres = 0, Nearest = 1e6f;
+	};
+	TOptional<FFilter> Filter;
+
 	/** What the car radio was turned to. */
 	FString Station;
 	float StationAge = 100;
@@ -138,6 +150,7 @@ private:
 	void PaintVerdict(FUi& Ui);
 	void PaintStation(FUi& Ui);
 	void PaintKeys(FUi& Ui);
+	void PaintFilter(FUi& Ui);
 
 	TArray<UiPrint::FHint> Useful() const;
 };

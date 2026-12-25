@@ -67,9 +67,10 @@ void FUiHud::Open()
 		LeiReason = Reason;
 		LeiAge = Delta ? 0 : LeiAge;
 	});
+	Clash.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -82,10 +83,20 @@ FUiHud::~FUiHud()
 
 void FUiHud::OnObjective(const FAusterityObjective& Next)
 {
-	const bool bMoved = Next.Id != Objective.Id || Next.Title != Objective.Title;
+	// A clock or a pump in the title counts on without a new slip.
+	const auto Words = [](const FString& Title)
+	{
+		FString Out;
+		for (const TCHAR Each : Title)
+			if (!FChar::IsDigit(Each)) Out += Each;
+		return Out;
+	};
+	const bool bMoved = Next.Id != Objective.Id || Words(Next.Title) != Words(Objective.Title);
 	if (bMoved)
 	{
-		if (!Objective.Title.IsEmpty() && ObjectiveAge > 1.5f)
+		// Only the campaign crosses things out. An errand is simply put away.
+		static const TSet<FName> Errands = {TEXT("night"), TEXT("plan"), TEXT("sunday"), TEXT("life"), NAME_None};
+		if (Next.Id != Objective.Id && !Errands.Contains(Next.Id) && !Errands.Contains(Objective.Id) && !Objective.Title.IsEmpty() && ObjectiveAge > 1.5f)
 		{
 			Solved = Objective.Title;
 			SolvedAge = 0;
@@ -143,6 +154,12 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	{
 		Station = Event.Text;
 		StationAge = 0;
+	}
+	else if (Name == TEXT("roadblock"))
+	{
+		Filter.Emplace();
+		Filter->At = Event.Location;
+		Filter->bRight = Event.Id == TEXT("right");
 	}
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
@@ -238,6 +255,7 @@ void FUiHud::Tick(float Seconds)
 {
 	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge}) *Each += Seconds;
 	if (Stars) Chase += Seconds;
+	Clash.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
 	{
@@ -265,6 +283,13 @@ void FUiHud::Tick(float Seconds)
 			if (Next < Health - 0.001f) HealthAge = 0;
 			Health = Next;
 		}
+	}
+	if (Filter && Body)
+	{
+		Filter->Age += Seconds;
+		Filter->Metres = FVector::Dist2D(Filter->At, Body->GetActorLocation()) / 100;
+		Filter->Nearest = FMath::Min(Filter->Nearest, Filter->Metres);
+		if (!Stars || Filter->Age > 40 || Filter->Metres > Filter->Nearest + 30) Filter.Reset();
 	}
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
@@ -353,8 +378,10 @@ void FUiHud::Paint(FUi& Ui)
 		if (bDriving && !bInCockpit) PaintDials(Ui);
 		if (bDriving) PaintStation(Ui);
 		if (!bDriving) PaintHands(Ui);
+		Clash.Paint(Ui, Edge, Toast.Len() && ToastAge < ToastFor);
 		PaintPrompt(Ui);
 		PaintKeys(Ui);
+		if (Filter && !Clash.InRing()) PaintFilter(Ui);
 		if (Verdict) PaintVerdict(Ui);
 		else PaintToast(Ui);
 		PaintMedal(Ui);
@@ -391,12 +418,17 @@ void FUiHud::PaintObjective(FUi& Ui)
 		if (HintHeight) { Ui.Block(X, Y, Inner, Hint, Small); Y += HintHeight + 6; }
 		if (Progress >= 0)
 		{
-			// Canal 0 is on the air: a tape counter in red.
-			const float Pulse = Ui.bReducedMotion ? 1 : 0.55f + 0.45f * FMath::Sin(Ui.Time * 5);
-			Ui.Disc(X + 7, Y + 14, 6, Fade(UiInk::Signal, Pulse));
-			Ui.Text(X + 22, Y + 19, TEXT("ÎN DIRECT"), Caps(13));
-			Ui.Frame(X + 124, Y + 6, Inner - 124, 16, 1.6f, UiInk::Print);
-			Ui.Box(X + 127, Y + 9, (Inner - 130) * FMath::Clamp(Progress, 0.f, 1.f), 10, UiInk::Signal);
+			const bool bOnAir = Objective.Id == TEXT("hold");
+			const float Bar = bOnAir ? 124 : 0;
+			if (bOnAir)
+			{
+				// Canal 0 is on the air: a tape counter in red.
+				const float Pulse = Ui.bReducedMotion ? 1 : 0.55f + 0.45f * FMath::Sin(Ui.Time * 5);
+				Ui.Disc(X + 7, Y + 14, 6, Fade(UiInk::Signal, Pulse));
+				Ui.Text(X + 22, Y + 19, TEXT("ÎN DIRECT"), Caps(13));
+			}
+			Ui.Frame(X + Bar, Y + 6, Inner - Bar, 16, 1.6f, UiInk::Print);
+			Ui.Box(X + Bar + 3, Y + 9, (Inner - Bar - 6) * FMath::Clamp(Progress, 0.f, 1.f), 10, bOnAir ? UiInk::Signal : UiInk::Print);
 		}
 		if (Struck >= 0) Stamp(Ui, Width - 118, Height - 38, TEXT("Rezolvat"), 34, -6, Struck);
 		Ui.Pop();
@@ -409,7 +441,7 @@ void FUiHud::PaintObjective(FUi& Ui)
 		return;
 	}
 	const float In = Ui.bReducedMotion ? 1 : UiMath::EaseOut(UiMath::Ramp(ObjectiveAge, 0.2f, 0.75f));
-	Slip(Objective.Act, Objective.Title, Objective.Hint, Objective.Progress, -10, -560 * (1 - In), UiMath::Ramp(ObjectiveAge, 0.15f, 0.4f));
+	Slip(Objective.Act, Objective.Title, Objective.Hint, Clash.InRing() ? -1 : Objective.Progress, -10, -560 * (1 - In), UiMath::Ramp(ObjectiveAge, 0.15f, 0.4f));
 }
 
 void FUiHud::PaintMark(FUi& Ui)
@@ -854,6 +886,31 @@ void FUiHud::PaintVerdict(FUi& Ui)
 	Ui.PopFade();
 }
 
+/** The Miliția closed the road, but only as wide as they had cars for. */
+void FUiHud::PaintFilter(FUi& Ui)
+{
+	const FFilter& Now = *Filter;
+	constexpr float Width = 400, Tall = 104;
+	const bool bCrowded = Verdict || (Toast.Len() && ToastAge < ToastFor);
+	Ui.PushFade(UiMath::Ramp(Now.Age, 0, 0.2f));
+	Ui.Push(Ui.W / 2 - Width / 2, Edge + (bCrowded ? 190 : 0));
+	Ui.Shadow(0, 6, Width, Tall, 22, 0.5f);
+	Ui.Round(0, 0, Width, Tall, 5, Ink(0x101a20, 0.95f));
+	Ui.PushClip(0, 0, Width, 16);
+	Ui.Box(0, 0, Width, 16, UiInk::Cream);
+	for (float X = -20; X < Width; X += 44) Ui.Poly({FVector2f(X + 12, 0), FVector2f(X + 34, 0), FVector2f(X + 22, 16), FVector2f(X, 16)}, UiInk::Signal);
+	Ui.PopClip();
+	Ui.Text(Width / 2, 45, FString::Printf(TEXT("FILTRU  /  %d M"), FMath::RoundToInt32(Now.Metres)), Caps(16, UiInk::Cream).Centre());
+	const FString Side = Now.bRight ? TEXT("RIGHT LANE OPEN") : TEXT("LEFT LANE OPEN");
+	const FUiText Style = Head(34, UiInk::Cyan);
+	const float Half = Ui.Measure(Side, Style) / 2, Way = Now.bRight ? 1 : -1;
+	Ui.Text(-Way * 16 + Width / 2, 84, Side, Style.Centre());
+	const float Ax = Width / 2 - Way * 16 + Way * (Half + 16);
+	Ui.Poly({FVector2f(Ax + Way * 22, 73), FVector2f(Ax, 60), FVector2f(Ax, 86)}, UiInk::Cyan);
+	Ui.Pop();
+	Ui.PopFade();
+}
+
 /** The dial of the radio, for as long as it takes to read. */
 void FUiHud::PaintStation(FUi& Ui)
 {
@@ -876,6 +933,9 @@ void FUiHud::PaintReceipt(FUi& Ui)
 	const float In = Ui.bReducedMotion ? 1 : UiMath::Land(ReceiptAge / 0.45f);
 	const float Out = UiMath::EaseInOut(UiMath::Ramp(ReceiptAge, ReceiptFor - 0.45f, ReceiptFor));
 	constexpr float Width = 410;
+	FString Number = UiJson::Str(Receipt, TEXT("id"));
+	// Some offices print the "NR." themselves.
+	if (Number.Len() && FChar::IsDigit(Number[0])) Number = TEXT("Nr. ") + Number;
 	const FString Copy1 = UiJson::Str(Receipt, TEXT("copy")), English = UiJson::Str(Receipt, TEXT("english"));
 	const FUiText Body = Typed(19).Spaced(1.32f), Small = Copy(17, Fade(UiInk::Print, 0.75f)).Spaced(1.3f);
 	const float Main = Ui.Block(0, 0, Width - 64, Copy1, Body, false);
@@ -889,7 +949,7 @@ void FUiHud::PaintReceipt(FUi& Ui)
 	Ui.Image(TEXT("barcode"), Width - 122, 22, 90, 30, Ink(0x182f36, 0.7f));
 	Ui.Text(32, 43, Upper(UiJson::Str(Receipt, TEXT("office"))), Caps(13));
 	Rule(Ui, 32, 62, Width - 64, UiInk::PrintRed, 1.6f);
-	Ui.Text(32, 88, TEXT("Nr. ") + UiJson::Str(Receipt, TEXT("id")), Typed(17, Fade(UiInk::Print, 0.7f)));
+	Ui.Text(32, 88, Number, Typed(17, Fade(UiInk::Print, 0.7f)));
 	Ui.Fit(32, 138, Width - 64, Upper(UiJson::Str(Receipt, TEXT("name"))), Head(44));
 	Ui.Block(32, 160, Width - 64, Copy1, Body);
 	if (bEnglish) Ui.Block(32, 170 + Main, Width - 64, English, Small);

@@ -328,6 +328,17 @@ void FPatrols::WalkUnit(int32 Unit, double Dt)
 {
 	Patrol& P = Force.units[Unit];
 	AActor* Person = Bodies[Unit].Person.Get();
+	// The arm goes back before the blow lands, so there is time to guard. Militia lands it at 0.46 of the swing.
+	if (const bool bSwings = P.swing > 0; bSwings != Bodies[Unit].bSwinging)
+	{
+		Bodies[Unit].bSwinging = bSwings;
+		const double Whole = 0.92 - 0.035 * Force.rules.stars;
+		if (IAusterityPerson* Officer = bSwings ? Cast<IAusterityPerson>(Person) : nullptr)
+		{
+			Officer->PlayGesture(TEXT("punch"), Whole);
+			UAusterityEvents::Send(World, TEXT("action"), TEXT("windup"), 0.46 * Whole, Person->GetActorLocation(), Person, Streets.PlayerActor());
+		}
+	}
 	const Vec Way = P.aim - P.pose.at;
 	const double Left = FMath::Sqrt(dot(Way, Way)), Pace = Left > 0.05 ? FMath::Min(P.wish, Left / FMath::Max(Dt, 0.001)) : 0;
 	const Vec Go = Left > 0.05 ? Way * (Pace / Left) : Vec{};

@@ -50,6 +50,7 @@ private:
 		uint32 Serial = 0;
 		float Life = 100;
 		bool bSiren = false;
+		bool bSwinging = false;
 	};
 	struct FRunner
 	{

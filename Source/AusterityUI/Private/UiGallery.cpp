@@ -115,6 +115,7 @@ namespace
 			Hud->Objective.Act = TEXT("Duș în direct");
 			Hud->Objective.Title = TEXT("Keep Canal 0 on the air");
 			Hud->Objective.Hint = TEXT("Stay near the tower.");
+			Hud->Objective.Id = TEXT("hold");
 			Hud->Objective.Progress = 0.44f;
 			Hud->Line.Speaker = TEXT("Radio Bloc");
 			Hud->Line.Text = TEXT("Vezi că-ți vin din spate. Două Dacii și un ARO.");
@@ -139,6 +140,40 @@ namespace
 			Hud->HealthAge = 1;
 			Hud->Verdict = bWon ? FUiHud::FVerdict{true, TEXT("Escaped   /   Miliția"), TEXT("Dosar clasat"), TEXT("84.26 s"), 1}
 				: FUiHud::FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), TEXT("41.70 s"), 1};
+		}
+		if (Which >= 5)
+		{
+			// The ring, a street fight in front, and a pistol behind while a filter comes up.
+			Hud->Verdict.Reset();
+			Hud->Station.Reset();
+			Hud->Keys.Reset();
+			Hud->Health = 0.7f;
+			Hud->bDriving = Which == 7;
+			Hud->Mark.Reset();
+			FUiClash& Clash = Hud->Clash;
+			Clash.WordAge = 0.2f;
+			if (Which == 5)
+			{
+				Hud->Objective.Act = TEXT("The night shift   /   Round 2 of 3");
+				Hud->Objective.Title = TEXT("Vera  /  The Switch");
+				Hud->Objective.Hint = TEXT("Break a guard with V.");
+				Clash.Bout = FUiClash::FBout{TEXT("Vera"), TEXT("The Switch"), 2, 0.7f, 0.36f, 47.3f};
+				Clash.Cue = TEXT("guard");
+				Clash.Closing = 0.7f;
+				Clash.Word = TEXT("Finish  × 3");
+			}
+			else
+			{
+				Hud->Stars = 2;
+				Hud->StarsAge = 5;
+				Clash.Cue = Which == 6 ? TEXT("counter") : TEXT("move");
+				Clash.Closing = 0.5f;
+				Clash.Word = TEXT("Parry");
+				Clash.bDefence = true;
+				if (Which == 7) Clash.WordAge = 9;
+				Clash.Foe = FUiClash::FFoe{FVector2f(1180, 390), 0.55f, Which == 6, Which == 7, 160};
+			}
+			if (Which == 7) Hud->Filter = FUiHud::FFilter{FVector::ZeroVector, true, 2, 142, 142};
 		}
 		if (Which == 2)
 		{
@@ -185,7 +220,7 @@ bool UiGallery::Run(UUiStage& Stage)
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 
 	TArray<FProof> Proofs;
-	for (int32 Which = 0; Which < 5; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	for (int32 Which = 0; Which < 8; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
 	for (const auto& Each : Panels->Values)
 	{
