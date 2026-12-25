@@ -340,6 +340,14 @@ void FUiHud::Tick(float Seconds)
 		Here = UiAtlas::FromWorld(Body->GetActorLocation());
 		// Compass degrees: 0 is north, which is +X here.
 		Facing = Body->GetActorRotation().Yaw;
+		// Past the first bridges, as on the original's mountain sheet.
+		bOnPass = Here.X < -480 && Here.Y < -480 && (Here.X < -785 || Here.Y < -785 || (Here.X < -607 && Here.Y < -607 && Here.X + Here.Y < -1368));
+		if (bOnPass && bDriving)
+		{
+			const FVector Nose = Ride->GetActorForwardVector();
+			Slope = FMath::FInterpTo(Slope, float(Nose.Z / FMath::Max(0.1, Nose.Size2D()) * 100), FApp::GetDeltaTime(), 3);
+			Climbed = Body->GetActorLocation().Z / 100;
+		}
 		if (const IAusterityPerson* Person = Cast<IAusterityPerson>(State->PlayerOnFoot.IsValid() ? Cast<AActor>(State->PlayerOnFoot.Get()) : Body))
 		{
 			const float Next = FMath::Clamp(Person->Health() > 1.001f ? Person->Health() / 100 : Person->Health(), 0.f, 1.f);
@@ -818,6 +826,14 @@ void FUiHud::PaintDials(FUi& Ui)
 	};
 	if (Vehicle.Fuel < 0.12f) Warn(TEXT("icon_fuel"), UiInk::Gold);
 	if (Vehicle.Condition < 35) Warn(TEXT("icon_wrench"), Vehicle.Condition < 15 ? UiInk::Red : UiInk::Gold);
+	// Where the name of the car stood.
+	if (bOnPass && RideAge > 5 && (Station.IsEmpty() || StationAge > 4))
+	{
+		const FString Climb = FString::Printf(TEXT("%+d%%   /   %d m"), FMath::RoundToInt32(Slope), FMath::RoundToInt32(Climbed));
+		const FUiText Small(EUiFace::Heavy, 20, UiInk::Cream);
+		Ui.Round(X - 82, Y - Radius - 48, 164, 36, 18, Ink(0x10181a, 0.88f));
+		Ui.Text(X, Y - Radius - 23, Climb, Small.Centre());
+	}
 }
 
 /** The car from above, 42 by 79, nose up. Each side reddens with what it has taken. */
