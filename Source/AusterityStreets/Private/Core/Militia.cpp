@@ -153,6 +153,96 @@ namespace Streets
 		units[unit].siren = false;
 	}
 
+	int Militia::join(const Pose& at, double speed)
+	{
+		for (int i = Count - 1; i >= FirstCruiser; i--)
+		{
+			if (units[i].out() || units[i].lost) continue;
+			send(i, at, speed);
+			return i;
+		}
+		return -1;
+	}
+
+	// ---- The beat ----
+
+	Vec Militia::pavement(const Round& r, double ahead) const
+	{
+		const Edge& e = map.edges[r.edge];
+		return local(e.curve.sample(clamp(r.s + ahead * r.way, 0, e.curve.length)), 0, r.side * (e.half + 1.35));
+	}
+
+	/** Round the corner on the same pavement, so they never have to cross the road. */
+	void Militia::turnCorner()
+	{
+		const Edge& here = map.edges[round.edge];
+		const Vec from = pavement(round, 0);
+		Round best = round;
+		double nearest = 34;
+		for (const int e : map.nodes[round.way > 0 ? here.b : here.a].edges)
+		{
+			const Edge& next = map.edges[e];
+			if (e == round.edge || next.tram || next.curve.length < 30) continue;
+			const bool first = next.a == (round.way > 0 ? here.b : here.a);
+			for (const double side : { -1.0, 1.0 })
+			{
+				Round r{ e, first ? 9.0 : next.curve.length - 9, side, first ? 1.0 : -1.0 };
+				const Vec at = pavement(r, 0);
+				const double d = dist(at, from);
+				// The far pavement of this road is across it.
+				double across = 0;
+				here.curve.project(at, 0, here.curve.length, &across);
+				if (d >= nearest || across * round.side < 0 || !walls.way(from, at, 0.4)) continue;
+				nearest = d;
+				best = r;
+			}
+		}
+		if (nearest >= 34) round.way = -round.way;
+		else round = best;
+	}
+
+	void Militia::beat(double dt)
+	{
+		beatWait -= dt;
+		Patrol &lead = units[0], &mate = units[1];
+		if (lead.duty != Duty::Beat)
+		{
+			if (beatWait > 0 || rules.stars > 0 || suspect.sheltered || lead.out() || mate.out()) return;
+			beatWait = 2.5;
+			for (int tries = 0; tries < 12; tries++)
+			{
+				const Vec about = suspect.pose.at + heading(random.range(-Pi, Pi)) * random.range(50, 130);
+				Round r;
+				r.edge = map.nearestEdge(about, &r.s, &r.side);
+				if (r.edge < 0 || map.edges[r.edge].tram || map.edges[r.edge].curve.length < 40) continue;
+				const std::string& name = map.classes[map.edges[r.edge].cls].name;
+				if (name == "pass" || name == "service") continue;
+				r.s = clamp(r.s, 10, map.edges[r.edge].curve.length - 10);
+				r.side = sign(r.side);
+				r.way = random.next() < 0.5 ? -1 : 1;
+				const Vec at = pavement(r, 0), to = pavement(r, 5);
+				if (dist(at, suspect.pose.at) < 40 || walls.hits({ at, 0, 0.7, 0.7 }, 0.2) || !walls.way(at, to, 0.4)) continue;
+				if (hidden ? !hidden(at, 1.8) : walls.clear(at, suspect.pose.at)) continue;
+				round = r;
+				const double yaw = bearing(at, to);
+				send(0, { at, yaw }, 0);
+				send(1, { local({ at, yaw }, -0.5, r.side * r.way * 0.8), yaw }, 0);
+				lead.duty = mate.duty = Duty::Beat;
+				lead.velocity = mate.velocity = {};
+				lead.speed = mate.speed = 0;
+				return;
+			}
+			return;
+		}
+		const double length = map.edges[round.edge].curve.length;
+		// The mark walks and they follow it.
+		if (dist(lead.pose.at, pavement(round, 0)) < 4) round.s += round.way * 1.25 * dt;
+		lead.stuck = lead.wish > 0.4 && dist2(lead.pose.at, lead.mark) < 0.04 * 0.04 ? lead.stuck + dt : 0;
+		lead.mark = lead.pose.at;
+		if (round.s < 5 || round.s > length - 5) turnCorner();
+		else if (lead.stuck > 3) round.way = -round.way, lead.stuck = 0;
+	}
+
 	void Militia::lineup()
 	{
 		// Vans, then cruisers. The original's garage formation, metres across and behind.
@@ -346,6 +436,11 @@ namespace Streets
 			{
 				p.duty = Duty::Chase;
 				p.siren = true;
+			}
+			if (p.duty == Duty::Beat && (rules.stars > 0 || (range > 190 && unseen)))
+			{
+				if (rules.stars > 0 && range < 95) p.duty = Duty::Chase;
+				else if (unseen) withdraw(i);
 			}
 			if (p.duty == Duty::Block && !block.up)
 			{
@@ -670,6 +765,13 @@ namespace Streets
 			to = p.pose.at + (p.pose.at - suspect.pose.at) * (1 / std::max(0.5, range)) * 12;
 			pace = 1.5;
 		}
+		else if (p.stun <= 0 && p.duty == Duty::Beat && round.edge >= 0)
+		{
+			to = pavement(round, 1.6);
+			if (unit == 1 && units[0].duty == Duty::Beat) to = local(units[0].pose, -0.35, 0.85);
+			const double left = dist(p.pose.at, to);
+			pace = left < 0.3 ? 0 : clamp(left * 0.8, 0.5, 1.9);
+		}
 		else if (p.stun <= 0 && p.duty == Duty::Chase)
 		{
 			const bool aims = gun.officer == unit;
@@ -729,7 +831,7 @@ namespace Streets
 		else
 		{
 			p.aim = p.pose.at;
-			if (p.stun <= 0) p.face = gun.officer == unit && gun.fixed ? bearingOfAim : bearing(p.pose.at, suspect.pose.at);
+			if (p.stun <= 0 && p.duty != Duty::Beat) p.face = gun.officer == unit && gun.fixed ? bearingOfAim : bearing(p.pose.at, suspect.pose.at);
 		}
 		p.wish = pace;
 	}
@@ -972,6 +1074,7 @@ namespace Streets
 		aus_pursuit_step(&rules, &in, &events, dt);
 		drain();
 		if (rules.roadblock != 1) block.up = false;
+		beat(dt);
 		deploy(dt);
 		for (int i = 0; i < Count; i++)
 		{

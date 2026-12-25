@@ -3,6 +3,7 @@
 #include "Core/Getaway.h"
 #include "CoreMinimal.h"
 #include "StreetCar.h"
+#include "TakeCheck.h"
 #include "Templates/PimplPtr.h"
 
 struct FStreets;
@@ -14,6 +15,7 @@ class ACameraActor;
  *   -StreetsShots=5,10,20           screenshots at these seconds into Saved/Streets
  *   -StreetsChase=style,stars[,s]   a scripted driver runs from the Miliția and gives up after s seconds
  *   -StreetsSuite=7:3,9:5:12        several of those, one after another
+ *   -StreetsTake=car,patrol,van     somebody on foot takes one of each, with its driver still inside
  *   -StreetsAt=x,y,yaw              where that starts
  *   -StreetsPeriod=1989             the other year
  *   -StreetsBlackout                the power is out from the start
@@ -43,6 +45,7 @@ private:
 	Streets::Getaway Driver;
 	FString Trace;
 	TArray<TArray<double>> Queue;
+	TPimplPtr<FTakeCheck> Take;
 	bool bLitShot = false, bBlockShot = false;
 	double Begun = 2.5, NextNote = 0;
 	double NextRow = 0, Started = -1, Decided = -1, Travelled = 0, Nearest = 1e9;

@@ -18,10 +18,11 @@ struct FStreetBody
 {
 	FStreetCar Car;
 	uint32 Serial = 0;
-	bool bManned = true;
 };
 
 /** The running city. Owned by UAusterityStreets. */
+struct FAusterityEvent;
+
 struct FStreets
 {
 	explicit FStreets(UWorld* InWorld);
@@ -59,6 +60,8 @@ struct FStreets
 	AActor* PlayerActor() const;
 	bool IsHidden(const Streets::Vec& Where, double Height) const;
 	const Streets::Shape* ShapeOf(int32 Style) const;
+	/** Take a car out of the traffic. Its body, if it has one, goes to the caller. */
+	APawn* Enlist(int32 Slot);
 	/** A car that belongs to the traffic and still has its driver. */
 	bool IsTraffic(const AActor* Actor) const;
 
@@ -85,4 +88,7 @@ private:
 	void DriveBodies(double Dt);
 	void MoveCoaches();
 	bool GiveBack(int32 Slot, FStreetBody& Body);
+	void OnTakeover(const FAusterityEvent& Event);
+	void OnDriverOut(const FAusterityEvent& Event);
+	void Lose(int32 Slot);
 };

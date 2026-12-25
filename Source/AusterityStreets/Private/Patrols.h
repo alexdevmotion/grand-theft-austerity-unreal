@@ -27,9 +27,15 @@ public:
 	bool Owns(const AActor* Actor) const;
 	/** Unit driven or walked by this actor, or -1. */
 	int32 UnitOf(const AActor* Actor) const;
+	APawn* CarOf(int32 Unit) const { return Bodies[Unit].Car.Actor.Get(); }
+	int32 RunnerCount() const { return Runners.Num(); }
 
 	/** Somebody's car was taken by the player: they get out, shout and run. */
-	void Eject(const FTransform& Door, bool bOfficer);
+	void Eject(const FTransform& Door, bool bOfficer, AActor* Body = nullptr);
+	/** Somebody is opening the door of a patrol car. */
+	void Yield(const AActor* Car, AActor* Taker);
+	/** A patrol car whose driver is on the pavement now. */
+	void Surrender(const AActor* Car, const FTransform& Door, AActor* Officer);
 	void Offence(uint32 Crime, const FVector& Where, bool bNeedsWitness);
 
 	double LastMs = 0;
@@ -47,7 +53,7 @@ private:
 	{
 		TWeakObjectPtr<AActor> Actor;
 		Streets::Vec At;
-		double Yaw = 0, Left = 0, Stun = 0;
+		double Yaw = 0, Left = 0, Stun = 0, Call = 0;
 	};
 
 	UWorld* World;
@@ -57,7 +63,7 @@ private:
 	TArray<TWeakObjectPtr<AActor>> Leftovers;
 	TArray<FRunner> Runners;
 	TWeakObjectPtr<AAusterityHelicopter> Machine;
-	double Behind = 0, NextWatch = 0;
+	double Behind = 0, NextWatch = 0, NextRound = 0;
 	int32 ShownStars = 0;
 	bool bShownSearching = false;
 	bool bStory = false;
@@ -75,6 +81,8 @@ private:
 	void DriveUnit(int32 Unit, double Dt);
 	void WalkUnit(int32 Unit, double Dt);
 	void MoveRunners(double Dt);
+	/** Keep a patrol car in the traffic, and send it after the first star. */
+	void Rounds();
 	void Tidy();
 	void Heard(const AusEvent& Event);
 	void Shoot(int32 Officer, double Damage);
@@ -86,5 +94,6 @@ private:
 	void OnSession(const FAusterityEvent& Event);
 	void OnImpact(const FAusterityEvent& Event);
 	void OnBreak(const FAusterityEvent& Event);
+	void OnAction(const FAusterityEvent& Event);
 	uint32 StageCode() const;
 };

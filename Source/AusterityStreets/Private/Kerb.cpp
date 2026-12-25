@@ -132,7 +132,12 @@ void FKerb::Tick()
 	FStreetCar Held;
 	Held.Actor = Car;
 	Held.Stop();
-	if (Spot.wreck) Held.Hazards();
+	if (Spot.wreck)
+	{
+		Held.Hazards();
+		const FVector Nose = Car->GetActorForwardVector() * Spot.dent;
+		Held.Car()->ApplyImpact(Car->GetActorLocation() + Nose * Spot.shape.length * 50 + FVector(0, 0, 45), Nose * -400, 0.5f);
+	}
 	FReal& Entry = Real.Add(Best);
 	Entry.Actor = Car;
 	Entry.Left = Car->GetActorLocation();

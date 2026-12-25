@@ -99,6 +99,8 @@ namespace Streets
 		bool dead = false;
 		/** Held still on purpose: a stop, an open door, an accident being argued about. */
 		bool held = false;
+		/** The Miliția on their rounds, in the traffic and by its rules. */
+		bool patrol = false;
 		bool redCounted = false;
 
 		double nose() const { return shape.length * 0.5; }

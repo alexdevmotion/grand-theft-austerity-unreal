@@ -23,8 +23,20 @@ namespace
 
 }
 
-FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map), Kerb(InWorld, *this) {}
-FStreets::~FStreets() = default;
+FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map), Kerb(InWorld, *this)
+{
+	if (UAusterityEvents* Events = UAusterityEvents::Get(World))
+	{
+		Events->On(TEXT("vehicle.takeover")).AddRaw(this, &FStreets::OnTakeover);
+		Events->On(TEXT("vehicle.driver_out")).AddRaw(this, &FStreets::OnDriverOut);
+	}
+}
+
+FStreets::~FStreets()
+{
+	if (UAusterityEvents* Events = UAusterityEvents::Get(World))
+		for (const TCHAR* Name : { TEXT("vehicle.takeover"), TEXT("vehicle.driver_out") }) Events->On(Name).RemoveAll(this);
+}
 
 Json FStreets::ReadJson(const FString& Relative)
 {
@@ -218,7 +230,7 @@ bool FStreets::GiveBack(int32 Slot, FStreetBody& Body)
 		if (!bSettled && !IsHidden(A.pose.at, A.shape.height)) return false;
 		if (!bSettled) Traffic.remove(Slot);
 	}
-	if (Body.Car.IsValid()) Body.Car.Actor->Destroy();
+	Body.Car.Destroy();
 	if (A.active && bSame) Traffic.setBody(Slot, false);
 	return true;
 }
@@ -259,12 +271,12 @@ void FStreets::SwapBodies()
 		Bodies.Remove(Farthest);
 	}
 	const Agent& A = Traffic.agents[Best];
-	APawn* Pawn = FStreetCar::Spawn(World, A.shape.style, A.pose, A.v);
+	APawn* Pawn = FStreetCar::Spawn(World, A.shape.style, A.pose, A.v, A.patrol ? TEXT("cruiser") : nullptr);
 	if (!Pawn) return;
 	FStreetBody& Body = Bodies.Add(Best);
 	Body.Car.Actor = Pawn;
 	Body.Serial = A.serial;
-	Body.Car.Car()->SetDriver(EAusterityDriver::Civilian, nullptr);
+	Body.Car.Car()->SetDriver(A.patrol ? EAusterityDriver::Militia : EAusterityDriver::Civilian, nullptr);
 	Body.Car.Launch(A.v);
 	Traffic.setBody(Best, true);
 }
@@ -291,14 +303,27 @@ void FStreets::MoveCoaches()
 void FStreets::DriveBodies(double Dt)
 {
 	int32 Taken = INDEX_NONE;
+	const AActor* Player = PlayerActor();
+	const bool bOnFoot = Player && !Player->Implements<UAusterityVehicle>();
 	for (auto& Entry : Bodies)
 	{
 		Agent& A = Traffic.agents[Entry.Key];
 		FStreetCar& Car = Entry.Value.Car;
 		if (!Car.IsValid()) continue;
 		const FAusterityVehicleStatus Status = Car.Car()->VehicleStatus();
-		if (Status.Driver == EAusterityDriver::Civilian)
+		if (Car.Taker.IsValid())
 		{
+			// It stops by itself while somebody opens the door. If they think better of it, the driver goes on.
+			A.dead = Car.IsBeingTaken() || Status.Driver == EAusterityDriver::Nobody;
+			if (A.dead && Status.Driver != EAusterityDriver::Player) continue;
+			if (!A.dead) Car.Taker.Reset();
+		}
+		if (Status.Driver == EAusterityDriver::Civilian || Status.Driver == EAusterityDriver::Militia)
+		{
+			// Whoever can be reached on foot has somebody in the seat.
+			const double Range = dist(A.pose.at, Traffic.focus);
+			if (bOnFoot && Range < 13) Car.Crew(A.patrol ? TEXT("militian") : TEXT("commuter"));
+			else if (Range > 22 || !bOnFoot) Car.Uncrew();
 			Car.Drive(A.aim, A.wish, A.a, A.shape.base, Dt);
 			Car.Indicate(A.indicator);
 			Car.Flag(TEXT("bHeadlamps"), Trouble->Night > 0.12f || Traffic.rain > 0.5);
@@ -307,22 +332,69 @@ void FStreets::DriveBodies(double Dt)
 		else A.dead = true;
 	}
 	if (Taken == INDEX_NONE) return;
-	// The player has it now. The slot goes back to the traffic and the car stays theirs.
-	FStreetBody Body;
-	Bodies.RemoveAndCopyValue(Taken, Body);
-	Traffic.setBody(Taken, false);
-	Traffic.remove(Taken);
+	// Nobody told us, so the driver is still to be stood on the pavement.
+	const FTransform Door = Bodies[Taken].Car.Car()->DoorStand(-1);
+	AActor* Driver = Bodies[Taken].Car.Driver.Get();
+	const bool bPatrol = Traffic.agents[Taken].patrol;
+	const FVector Where = Door.GetLocation();
+	Lose(Taken);
 	if (!Patrols) return;
-	Kerb.Adopt(Body.Car.Actor.Get());
-	Patrols->Eject(Body.Car.Car()->DoorStand(-1), false);
-	Patrols->Offence(AUS_CRIME_TAKEOVER, Body.Car.Actor->GetActorLocation(), false);
+	Patrols->Eject(Door, bPatrol, Driver);
+	Patrols->Offence(bPatrol ? AUS_CRIME_PATROL_CAR : AUS_CRIME_TAKEOVER, Where, false);
 	Patrols->Force.calm(2.8);
+}
+
+/** The slot goes back to the traffic and the car belongs to whoever took it. */
+void FStreets::Lose(int32 Slot)
+{
+	FStreetBody Body;
+	Bodies.RemoveAndCopyValue(Slot, Body);
+	Traffic.setBody(Slot, false);
+	Traffic.remove(Slot);
+	Kerb.Adopt(Body.Car.Actor.Get());
+}
+
+APawn* FStreets::Enlist(int32 Slot)
+{
+	FStreetBody Body;
+	if (Bodies.RemoveAndCopyValue(Slot, Body))
+	{
+		Traffic.setBody(Slot, false);
+		Body.Car.Uncrew();
+		Body.Car.Indicate(0);
+	}
+	Traffic.remove(Slot);
+	return Body.Car.Actor.Get();
+}
+
+void FStreets::OnTakeover(const FAusterityEvent& Event)
+{
+	for (auto& Entry : Bodies)
+		if (Entry.Value.Car.Actor.Get() == Event.Source.Get()) Entry.Value.Car.Taker = Event.Target;
+	if (Patrols) Patrols->Yield(Event.Source.Get(), Event.Target.Get());
+}
+
+void FStreets::OnDriverOut(const FAusterityEvent& Event)
+{
+	const bool bOfficer = Event.Id == TEXT("militia");
+	const FTransform Door(FRotator(0, Event.Value, 0), Event.Location);
+	for (const auto& Entry : Bodies)
+	{
+		if (Entry.Value.Car.Actor.Get() != Event.Source.Get()) continue;
+		Lose(Entry.Key);
+		if (!Patrols) return;
+		Patrols->Eject(Door, bOfficer, Event.Target.Get());
+		Patrols->Offence(bOfficer ? AUS_CRIME_PATROL_CAR : AUS_CRIME_TAKEOVER, Event.Location, false);
+		Patrols->Force.calm(2.8);
+		return;
+	}
+	if (Patrols) Patrols->Surrender(Event.Source.Get(), Door, Event.Target.Get());
 }
 
 void FStreets::Clear()
 {
 	for (auto& Entry : Bodies)
-		if (Entry.Value.Car.IsValid()) Entry.Value.Car.Actor->Destroy();
+		Entry.Value.Car.Destroy();
 	Bodies.Reset();
 	for (auto& Entry : Coaches)
 		if (Entry.Value.IsValid()) Entry.Value->Destroy();

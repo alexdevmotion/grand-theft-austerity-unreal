@@ -17,6 +17,8 @@ namespace Streets
 		bool gone = false;
 		/** Standing in the road after an accident. */
 		bool wreck = false;
+		/** Which end was hit: -1 the boot, 1 the bonnet. */
+		int dent = 0;
 	};
 
 	class Parking

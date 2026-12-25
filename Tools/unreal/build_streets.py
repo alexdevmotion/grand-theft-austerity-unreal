@@ -114,12 +114,12 @@ def far():
     cars = json.load(open(source('Data/vehicles/meshes.json')))['cars']
     jobs, wanted = [], {}
     for slug, car in cars.items():
-        style, glb = car['style'], f'SourceArt/Vehicles/{slug}/{slug}.glb'
-        if slug.endswith('-prize') or slug == 'militia-cruiser' or not os.path.exists(source(glb)) or not asset(f"{car['folder']}/{car['parts'][0]['mesh']}"):
+        name, glb = 'Cruiser' if slug == 'militia-cruiser' else car['style'], f'SourceArt/Vehicles/{slug}/{slug}.glb'
+        if slug.endswith('-prize') or not os.path.exists(source(glb)) or not asset(f"{car['folder']}/{car['parts'][0]['mesh']}"):
             continue
-        if FORCE or stale(f'{HOME}/SM_Far_{style}', glb, 'Tools/blender/streets/far.py'):
-            jobs.append(f'{style}={source(glb)}')
-            wanted[style] = (slug, car, glb)
+        if FORCE or stale(f'{HOME}/SM_Far_{name}', glb, 'Tools/blender/streets/far.py'):
+            jobs.append(f'{name}={slug}')
+            wanted[name] = (slug, car, glb)
     blender = shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
     if not jobs:
         return
@@ -127,7 +127,8 @@ def far():
         say('no Blender, so distant cars stay boxes')
         return
     out = source('Saved/Streets/far')
-    run = subprocess.run([blender, '-b', '-P', source('Tools/blender/streets/far.py'), '--', out, *jobs], capture_output=True, text=True)
+    run = subprocess.run([blender, '-b', '-P', source('Tools/blender/streets/far.py'), '--',
+                          source('Data/vehicles/meshes.json'), source('SourceArt/Vehicles'), out, *jobs], capture_output=True, text=True)
     for line in run.stdout.splitlines():
         if line.startswith('far '):
             say(line)

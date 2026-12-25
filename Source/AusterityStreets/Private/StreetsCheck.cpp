@@ -54,12 +54,20 @@ TPimplPtr<FStreetsCheck> FStreetsCheck::FromCommandLine(UWorld& World)
 		}
 	}
 	Check->At = Numbers(TEXT("StreetsAt="));
+	FString Take;
+	if (FParse::Value(FCommandLine::Get(), TEXT("StreetsTake="), Take, false))
+	{
+		TArray<FString> Kinds;
+		Take.ParseIntoArray(Kinds, TEXT(","));
+		Check->Take = MakePimpl<FTakeCheck>(MoveTemp(Kinds));
+		Check->Take->Picture = [Owner = Check.Get()](const FString& Name) { Owner->Picture(*Name); };
+	}
 	FParse::Value(FCommandLine::Get(), TEXT("StreetsQuit="), Check->Quit);
 	FParse::Value(FCommandLine::Get(), TEXT("StreetsPeriod="), Check->Year);
 	Check->bBlackout = FParse::Param(FCommandLine::Get(), TEXT("StreetsBlackout"));
-	if (Cam.IsEmpty() && Check->Shots.IsEmpty() && Check->Chase.IsEmpty() && Check->Quit <= 0) return nullptr;
+	if (Cam.IsEmpty() && Check->Shots.IsEmpty() && Check->Chase.IsEmpty() && !Check->Take && Check->Quit <= 0) return nullptr;
 	Check->World = &World;
-	if (Cam.Num() >= 5 || Check->Chase.Num())
+	if (Cam.Num() >= 5 || Check->Chase.Num() || Check->Take)
 	{
 		const bool bFixed = Cam.Num() >= 5;
 		ACameraActor* Camera = World.SpawnActor<ACameraActor>(bFixed ? FVector(Cam[0], Cam[1], Cam[2]) * 100 : FVector::ZeroVector, bFixed ? FRotator(Cam[4], Cam[3], 0) : FRotator::ZeroRotator);
@@ -216,6 +224,7 @@ void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
 	APlayerController* Player = World.IsValid() ? World->GetFirstPlayerController() : nullptr;
 	if (Camera.IsValid() && Player && Player->GetViewTarget() != Camera.Get()) Player->SetViewTarget(Camera.Get());
 	if (Chase.Num() && Streets.Patrols) RunChase(Streets, Dt);
+	if (Take && Take->Tick(Streets, Dt, Camera.Get())) Take.Reset(), Quit = Time + 1;
 	if (Taken < Shots.Num() && Time >= Shots[Taken])
 	{
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Streets") / FString::Printf(TEXT("shot-%d.png"), Taken));

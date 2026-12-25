@@ -1,6 +1,5 @@
 #include "Core/Incidents.h"
 #include "Core/Militia.h"
-#include "Core/Route.h"
 #include "Misc/AutomationTest.h"
 #include "Streets.h"
 
@@ -156,6 +155,80 @@ bool FStreetsKerbTest::RunTest(const FString&)
 	TestTrue(TEXT("The streets are lined with cars"), City.Kerb.cars.size() > 400);
 	TestEqual(TEXT("Cars in a wall"), Walled, 0);
 	TestEqual(TEXT("Cars in front of a door or a stop"), Blocking, 0);
+	return true;
+}
+
+/** Moves the units the way their orders say, without cars or bodies. */
+static void Obey(Militia& Force, const Walls& Solid, double Dt)
+{
+	for (Patrol& P : Force.units)
+	{
+		if (!P.out()) continue;
+		const Vec To = P.aim - P.pose.at;
+		const double Left = FMath::Sqrt(dot(To, To));
+		if (P.motor())
+		{
+			P.pose.yaw = wrap(P.pose.yaw + clamp(wrap(FMath::Atan2(To.y, To.x) - P.pose.yaw), -1.4 * Dt, 1.4 * Dt));
+			P.speed += clamp(P.wish - P.speed, -8 * Dt, 4 * Dt);
+			P.velocity = heading(P.pose.yaw) * P.speed;
+			P.pose.at = Solid.slide(P.pose.at + P.velocity * Dt, 0.9);
+			continue;
+		}
+		const double Pace = Left > 0.05 ? FMath::Min(P.wish, Left / Dt) : 0;
+		P.velocity = Left > 0.05 ? To * (Pace / Left) : Vec{};
+		P.pose.at = Solid.slide(P.pose.at + P.velocity * Dt, 0.32);
+		P.pose.yaw = wrap(P.pose.yaw + clamp(wrap(P.face - P.pose.yaw), -7 * Dt, 7 * Dt));
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStreetsArrestTest, "Austerity.Streets.Standing still gets Ilie detained and grace afterwards", Flags)
+bool FStreetsArrestTest::RunTest(const FString&)
+{
+	FCity City(0);
+	for (const int32 Stars : { 1, 2, 3 })
+	{
+		Militia Force(City.Map, City.Solid);
+		Force.random.state = 11 + Stars;
+		Force.suspect.pose.at = Afi;
+		int32 Arrests = 0;
+		Force.onEvent = [&](const AusEvent& Event) { Arrests += Event.kind == AUS_EV_ARREST; };
+		Force.setStars(Stars);
+		double Waited = 0;
+		for (; Waited < 90 && !Arrests; Waited += 1.0 / 60) Force.step(1.0 / 60), Obey(Force, City.Solid, 1.0 / 60);
+		AddInfo(FString::Printf(TEXT("%d stars: detained after %.1f s"), Stars, Waited));
+		TestEqual(TEXT("Detained once"), Arrests, 1);
+		Force.detained();
+		Force.calm(5);
+		for (double T = 0; T < 4; T += 1.0 / 60) Force.step(1.0 / 60), Obey(Force, City.Solid, 1.0 / 60);
+		TestEqual(TEXT("Not again during the grace"), Arrests, 1);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStreetsBeatTest, "Austerity.Streets.Two officers walk the beat and join a chase", Flags)
+bool FStreetsBeatTest::RunTest(const FString&)
+{
+	FCity City(0);
+	Militia Force(City.Map, City.Solid);
+	Force.random.state = 5;
+	Force.suspect.pose.at = Afi;
+	double Walked = 0, On = 0;
+	for (double T = 0; T < 150; T += 1.0 / 60)
+	{
+		const Vec Before = Force.units[0].pose.at;
+		const bool bWas = Force.units[0].duty == Duty::Beat;
+		Force.step(1.0 / 60);
+		Obey(Force, City.Solid, 1.0 / 60);
+		if (!bWas) continue;
+		On += 1.0 / 60;
+		Walked += dist(Before, Force.units[0].pose.at);
+	}
+	TestTrue(TEXT("They are out there"), On > 100);
+	TestTrue(TEXT("They walk"), Walked > On * 0.8);
+	Force.suspect.pose.at = Force.units[0].pose.at + Vec{ 25, 0, 0 };
+	Force.setStars(1);
+	for (int32 I = 0; I < 30; I++) Force.step(1.0 / 60);
+	TestTrue(TEXT("The first star brings them"), Force.units[0].duty == Duty::Chase);
 	return true;
 }
 

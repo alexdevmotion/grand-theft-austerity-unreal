@@ -116,6 +116,7 @@ namespace Streets
 				front = k == 0 ? car.shape.length : front;
 				car.pose = { local(i.at, along, k == 0 ? 0.35 : -0.05), wrap(i.at.yaw + (k == 0 ? 0.3 : -0.12)) };
 				car.wreck = true;
+				car.dent = k == 0 ? -1 : 1;
 				i.cars[k] = parking.add(car);
 			}
 		}
