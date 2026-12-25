@@ -273,6 +273,7 @@ void UAusterityStory::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (Arrival.Tick(this, Seconds)) return;
 	if (!bRunning) return;
+	Trace(Seconds);
 
 	LineLeft = FMath::Max(0.f, LineLeft - Seconds);
 	SipWait = FMath::Max(0.f, SipWait - Seconds);
@@ -342,6 +343,17 @@ void UAusterityStory::ShowAftermath()
 }
 
 /** Nothing points at it. The notice only says where home is. */
+void UAusterityStory::Trace(float Seconds)
+{
+	static const bool bScripted = FCString::Strifind(FCommandLine::Get(), TEXT("-AusterityPlay=")) != nullptr;
+	if (!bScripted || (TraceWait -= Seconds) > 0) return;
+	TraceWait = 0.5f;
+	const FVector Here = AusterityAxes::ToRef(StoryWorld::Where(this));
+	const IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(State()->PlayerVehicle.Get());
+	UE_LOG(LogAusterity, Display, TEXT("Story: at %.1f %.1f, %s, %d stars"), Here.X, Here.Z,
+		Wheel ? *FString::Printf(TEXT("%.0f km/h, %.0f%%"), Wheel->VehicleStatus().SpeedKmh, Wheel->VehicleStatus().Condition) : TEXT("on foot"), State()->Stars());
+}
+
 void UAusterityStory::PlayCoda(float Seconds)
 {
 	if (Coda.IsDone() || Rules.State.stage != AUS_STAGE_FREE) return;

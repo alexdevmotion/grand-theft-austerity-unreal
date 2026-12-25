@@ -895,7 +895,8 @@ void UAusterityPlaythrough::Play(const FString& Ending)
 {
 	FString StopAt;
 	FParse::Value(FCommandLine::Get(), TEXT("AusterityStopAt="), StopAt);
-	Folder = FPaths::ProjectSavedDir() / TEXT("Playthrough") / Ending;
+	FString Out;
+	Folder = (FParse::Value(FCommandLine::Get(), TEXT("AusterityOut="), Out) ? Out : FPaths::ProjectSavedDir()) / TEXT("Playthrough") / Ending;
 	IFileManager::Get().MakeDirectory(*Folder, true);
 	// Never over the player's own campaign.
 	UAusteritySave* Save = UAusteritySave::Get(this);
