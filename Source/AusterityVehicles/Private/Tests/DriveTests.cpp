@@ -395,12 +395,12 @@ bool FDriveBarrierTest::RunTest(const FString&)
 	const auto Barrier = [&Yard](const FVector& Spot)
 	{
 		AActor* Wall = Yard.Block(Spot + FVector(412, 268, 46), FVector(270, 66, 92));
-		Wall->SetActorRotation(FRotator(0, -3.4, 0));
+		Wall->SetActorRotation(FRotator(0, 3.4, 0));
 	};
 	TArray<FVector> Goals;
 
 	// Where the story left him, leaning on the barrier, and a step further along the wing.
-	for (const FVector& Feet : {FVector(331, 328, 0), FVector(170, 280, 0)})
+	for (const FVector& Feet : {FVector(331, 330, 0), FVector(170, 280, 0)})
 	{
 		const FVector Spot(0, Feet.X > 200 ? 0 : 3000, 0);
 		AAusterityCar* Car = Yard.Car(0, Spot);
@@ -410,7 +410,8 @@ bool FDriveBarrierTest::RunTest(const FString&)
 		Yard.Tick(1);
 		TestTrue(FString::Printf(TEXT("Boarding begins at %s, told \"%s\""), *Feet.ToCompactString(), *Yard.Told()), Car->BeginBoarding(Ilie));
 		const float Took = Board(Car, Ilie, true, Goals);
-		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took < 6);
+		// One lost way costs a second and a half.
+		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took < 4);
 	}
 
 	// The passenger's door is blocked as well, and nobody gets past the nose. The way to the wheel is round the tail.
@@ -424,8 +425,11 @@ bool FDriveBarrierTest::RunTest(const FString&)
 		TestTrue(TEXT("Boarding begins with the nose blocked"), Car->BeginBoarding(Ilie));
 		FAusterityBoardingPose Pose;
 		TestEqual(TEXT("at the driver's door"), Car->BoardingPose(Ilie, Pose) ? Pose.Side : 0, -1);
-		TestTrue(TEXT("round the tail"), Car->GetActorTransform().InverseTransformPosition(Pose.Goal).X < -200);
-		TestTrue(TEXT("He gets there"), Board(Car, Ilie, true, Goals) > 0 && Car->DriverActor() == Ilie);
+		const FVector First = Car->GetActorTransform().InverseTransformPosition(Pose.Goal);
+		TestTrue(FString::Printf(TEXT("round the tail, first to %s"), *First.ToCompactString()), First.X < -200);
+		const float Took = Board(Car, Ilie, true, Goals);
+		TestTrue(FString::Printf(TEXT("He gets there after %.1f s, told \"%s\", at %s"), Took, *Yard.Told(), *(Ilie->GetActorLocation() - Spot).ToCompactString()),
+			Car->DriverActor() == Ilie && Took < 6);
 	}
 
 	// Something no plan knows of holds him where he stands. He tries more than one way, and his own car takes him in the end.
@@ -457,7 +461,7 @@ bool FDriveBarrierTest::RunTest(const FString&)
 		Yard.Tick(1);
 		TestTrue(TEXT("Boarding begins between two walls"), Car->BeginBoarding(Ilie));
 		const float Took = Board(Car, Ilie, true, Goals);
-		TestTrue(FString::Printf(TEXT("He sits after %.1f s"), Took), Car->DriverActor() == Ilie && Took < 6.5f);
+		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took < 6.5f);
 	}
 	return true;
 }
