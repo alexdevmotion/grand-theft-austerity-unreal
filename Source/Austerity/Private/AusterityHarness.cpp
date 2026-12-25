@@ -464,6 +464,17 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	FString Word;
 	double Value = 0;
 
+	// After a drive the brake stays down until the car stands. Held any longer it would put the car in reverse.
+	if (bStopping)
+	{
+		IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle());
+		if (!Car || S.HasField(TEXT("drive"))) bStopping = false;
+		else if (FVector::DotProduct(Vehicle()->GetVelocity(), Vehicle()->GetActorForwardVector()) < 40)
+		{
+			bStopping = false;
+			Steer(*Car, FAusterityDriveInput(), Dt);
+		}
+	}
 	if (bFirst)
 	{
 		if (S.TryGetStringField(TEXT("note"), Word)) Note(Word);
@@ -568,7 +579,7 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
 		if (bArrived || bOver || bDone || StuckFor > 20)
 		{
-			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); }
+			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); bStopping = true; }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
 			if (bDone) Note(TEXT("ok: ") + Text(S, TEXT("because")));
 			else if (StuckFor > 20) Fail(TEXT("the automatic driver is stuck"));

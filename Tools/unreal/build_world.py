@@ -6,6 +6,7 @@ WORLD_REGIONS, which limits the import to region files whose name matches.
 import json
 import os
 import re
+import shutil
 import struct
 import sys
 import time
@@ -112,11 +113,18 @@ def build_meshes():
         if found and not stale(found.get_path_name().split('.')[0], path):
             continue
         # Nanite is switched on together with its fallback settings, so that each mesh is built once.
-        meshes = import_glb(path, folder, save=False, nanite=False, cards=32, field=.55 if near(f) or f == 'metro.glb' else .12)
+        # An asset that has the file's own name would turn the import into a re-import of that one asset.
+        alias = os.path.join(ROOT, 'Saved/import', 'region__' + f)
+        os.makedirs(os.path.dirname(alias), exist_ok=True)
+        shutil.copyfile(os.path.join(REGIONS, f), alias)
+        meshes = import_glb(alias, folder, save=False, nanite=False, cards=32, field=.03 if f.startswith(('ground', 'mountain', 'pass')) else .55 if near(f) or f == 'metro.glb' else .05)
         for name, mesh in meshes.items():
             if isinstance(mesh, unreal.StaticMesh):
                 solid(mesh, name)
         assign(meshes, material, save=True)
+        os.remove(alias)
+        if len(meshes) < len(names):
+            raise RuntimeError('%s has %d pieces and only %d arrived' % (f, len(names), len(meshes)))
         # Pieces of an earlier export must not stay behind in the level.
         for old in library.list_assets(folder, recursive=False):
             if old.split('.')[-1] not in meshes:

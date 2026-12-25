@@ -81,6 +81,7 @@ private:
 	double StuckFor = 0;
 	/** Seconds left of backing away from an obstacle. */
 	double Backing = 0;
+	bool bStopping = false;
 	/** Which key of a fight is down, and for how much longer. */
 	int32 Move = -1;
 	double MoveLeft = 0;

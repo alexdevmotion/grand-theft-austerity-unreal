@@ -152,7 +152,7 @@ namespace
 				Ui.Round(Cx - 54, Line + 48 + Down, 108, 66, 9, Tone(At));
 				Ui.Round(Cx - 50, Line + 51 + Down, 100, 54, 7, Tone(At) * 0.78f);
 				if (bDance) Arrow(Ui, Cx, Line + 78 + Down, At, 15, UiInk::Cream);
-				else Ui.Fit(Cx - 46, Line + 90 + Down, 92, bPad ? FString(Pads[At]) : Lanes.IsValidIndex(At) ? UiJson::Str(Lanes[At], TEXT("label")) : FString(), FUiText(EUiFace::Heavy, 30, UiInk::Night).Centre());
+				else Ui.Fit(Cx, Line + 90 + Down, 92, bPad ? FString(Pads[At]) : Lanes.IsValidIndex(At) ? UiJson::Str(Lanes[At], TEXT("label")) : FString(), FUiText(EUiFace::Heavy, 30, UiInk::Night).Centre());
 			}
 			if (Last.Since < 0.7f && !Verdict.IsEmpty())
 				Ui.Text(X + 60 + Lane * (Last.Side + 0.5f), Line - 58 - (Ui.bReducedMotion ? 0 : Last.Since * 40), Verdict, FUiText(EUiFace::Heavy, 27, Fade(bGood ? UiInk::Cream : Ink(0xff8a6c), 1 - UiMath::Ramp(Last.Since, 0.4f, 0.7f))).Centre().Haloed(0.8f));
@@ -478,7 +478,7 @@ namespace
 			}
 			Ui.PopFade();
 			PaintCard(Ui, FMath::Max(30.f, X - Card - FMath::Max(26.f, Space * 0.2f)), Ui.H * 0.46f, Card, -1.5f, FString::Printf(TEXT("Răsuciri: %d"), int32(UiJson::Num(Print, TEXT("moves")))), TEXT("Turns so far. Nobody is counting. Officially."));
-			Hints(Ui, X + Wide, Y + High + 34, {{TEXT("=▲▼◀▶|D-pad"), TEXT("Pick a contact")}, {TEXT("=E|A"), TEXT("Turn it")}, BackOut(TEXT("Close the box"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
+			Hints(Ui, X + Wide, Y + High + 34, {{TEXT("=↑ ↓ ← →|D-pad"), TEXT("Pick a contact")}, {TEXT("=E|A"), TEXT("Turn it")}, BackOut(TEXT("Close the box"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
 		}
 	};
 
@@ -606,12 +606,13 @@ namespace
 			const float X = Ui.W - Wide - FMath::Max(50.f, Space * 0.36f), Y = (Ui.H - Wide) / 2 - 16;
 			const float Bx = X + Rim, By = Y + Rim;
 			Ui.PushFade(Entered(0.3f));
-			// A concrete table with the board set in stone.
+			// The board somebody's uncle varnished, on the concrete table in the park.
 			Ui.Shadow(X, Y, Wide, Wide, 60, 0.85f);
-			Ui.Round(X, Y, Wide, Wide, 18, Ink(0x8c8a80));
+			Ui.Round(X, Y, Wide, Wide, 12, Ink(0x2a160c));
 			Ui.PushClip(X + 3, Y + 3, Wide - 6, Wide - 6);
-			Ui.Cover(TEXT("terrazzo"), X + 3, Y + 3, Wide - 6, Wide - 6, Ink(0xcfc9b8));
+			Ui.Cover(TEXT("wood"), X + 3, Y + 3, Wide - 6, Wide - 6);
 			Ui.PopClip();
+			Ui.Frame(X + 12, Y + 12, Wide - 24, Wide - 24, 1.4f, Ink(0xd8b878, 0.45f));
 			Ui.Box(Bx - 4, By - 4, Board + 8, Board + 8, Ink(0x39403f));
 			const int32 Cursor = UiJson::Num(Print, TEXT("cursor"), -1), Selected = UiJson::Num(Print, TEXT("selected"), -1);
 			const auto Before = UiJson::Obj(Print, TEXT("previous")), Hint = UiJson::Obj(Print, TEXT("hint"));
@@ -630,7 +631,7 @@ namespace
 			}
 			for (int32 At = 0; At < 8; ++At)
 			{
-				const FUiText Small = FUiText(EUiFace::Heavy, 19, Ink(0x39403f)).Centre();
+				const FUiText Small = FUiText(EUiFace::Heavy, 19, Ink(0xe8cf9a)).Centre();
 				Ui.Text(Bx + (At + 0.5f) * Cell, Y + Wide - 15, FString::Chr(TCHAR('a' + At)), Small);
 				Ui.Text(X + 23, By + (7.5f - At) * Cell + 7, FString::FromInt(At + 1), Small);
 			}
@@ -712,7 +713,12 @@ namespace
 			Tube(Ui, Sx, Sy, Sw, Sh, Picture, Clear, Offset);
 			const float Time = Dial();
 			const FUiText Osd(EUiFace::Typed, 30, Ink(0xe9fff4));
-			Ui.Text(Sx + 40, Sy + 60, bTuning ? TEXT("TRACKING") : TEXT("▶ PLAY"), Osd.Haloed(0.8f));
+			if (!bTuning)
+			{
+				const FVector2f Triangle[] = {{Sx + 42, Sy + 36}, {Sx + 62, Sy + 48}, {Sx + 42, Sy + 60}};
+				Ui.Poly(Triangle, Ink(0xe9fff4));
+			}
+			Ui.Text(Sx + (bTuning ? 40 : 78), Sy + 60, bTuning ? TEXT("TRACKING") : TEXT("PLAY"), Osd.Haloed(0.8f));
 			Ui.Text(Sx + Sw - 40, Sy + 60, FString::Printf(TEXT("%02d:%02d"), int32(Time) / 60, int32(Time) % 60), Osd.Right().Haloed(0.8f));
 			if (bTuning)
 			{
@@ -732,12 +738,12 @@ namespace
 				const FUiText Said = FUiText(EUiFace::Body, 27).Spaced(1.25f).Centre(), Under = FUiText(EUiFace::Body, 21, Fade(UiInk::Cream, 0.72f)).Spaced(1.25f).Centre();
 				const float Long = FMath::Min(1300.f, Ui.W - 160);
 				Ui.Text(Ui.W / 2, Ly + 62, UiJson::Str(Print, TEXT("voice")), Caps(17, UiInk::Cream).Centre());
-				const float Used = Ui.Block(Ui.W / 2, Ly + 76, Long, UiJson::Str(Print, TEXT("transcript")), Said);
-				if (bEnglish) Ui.Block(Ui.W / 2, Ly + 84 + Used, Long, UiJson::Str(Print, TEXT("transcriptEnglish")), Under);
+				const float Used = Ui.Block((Ui.W - Long) / 2, Ly + 76, Long, UiJson::Str(Print, TEXT("transcript")), Said);
+				if (bEnglish) Ui.Block((Ui.W - Long) / 2, Ly + 84 + Used, Long, UiJson::Str(Print, TEXT("transcriptEnglish")), Under);
 			}
 			Ui.PopFade();
 			TArray<FHint> Row;
-			if (bTuning) Row.Add({TEXT("=◀ ▶|D-pad"), TEXT("Bring the picture in")});
+			if (bTuning) Row.Add({TEXT("=← →|D-pad"), TEXT("Bring the picture in")});
 			Row.Add(BackOut(TEXT("Eject")));
 			Hints(Ui, Ui.W - 44, Ui.H - 34, Row, FUiText(EUiFace::Body, 19).Haloed(0.5f), EUiAlign::Right);
 		}

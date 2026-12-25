@@ -437,7 +437,7 @@ namespace
 				if (Now) Ui.Disc(Mx - Long / 2 + 26, Y + High - 44, 6, Ink(0xa5edd0));
 				Ui.Text(Mx - Long / 2 + (Now ? 48 : 22), Y + High - 37, Line, Style);
 			}
-			Hints(Ui, Edge, Ui.H - 84, {{TEXT("=Space|A"), TEXT("Shutter")}, {TEXT("=Enter|RB"), TEXT("Save PNG")}, {TEXT("=F|Y"), TEXT("Film")}, {TEXT("=V|LB"), TEXT("Focus")}, {TEXT("=− +|◀ ▶"), TEXT("Light")}, {TEXT("=Wheel|LT RT"), TEXT("Lens")}}, Copy(18, UiInk::Cream).Haloed(0.5f));
+			Hints(Ui, Edge, Ui.H - 84, {{TEXT("=Space|A"), TEXT("Shutter")}, {TEXT("=Enter|RB"), TEXT("Save PNG")}, {TEXT("=F|Y"), TEXT("Film")}, {TEXT("=V|LB"), TEXT("Focus")}, {TEXT("=− +|◄ ►"), TEXT("Light")}, {TEXT("=Wheel|LT RT"), TEXT("Lens")}}, Copy(18, UiInk::Cream).Haloed(0.5f));
 			Hints(Ui, Edge, Ui.H - 42, {{TEXT("=W A S D|LS"), TEXT("Walk")}, {TEXT("=Q E"), TEXT("Down, up")}, {TEXT("=C|RS"), TEXT("Eye level")}, {TEXT("=H|▼"), TEXT("Hide the frame")}, {TEXT("=I|▲"), TEXT("Album")}, BackOut(TEXT("Put it away"))}, Copy(18, UiInk::Cream).Haloed(0.5f));
 		}
 
