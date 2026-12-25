@@ -28,7 +28,7 @@ if git diff main... -- . ':!Tools/land.sh' | grep -qE '^\+.*(SecurityToken|BEGIN
   git diff main... -- . ':!Tools/land.sh' | grep -nE '^\+.*(SecurityToken|BEGIN [A-Z ]*PRIVATE KEY|gh[opsu]_[A-Za-z0-9]{20}|/Users/[a-z])' | cut -c1-160 | head
   exit 1
 fi
-Tools/smoke.sh
+AUSTERITY_LANDING=1 Tools/smoke.sh
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 git -C "$main" checkout -q -- Config
 git -C "$main" merge --ff-only "$branch"

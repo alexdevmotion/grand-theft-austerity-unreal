@@ -42,11 +42,17 @@ def take(names, count):
     return held
 
 
+EDITORS = ['slot0', 'slot1', 'slot2']
+
+
 def slots(verb, heavy):
-    """Compiles have one lane of their own. Editors and games share two. A heavy job takes all three."""
+    """Compiles have one lane, landings another so they never wait behind them. Editors and games share three slots.
+    A heavy job takes everything."""
     if heavy:
-        return take(['build'], 1) + take(['slot0', 'slot1'], 2)
-    return take(['build'], 1) if verb == 'build' else take(['slot0', 'slot1'], 1)
+        return take(['build'], 1) + take(['build-land'], 1) + take(EDITORS, len(EDITORS))
+    if verb == 'build':
+        return take(['build-land' if os.environ.get('AUSTERITY_LANDING') else 'build'], 1)
+    return take(EDITORS, 1)
 
 
 def main():
@@ -63,7 +69,7 @@ def main():
         if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
             config, extra = extra[0], extra[1:]
         run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload',
-               '-MaxParallelActions=8', *extra]
+               '-MaxParallelActions=7', *extra]
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])
