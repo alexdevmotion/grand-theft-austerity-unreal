@@ -401,6 +401,14 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
 		if (S.TryGetObjectField(TEXT("event"), Inner))
 			UAusterityEvents::Send(Player, FName(Text(**Inner, TEXT("name"))), FName(Text(**Inner, TEXT("id"))), Number(**Inner, TEXT("value"), 0));
+		if (S.TryGetNumberField(TEXT("impact"), Value))
+		{
+			// A blow to the front of the player's car.
+			AActor* Car = State->PlayerVehicle.Get();
+			if (IAusterityVehicle* Vehicle = Cast<IAusterityVehicle>(Car))
+				Vehicle->ApplyImpact(Car->GetActorLocation() + Car->GetActorForwardVector() * 180, -Car->GetActorForwardVector() * 100, float(Value));
+			else Fail(TEXT("no car to hit"));
+		}
 		if (S.TryGetStringField(TEXT("panel_result"), Word)) State->ClosePanel(Word);
 		// What the UI would send for the player's choice. docs/panels.md lists the actions.
 		if (S.TryGetObjectField(TEXT("panel_act"), Inner))
@@ -432,10 +440,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 			}
 			if (Best)
 			{
-				Cast<IAusterityVehicle>(Best)->SetDriver(EAusterityDriver::Player, Player->GetPawn());
+				Cast<IAusterityVehicle>(Best)->TakeSeat(Player->GetPawn());
 				Cast<IAusterityVehicle>(Best)->SetEngine(true);
-				State->PlayerVehicle = Best;
-				if (APawn* Seat = Cast<APawn>(Best); Seat && Player->GetPawn() != Seat) Player->Possess(Seat);
 				Note(TEXT("driving ") + Best->GetName());
 			}
 			else Fail(TEXT("no vehicle to take"));
@@ -672,6 +678,7 @@ void UAusterityHarness::ReleaseAll()
 
 void UAusterityHarness::Teleport(const FJsonObject& Where)
 {
+	if (const FString Driver = Text(Where, TEXT("beside")); !Driver.IsEmpty()) { MoveBeside(Driver, int32(Number(Where, TEXT("side"), -1))); return; }
 	const TSharedPtr<FJsonObject> Place = Anchor(Text(Where, TEXT("anchor")));
 	const FJsonObject& At = Place ? *Place : Where;
 	if (!Place && !Where.HasField(TEXT("x"))) { Fail(TEXT("no such place ") + Text(Where, TEXT("anchor"))); return; }
@@ -690,6 +697,26 @@ void UAusterityHarness::Teleport(const FJsonObject& Where)
 	Player->SetActorLocationAndRotation(To, Facing, false, nullptr, ETeleportType::ResetPhysics);
 	if (APlayerController* Controller = GetGameInstance()->GetFirstLocalPlayerController()) Controller->SetControlRotation(Facing);
 	Note(FString::Printf(TEXT("moved to %s"), *AusterityAxes::ToRef(To).ToCompactString()));
+}
+
+/** Stand at the door of the nearest vehicle that has this kind of driver. */
+void UAusterityHarness::MoveBeside(const FString& Driver, int32 Side)
+{
+	AActor* Player = PlayerActor();
+	if (!Player) { Fail(TEXT("no player to move")); return; }
+	const int64 Wanted = StaticEnum<EAusterityDriver>()->GetValueByNameString(Driver, EGetByNameFlags::None);
+	const IAusterityVehicle* Best = nullptr;
+	double Closest = TNumericLimits<double>::Max();
+	for (TActorIterator<AActor> It(Player->GetWorld()); It; ++It)
+	{
+		const IAusterityVehicle* Car = Cast<IAusterityVehicle>(*It);
+		if (!Car || int64(Car->VehicleStatus().Driver) != Wanted) continue;
+		if (const double Gap = FVector::DistSquared(It->GetActorLocation(), Player->GetActorLocation()); Gap < Closest) { Closest = Gap; Best = Car; }
+	}
+	if (!Best) { Fail(TEXT("no vehicle with that driver: ") + Driver); return; }
+	const FTransform Door = Best->DoorStand(Side);
+	Player->SetActorLocationAndRotation(Door.GetLocation() + FVector(0, 0, 100), Door.Rotator(), false, nullptr, ETeleportType::ResetPhysics);
+	Note(FString::Printf(TEXT("beside a car with driver %s, %.0f m away"), *Driver, FMath::Sqrt(Closest) / 100));
 }
 
 void UAusterityHarness::Shot(const FString& Label)

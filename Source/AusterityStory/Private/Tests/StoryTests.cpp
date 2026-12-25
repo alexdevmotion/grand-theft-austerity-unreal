@@ -2,86 +2,17 @@
 
 #include "AusterityData.h"
 #include "AusterityLog.h"
-#include "AusteritySave.h"
-#include "AusterityStory.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/Engine.h"
-#include "Engine/GameInstance.h"
-#include "Engine/World.h"
-#include "GameFramework/DefaultPawn.h"
-#include "GameFramework/WorldSettings.h"
-#include "HAL/FileManager.h"
-#include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "StoryActors.h"
 #include "StoryCoda.h"
 #include "StoryJson.h"
 #include "StoryRunner.h"
 #include "StoryScript.h"
+#include "StoryTestCity.h"
+
+using namespace StoryTests;
 
 namespace
 {
-	constexpr EAutomationTestFlags Flags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
-
-	/** An empty city: one floor, an office above it and a pawn. Everything else comes from the story's stand-ins or real classes. */
-	struct FTestCity
-	{
-		UGameInstance* Instance = nullptr;
-		UWorld* World = nullptr;
-
-		explicit FTestCity(const FString& Folder)
-		{
-			Instance = NewObject<UGameInstance>(GEngine);
-			Instance->AddToRoot();
-			Instance->InitializeStandalone(TEXT("StoryTestWorld"));
-			World = Instance->GetWorld();
-			World->GetSubsystem<UAusterityStory>();
-			UAusteritySave::Get(World)->SetDirectory(Folder);
-			World->InitializeActorsForPlay(FURL());
-			World->BeginPlay();
-			World->GetWorldSettings()->NotifyBeginPlay();
-			AAusterityStoryProp* Floor = World->SpawnActor<AAusterityStoryProp>();
-			for (UStaticMeshComponent* Slab : {
-					 Floor->Part(AAusterityStoryProp::EShape::Box, FVector(0, 0, -50), FVector(200000, 200000, 100), FLinearColor::Gray, FRotator::ZeroRotator, true),
-					 Floor->Part(AAusterityStoryProp::EShape::Box, FVector(-22700, -27500, 500), FVector(2400, 1600, 20), FLinearColor::Gray, FRotator::ZeroRotator, true) })
-			{
-				Slab->SetMobility(EComponentMobility::Static);
-				Slab->SetCollisionProfileName(TEXT("BlockAll"));
-			}
-			ADefaultPawn* Pawn = World->SpawnActor<ADefaultPawn>(FVector(0, 0, 100), FRotator::ZeroRotator);
-			UAusterityState::Get(World)->PlayerOnFoot = Pawn;
-		}
-
-		~FTestCity()
-		{
-			World->EndPlay(EEndPlayReason::Quit);
-			Instance->Shutdown();
-			GEngine->DestroyWorldContext(World);
-			World->DestroyWorld(false);
-			Instance->RemoveFromRoot();
-		}
-
-		void Tick(float Seconds = 1.f / 30)
-		{
-			World->Tick(LEVELTICK_All, Seconds);
-			GFrameCounter++;
-		}
-		void Run(float Seconds)
-		{
-			for (float T = 0; T < Seconds; T += 1.f / 30) Tick();
-		}
-		UAusterityStory* Story() const { return UAusterityStory::Get(World); }
-		UAusterityState* State() const { return UAusterityState::Get(World); }
-	};
-
-	FString Scratch(const TCHAR* Name)
-	{
-		const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Tests/story") / Name);
-		IFileManager::Get().DeleteDirectory(*Folder, false, true);
-		return Folder;
-	}
-
 	bool Play(FAutomationTestBase& Test, const TCHAR* Name, FStoryRunner::FOptions Options)
 	{
 		const FString Folder = Scratch(Name);
@@ -213,7 +144,7 @@ bool FStoryDamageTest::RunTest(const FString&)
 		for (int32 I = 0; I < 30 * 120 && Runner.Tick(1.f / 30); I++) City.Tick();
 		TestTrue(TEXT("Reached Alex"), Runner.Passed());
 		// A dented car, saved with the next checkpoint.
-		if (IAusterityVehicle* Dacia = Cast<IAusterityVehicle>(City.Story()->Dacia())) Dacia->ApplyImpact(FVector::ZeroVector, FVector::ZeroVector, 37);
+		if (IAusterityVehicle* Dacia = Cast<IAusterityVehicle>(City.Story()->Dacia())) Dacia->ApplyImpact(City.Story()->Dacia()->GetActorLocation() + City.Story()->Dacia()->GetActorForwardVector() * 200, FVector::ZeroVector, 0.37f);
 		City.Story()->Checkpoint();
 		if (const IAusterityVehicle* Dacia = Cast<IAusterityVehicle>(City.Story()->Dacia())) Condition = FMath::RoundToInt32(Dacia->VehicleStatus().Condition);
 		File = UAusteritySave::Get(City.World)->FileFor(EAusteritySlot::Campaign);
@@ -231,7 +162,7 @@ bool FStoryDamageTest::RunTest(const FString&)
 		TestEqual(Case + TEXT(": stage"), City.Story()->Stage().ToString(), Stage);
 		TestEqual(Case + TEXT(": lei"), City.State()->Money(), Lei);
 		if (const IAusterityVehicle* Dacia = Cast<IAusterityVehicle>(City.Story()->Dacia()))
-			TestEqual(Case + TEXT(": the car's dents"), FMath::RoundToInt32(Dacia->VehicleStatus().Condition), Condition);
+			TestTrue(Case + TEXT(": the car's dents"), Condition < 90 && FMath::RoundToInt32(Dacia->VehicleStatus().Condition) == Condition);
 		TestTrue(Case + TEXT(": in the car"), City.State()->PlayerVehicle.IsValid());
 	};
 	IFileManager& Files = IFileManager::Get();

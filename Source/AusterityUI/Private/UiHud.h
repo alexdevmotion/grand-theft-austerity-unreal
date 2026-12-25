@@ -15,6 +15,7 @@ public:
 	virtual void Open() override;
 	virtual void Tick(float Seconds) override;
 	virtual void Paint(FUi& Ui) override;
+	virtual void PaintSubtitle(FUi& Ui) override;
 	virtual bool Locks() const override { return false; }
 	virtual ~FUiHud() override;
 
@@ -95,6 +96,5 @@ private:
 	void PaintDials(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
 	void PaintToast(FUi& Ui);
-	void PaintSubtitle(FUi& Ui);
 	void PaintReceipt(FUi& Ui);
 };

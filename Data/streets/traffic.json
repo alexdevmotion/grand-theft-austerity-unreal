@@ -1,7 +1,8 @@
 {
 	"space": "metres",
 	"about": "What each registration takes up on the road (from the original's src/fleet.ts) and how often it is seen. Weights: 2039 city, 1989 city, outer roads, mountains. 0 keeps a car out.",
-	"population": { "city": 165, "outer": 90, "mountain": 26 },
+	"population": { "city": 190, "outer": 90, "mountain": 26 },
+	"buses": 3,
 	"radius": 330,
 	"shapes": [
 		{ "style": 1, "size": [1.71, 4.42, 1.56], "base": 2.52, "pull": 1.9, "top": 35, "weights": [9, 10, 8, 8] },

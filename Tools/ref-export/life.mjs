@@ -69,6 +69,7 @@ const life = {
   programme: home.programme.map((title, i) => ({ title, at: home.programmeMinutes[i] })),
   dial: dial.map((d) => ({ title: d.title, detail: d.detail, band: d.band, music: d.music, mark: d.mark })),
   songs: songs.map((s) => ({ title: s.title, music: s.music })),
+  father: at(landmarks.village.parking),
   stops: [
     { key: 'afi', name: 'AFI Park 1', label: 'Cotroceni', ...at(places.stations.landing), ...{ x: undefined, z: undefined, yaw: undefined } },
     ...places.stops.map((s) => ({ key: s.key, name: s.name, label: s.label, ...at(s.landing) })),

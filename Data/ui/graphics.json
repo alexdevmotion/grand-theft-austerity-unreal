@@ -1,0 +1,62 @@
+{
+ "about": "The Picture page. 'scale' is r.ScreenPercentage when the player leaves Render scale on Preset. Set by the interface with game-setting priority, so the command line and DefaultEngine.ini win. Tune the numbers here after measuring.",
+ "presets": [
+  {
+   "id": "performance",
+   "label": "Performance",
+   "note": "For a hot day or a battery. Shorter shadows, less grass.",
+   "scale": 45,
+   "vars": {
+    "sg.ViewDistanceQuality": "1",
+    "sg.AntiAliasingQuality": "2",
+    "sg.ShadowQuality": "1",
+    "sg.GlobalIlluminationQuality": "2",
+    "sg.ReflectionQuality": "1",
+    "sg.PostProcessQuality": "1",
+    "sg.TextureQuality": "2",
+    "sg.EffectsQuality": "1",
+    "sg.FoliageQuality": "1",
+    "sg.ShadingQuality": "2",
+    "t.MaxFPS": "0"
+   }
+  },
+  {
+   "id": "mac",
+   "label": "Mac 60",
+   "note": "60 frames a second at full resolution on an M4 Max is the target.",
+   "scale": 55,
+   "vars": {
+    "sg.ViewDistanceQuality": "2",
+    "sg.AntiAliasingQuality": "2",
+    "sg.ShadowQuality": "2",
+    "sg.GlobalIlluminationQuality": "2",
+    "sg.ReflectionQuality": "2",
+    "sg.PostProcessQuality": "2",
+    "sg.TextureQuality": "3",
+    "sg.EffectsQuality": "2",
+    "sg.FoliageQuality": "2",
+    "sg.ShadingQuality": "3",
+    "t.MaxFPS": "0"
+   }
+  },
+  {
+   "id": "cinema",
+   "label": "Cinema",
+   "note": "Every shadow and reflection the engine has. Meant for photographs.",
+   "scale": 75,
+   "vars": {
+    "sg.ViewDistanceQuality": "3",
+    "sg.AntiAliasingQuality": "3",
+    "sg.ShadowQuality": "3",
+    "sg.GlobalIlluminationQuality": "3",
+    "sg.ReflectionQuality": "3",
+    "sg.PostProcessQuality": "3",
+    "sg.TextureQuality": "3",
+    "sg.EffectsQuality": "3",
+    "sg.FoliageQuality": "3",
+    "sg.ShadingQuality": "3",
+    "t.MaxFPS": "0"
+   }
+  }
+ ]
+}
