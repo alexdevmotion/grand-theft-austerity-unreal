@@ -44,7 +44,7 @@ extern "C" {
 /* Bumped only when an existing struct changes. Every struct's `version` must equal it. */
 #define AUS_ABI_VERSION 1u
 /* Bumped when functions, structs or constants are added. */
-#define AUS_ABI_MINOR 2u
+#define AUS_ABI_MINOR 3u
 /* The call did its work. */
 #define AUS_OK 1
 /* Blood trapped (overflow, bounds, NULL or overlapping pointers). Nothing was written. */
@@ -661,6 +661,30 @@ AUS_CHECK(sizeof(AusEvents) == 784, "AusEvents layout");
 #define AUS_EV_NOTE 103u
 /* The tune is over. a: lei for AUS_POCKET_PAY, b: percent. */
 #define AUS_EV_CONCERT 104u
+/* The volleyball went on. a: AUS_VOLLEY_*, b depends on it. */
+#define AUS_EV_VOLLEY 105u
+/* The dance is over. a: percent. */
+#define AUS_EV_DANCE 106u
+/* In the water. a: AUS_SWIM_* step, b and value depend on it. */
+#define AUS_EV_SWIM 107u
+/* On the giant board. a: AUS_CHESS_*, b and value depend on it. */
+#define AUS_EV_CHESS 108u
+/* At the relay desk. a: AUS_DESK_*, b depends on it. */
+#define AUS_EV_RELAY_DESK 109u
+/* Entered in the summer or mountain book: save it. a: lei paid out or in, b: AUS_TRIP_*.
+ * value: stamps of the summer so far. */
+#define AUS_EV_TRIP 110u
+/* An achievement is earned: save the ledger. a: AUS_MERIT_*, b: how many so far. */
+#define AUS_EV_MERIT 111u
+/* The midnight circuit. a: AUS_MIDNIGHT_*, b: gate from 0. value: seconds. */
+#define AUS_EV_MIDNIGHT 112u
+/* A paper from a counter. a: AUS_PAPER_*, b: papers in order so far, 0 to 3. value: 1 when
+ * this one was new: save it. */
+#define AUS_EV_PAPER 113u
+/* The car is as new: aus_vehicle damage back to 0, health 100. Save it. */
+#define AUS_EV_REPAIRED 114u
+/* A metro train arrives at the next station. a: its direction. */
+#define AUS_EV_TRAIN 115u
 
 /* ---- Story ---- */
 
@@ -2075,6 +2099,788 @@ typedef struct AusNote {
 } AusNote;
 AUS_CHECK(sizeof(AusNote) == 32, "AusNote layout");
 
+/* ---- Beach volleyball ---- */
+
+/* Strokes of a player. A clip is 0 to 1 in `player_phase` and meets the ball at 0.55. */
+#define AUS_STROKE_READY 0u
+#define AUS_STROKE_SERVE 1u
+/* Dana's or Ana's set. */
+#define AUS_STROKE_SWING 2u
+#define AUS_STROKE_DIG 3u
+#define AUS_STROKE_SPIKE 4u
+/* Steps in AUS_EV_VOLLEY. The first three are contacts, with the player in b. */
+#define AUS_VOLLEY_SERVE 0u
+#define AUS_VOLLEY_SET 1u
+#define AUS_VOLLEY_SPIKE 2u
+/* The ball lands. b: 1 when the point is Ilie's. */
+#define AUS_VOLLEY_POINT 3u
+/* First to five. b: 1 when Ilie and Dana won. */
+#define AUS_VOLLEY_MATCH 4u
+/* He pressed well: b is the stroke he will play. value: 0 to 1, perfect above 0.85. */
+#define AUS_VOLLEY_READY 5u
+/* He pressed too early or too late: press again. */
+#define AUS_VOLLEY_WAIT 6u
+
+/* Court axes, m from the middle of the net: x across, y along with Ilie's half above 0, z up.
+ * Players: 0 Ilie, 1 Dana, 2 Mircea, 3 Ana. */
+typedef struct AusVolleyState {
+    uint32_t size;
+    uint32_t version;
+    uint32_t ours;
+    uint32_t theirs;
+    /* Player who serves: 0 or 2. */
+    uint32_t server;
+    /* Waiting for the serve. Ilie serves with aus_volley_tap. */
+    uint32_t waiting;
+    uint32_t done;
+    /* Rallies played, contacts in this one, and points in a row for Ilie. */
+    uint32_t rallies;
+    uint32_t combo;
+    uint32_t streak;
+    uint32_t digs;
+    uint32_t spikes;
+    /* The ball is on its way to `to`, who plays `stroke`. */
+    uint32_t flying;
+    uint32_t to;
+    uint32_t stroke;
+    /* 0 when `to` cannot get there in time. */
+    uint32_t viable;
+    /* His stroke is chosen: 0, or AUS_STROKE_DIG or _SPIKE. */
+    uint32_t armed;
+    /* 1 while a press counts: the ring is green. */
+    uint32_t green;
+    uint32_t serving;
+    uint32_t attack;
+    /* Side he last leant to, -1, 0 or 1. The ball goes there. */
+    int32_t aim;
+    uint32_t player_stroke[4];
+    uint32_t reserved_flags;
+    double player_x[4];
+    double player_y[4];
+    double player_speed[4];
+    double player_phase[4];
+    /* Height of the jump. */
+    double player_jump[4];
+    double ball[3];
+    /* Where the receiver must stand. */
+    double mark_x;
+    double mark_y;
+    /* Seconds to the contact, and how long before it the ring turns green. */
+    double left;
+    double window;
+    double from[3];
+    double goal[3];
+    double span;
+    double elapsed;
+    /* Timing of his press, 0 to 1. */
+    double quality;
+    /* Seconds until play goes on after a point. */
+    double pause;
+    double rest;
+    double reserved[3];
+} AusVolleyState;
+AUS_CHECK(sizeof(AusVolleyState) == 432, "AusVolleyState layout");
+
+/* ---- Disco Ring ---- */
+
+/* Before the first beat, for free. Other grades are AUS_NOTE_*. */
+#define AUS_NOTE_EARLY 4u
+#define AUS_DANCE_STEPS 34u
+/* Sixteen bars at 128 beats a minute, s. */
+#define AUS_DANCE_SECONDS 30.0
+
+typedef struct AusDanceState {
+    uint32_t size;
+    uint32_t version;
+    uint32_t good;
+    uint32_t perfect;
+    uint32_t errors;
+    uint32_t streak;
+    uint32_t best_streak;
+    uint32_t finished;
+    /* Steps on the beat less half of the errors, of all steps, 0 to 100. 65 earns the stamp. */
+    uint32_t percent;
+    uint32_t reserved_flags;
+    /* Grade of each step: 0 to come, else 1 + AUS_NOTE_*. */
+    uint32_t grades[34];
+    double time;
+    double reserved[3];
+} AusDanceState;
+AUS_CHECK(sizeof(AusDanceState) == 208, "AusDanceState layout");
+
+/* ---- Swimming and rowing ---- */
+
+#define AUS_SWIM_FREE 0u
+/* Six buoys by the beach. */
+#define AUS_SWIM_SCHOOL 1u
+/* Twelve buoys on the lagoon, by boat. */
+#define AUS_SWIM_LAGOON 2u
+/* Fourteen buoys round the wreck, by boat. */
+#define AUS_SWIM_REGATTA 3u
+/* Steps in AUS_EV_SWIM. A buoy rounded, b from 0. */
+#define AUS_SWIM_MARK 0u
+/* All of them. value: seconds. Pay aus_swim_prize and put him ashore. */
+#define AUS_SWIM_FINISH 1u
+/* Stroke on time. b: strokes in a row. value: seconds of push. */
+#define AUS_SWIM_GOOD 2u
+#define AUS_SWIM_EARLY 3u
+#define AUS_SWIM_LATE 4u
+/* Feet on the sand: walk on. */
+#define AUS_SWIM_SHORE 5u
+/* Against the floats, the hull or the bank. */
+#define AUS_SWIM_EDGE 6u
+/* He floats from this depth, m, and stands again below 0.17 m. */
+#define AUS_SWIM_DEPTH 0.82
+
+typedef struct AusSwimInput {
+    uint32_t size;
+    uint32_t version;
+    /* Crawl, or strong strokes. */
+    uint32_t fast;
+    /* Oars in the water. */
+    uint32_t brake;
+    /* Forward alone also steers to the next buoy. */
+    uint32_t guided;
+    uint32_t reserved_flags;
+    /* Stick, -1 to 1: right, and forward. */
+    double right;
+    double forward;
+    /* Camera and body, radians, and the body's speed, m/s. */
+    double view_yaw;
+    double yaw;
+    double speed;
+    /* Water under him, m. */
+    double depth;
+    /* Room to the nearest edge, m, and the way from it as a unit vector. */
+    double room;
+    double away_x;
+    double away_y;
+    /* His place, in the level's metres: Unreal's X and Y divided by 100. */
+    double x;
+    double y;
+    double reserved[3];
+} AusSwimInput;
+AUS_CHECK(sizeof(AusSwimInput) == 136, "AusSwimInput layout");
+
+typedef struct AusSwimState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_SWIM_FREE to _REGATTA. */
+    uint32_t trial;
+    uint32_t boat;
+    uint32_t finished;
+    uint32_t started;
+    /* Next buoy, from 0. */
+    uint32_t index;
+    uint32_t fast;
+    /* Rowing backwards. */
+    uint32_t reverse;
+    /* Good strokes in a row. */
+    uint32_t chain;
+    int32_t cycle;
+    int32_t struck;
+    double time;
+    /* Phase of the stroke, 0 to 1. Good presses fall before 0.161 or from 0.89. */
+    double phase;
+    double effort;
+    /* From wading, 0, to swimming, 1. */
+    double afloat;
+    /* Rudder to the right, -1 to 1. */
+    double steer;
+    double drive;
+    /* Seconds left of the push from a good stroke. */
+    double push;
+    double warned;
+    /* Give the body this heading and velocity. */
+    double yaw;
+    double velocity_x;
+    double velocity_y;
+    double reserved[3];
+} AusSwimState;
+AUS_CHECK(sizeof(AusSwimState) == 160, "AusSwimState layout");
+
+/* ---- Giant chess ---- */
+
+/* Steps in AUS_EV_CHESS. A piece moves. b: from + 64 * to. value: 1 when it is white's. */
+#define AUS_CHESS_MOVE 0u
+/* Mate. b: the study. */
+#define AUS_CHESS_WON 1u
+/* This move does not force mate. b: 0 stalemate, 1 no check, 2 the king escapes, 3 another
+ * answer. value: that answer as from + 64 * to. The board starts again by itself. */
+#define AUS_CHESS_FAILED 2u
+/* Nothing there to pick, or out of reach. */
+#define AUS_CHESS_REFUSED 3u
+#define AUS_CHESS_STUDIES 3u
+#define AUS_CHESS_MEN 8u
+#define AUS_MAN_NONE 0u
+#define AUS_MAN_PAWN 1u
+#define AUS_MAN_KNIGHT 2u
+#define AUS_MAN_BISHOP 3u
+#define AUS_MAN_ROOK 4u
+#define AUS_MAN_QUEEN 5u
+#define AUS_MAN_KING 6u
+
+/* Squares count from a1, 0, along the rank to h8, 63. */
+typedef struct AusChessState {
+    uint32_t size;
+    uint32_t version;
+    uint32_t study;
+    /* Moves still allowed. */
+    uint32_t left;
+    uint32_t won;
+    /* The side to move is in check. */
+    uint32_t check;
+    /* AUS_MAN_*, 1 for white, and the square. */
+    uint32_t man[8];
+    uint32_t white[8];
+    int32_t at[8];
+    int32_t cursor;
+    /* Square of the piece in hand, or -1. */
+    int32_t selected;
+    /* The move on show, or -1. The piece slides for 0.41 s from `slide_time`. */
+    int32_t slide_from;
+    int32_t slide_to;
+    uint32_t slide_white;
+    uint32_t retry;
+    /* Black's answer to come, or -1. */
+    int32_t reply_from;
+    int32_t reply_to;
+    /* The move Dorin suggests, or -1. */
+    int32_t hint_from;
+    int32_t hint_to;
+    double time;
+    double slide_time;
+    double retry_time;
+    double reserved[3];
+} AusChessState;
+AUS_CHECK(sizeof(AusChessState) == 208, "AusChessState layout");
+
+/* ---- The relay desk at Vidraru ---- */
+
+/* Steps in AUS_EV_RELAY_DESK. b: the lamp pressed. */
+#define AUS_DESK_HIT 0u
+#define AUS_DESK_MISS 1u
+#define AUS_DESK_ROUND 2u
+/* Three rounds. b: lei for AUS_POCKET_PAY. */
+#define AUS_DESK_DONE 3u
+/* Seconds of the cable car between the waterfall and the lake. */
+#define AUS_CABLE_SECONDS 46.0
+/* Lei for the ticket. Free with the rescue case or on the way back. */
+#define AUS_CABLE_FARE 5
+
+typedef struct AusDeskState {
+    uint32_t size;
+    uint32_t version;
+    uint32_t pattern[5];
+    uint32_t round;
+    /* Lamps to repeat in this round, and how many are right so far. */
+    uint32_t length;
+    uint32_t pointer;
+    uint32_t hits;
+    uint32_t strikes;
+    /* The desk is showing the pattern: wait. */
+    uint32_t calling;
+    uint32_t done;
+    /* Lamp alight, 0 to 3, or -1. */
+    int32_t lamp;
+    int32_t pressed;
+    int32_t pay;
+    uint32_t reserved_flags;
+    double time;
+    double flash;
+    double error;
+    double reserved[3];
+} AusDeskState;
+AUS_CHECK(sizeof(AusDeskState) == 120, "AusDeskState layout");
+
+/* ---- Bears on the Transfagarasan ---- */
+
+#define AUS_BEAR_ROAM 0u
+/* Up on its hind legs, for about a second. */
+#define AUS_BEAR_WARN 1u
+#define AUS_BEAR_CHARGE 2u
+#define AUS_BEAR_FLEE 3u
+/* Bits of AusBearState.cue, for this step only. */
+#define AUS_BEAR_ROARS 1u
+#define AUS_BEAR_SNARLS 2u
+#define AUS_BEAR_SWIPES 4u
+/* The swipe lands. On foot: aus_fight_defend with 16. By car: AUS_BEAR_DENT of its health, or
+ * 0.045 for a heavy vehicle, and a push of 0.85 m/s, or 0.12. */
+#define AUS_BEAR_HITS 8u
+#define AUS_BEAR_BITE 16.0
+#define AUS_BEAR_DENT 0.115
+/* Awake at once. Wake those nearest within 172 m, but not in sight: 27 m on arrival, 74 m
+ * later. Let one rest beyond 214 m. A dead bear's den stays empty for 75 s. */
+#define AUS_BEAR_PACK 36u
+#define AUS_BEAR_WAKE 172.0
+#define AUS_BEAR_REST 214.0
+
+typedef struct AusPackInput {
+    uint32_t size;
+    uint32_t version;
+    /* Ilie may be hunted. Not at a counter, in the cable car, during a rally or a night event,
+     * indoors, in the two fenced yards, in the tunnel, in the water, dead or just rescued. */
+    uint32_t quarry;
+    uint32_t driving;
+    double car_speed;
+    /* Ilie or the middle of his car, m, and his height above the ground. */
+    double x;
+    double y;
+    double lift;
+    double reserved[2];
+} AusPackInput;
+AUS_CHECK(sizeof(AusPackInput) == 64, "AusPackInput layout");
+
+typedef struct AusPackState {
+    uint32_t size;
+    uint32_t version;
+    /* Bears that warn or charge. */
+    uint32_t hunters;
+    /* Nonzero once the first warning was given. */
+    uint32_t warned;
+    double time;
+    double next_strike;
+    double next_roar;
+    double next_snarl;
+    double next_display;
+    double next_prowl;
+    double reserved[2];
+} AusPackState;
+AUS_CHECK(sizeof(AusPackState) == 80, "AusPackState layout");
+
+/* What the engine sees of one bear. */
+typedef struct AusBearInput {
+    uint32_t size;
+    uint32_t version;
+    /* Stunned, knocked down or falling. */
+    uint32_t helpless;
+    /* 1.8 m ahead it is wet or more than 3.4 m higher or lower. */
+    uint32_t blocked;
+    double x;
+    double y;
+    /* Nearest point of the car's body, or Ilie. */
+    double target_x;
+    double target_y;
+    /* 0 to 100. Below 24 it runs, at 0 it is dead. */
+    double health;
+    double reserved[2];
+} AusBearInput;
+AUS_CHECK(sizeof(AusBearInput) == 72, "AusBearInput layout");
+
+typedef struct AusBearState {
+    uint32_t size;
+    uint32_t version;
+    /* 0 for an empty place in the pack. */
+    uint32_t awake;
+    /* AUS_BEAR_ROAM to _FLEE. */
+    uint32_t mood;
+    /* Its number in the pack, and that of its den. */
+    uint32_t slot;
+    uint32_t den;
+    /* AUS_BEAR_ROARS and others. */
+    uint32_t cue;
+    uint32_t dead;
+    /* At least 21 m from the road, so that it browses beside it. */
+    double den_x;
+    double den_y;
+    double goal_x;
+    double goal_y;
+    double since;
+    double until;
+    /* The swipe, 0 to 1. It lands at 0.46. */
+    double swipe;
+    double next_swipe;
+    /* Turn the body to this, and speed it up to the velocity by `accel` m/s2. */
+    double yaw;
+    double velocity_x;
+    double velocity_y;
+    double accel;
+    double reserved[2];
+} AusBearState;
+AUS_CHECK(sizeof(AusBearState) == 144, "AusBearState layout");
+
+/* ---- Summer and mountain book ---- */
+
+/* A holiday pass: 62 lei, 28 after a paid shift. It covers the room, the disco and the boats. */
+#define AUS_TRIP_PASS 0u
+/* The key of room 208 in the sand, then Catalin at the Obelisk: 24 lei. */
+#define AUS_TRIP_KEY 1u
+#define AUS_TRIP_KEY_BACK 2u
+/* Hotel Forum, 12 lei: full health and a minute of sprint. */
+#define AUS_TRIP_ROOM 3u
+/* Radio Vacanta, 1 leu. */
+#define AUS_TRIP_DEDICATION 4u
+/* Entry to Disco Ring, 3 lei. */
+#define AUS_TRIP_DISCO 5u
+/* A dance. arg: percent. The first with 65 pays 32 lei. */
+#define AUS_TRIP_DANCE 6u
+/* An hour with a boat, 3 lei. */
+#define AUS_TRIP_BOAT 7u
+/* A swimming or rowing trial. arg: AUS_SWIM_*, value: seconds. 22, 35 or 72 lei the first
+ * time, and 15 for the first gold. */
+#define AUS_TRIP_TRIAL 8u
+/* A chess study solved. arg: 0 to 2. 12 lei the first time. */
+#define AUS_TRIP_CHESS 9u
+/* The volleyball is won. 45 lei the first time. */
+#define AUS_TRIP_VOLLEY 10u
+/* All five stamps of the summer: 55 lei, once. */
+#define AUS_TRIP_SUMMER 11u
+/* Road book at the mountain desks. arg: 0 A.C.R. gate, 1 Vidraru, 2 the chalet or the upper
+ * cable station, 3 Salvamont or the lower one, 4 Cartisoara. The fifth stamp pays 55 lei. */
+#define AUS_TRIP_STAMP 12u
+/* Cable car. arg: 1 up, 0 down. 5 lei, or free with the rescue case or the stamped return. */
+#define AUS_TRIP_CABLE 13u
+/* The hikers. arg: 1 take the case at Salvamont, 2 give it to Ina, 3 tell Aurel: 72 lei. */
+#define AUS_TRIP_RESCUE 14u
+/* Leana's cheese. arg: 0 take it, 1 bring it to the chalet: 58 lei. */
+#define AUS_TRIP_CHEESE 15u
+/* At the chalet. arg: 0 bean soup 7 lei, 42 health, 1 bilberry tea 3 lei, 65 s of sprint. */
+#define AUS_TRIP_CHALET 16u
+/* The relay desk at Vidraru. arg: AusDeskState.pay. */
+#define AUS_TRIP_DESK 17u
+/* A postcard to Tanti Anica, 2 lei. arg: 0 to 3. */
+#define AUS_TRIP_POSTCARD 18u
+/* Her answer at home: a cake. */
+#define AUS_TRIP_ANSWER 19u
+/* Bread in Cartisoara, 4 lei. It uses the coupon of the Alimentara. */
+#define AUS_TRIP_BREAD 20u
+/* A stage of the mountain rally. arg: lei from AUS_PASS_FINISH. */
+#define AUS_TRIP_RALLY 21u
+#define AUS_TRIP_COUNT 22u
+
+typedef struct AusTripState {
+    uint32_t size;
+    uint32_t version;
+    uint32_t pass;
+    uint32_t forum;
+    /* 1 found, 2 given back. */
+    uint32_t key;
+    /* Bit for each chess study. */
+    uint32_t mates;
+    uint32_t volley_wins;
+    /* Best dance, percent. */
+    uint32_t dance;
+    uint32_t summer;
+    uint32_t dedications;
+    /* Best times in hundredths, by AUS_SWIM_*. The first is unused. */
+    uint32_t trials[4];
+    /* Stamps of the summer, 0 to 5. */
+    uint32_t stamps;
+    /* Bit for each mountain desk. */
+    uint32_t road_book;
+    /* Steps of the rescue done, 0 to 3. */
+    uint32_t rescue;
+    /* The way down is paid by Salvamont. */
+    uint32_t free_return;
+    /* The cheese is with Ilie. */
+    uint32_t cheese;
+    uint32_t deliveries;
+    uint32_t crossings;
+    uint32_t desks;
+    /* 1 + the postcard sent, and whether she answered. */
+    uint32_t letter;
+    uint32_t answered;
+    uint32_t reserved[8];
+} AusTripState;
+AUS_CHECK(sizeof(AusTripState) == 128, "AusTripState layout");
+
+/* ---- Accidents ---- */
+
+/* What a car ran into, for aus_crash_severity. */
+#define AUS_HIT_WALL 0u
+#define AUS_HIT_CAR 1u
+#define AUS_HIT_PERSON 2u
+#define AUS_HIT_BEAR 3u
+/* Crates, drums and cones. */
+#define AUS_HIT_PROP 4u
+/* A lamp post that is already down. */
+#define AUS_HIT_FALLEN 5u
+/* A sign, a fence or a stall that gives way. It has a `resistance`, 0 to 1. */
+#define AUS_HIT_BREAKABLE 6u
+/* Health a car loses at severity 1, of 100. */
+#define AUS_CRASH_HEALTH 53.0
+/* Above this Ilie's crash is an offence: one star more. */
+#define AUS_CRASH_OFFENCE 0.46
+/* Above this another driver is dazed for twice the severity in seconds, 0.35 to 2.1. */
+#define AUS_CRASH_DAZE 0.16
+#define AUS_BODY_PASSERBY 0u
+#define AUS_BODY_OFFICER 1u
+#define AUS_BODY_ILIE 2u
+#define AUS_BODY_BEAR 3u
+
+/* A car touches somebody on foot. Level axes, m and radians. */
+typedef struct AusKnockInput {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_BODY_*. */
+    uint32_t body;
+    /* Already falling. */
+    uint32_t falling;
+    /* Speed at which they meet along the contact, m/s. */
+    double closing;
+    double car_x;
+    double car_y;
+    double car_yaw;
+    double car_velocity_x;
+    double car_velocity_y;
+    /* The contact, and which way the person looked. */
+    double hit_x;
+    double hit_y;
+    double yaw;
+    double reserved;
+} AusKnockInput;
+AUS_CHECK(sizeof(AusKnockInput) == 96, "AusKnockInput layout");
+
+typedef struct AusKnock {
+    uint32_t size;
+    uint32_t version;
+    /* 0 for a touch without effect. */
+    uint32_t hurt;
+    /* Off the feet. Else a stumble. */
+    uint32_t falls;
+    /* Health lost, of 100. For Ilie: aus_fight_hurt. */
+    double damage;
+    /* Seconds without control, and seconds on the ground. */
+    double stunned;
+    double down;
+    /* The fall: speed up, level velocity to add, and turn. Gravity 19 m/s2 suits it. */
+    double up;
+    double push_x;
+    double push_y;
+    /* The body turns to this and spins on, rad/s, over this shoulder: 1 or -1. */
+    double yaw;
+    double spin;
+    double side;
+    double reserved;
+} AusKnock;
+AUS_CHECK(sizeof(AusKnock) == 96, "AusKnock layout");
+
+/* ---- Errands in Bucharest ---- */
+
+/* Papers from the two counters. */
+#define AUS_PAPER_TICKET 0u
+#define AUS_PAPER_INVOICE 1u
+#define AUS_PAPER_CERTIFICATE 2u
+#define AUS_PAPER_DUPLICATE 3u
+/* The wrong counter first: a receipt for bananas. */
+#define AUS_PAPER_BANANAS 4u
+/* Steps in AUS_EV_MIDNIGHT. */
+#define AUS_MIDNIGHT_START 0u
+#define AUS_MIDNIGHT_GATE 1u
+#define AUS_MIDNIGHT_FINISH 2u
+/* A finish in the best time so far: save it. */
+#define AUS_MIDNIGHT_BEST 3u
+#define AUS_MIDNIGHT_LEFT 4u
+/* The first gate is also the last. */
+#define AUS_MIDNIGHT_GATES 7u
+
+/* What the other ledgers do not hold. Save it. */
+typedef struct AusCityState {
+    uint32_t size;
+    uint32_t version;
+    /* Papers in order, 0 to 3. The certificate halves the time of repairs. */
+    uint32_t file;
+    /* The evening signal was found on the television at home: channel 7. */
+    uint32_t tuned;
+    /* Best concert on the tambal, percent. */
+    uint32_t concert;
+    /* Five-star pursuits from the Garage that he escaped. */
+    uint32_t escapes;
+    /* Best time on each course of the mountain rally, hundredths. 0 before the first. */
+    uint32_t courses[4];
+    /* Next gate of the midnight circuit, or -1. */
+    int32_t gate;
+    uint32_t reserved_flags;
+    double seconds;
+    /* Best circuit, s. 0 before the first. */
+    double best;
+    /* Repair by the road, 0 to 1. */
+    double repair;
+    double reserved[5];
+} AusCityState;
+AUS_CHECK(sizeof(AusCityState) == 112, "AusCityState layout");
+
+typedef struct AusCityInput {
+    uint32_t size;
+    uint32_t version;
+    uint32_t driving;
+    /* T is held, beside or in a damaged car that stands below 1.25 m/s. */
+    uint32_t repairing;
+    uint32_t spanner;
+    uint32_t reserved_flags;
+    /* Ilie or his car, m. */
+    double x;
+    double y;
+    double reserved[2];
+} AusCityInput;
+AUS_CHECK(sizeof(AusCityInput) == 56, "AusCityInput layout");
+
+/* ---- Metro ---- */
+
+/* Between two stations, m, and seconds from one departure to the next. */
+#define AUS_TRAIN_SPAN 360.0
+#define AUS_TRAIN_CYCLE 36.0
+
+typedef struct AusTrainState {
+    uint32_t size;
+    uint32_t version;
+    /* 1 towards Pipera, -1 towards the depot. */
+    int32_t direction;
+    /* The doors let people through. */
+    uint32_t boarding;
+    /* Seconds since it arrived. It leaves at 18. */
+    double phase;
+    /* 0 closed, 1 open. */
+    double doors;
+    /* From the station it left, m. */
+    double metres;
+    double speed;
+    /* Seconds until people can board. */
+    double wait;
+    double reserved[2];
+} AusTrainState;
+AUS_CHECK(sizeof(AusTrainState) == 72, "AusTrainState layout");
+
+/* ---- Achievements ---- */
+
+/* Story. Read Mara's bill outside the Ministry. */
+#define AUS_MERIT_SHIFT 0u
+/* The stolen meter is through the cordon. */
+#define AUS_MERIT_BACKUP 1u
+/* The Party pool on state television. */
+#define AUS_MERIT_BROADCAST 2u
+/* The hot water is diverted. */
+#define AUS_MERIT_HOUSE 3u
+/* Combat. The finisher of a three-hit combo. AUS_FEAT_COMBO. */
+#define AUS_MERIT_COMBO 4u
+/* A strike deflected in time. AUS_FEAT_PARRY. */
+#define AUS_MERIT_PARRY 5u
+/* A hit with each of the three emitters. AUS_FEAT_PULSE and others. */
+#define AUS_MERIT_SPECTRUM 6u
+/* All three rounds at Luna Park. AUS_FEAT_CONTENDER. */
+#define AUS_MERIT_CONTENDER 7u
+/* Vehicles. The wheel taken from a civilian. AUS_FEAT_TAKEOVER. */
+#define AUS_MERIT_TAKEOVER 8u
+/* A patrol car or van taken. AUS_FEAT_PATROL. */
+#define AUS_MERIT_PATROL 9u
+/* 160 km/h. */
+#define AUS_MERIT_REDLINE 10u
+/* A five-star Garage pursuit escaped. */
+#define AUS_MERIT_GETAWAY 11u
+/* City life. The certificate of existence, 3 papers. */
+#define AUS_MERIT_PAPER 12u
+/* Six relays. */
+#define AUS_MERIT_RELAYS 13u
+/* Eight video tapes. */
+#define AUS_MERIT_TAPES 14u
+/* Five street jobs. */
+#define AUS_MERIT_JOBS 15u
+/* Routes. Four stops on the outer ring. */
+#define AUS_MERIT_JOURNEY 16u
+/* The midnight circuit. */
+#define AUS_MERIT_MIDNIGHT 17u
+/* The state rally record, 57 s, beaten. */
+#define AUS_MERIT_RALLY 18u
+/* The outer circuit. AUS_FEAT_CIRCUIT. */
+#define AUS_MERIT_CIRCUIT 19u
+/* Bucharest in 1989. A ration parcel after waiting in line. */
+#define AUS_MERIT_PROVISIONS 20u
+/* Eight parts right in one shift. */
+#define AUS_MERIT_NORM 21u
+/* Four newspapers dated. */
+#define AUS_MERIT_CALENDAR 22u
+/* Three neighbours served at the Ignat meal. */
+#define AUS_MERIT_FEAST 23u
+/* Free time. The evening signal on the television. */
+#define AUS_MERIT_TUNING 24u
+/* A plate for the neighbour at No. 17. */
+#define AUS_MERIT_SUPPER 25u
+/* 45 percent on the tambal. */
+#define AUS_MERIT_FESTIVAL 26u
+/* Eight landmark postcards. */
+#define AUS_MERIT_ALBUM 27u
+/* Memories. Four metro stations. */
+#define AUS_MERIT_SUBWAY 28u
+/* Four owners with their lost property. */
+#define AUS_MERIT_PROPERTY 29u
+/* Eight landmarks photographed. */
+#define AUS_MERIT_PRINTS 30u
+/* The red Dacia from the savings draw. */
+#define AUS_MERIT_PRIZE 31u
+/* Seaside. The hotel key returned. */
+#define AUS_MERIT_FORUM_KEY 32u
+/* The volleyball match. */
+#define AUS_MERIT_DOUBLES 33u
+/* Three chess problems. */
+#define AUS_MERIT_CHECKMATE 34u
+/* 65 percent at the Disco Ring. */
+#define AUS_MERIT_RING_DANCE 35u
+/* On the water. The swimming school. */
+#define AUS_MERIT_SWIM_TIME 36u
+/* The lake slalom. */
+#define AUS_MERIT_LAKE_TIME 37u
+/* The sea regatta. */
+#define AUS_MERIT_SEA_TIME 38u
+/* Three gold times on the water. */
+#define AUS_MERIT_TRIPLE_GOLD 39u
+/* Fagaras mountains. The cable car. */
+#define AUS_MERIT_CABLE 40u
+/* The relay desk at Vidraru. */
+#define AUS_MERIT_CIRCUIT_BOARD 41u
+/* The hikers rescued. */
+#define AUS_MERIT_SAVED 42u
+/* Five stamps in the road book. */
+#define AUS_MERIT_MOUNTAIN_BOOK 43u
+/* Transfagarasan. A delivery to the chalet. */
+#define AUS_MERIT_CHEESE 44u
+/* A timed mountain stage. */
+#define AUS_MERIT_STAGE_DRIVER 45u
+/* The full mountain rally. */
+#define AUS_MERIT_PASS_DRIVER 46u
+/* Gold on all four courses. */
+#define AUS_MERIT_RACE_GOLD 47u
+#define AUS_MERIT_COUNT 48u
+/* Feats only the engine sees at the moment they happen, for aus_merit_feat. */
+#define AUS_FEAT_COMBO 0u
+#define AUS_FEAT_PARRY 1u
+#define AUS_FEAT_CONTENDER 2u
+#define AUS_FEAT_TAKEOVER 3u
+#define AUS_FEAT_PATROL 4u
+#define AUS_FEAT_CIRCUIT 5u
+#define AUS_FEAT_PROVISIONS 6u
+#define AUS_FEAT_NORM 7u
+#define AUS_FEAT_PULSE 8u
+#define AUS_FEAT_SCATTER 9u
+#define AUS_FEAT_ARC 10u
+#define AUS_FEAT_COUNT 11u
+
+/* One ledger for all games on this machine. A new story never takes anything away. */
+typedef struct AusMeritState {
+    uint32_t size;
+    uint32_t version;
+    /* Earned so far, and 1 + the last one. */
+    uint32_t count;
+    uint32_t last;
+    /* Progress. aus_merit_progress counts it. */
+    uint32_t marks[48];
+    double reserved[2];
+} AusMeritState;
+AUS_CHECK(sizeof(AusMeritState) == 224, "AusMeritState layout");
+
+typedef struct AusMeritInput {
+    uint32_t size;
+    uint32_t version;
+    /* 0 for a Garage run, which starts in the middle of the story. */
+    uint32_t campaign;
+    uint32_t driving;
+    /* m/s, and his place, m. */
+    double speed;
+    double x;
+    double y;
+    double reserved;
+} AusMeritInput;
+AUS_CHECK(sizeof(AusMeritInput) == 48, "AusMeritInput layout");
+
 /* ---- Library ---- */
 
 /* AUS_ABI_VERSION of the linked library. Compare it with the header once at startup. */
@@ -2312,6 +3118,141 @@ int32_t aus_concert_note(uint32_t index, AusNote *note);
 int32_t aus_concert_tap(AusConcertState *state, uint32_t lane, double time, AusEvents *events);
 /* Every frame, with the time of the music. It never runs backwards. */
 int32_t aus_concert_step(AusConcertState *state, double time, AusEvents *events);
+
+/* ---- Beach volleyball ---- */
+
+int32_t aus_volley_init(AusVolleyState *state);
+/* He presses: serve, or play the ball that comes to him. `spike` counts on Dana's set. */
+int32_t aus_volley_tap(AusVolleyState *state, uint32_t spike, AusEvents *events);
+/* `across` and `forward`: his stick, -1 to 1. Without it he runs to the ball by himself. */
+int32_t aus_volley_step(AusVolleyState *state, double across, double forward, AusEvents *events, double dt);
+
+/* ---- Disco Ring ---- */
+
+int32_t aus_dance_init(AusDanceState *state);
+/* Step `index`, 0 to 33. Lanes: left, up, down, right. No pitch. */
+int32_t aus_dance_note(uint32_t index, AusNote *note);
+/* A key goes down. Call aus_dance_step with the time of the music first. */
+int32_t aus_dance_tap(AusDanceState *state, uint32_t lane, AusEvents *events);
+/* Every frame, with the time of the music. It never runs backwards. */
+int32_t aus_dance_step(AusDanceState *state, double time, AusEvents *events);
+
+/* ---- Swimming and rowing ---- */
+
+/* `boat` is 1 to row. The school is swum and the other two trials are rowed. `speed`: his pace
+ * when he walks into the water. */
+int32_t aus_swim_begin(uint32_t trial, uint32_t boat, double speed, AusSwimState *state);
+int32_t aus_swim_input_init(AusSwimInput *input);
+/* Buoy `index` of a trial, in the level's metres. The index after the last is where he starts,
+ * and `yaw` the way he faces there. */
+int32_t aus_swim_buoy(uint32_t trial, uint32_t index, AusPace *place);
+int32_t aus_swim_step(AusSwimState *state, const AusSwimInput *input, AusEvents *events, double dt);
+/* J, in time with the stroke. */
+int32_t aus_swim_stroke(AusSwimState *state, AusEvents *events);
+
+/* ---- Giant chess ---- */
+
+/* `study`: 0 mate in one with the rook, 1 with the knight's help, 2 mate in two. */
+int32_t aus_chess_begin(uint32_t study, AusChessState *state);
+/* Move the cursor by files and ranks. It wraps. */
+int32_t aus_chess_walk(AusChessState *state, int32_t files, int32_t ranks);
+/* Pick a white piece, or put the one in hand on this square. -1 is the cursor's square. */
+int32_t aus_chess_select(AusChessState *state, int32_t square, AusEvents *events);
+/* Show a move that wins. */
+int32_t aus_chess_assist(AusChessState *state);
+int32_t aus_chess_step(AusChessState *state, AusEvents *events, double dt);
+/* Squares the piece in hand can go to. Bit 0 is a1. 0 without a piece. */
+uint64_t aus_chess_moves(const AusChessState *state);
+
+/* ---- The relay desk at Vidraru ---- */
+
+/* `series`: AusTripState.desks. The same number gives the same pattern. */
+int32_t aus_desk_begin(uint32_t series, AusDeskState *state);
+/* One of the four lamps, 0 to 3. Ignored while the desk calls. */
+int32_t aus_desk_press(AusDeskState *state, uint32_t lamp, AusEvents *events);
+/* Show the pattern again. It costs nothing. */
+int32_t aus_desk_replay(AusDeskState *state);
+int32_t aus_desk_step(AusDeskState *state, double dt);
+
+/* ---- Bears on the Transfagarasan ---- */
+
+int32_t aus_pack_init(AusPackState *pack);
+int32_t aus_pack_input_init(AusPackInput *input);
+int32_t aus_bear_input_init(AusBearInput *input);
+/* A bear wakes at its den. `slot`: its place in the pack. `den`: a number that stays with the den,
+ * so that a returning bear behaves the same. */
+int32_t aus_bear_wake(const AusPackState *pack, uint32_t slot, uint32_t den, double x, double y, AusBearState *bear);
+/* Step the whole pack. `senses` and `bears` go in pairs, up to 36. All zeros is an empty
+ * place. After a trap the bears may be half stepped. */
+int32_t aus_pack_step(AusPackState *pack, const AusPackInput *input, const AusBearInput *senses, size_t senses_len, AusBearState *bears, size_t bears_len, double dt);
+/* Light or a hard blow sends it back to its den: 11 s after a flare. */
+int32_t aus_bear_scare(const AusPackState *pack, AusBearState *bear, double seconds);
+/* Pain gives a bear away. It turns on whoever caused it. */
+int32_t aus_bear_provoke(const AusPackState *pack, AusBearState *bear);
+/* Salvamont got him out: every bear runs for nine seconds. */
+int32_t aus_pack_rescue(const AusPackState *pack, AusBearState *bears, size_t bears_len);
+
+/* ---- Summer and mountain book ---- */
+
+int32_t aus_trip_init(AusTripState *trip);
+/* AUS_TRIP_*. Changes the book and the pocket together, or neither: then AUS_EV_REFUSED says why.
+ * The engine checks that Ilie stands at the right desk. */
+int32_t aus_trip_act(AusTripState *trip, AusPocketState *pocket, uint32_t action, int32_t arg, double value, AusEvents *events);
+/* Call on a loaded book. Damaged fields go back to their start, the others stay. */
+int32_t aus_trip_restore(AusTripState *trip);
+
+/* ---- Accidents ---- */
+
+/* How badly a car is hit, 0 to 1.14. `closing`: m/s along the contact, nothing below 2.8. The masses
+ * count for AUS_HIT_CAR and `resistance` for AUS_HIT_BREAKABLE. `heavy` is 1 for lorries. */
+double aus_crash_severity(uint32_t hit, double closing, double own_mass, double other_mass, double resistance, uint32_t heavy);
+int32_t aus_knock_input_init(AusKnockInput *input);
+/* A car runs into somebody on foot. */
+int32_t aus_knock_down(const AusKnockInput *input, AusKnock *knock);
+
+/* ---- Errands in Bucharest ---- */
+
+int32_t aus_city_init(AusCityState *state);
+int32_t aus_city_input_init(AusCityInput *input);
+/* At a counter: `window` is 0 for the office and 1 for the cashier. See AUS_EV_PAPER. */
+int32_t aus_city_window(AusCityState *state, uint32_t window, AusEvents *events);
+/* Gate of the midnight circuit, and the way to the next one. */
+int32_t aus_midnight_gate(uint32_t index, AusPace *place);
+/* E in a car within 10 m of the first gate. */
+int32_t aus_city_race(AusCityState *state, const AusCityInput *input, AusEvents *events);
+/* Repairs and the circuit. */
+int32_t aus_city_step(AusCityState *state, const AusCityInput *input, AusEvents *events, double dt);
+/* File a mountain rally time from aus_pass_step. 1 when it is his best, else 0. */
+int32_t aus_city_course(AusCityState *state, uint32_t course_id, double seconds);
+/* Call on a loaded state. A circuit is not resumed. */
+int32_t aus_city_restore(AusCityState *state);
+
+/* ---- Metro ---- */
+
+/* `first`: the train that arrives in 3 s when he comes down the stairs. The other takes 11 s. */
+int32_t aus_train_init(int32_t direction, uint32_t first, AusTrainState *train);
+/* `dt` may be up to a whole cycle, to skip the wait: pass `wait` - 1.6. */
+int32_t aus_train_step(AusTrainState *train, AusEvents *events, double dt);
+
+/* ---- The sea ---- */
+
+/* Height of the swell, m, at a place in the level's metres. `depth` of the water, `time` in s. */
+double aus_sea_swell(double x, double y, double depth, double time);
+
+/* ---- Achievements ---- */
+
+int32_t aus_merit_init(AusMeritState *state);
+int32_t aus_merit_input_init(AusMeritInput *input);
+/* AUS_FEAT_*, at the moment it happens. */
+int32_t aus_merit_feat(AusMeritState *state, uint32_t feat, AusEvents *events);
+/* Everything the other ledgers can tell. A few times a second is enough. After loading an older
+ * game call it once and ignore the events: nothing is announced twice. */
+int32_t aus_merit_observe(AusMeritState *state, const AusStoryState *story, const AusPocketState *pocket, const AusJobsState *jobs, const AusTripState *trip, const AusCityState *city, const AusMeritInput *input, AusEvents *events);
+/* How far along: 0 to aus_merit_target. 0 for an unknown one. */
+uint32_t aus_merit_progress(const AusMeritState *state, uint32_t merit);
+uint32_t aus_merit_target(uint32_t merit);
+/* Call on a loaded ledger. Damaged entries start again, the others stay. */
+int32_t aus_merit_restore(AusMeritState *state);
 
 /* ---- Blood runtime ---- */
 
