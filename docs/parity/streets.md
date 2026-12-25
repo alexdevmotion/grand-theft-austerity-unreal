@@ -2,7 +2,7 @@
 
 Rules are plain C++ in `Source/AusterityStreets/Private/Core` and run without the engine: `Tests/streets/run.sh`, or `run.sh sweep` for 240 chases. The Miliția's numbers come from the Blood library (`aus_*`).
 
-In the game: `Tools/ue test Austerity.Streets`, the scripts `Tests/functional/patrol-car.json` and `arrest.json`, and these arguments for `Tools/ue game /Game/Maps/Romania -RenderOffscreen`:
+In the game: `Tools/ue test Austerity.Streets`, the scripts `takeovers.json`, `five-stars.json` and `arrest.json` in `Tests/functional`, and these arguments for `Tools/ue game /Game/Maps/Romania -RenderOffscreen`:
 
 | Argument | What it does |
 | --- | --- |
@@ -27,11 +27,12 @@ Traces and pictures go to `Saved/Streets`.
 | Heat from witnessed acts, stars, search, blue stars | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. In the game: `chase-7-3.csv`, escaped through the search |
 | Officers on the beat and patrol cars in traffic | `docs/militia.md` | playable | `Tests/streets/beat.cpp`: 9 places, someone on the beat 99% of the time, all join a chase |
 | Formation of five, ramming, boxing in, arrest | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. On the Romania map at five stars: ARO caught after 29 s, DAC after 29 s, 930 after 44 s, a Tico that stops after 32 s (`chase-*.csv`) |
-| Five cars waiting on the grid for the garage's hardest mode | `src/garage.ts` | playable | `Tests/streets/pursuit.cpp`: they stand for 25 s and go when the player does |
+| Pursuits out of town: avenues, seaside, mountain road | `src/streets/{capital-patrol,orbital,pass-patrol}.ts` | playable | `Tests/streets/pursuit.cpp`: 18 chases at two, three and five stars, all decided within 95 s, whoever stops is arrested. Not filmed in the game |
+| Five cars waiting on the grid for the garage's hardest mode | `src/garage.ts` | verified | `Tests/functional/five-stars.json` passes: five patrols wait 22 s, go when the player does, arrest the Tico and stand on the grid again. `Tests/streets/pursuit.cpp` |
 | Escapes | `docs/militia.md` | verified | On the Romania map: Tico at three stars 31 s and 0.4 km, at five stars 61 s and 0.8 km with 26 units after it |
 | Roadblocks with a gap, called on the radio | `docs/militia.md` | playable | `run.sh sweep`: set up in every four- and five-star chase. On the Romania map in the chases with the Tico, the ARO and the 930 (`roadblock.png`) |
 | Shots with a warning | `src/combat/patrol-fire.ts` | playable | `Tests/streets/pursuit.cpp`. On the Romania map 6 to 9 in a five-star chase |
 | Helicopter with a searchlight from four stars | `docs/militia.md` | playable | `Tools/blender/streets/coaches.py`, `Private/Helicopter.cpp`, `helicopter.png` |
-| Taking an occupied car, a patrol car or the van | `docs/militia.md` | partial | `-StreetsTake=car,patrol,van`: an occupied car and a patrol car on the Romania map. The van's doorway was blocked; mended and not proven yet |
-| Detention, release and the point to try again from | `docs/militia.md`, `src/checkpoint.ts` | verified | `player.detained` is answered by the story with `pursuit.calm`: log of `-StreetsChase=15,5` |
+| Taking an occupied car, a patrol car or the van | `docs/militia.md` | verified | `Tests/functional/takeovers.json` passes in the editor build and in the packaged app: with the keyboard, a Dacia, a patrol car and the Ministry's van, each with its driver left in the road, two or three stars and the medal |
+| Detention, release and the point to try again from | `docs/militia.md`, `src/checkpoint.ts` | verified | `Tests/functional/arrest.json`: standing still at two stars ends in an arrest after 23 s on foot. In the first act the story answers with the fine and Ilie stands by the Dacia again (`escape.json`) |
 | 60 cars around AFI inside 2.5 ms | the brief | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.7 to 1.25 ms a frame with a chase on, worst 6 ms after loading |

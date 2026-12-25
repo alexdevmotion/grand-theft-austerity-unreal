@@ -20,6 +20,8 @@ You need no Apple developer account. The app is signed to run locally.
 
 `Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app.
 
+After `git pull`, run `Tools/bootstrap.sh` again or at least `Tools/get-art.sh`. A pull changes the text that stands for a large file, not the file. `Tools/ue` puts files in place that are already on the disk and stops if one is missing.
+
 ## The parts
 
 | Command | What it does |
@@ -43,6 +45,7 @@ You need no Apple developer account. The app is signed to run locally.
 - the Blood library is not linked in
 - a file from `Data/` is not in the package
 - the app contains native shader libraries (`*.metallib`)
+- a material misses a usage flag, so the engine would draw it in its grey default material
 - the game crashes, reports a missing file, or quits with a problem during a short offscreen launch
 
 It leaves a picture of the first view in `Saved/Harness/check/start.png` and the logs in `Saved/Logs/package/`.

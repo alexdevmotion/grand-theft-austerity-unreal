@@ -96,5 +96,7 @@ private:
 	FAusteritySky From, To;
 	float Blend = 1, BlendSeconds = 1;
 	float NightNow = 0;
+	/** Whose turn it is to follow the sky. */
+	bool bMoonFirst = true;
 	float PowerScale = 1, PowerTarget = 1, PowerRate = 2;
 };

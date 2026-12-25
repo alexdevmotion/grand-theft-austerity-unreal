@@ -7,7 +7,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | One car class for all 32 vehicles, numbers from `fleet.json` | `src/fleet.ts` | verified | `Austerity.Drive.Fleet`, `Austerity.Drive.Rest` |
 | Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | verified | `Austerity.Drive.Handling`, telemetry in [handling.md](../handling.md) |
 | Keyboard: rise, hold, release and countersteer. Pad: curve, dead zone and rumble. Automatic or manual gearbox, four aids | `src/controls.ts`, `src/controller` | playable | `Tests/sim/vehicles.c`, the course on keys in [handling.md](../handling.md). Rumble has not been felt on a real pad |
-| Handling course: 15 sections, two cars, dry and wet, 30, 60 and 120 fps | new | verified | `Tools/ue test Austerity.Measure -Measure=<folder>`, numbers in [course.csv](../handling/course.csv), plots in [handling.md](../handling.md) |
+| Handling course: 17 sections, two cars, dry and wet, 30, 60 and 120 fps | new | verified | `Tools/ue test Austerity.Measure -Measure=<folder>`, numbers in [course.csv](../handling/course.csv), plots in [handling.md](../handling.md) |
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding`, `Tests/functional/garage-drives.json` |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
@@ -16,6 +16,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Mirrors that show the road behind. One small capture per frame, only in the cockpit | `src/render/rearview.ts` | playable | Picture `sunset-cockpit` from `garage-drives`: the car behind is in the mirror |
 | Headlamps, tail, brake, reverse, indicators, beacon | `src/render/headlamps.ts` | playable | Pictures from `garage-drives` at night |
 | Damage has a direction and changes the handling. An extreme hit takes one wheel | new | verified | `Austerity.Drive.Damage` |
+| With a free road behind it, a car gets away from a kerb: hung across it, after a crash, and with any one wheel lost | new | partial | `Austerity.Drive.BackOut`, first run due |
 | Lamps, glass and bumpers break. The hit zone crumples: the material moves its vertices, the collision hulls keep their shape | `src/models/vehicles/damage.ts` | playable | `Austerity.Drive.Damage`, `-Atelier` pictures |
 | Hold T by the car: 2.5 seconds with the spanner put it right | `src/simulation.ts` | playable | `Austerity.Drive.Damage` |
 | T brings the car | `src/simulation.ts` | playable | `Austerity.Drive.Call`, `garage-drives` |
@@ -30,7 +31,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 - The deformed metal is only seen. The collision hulls keep their shape.
 - The wheel that an extreme hit takes off falls and rolls, but nothing can pick it up again. The spanner puts a new one on.
 - Rumble and the pad curve were tested with recorded input and not with a pad in the hand.
-- The keyboard drives four of the 15 sections: slalom, kerb, hairpins and high speed. The rest is driven on the pad model only.
+- The keyboard drives four of the 17 sections: slalom, kerb, hairpins and high speed. The rest is driven on the pad model only.
 
 ## How a body gets into a car
 

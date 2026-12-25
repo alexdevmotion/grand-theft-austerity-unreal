@@ -50,6 +50,8 @@ UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name,
 	Part->SetGenerateOverlapEvents(false);
 	Part->SetCanEverAffectNavigation(false);
 	Part->bReceivesDecals = false;
+	// Only dents move vertices. While that is on, the car's shadow is drawn again in every frame, so an unhurt car goes without.
+	Part->SetEvaluateWorldPositionOffset(false);
 	Part->SetStaticMesh(Mesh);
 	Part->SetupAttachment(Parent);
 	Part->SetRelativeLocation(At);
@@ -440,6 +442,9 @@ void UAusterityCarBody::OpenPanel(FName Name, float Open)
 void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
 {
 	const FAusterityCarDamage& D = Car.Damage;
+	const bool bDented = D.Worst() > 0;
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& Pair : Parts)
+		if (Pair.Value) Pair.Value->SetEvaluateWorldPositionOffset(bDented);
 	Tell(TEXT("DamageFront"), D.Front);
 	Tell(TEXT("DamageRear"), D.Rear);
 	Tell(TEXT("DamageLeft"), D.Left);
