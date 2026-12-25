@@ -1,5 +1,6 @@
 #include "AusterityWeather.h"
 
+#include "AusterityAxes.h"
 #include "AusterityEvents.h"
 #include "AusterityState.h"
 #include "Camera/PlayerCameraManager.h"
@@ -20,13 +21,13 @@
 
 namespace
 {
-	// București on 22 December. The sun never gets above 22 degrees.
-	constexpr double Latitude = 44.43, Declination = -23.4;
+	// București on 22 December: the sun never gets above 22 degrees. At Costinești it is 8 August, in summer time.
+	constexpr double Latitude = 44.43, Declination = -23.4, Noon = 12.2, AugustDeclination = 16.4, AugustNoon = 13.2;
 
 	/** Direction from the ground to the sun or moon in Unreal space, where +X is north. */
-	FVector Heavens(double Hour, double Tilt)
+	FVector Heavens(double Hour, double Tilt, double Midday = Noon)
 	{
-		const double Turn = FMath::DegreesToRadians((Hour - 12.2) * 15), L = FMath::DegreesToRadians(Latitude), D = FMath::DegreesToRadians(Tilt);
+		const double Turn = FMath::DegreesToRadians((Hour - Midday) * 15), L = FMath::DegreesToRadians(Latitude), D = FMath::DegreesToRadians(Tilt);
 		const double Up = FMath::Sin(L) * FMath::Sin(D) + FMath::Cos(L) * FMath::Cos(D) * FMath::Cos(Turn);
 		const double East = -FMath::Cos(D) * FMath::Sin(Turn);
 		const double North = FMath::Cos(L) * FMath::Sin(D) - FMath::Sin(L) * FMath::Cos(D) * FMath::Cos(Turn);
@@ -36,6 +37,7 @@ namespace
 	// Sunset under clear air is violet: ozone takes the green out of it, and wet asphalt and grey concrete take that colour over whole.
 	TAutoConsoleVariable<float> DuskOzone(TEXT("Austerity.DuskOzone"), .3f, TEXT("Share of the ozone left at sunset. 1 is a violet sky."));
 	TAutoConsoleVariable<float> DuskCalm(TEXT("Austerity.DuskCalm"), .6f, TEXT("How far sky and skylight are pulled towards grey at sunset, 0 to 1."));
+	TAutoConsoleVariable<float> SeaSummer(TEXT("Austerity.SeaSummer"), 1, TEXT("1 is August at Costinești, 0 is December there too."));
 	TAutoConsoleVariable<float> SkyFill(TEXT("Austerity.SkyFill"), 1.5f, TEXT("Strength of the skylight by day."));
 
 	FAutoConsoleCommandWithWorldAndArgs WeatherCommand(TEXT("Austerity.Weather"), TEXT("Austerity.Weather <preset> [seconds]"),
@@ -248,10 +250,27 @@ void AAusterityWeather::Tick(float DeltaSeconds)
 
 void AAusterityWeather::Apply()
 {
-	const FVector ToSun = Heavens(Now.Hour, Declination), ToMoon = Heavens(Now.Hour - 9.5, 12);
+	UWorld* World = GetWorld();
+	const APlayerCameraManager* Eye = World && World->IsGameWorld() ? UGameplayStatics::GetPlayerCameraManager(World, 0) : nullptr;
+	// As in the original it is always summer by the sea. The season turns over 104 metres of the two roads that lead there.
+	float Summer = 0;
+	if (Eye)
+	{
+		const FVector At = AusterityAxes::ToRef(Eye->GetCameraLocation());
+		Summer = FMath::Clamp(float(FMath::Min(FMath::Min(At.X, At.Z) - 456, At.X + At.Z - 1321) / 104), 0.f, 1.f) * SeaSummer.GetValueOnGameThread();
+	}
+	// The preset, and what the sea leaves of it.
+	FAusteritySky Here = Now;
+	Here.Rain *= 1 - Summer;
+	Here.Wetness *= 1 - Summer;
+	Here.Snowing *= 1 - Summer;
+	Here.Clouds = FMath::Lerp(Now.Clouds, FMath::Min(Now.Clouds, .3f), Summer);
+	Here.Haze = FMath::Lerp(Now.Haze, FMath::Min(Now.Haze, .01f), Summer);
+
+	const FVector ToSun = Heavens(Now.Hour, FMath::Lerp(Declination, AugustDeclination, Summer), FMath::Lerp(Noon, AugustNoon, Summer)), ToMoon = Heavens(Now.Hour - 9.5, 12);
 	const float Height = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z));
 	NightNow = 1 - FMath::SmoothStep(-7.f, 3.f, Height);
-	const float Overcast = FMath::SmoothStep(.3f, 1.f, Now.Clouds);
+	const float Overcast = FMath::SmoothStep(.3f, 1.f, Here.Clouds);
 	// A light that turns throws its whole shadow map away and the city is drawn into it again. So each waits for a step
 	// that can be seen, less than the sun's own width, and never do both turn in one frame.
 	const auto Turn = [](UDirectionalLightComponent* Light, const FVector& To)
@@ -278,7 +297,7 @@ void AAusterityWeather::Apply()
 		Sun->bCastCloudShadows = bSunShadows;
 		Sun->MarkRenderStateDirty();
 	}
-	Moon->SetCastShadows(!bSunShadows && Dark > .05f && Now.Clouds < (Moon->CastShadows ? .87f : .83f));
+	Moon->SetCastShadows(!bSunShadows && Dark > .05f && Here.Clouds < (Moon->CastShadows ? .87f : .83f));
 	// The engine's 96 steps with 10 towards the light each, and 80 with 10 for the sky's own reflection, took 10 ms on an M4 Max.
 	Cloud->SetViewSampleCountScale(.4f);
 	Cloud->SetShadowViewSampleCountScale(.3f);
@@ -287,7 +306,7 @@ void AAusterityWeather::Apply()
 	Cloud->SetShadowTracingDistance(10);
 	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * DuskCalm.GetValueOnGameThread();
 	// Air and fog are built anew for every new number, so they hear only of a change that shows.
-	const float Ozone = .001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk), Dust = .003f + Now.Haze * .2f;
+	const float Ozone = .001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk), Dust = .003f + Here.Haze * .2f;
 	if (FMath::Abs(Ozone - Air->OtherAbsorptionScale) > .00001f) Air->SetOtherAbsorptionScale(Ozone);
 	if (FMath::Abs(Dust - Air->MieScatteringScale) > .00003f) Air->SetMieScatteringScale(Dust);
 	const FLinearColor Tint = FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm);
@@ -297,8 +316,8 @@ void AAusterityWeather::Apply()
 	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
-	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
-	if (FMath::Abs(Now.Haze - Fog->FogDensity) > .0001f) Fog->SetFogDensity(Now.Haze);
+	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Here.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
+	if (FMath::Abs(Here.Haze - Fog->FogDensity) > .0001f) Fog->SetFogDensity(Here.Haze);
 	Fog->SetFogHeightFalloff(.11f);
 	Fog->SetStartDistance(300);
 	Fog->SetVolumetricFogScatteringDistribution(.3f);
@@ -343,33 +362,32 @@ void AAusterityWeather::Apply()
 
 	if (UAusterityState* State = UAusterityState::Get(this))
 	{
-		State->Rain = Now.Rain;
+		State->Rain = Here.Rain;
 		State->Clock = Now.Hour;
 	}
-	UWorld* World = GetWorld();
 	if (World && Shared)
 		if (UMaterialParameterCollectionInstance* I = World->GetParameterCollectionInstance(Shared))
 		{
 			I->SetVectorParameterValue(TEXT("Relit"), Relit);
-			I->SetScalarParameterValue(TEXT("Rain"), Now.Rain * (1 - Now.Snowing));
-			I->SetScalarParameterValue(TEXT("Wetness"), Now.Wetness);
+			I->SetScalarParameterValue(TEXT("Rain"), Here.Rain * (1 - Here.Snowing));
+			I->SetScalarParameterValue(TEXT("Wetness"), Here.Wetness);
 			I->SetScalarParameterValue(TEXT("Night"), NightNow);
 			I->SetScalarParameterValue(TEXT("Power"), Power);
 			I->SetScalarParameterValue(TEXT("Wind"), Now.Wind);
-			I->SetScalarParameterValue(TEXT("Snow"), Now.Snowing);
-			I->SetScalarParameterValue(TEXT("Salt"), 1 - Now.Wetness);
+			I->SetScalarParameterValue(TEXT("Snow"), Here.Snowing);
+			I->SetScalarParameterValue(TEXT("Salt"), 1 - Here.Wetness);
 			I->SetScalarParameterValue(TEXT("Damp"), 1);
 		}
-	const bool bFalling = Now.Rain > .03f && Drops->GetStaticMesh();
+	const bool bFalling = Here.Rain > .03f && Drops->GetStaticMesh();
 	Drops->SetVisibility(bFalling);
 	if (bFalling && World)
 	{
 		if (!DropLook) DropLook = Drops->CreateDynamicMaterialInstance(0);
 		if (DropLook)
 		{
-			DropLook->SetScalarParameterValue(TEXT("Amount"), Now.Rain);
-			DropLook->SetScalarParameterValue(TEXT("Snow"), Now.Snowing);
+			DropLook->SetScalarParameterValue(TEXT("Amount"), Here.Rain);
+			DropLook->SetScalarParameterValue(TEXT("Snow"), Here.Snowing);
 		}
-		if (const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(World, 0)) Drops->SetWorldLocation(Eye->GetCameraLocation());
+		if (Eye) Drops->SetWorldLocation(Eye->GetCameraLocation());
 	}
 }
