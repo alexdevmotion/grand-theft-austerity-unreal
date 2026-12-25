@@ -31,18 +31,17 @@ enum class Plan { Flee, GiveUp };
 
 static bool verbose = false;
 
-static Result chase(const City& city, const TestCar& cruiser, const TestCar& van, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, double wait = 0)
+static Result chase(const City& city, const TestCar& cruiser, const TestCar& van, TestCar car, const Vec& start, double yaw, int stars, Plan plan, uint32_t seed, double limit, double wait = 0, int vehicles = 110)
 {
-	const bool withTraffic = true;
 	Militia militia(city.map, city.walls);
 	militia.random.state = seed;
 	Traffic traffic(city.map);
 	traffic.random.state = seed * 7 + 1;
 	Shape saloon;
 	traffic.fleet = { saloon };
-	traffic.population = withTraffic ? 110 : 0;
-	traffic.trams = withTraffic ? 2 : 0;
-	traffic.reset(118);
+	traffic.population = vehicles;
+	traffic.trams = 2;
+	traffic.reset(vehicles + 8);
 	traffic.focus = start;
 	traffic.fill();
 	traffic.clearRoad(start, 30);
@@ -270,6 +269,33 @@ int main(int argc, char** argv)
 		std::printf("From the grid after 25 s: %s at %.1f s, %.2f km, %d units, nearest %.1f m, moved %.2f m while waiting\n", r.escaped ? "escaped" : r.caught ? "caught" : "running", r.seconds, r.km, r.stats.deployed, r.nearest, r.crept);
 		CHECK(r.crept < 0.5, "the cars on the grid have to wait");
 		CHECK(r.km > 0.05 && r.seconds > 30 && r.stats.deployed >= 5, "and then the chase has to begin");
+	}
+	if (only < 0)
+	{
+		// Out of town: the ring road, the seaside and the mountain road, in the middle of the longest stretch of each.
+		struct Away { const char* cls; int vehicles; };
+		for (const Away& away : { Away{ "avenue", 60 }, Away{ "seaside", 60 }, Away{ "pass", 26 } })
+		{
+			int road = -1;
+			for (size_t i = 0; i < city.map.edges.size(); i++)
+				if (city.map.classes[city.map.edges[i].cls].name == away.cls && (road < 0 || city.map.edges[i].curve.length > city.map.edges[road].curve.length)) road = static_cast<int>(i);
+			CHECK(road >= 0, "no %s", away.cls);
+			if (road < 0) continue;
+			const Curve& way = city.map.edges[road].curve;
+			for (const Plan plan : { Plan::Flee, Plan::GiveUp })
+				for (const int stars : { 2, 3, 5 })
+				{
+					double s = 0;
+					const Pose middle = way.sample(way.length * 0.5);
+					const int link = city.map.nearest(middle.at, middle.yaw, 60, &s);
+					const Pose from = link >= 0 ? city.map.links[link].curve.sample(s) : middle;
+					const Result r = chase(city, cruiser, van, tico, from.at, from.yaw, stars, plan, 31u + stars, 240, 0, away.vehicles);
+					std::printf("%-9s %d stars, %s: %s after %.0f s, %.2f km, %d units, nearest %.0f m, %d walls\n", away.cls, stars, plan == Plan::Flee ? "flees" : "stops", r.escaped ? "escaped" : r.caught ? "caught" : "running", r.seconds, r.km, r.stats.deployed, r.nearest, static_cast<int>(r.wallHits));
+					CHECK(r.stats.deployed > 0 && r.nearest < 90, "%s: no patrol came near", away.cls);
+					CHECK(r.escaped || r.caught, "%s: the chase never ends", away.cls);
+					CHECK(plan == Plan::Flee || r.caught, "%s: somebody who stops has to be arrested", away.cls);
+				}
+		}
 	}
 	return failures ? 1 : 0;
 }
