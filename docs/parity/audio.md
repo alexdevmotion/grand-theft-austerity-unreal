@@ -8,12 +8,12 @@
 | Import of every cue to `/Game/Audio` | | verified | `Tools/ue py Tools/unreal/build_audio.py` imported 633 of 633 |
 | No recording in Git that may not be published | | verified | `Tools/audio/check-public.py`, and it fails when an ElevenLabs file or the old vehicle bank is put back |
 | Replacements for the ElevenLabs recordings | | playable | 178 cues within 0.5 dB of the loudness they stand in for, 63 composites within 6 dB. The songs are plainer than the originals |
-| Engine voices for all 32 registrations | `engines.ts`, `engine.ts` | playable | `Tools/audio/render.sh <style>` renders and measures each one. The `drive` take runs a stand-in car, not yet a Chaos one |
+| Engine voices for all 32 registrations | `engines.ts`, `engine.ts` | playable | `Tools/audio/render.sh <style>` renders and measures each one. In the `drive` take a Dacia cruises at −28.7 LUFS and reaches −17.4 at full load |
 | 105 foley composites | `foley.ts`, `street.ts`, `wild.ts` | playable | The `foley` take sends their events |
-| Three floor characters and climbing water in Scara B | `foley.ts` | partial | The `stairs` take walks the floors. Not yet heard in the built stairwell |
-| Four stations, news, songs, pirate tapes, pocket set | `airwaves.json`, `wireless.ts`, `tape.ts` | partial | The `radio` take and `Austerity.Audio` tests. Nothing sends `radio pirate` yet |
-| Speech over ducked music and engines | `src/audio.ts` | partial | The `mix` take. Final levels not measured |
-| Siren, helicopter, Miliția radio, traffic, crowd, weather | `dispatch.ts`, `street.ts`, `field.ts` | partial | Written and connected to their events. Final levels not measured |
+| Three floor characters and climbing water in Scara B | `foley.ts` | playable | `stairs` take: the taps of the three floors peak at −25, −29 and −22 dBFS with different spectra, and the water climbs from −41 to −33 LUFS over an ambience of −58. Not measured in the built stairwell |
+| Four stations, news, songs, pirate tapes, pocket set | `airwaves.json`, `wireless.ts`, `tape.ts` | playable | `radio` take and `Austerity.Audio.Radio`. A car radio song sits 1 to 3 dB under a cruising engine |
+| Speech over ducked music and engines | `src/audio.ts` | verified | `mix` take: speech −17 to −19 LUFS, and a Dacia at full load drops from −18 to −32 under it, so a line stands 14 dB above the engine. The output never peaked above −2.8 dBFS |
+| Siren, helicopter, Miliția radio, traffic, crowd, weather | `dispatch.ts`, `street.ts`, `field.ts` | playable | `pursuit`, `street` and `weather` takes: sirens −27 to −30 LUFS beside pursuit engines at −20 to −22, a full street −20 to −23 |
 | Trams | `field.json` | partial | Recordings and code exist. No tram announces itself yet |
 | Voice limits and occlusion | | partial | 64 voices at most. Not measured in the full city |
 | „S-a dat apă!” and „Închide, că se duce!” | caption only | playable | Made by `Tools/audio/shout.py`. A speech recogniser writes down both lines. No actor recorded them, see the register in `docs/provenance.md` |
