@@ -86,7 +86,7 @@ void AAusterityPlayer::BeginPlay()
 	Figure->Become(Person);
 	// There is no hand to ask for before the body is there.
 	InHand->AttachToComponent(Figure, FAttachmentTransformRules::KeepRelativeTransform, TEXT("RightHand"));
-	Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
+	DressShade();
 	Shade->SetLeaderPoseComponent(Figure);
 	Facing = GetActorRotation().Yaw;
 	if (UAusterityState* State = UAusterityState::Get(this)) State->PlayerOnFoot = this;
@@ -138,7 +138,7 @@ void AAusterityPlayer::Wear(FName Next)
 {
 	Outfit = Next;
 	Figure->Wear(Next);
-	Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
+	DressShade();
 }
 
 void AAusterityPlayer::PossessedBy(AController* NewController)
@@ -603,7 +603,7 @@ void AAusterityPlayer::LoadState(const FJsonObject& In)
 	if (In.TryGetStringField(TEXT("person"), Id) && FName(*Id) != Person && FAusterityCastMember::Find(FName(*Id)) && Figure->Become(FName(*Id)))
 	{
 		Person = FName(*Id);
-		Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
+		DressShade();
 	}
 	Id.Reset();
 	In.TryGetStringField(TEXT("outfit"), Id);
@@ -663,6 +663,19 @@ void AAusterityPlayer::SetFirstPerson(bool bOn)
 	Shade->SetCastShadow(bOn);
 	Figure->SetCastShadow(!bOn);
 	if (bOn) HideFor(false);
+}
+
+void AAusterityPlayer::DressShade()
+{
+	for (int32 Detail = 0; Detail < Shade->GetNumLODs(); ++Detail) Shade->ShowAllMaterialSections(Detail);
+	USkeletalMesh* Mesh = Figure->GetSkeletalMeshAsset();
+	Shade->SetSkeletalMeshAsset(Mesh);
+	if (!Mesh) return;
+	// His eyes sit behind his lashes when he leans into a run, and nobody misses the shadow of a lash.
+	const TArray<FSkeletalMaterial>& Materials = Mesh->GetMaterials();
+	for (int32 M = 0; M < Materials.Num(); ++M)
+		if (Materials[M].MaterialInterface && Materials[M].MaterialInterface->GetName().EndsWith(TEXT("_Fuzz")))
+			for (int32 Detail = 0; Detail < Shade->GetNumLODs(); ++Detail) Shade->ShowMaterialSection(M, INDEX_NONE, false, Detail);
 }
 
 void AAusterityPlayer::HideFor(bool bHidden)
