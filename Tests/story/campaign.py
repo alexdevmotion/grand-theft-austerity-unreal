@@ -15,6 +15,8 @@ w = World(ROOT); A = w.anchors
 BLIND = '--blind' in sys.argv
 site = {k: (v['x'], v['z']) for k, v in A['sites'].items()}
 pt = lambda p: [round(p[0], 1), round(p[1], 1)]
+# At sixty the damaged Dacia leaves its lane in the bends of the wet city and hits what stands there.
+TOWN = 40
 LOT, LANDING, ANICA = (618, 17), *((A['stations'][k]['x'], A['stations'][k]['z']) for k in ('landing', 'neighbour'))
 
 def inward(way, start, end, by=3.6):
@@ -107,14 +109,14 @@ def campaign(block):
     p.leave().walk(site['alex'], 1.8, run=True).shot('07-alex').keys('E').opens('meter_register', 'the register opens').do(wait=1).shot('08-register')
     p.keys('One').expect(2, 'the kitchen is the wrong serial', panel='meter_register', objective='alex').do(wait=1).keys('Two')
     p.expect(5, 'the pool is on the register', objective='nicu').enter()
-    p.drive([site['nicu']], 55).leave().walk(site['nicu'], 1.8, run=True).shot('09-nicu').keys('E')
+    p.drive([site['nicu']], TOWN).leave().walk(site['nicu'], 1.8, run=True).shot('09-nicu').keys('E')
     p.expect(6, 'Nicu has the invoice', objective='evade').shot('10-evade').enter()
     p.drive([(200, 100), (200, 300), LOT, (400, 200), LOT], 75).shot('11-away')
     p.expect(60, 'the Milicia loses the car', objective='petition')
     p.leave().walk((LANDING[0] + 1, LANDING[1]), 1.5, run=True).walk(ANICA, 1.4).shot('12-pipe').keys('E').opens('pipes', 'the pipe console opens').do(wait=1).shot('13-pipes')
     for k in 'AD' 'DDA' 'AADA': p.keys(k, wait=0.7)
     p.expect(6, 'three floors have signed', objective='tower').shot('14-signed').enter()
-    p.drive([site['tower']], 60).leave().walk(site['tower'], 1.8, run=True).shot('15-tower').keys('E').opens('tuner', 'the monitor opens').do(wait=1).shot('16-tuner')
+    p.drive([site['tower']], TOWN).leave().walk(site['tower'], 1.8, run=True).shot('15-tower').keys('E').opens('tuner', 'the monitor opens').do(wait=1).shot('16-tuner')
     for i in range(70): p.do(keys=['SpaceBar']).do(wait=0.31)
     p.expect(5, 'all three feeds are locked', objective='hold').shot('17-on-air')
     # Nobody stands still at four stars. The signal holds within 55 m.
@@ -123,10 +125,10 @@ def campaign(block):
     # Off the southbound lanes, seventy degrees of turn at walking pace, then the last twelve metres straight at the shutter with full throttle.
     # A quick turn slides past it on the wet road.
     p.enter()
-    if block: p.drive([(-294.4, 232)], 55)
+    if block: p.drive([(-294.4, 232)], TOWN)
     else:
         a = math.radians(70); arc = lambda t: (-305.6 + 12.6 * (1 - math.cos(t)), 208.3 + 12.6 * math.sin(t))
-        p.drive([(-305.6, 160)], 60, tail=[(-305.6, 178), (-305.6, 190), (-305.6, 203)])
+        p.drive([(-305.6, 160)], TOWN, tail=[(-305.6, 178), (-305.6, 190), (-305.6, 203)])
         # The car runs two metres wide of the plan, which is why this one ends two metres north of the shutter.
         p.do(drive={'path': [pt(q) for q in [(-305.6, 203), *(arc(a * i / 8) for i in range(9)), (-291, 222.4)]], 'speed': 21, 'patience': 30})
         p.do(drive={'path': [pt(q) for q in [arc(a * 0.75), arc(a), (-286.6, 224), (-277.2, 227.4)]], 'speed': 60, 'patience': 20})
@@ -142,8 +144,8 @@ def campaign(block):
     p.at = site['lift']
     p.enter()
     # Out of the lobby backwards, to the middle of the road.
-    if not block: p.keys('S', hold=3.2, wait=0).keys('SpaceBar', hold=0.8, wait=0.2).shot('25-back-out'); p.car = p.road = (-294.4, 230); p.facing = (0, -1)
-    p.drive([LOT], 60).do(wait=2).shot('26-home').leave()
+    if not block: p.keys('S', hold=5.2, wait=0).keys('SpaceBar', hold=0.8, wait=0.2).shot('25-back-out'); p.car = p.road = (-294.4, 230); p.facing = (0, -1)
+    p.drive([LOT], TOWN).do(wait=2).shot('26-home').leave()
     # Four and a half quiet seconds, then the third floor. The first floor answers seven seconds later at the latest, on the way to the door.
     p.do(wait=3.9).shot('27-water')
     door = (LANDING[0] + 2.2, LANDING[1]); part = 9 / math.dist(p.at, door)
