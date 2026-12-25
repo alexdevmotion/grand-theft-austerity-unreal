@@ -531,7 +531,7 @@ void AAusterityCourse::Tick(float Dt)
 	if (!bDriving)
 	{
 		FAusterityDriveInput Wait;
-		Wait.Brake = 1;
+		Wait.bHandbrake = true;
 		Car->SetDriveInput(Wait);
 		Settle -= Dt;
 		if (Settle > 0) return;

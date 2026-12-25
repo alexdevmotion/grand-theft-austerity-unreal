@@ -36,6 +36,11 @@ using FAusteritySimBoutInput = TAusteritySimValue<AusBoutInput, aus_bout_input_i
 using FAusteritySimRunInput = TAusteritySimValue<AusRunInput, aus_run_input_init>;
 using FAusteritySimSundayInput = TAusteritySimValue<AusSundayInput, aus_sunday_input_init>;
 using FAusteritySimNightInput = TAusteritySimValue<AusNightInput, aus_night_input_init>;
+using FAusteritySimSwimInput = TAusteritySimValue<AusSwimInput, aus_swim_input_init>;
+using FAusteritySimPackInput = TAusteritySimValue<AusPackInput, aus_pack_input_init>;
+using FAusteritySimKnockInput = TAusteritySimValue<AusKnockInput, aus_knock_input_init>;
+using FAusteritySimCityInput = TAusteritySimValue<AusCityInput, aus_city_input_init>;
+using FAusteritySimMeritInput = TAusteritySimValue<AusMeritInput, aus_merit_input_init>;
 
 /** What the rules answered. Loop over it, or look for one kind. */
 struct FAusteritySimEvents : AusEvents
@@ -518,4 +523,233 @@ struct FAusteritySimConcert
 		AUS_CHECKED(aus_concert_step(&State, Time, &Out));
 		return Out;
 	}
+};
+
+/** Beach volleyball, in metres from the middle of the net. */
+struct FAusteritySimVolley
+{
+	AusVolleyState State;
+
+	FAusteritySimVolley() { aus_volley_init(&State); }
+	FAusteritySimEvents Tap(bool bSpike = false)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_volley_tap(&State, bSpike, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(double Across, double Forward, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_volley_step(&State, Across, Forward, &Out, Dt));
+		return Out;
+	}
+};
+
+/** The dance at Disco Ring. `Time` is the position in the music. */
+struct FAusteritySimDance
+{
+	AusDanceState State;
+
+	FAusteritySimDance() { aus_dance_init(&State); }
+	FAusteritySimEvents Tap(uint32 Lane)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_dance_tap(&State, Lane, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(double Time)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_dance_step(&State, Time, &Out));
+		return Out;
+	}
+};
+
+/** Swimming, rowing and the three trials. */
+struct FAusteritySimSwim
+{
+	AusSwimState State;
+
+	explicit FAusteritySimSwim(uint32 Trial = AUS_SWIM_FREE, bool bBoat = false, double Speed = 0)
+	{
+		AUS_CHECKED(aus_swim_begin(Trial, bBoat, Speed, &State));
+	}
+	FAusteritySimEvents Step(const AusSwimInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_swim_step(&State, &Input, &Out, Dt));
+		return Out;
+	}
+	FAusteritySimEvents Stroke()
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_swim_stroke(&State, &Out));
+		return Out;
+	}
+	/** In centimetres. The index after the last buoy is the start. */
+	static FTransform Buoy(uint32 Trial, uint32 Index)
+	{
+		AusPace Out = {};
+		AUS_CHECKED(aus_swim_buoy(Trial, Index, &Out));
+		return FTransform(FRotator(0, FMath::RadiansToDegrees(Out.yaw), 0), FVector(Out.x, Out.y, 0) * 100);
+	}
+};
+
+/** One of the three studies on the giant board. */
+struct FAusteritySimChess
+{
+	AusChessState State;
+
+	explicit FAusteritySimChess(uint32 Study = 0) { AUS_CHECKED(aus_chess_begin(Study, &State)); }
+	void Walk(int32 Files, int32 Ranks) { AUS_CHECKED(aus_chess_walk(&State, Files, Ranks)); }
+	/** The square under the cursor when `Square` is -1. */
+	FAusteritySimEvents Select(int32 Square = -1)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_chess_select(&State, Square, &Out));
+		return Out;
+	}
+	void Assist() { AUS_CHECKED(aus_chess_assist(&State)); }
+	FAusteritySimEvents Step(double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_chess_step(&State, &Out, Dt));
+		return Out;
+	}
+	uint64 Moves() const { return aus_chess_moves(&State); }
+};
+
+/** The relay desk at Vidraru: repeat the lamps. */
+struct FAusteritySimDesk
+{
+	AusDeskState State;
+
+	explicit FAusteritySimDesk(uint32 Series = 0) { AUS_CHECKED(aus_desk_begin(Series, &State)); }
+	FAusteritySimEvents Press(uint32 Lamp)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_desk_press(&State, Lamp, &Out));
+		return Out;
+	}
+	void Replay() { AUS_CHECKED(aus_desk_replay(&State)); }
+	void Step(double Dt = 1.0 / AUS_RULES_HZ) { AUS_CHECKED(aus_desk_step(&State, Dt)); }
+};
+
+/** All awake bears. Fill `Senses` of those that are awake before each step. */
+struct FAusteritySimBears
+{
+	AusPackState State;
+	AusBearInput Senses[AUS_BEAR_PACK];
+	AusBearState Bears[AUS_BEAR_PACK] = {};
+
+	FAusteritySimBears()
+	{
+		aus_pack_init(&State);
+		for (AusBearInput& Sense : Senses) aus_bear_input_init(&Sense);
+	}
+	/** `X` and `Y` of the den, m. */
+	bool Wake(uint32 Slot, uint32 Den, double X, double Y)
+	{
+		return Slot < AUS_BEAR_PACK && AUS_CHECKED(aus_bear_wake(&State, Slot, Den, X, Y, &Bears[Slot]));
+	}
+	void Step(const AusPackInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		AUS_CHECKED(aus_pack_step(&State, &Input, Senses, AUS_BEAR_PACK, Bears, AUS_BEAR_PACK, Dt));
+	}
+	void Scare(uint32 Slot, double Seconds = 11) { AUS_CHECKED(aus_bear_scare(&State, &Bears[Slot], Seconds)); }
+	void Provoke(uint32 Slot) { AUS_CHECKED(aus_bear_provoke(&State, &Bears[Slot])); }
+	void Rescue() { AUS_CHECKED(aus_pack_rescue(&State, Bears, AUS_BEAR_PACK)); }
+};
+
+/** The summer and mountain book. Its money and goods are in the pocket. */
+struct FAusteritySimTrip
+{
+	AusTripState State;
+
+	FAusteritySimTrip() { aus_trip_init(&State); }
+	FAusteritySimEvents Act(FAusteritySimPocket& Pocket, uint32 Action, int32 Arg = 0, double Value = 0)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_trip_act(&State, &Pocket.State, Action, Arg, Value, &Out));
+		return Out;
+	}
+	bool Restore() { return AUS_CHECKED(aus_trip_restore(&State)); }
+};
+
+/** The city's own book: papers at the windows, the midnight circuit and repairs. */
+struct FAusteritySimCity
+{
+	AusCityState State;
+
+	FAusteritySimCity() { aus_city_init(&State); }
+	/** Hand the file in at window 0 to 2. */
+	FAusteritySimEvents Window(uint32 Index)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_city_window(&State, Index, &Out));
+		return Out;
+	}
+	/** The interaction at the first gate of the midnight circuit. */
+	FAusteritySimEvents Race(const AusCityInput& Input)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_city_race(&State, &Input, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(const AusCityInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_city_step(&State, &Input, &Out, Dt));
+		return Out;
+	}
+	/** Keeps a new best time on one of the four mountain courses. True when it is one. */
+	bool Course(uint32 Index, double Seconds) { return aus_city_course(&State, Index, Seconds) == 1; }
+	bool Restore() { return AUS_CHECKED(aus_city_restore(&State)); }
+	/** Position of a gate in centimetres. */
+	static FVector2D Gate(uint32 Index)
+	{
+		AusPace Place{};
+		AUS_CHECKED(aus_midnight_gate(Index, &Place));
+		return FVector2D(Place.x, Place.y) * 100.0;
+	}
+};
+
+/** One metro train between the tunnel and the platform. */
+struct FAusteritySimTrain
+{
+	AusTrainState State;
+
+	explicit FAusteritySimTrain(int32 Direction = 1, bool bFirst = false) { AUS_CHECKED(aus_train_init(Direction, bFirst, &State)); }
+	/** True in the step in which the train arrives. */
+	bool Step(double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_train_step(&State, &Out, Dt));
+		return Out.Find(AUS_EV_TRAIN) != nullptr;
+	}
+};
+
+/** The 48 achievements. Look at the books once a second or after a change, never in every frame. */
+struct FAusteritySimMerits
+{
+	AusMeritState State;
+
+	FAusteritySimMerits() { aus_merit_init(&State); }
+	FAusteritySimEvents Feat(uint32 Kind)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_merit_feat(&State, Kind, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Observe(const AusStoryState& Story, const AusPocketState& Pocket, const AusJobsState& Jobs, const AusTripState& Trip,
+		const AusCityState& City, const AusMeritInput& Input)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_merit_observe(&State, &Story, &Pocket, &Jobs, &Trip, &City, &Input, &Out));
+		return Out;
+	}
+	uint32 Progress(uint32 Merit) const { return aus_merit_progress(&State, Merit); }
+	static uint32 Target(uint32 Merit) { return aus_merit_target(Merit); }
+	bool Has(uint32 Merit) const { return Target(Merit) > 0 && Progress(Merit) >= Target(Merit); }
+	bool Restore() { return AUS_CHECKED(aus_merit_restore(&State)); }
 };

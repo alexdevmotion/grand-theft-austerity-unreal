@@ -18,10 +18,20 @@ def srgb(h):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
+def coded(c):
+    """Linear to the sRGB curve. Unreal keeps vertex colours in bytes, and dark trim needs the steps."""
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
 def unit(a, axis=-1):
     a = np.asarray(a, float)
     n = np.linalg.norm(a, axis=axis, keepdims=True)
     return a / np.where(n < 1e-12, 1, n)
+
+
+def mixed(a, b, t):
+    return a + (b - a) * t
 
 
 class Piece:
@@ -80,6 +90,61 @@ class Piece:
         p.f = p.f[:, ::-1]
         p.uv = p.uv[:, ::-1]
         return p
+
+    def split(self, field):
+        """Cut along field(v) = 0. Returns the pieces where the field is positive and negative, either may be None."""
+        d = np.asarray(field(self.v), float)
+        d = np.where(np.abs(d) < 1e-6, 1e-6, d)
+        s = d[self.f] > 0
+        count = s.sum(1)
+        V, S = [self.v], [self.shade]
+        size = len(self.v)
+        out = {True: ([self.f[count == 3]], [self.uv[count == 3]]), False: ([self.f[count == 0]], [self.uv[count == 0]])}
+        cut = np.where((count == 1) | (count == 2))[0]
+        if len(cut):
+            alone = s[cut] == (count[cut] == 1)[:, None]
+            k = np.argmax(alone, 1)
+            turn = (k[:, None] + np.arange(3)) % 3
+            f = np.take_along_axis(self.f[cut], turn, 1)
+            uv = np.take_along_axis(self.uv[cut], turn[..., None], 1)
+            t = [d[f[:, 0]] / (d[f[:, 0]] - d[f[:, j]]) for j in (1, 2)]
+            n = len(cut)
+            for j in (0, 1):
+                V.append(mixed(self.v[f[:, 0]], self.v[f[:, j + 1]], t[j][:, None]))
+                S.append(mixed(self.shade[f[:, 0]], self.shade[f[:, j + 1]], t[j]))
+            a, b = size + np.arange(n), size + n + np.arange(n)
+            ua, ub = (mixed(uv[:, 0], uv[:, j + 1], t[j][:, None]) for j in (0, 1))
+            tip = s[cut, k]
+            for side in (True, False):
+                m = tip == side
+                out[side][0].append(np.stack([f[m, 0], a[m], b[m]], 1))
+                out[side][1].append(np.stack([uv[m, 0], ua[m], ub[m]], 1))
+                m = ~m
+                out[side][0].extend([np.stack([a[m], f[m, 1], f[m, 2]], 1), np.stack([a[m], f[m, 2], b[m]], 1)])
+                out[side][1].extend([np.stack([ua[m], uv[m, 1], uv[m, 2]], 1), np.stack([ua[m], uv[m, 2], ub[m]], 1)])
+        V, S = np.concatenate(V), np.concatenate(S)
+        done = []
+        for side in (True, False):
+            f, uv = np.concatenate(out[side][0]), np.concatenate(out[side][1])
+            if not len(f):
+                done.append(None)
+                continue
+            used, f = np.unique(f, return_inverse=True)
+            done.append(Piece(V[used], f.reshape(-1, 3), uv, self.mat, self.tint.copy(), S[used], self.tag, None, self.sharp))
+        return done
+
+    def outward(self):
+        """Turn a closed form the right way out."""
+        q = self.copy().weld()
+        e = np.sort(np.concatenate([q.f[:, [0, 1]], q.f[:, [1, 2]], q.f[:, [2, 0]]]), 1)
+        _, count = np.unique(e, axis=0, return_counts=True)
+        a, b, c = (q.v[q.f[:, k]] - q.v.mean(0) for k in range(3))
+        if (count == 1).any() or (a * np.cross(b, c)).sum() >= 0:
+            return self
+        n = self.normals
+        self.flip()
+        self.normals = n
+        return self
 
     @property
     def lo(self):
@@ -260,7 +325,7 @@ def ellipsoid(c, radii, n=20, **kw):
     a = np.linspace(0, 2 * np.pi, n + 1)
     a[-1] = 0
     rows = np.stack([np.sin(t)[:, None] * np.cos(a), np.repeat(-np.cos(t)[:, None], n + 1, 1), np.sin(t)[:, None] * np.sin(a)], -1)
-    return sheet(rows * np.asarray(radii) + np.asarray(c), **kw).weld()
+    return sheet(rows * np.asarray(radii) + np.asarray(c), **kw).weld().flip()
 
 
 def rod(a, b, r, r2=None, n=None, chamfer=None, **kw):
@@ -339,7 +404,26 @@ class Prim:
     def piece(self, mat, **kw):
         kw.setdefault('tint', self.color)
         kw.setdefault('tag', self.site[0] if self.site else '')
-        return Piece(self.v, self.f, self.uv, mat, shade=self.tint, **kw).weld()
+        p = Piece(self.v, self.f, self.uv, mat, shade=self.tint, **kw).weld()
+        if self.kind in ('rod', 'box') or not len(p.f):
+            return p
+        # The original draws both sides of everything. Unreal does not, so shells face outwards and sheets get a back.
+        e = np.sort(np.concatenate([p.f[:, [0, 1]], p.f[:, [1, 2]], p.f[:, [2, 0]]]), 1)
+        _, count = np.unique(e, axis=0, return_counts=True)
+        q = p.v - p.v.mean(0)
+        a, b, c = q[p.f[:, 0]], q[p.f[:, 1]], q[p.f[:, 2]]
+        if (count == 1).mean() < 0.02:
+            return p.flip() if (a * np.cross(b, c)).sum() < 0 else p
+        n = np.zeros_like(p.v)
+        for k in range(3):
+            np.add.at(n, p.f[:, k], np.cross(b - a, c - a))
+        back = p.copy().flip()
+        back.v = back.v - unit(n) * 0.0004
+        return join([p, back])
+
+
+# Cars that share the Scara B's data and wear another coat.
+LIVERY = {'dacia1300': 0x7bb5ab, 'dacia1300-prize': 0xdf3020, 'militia-cruiser': 0xdedfd2}
 
 
 class Ref:
@@ -348,6 +432,8 @@ class Ref:
         raw = (REF / f'{slug}.bin').read_bytes()
         self.head = head
         self.slug = slug
+        if slug in LIVERY:
+            head['spec']['color'] = LIVERY[slug]
         self.meshes = {}
         self.sheets = []
         self.prims = []
@@ -382,12 +468,12 @@ class Ref:
 def to_blender(part, name, pivot, materials, angle=38, weighted=True):
     """One object per part, origin at its pivot, with per-corner UVs."""
     import bpy
-    pieces = [p for p in part if len(p.f)]
+    pieces = [p if p.tag else p.outward() for p in part if len(p.f)]
     counts = np.cumsum([0] + [len(p.v) for p in pieces])
     v = np.concatenate([p.v for p in pieces])
     f = np.concatenate([p.f + k for p, k in zip(pieces, counts)])
     uv = np.concatenate([p.uv for p in pieces])
-    tint = np.concatenate([np.concatenate([np.repeat(p.tint[None], len(p.v), 0), np.clip(p.shade, 0, 1)[:, None]], 1) for p in pieces])
+    tint = np.concatenate([np.concatenate([np.repeat(coded(p.tint)[None], len(p.v), 0), np.clip(p.shade, 0, 1)[:, None]], 1) for p in pieces])
     slots = []
     index = []
     for p in pieces:

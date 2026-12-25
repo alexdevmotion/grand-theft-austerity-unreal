@@ -6,7 +6,11 @@
  *
  * Each bank is one MP3 with a JSON index of [start, length, pitch] in seconds. A pitch of 0.5 marks speech
  * packed at half the sample rate. A sync pulse 50 ms into every bank gives the decoder delay.
- * The 58 Ce Ne Enervează extracts go to Local/Audio/recorder, which Git ignores.
+ *
+ * Recordings that may not be published as files stay in Local/, which Git ignores: the 58 Ce Ne Enervează extracts
+ * in Local/Audio/recorder, and everything ElevenLabs made in Local/Audio/original. A cue of the second kind has an
+ * `original` block that describes the local recording, while `file` and the rest describe the replacement that
+ * audio-public.mjs makes. See docs/provenance.md.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -184,9 +188,9 @@ function wordless(id) {
 const cc0 = 'CC0-1.0'
 const own = 'Project original'
 const freesound = (...ids) => ids.map((id) => 'https://freesound.org/s/' + id + '/').join(' ')
-const eleven = [own, 'ElevenLabs Sound Effects v3, generated for the original game']
-const score = [own, 'ElevenLabs Music v2.5, generated for the original game']
-const versilian = [cc0, 'Versilian VSCO 2 Community Edition and Versilian Community Sample Library']
+const eleven = ['elevenlabs', own, 'ElevenLabs Sound Effects v3, generated for the original game']
+const score = ['elevenlabs', own, 'ElevenLabs Music v2.5, generated for the original game']
+const versilian = ['cc0', cc0, 'Versilian VSCO 2 Community Edition and Versilian Community Sample Library']
 const recorded = {
   idle: 401552, low: 401556, mid: 401555, high: 401551, unlatch: 558146, slam: 558146, tripleIdle: 170744, triplePull: 584878,
   tripleStart: 170744, dieselIdle: 435656, dieselPull: 680686, dieselStart: 435656, loganIntake: 401555, volgaLow: 401556,
@@ -199,16 +203,16 @@ const layered = { lastunIdle: 170744, lastunPull: 170744, lastunRun: 170744, tra
   v8Run: 401555, m3Pull: 401555, m3Run: 401551, flatIdle: 401552, flatPull: 401555, flatRun: 401551 }
 const songs = new Set(['march', 'pop', 'folk', 'anthem', 'rooftops', 'colind', 'carousel', 'supper', 'tramHora', 'summerTrain', 'summerRing', 'passSong'])
 function provenance(bank, id, text) {
-  if (bank === 'recorder') return ['Approved for the original game only. Remake use not confirmed.', 'Recorder Talks, Ce Ne Enervează']
-  if (id === 'shortwave' || text) return [own, 'Google Gemini Flash TTS, generated for the original game']
-  if (id === 'winterPortrait') return [own, 'ElevenLabs Music v2.5 with Google Gemini Flash TTS voices, generated for the original game']
-  if (id === 'tricolor') return [cc0, 'New arrangement of Ciprian Porumbescu, 1880 (public domain), on Versilian CC0 instruments']
+  if (bank === 'recorder') return ['recorder', 'Approved for the original game only. Remake use not confirmed.', 'Recorder Talks, Ce Ne Enervează']
+  if (id === 'shortwave' || text) return ['gemini', own, 'Google Gemini Flash TTS, generated for the original game']
+  if (id === 'winterPortrait') return ['elevenlabs', own, 'ElevenLabs Music v2.5 with Google Gemini Flash TTS voices, generated for the original game']
+  if (id === 'tricolor') return ['cc0', cc0, 'New arrangement of Ciprian Porumbescu, 1880 (public domain), on Versilian CC0 instruments']
   if (bank === 'score' || songs.has(id)) return score
-  if (recorded[id]) return [cc0, freesound(recorded[id])]
-  if (layered[id]) return [cc0, freesound(layered[id]) + ' layered with synthesis made for the original game']
-  if (id === 'spool' || id === 'flutter') return [own, 'Synthesis made for the original game']
+  if (recorded[id]) return ['cc0', cc0, freesound(recorded[id])]
+  if (layered[id]) return ['cc0', cc0, freesound(layered[id]) + ' layered with synthesis made for the original game']
+  if (id === 'spool' || id === 'flutter') return ['synthesis', own, 'Synthesis made for the original game']
   if (instruments.has(id)) return versilian
-  if (id === 'chatter') return [own, 'Google Gemini Flash TTS crowd layers, generated for the original game']
+  if (id === 'chatter') return ['gemini', own, 'Google Gemini Flash TTS crowd layers, generated for the original game']
   return eleven
 }
 
@@ -276,9 +280,12 @@ for (const [bank, index] of banks) {
     const about = speech ? { ...speech, group: ['radio', 'pirate', 'recorder', 'beach'].includes(speech.category) ? 'radio' : 'voices' } : wordless(id)
     const seconds = length / pitch
     const local = bank === 'recorder'
-    const file = local ? `Local/Audio/recorder/${id}.wav` : `SourceArt/Audio/${bank}/${id}.wav`
-    let measured = before[id]?.lufs ?? null
-    let channels = before[id]?.channels ?? 1
+    const [origin, licence, credit] = provenance(bank, id, speech?.text)
+    const stays = origin === 'elevenlabs'
+    const file = local ? `Local/Audio/recorder/${id}.wav` : `${stays ? 'Local/Audio/original' : 'SourceArt/Audio'}/${bank}/${id}.wav`
+    const known = stays ? before[id]?.original : before[id]
+    let measured = known?.lufs ?? null
+    let channels = known?.channels ?? 1
     if (!jsonOnly) {
       const { samples, channels: count } = pitch === 1 ? full : full.half
       channels = count
@@ -294,14 +301,19 @@ for (const [bank, index] of banks) {
       measured = +loudness(cut, count).toFixed(1)
       wav(join(root, file), cut, count)
     }
-    const [licence, origin] = provenance(bank, id, speech?.text)
+    const recording = { file, duration: +seconds.toFixed(4), loop: loops.has(id) ? [0, +seconds.toFixed(4)] : null, channels, lufs: measured, origin, licence, source: credit }
+    // audio-public.mjs measures the replacement and says where it comes from.
+    const { file: tracked, duration, loop, ...rest } = !stays ? recording : {
+      ...recording, file: `SourceArt/Audio/${bank}/${id}.wav`,
+      ...(before[id]?.original ? Object.fromEntries(['duration', 'loop', 'channels', 'lufs', 'origin', 'licence', 'source'].map((k) => [k, before[id][k]])) : {}),
+    }
     cues[id] = {
-      id, file, asset: `/Game/Audio/${local ? 'Recorder' : 'Cues/' + bank}/${id}`, bank,
+      id, file: tracked, asset: `/Game/Audio/${local ? 'Recorder' : 'Cues/' + bank}/${id}`, bank,
       speaker: about.speaker ?? '', text: about.text ?? '', english: about.english ?? '',
-      duration: +seconds.toFixed(4), loop: loops.has(id) ? [0, +seconds.toFixed(4)] : null, channels, lufs: measured,
+      duration, loop, channels: rest.channels, lufs: rest.lufs,
       category: about.category, group: about.group, priority: about.priority, level: about.level, trigger: about.trigger,
-      licence, source: origin,
-      ...(captions[id] ? { captions: captions[id] } : {}), ...(local ? { local: true } : {}),
+      origin: rest.origin, licence: rest.licence, source: rest.source,
+      ...(captions[id] ? { captions: captions[id] } : {}), ...(local ? { local: true } : {}), ...(stays ? { original: recording } : {}),
     }
   }
 }

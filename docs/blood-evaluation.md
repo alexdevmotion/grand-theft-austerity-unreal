@@ -28,7 +28,7 @@ The script turns off Blood's own toolchain switching and network use, and runs:
 blood build . --release --emit staticlib --rt-prefix aus_rt --emit-header X.h -o X.a
 ```
 
-A build takes about 2 s and gives one static library of 0.9 MB. It needs nothing at run time beyond the system's C library. Built offline, with an empty home folder and from different folders, it comes out byte for byte the same. So does a build with a compiler freshly fetched from the release page. `--symbols` stores the folder's path, so only those builds differ.
+A build takes about 2 s and gives one static library of 1.2 MB. It needs nothing at run time beyond the system's C library. Built offline, with an empty home folder and from different folders, it comes out byte for byte the same. So does a build with a compiler freshly fetched from the release page. `--symbols` stores the folder's path, so only those builds differ.
 
 ## The boundary
 
@@ -70,10 +70,13 @@ From `Tests/sim/cost.c` and `vehicles.c` on a busy machine, mean over 100,000 ca
 | Ring | 0.09 |
 | Player's fight | 0.07 |
 | One opponent, mountain rally | 0.05 |
+| All 48 achievements against the whole game state | 0.07 |
+| The whole pack of 36 bears | 2.0 |
+| Chess hint, mate in two | about 100, once per question |
 | Story, pursuit, pistols, petrol run | 0.04 to 0.05 |
 | Load a car from `fleet.json`, drive half a second, drop it | 150 to 160 |
 
-At 60 fps a frame with one simulated car and every rule running takes under 3 µs of the 16,667 available. Twenty full cars would take about 45 µs.
+At 60 fps a frame with one simulated car and every city rule running takes under 3 µs, and under 5 µs with the bears of the 16,667 available. Twenty full cars would take about 45 µs.
 
 A build with `--dev` steps a car in about 6 µs. Always link the release build.
 
@@ -86,7 +89,7 @@ A build with `--dev` steps a car in about 6 µs. Always link the release build.
 
 ## Is it the same game?
 
-The recorders in `Tests/sim/original/` run the original TypeScript with random buttons and write what it did. The C tests replay that into the library and compare every step: fights, chases, pistols, the ring, the petrol run, the night events, the rally, the concert and every purchase. Longer runs with other seeds, up to 1.2 million rows, matched too.
+The recorders in `Tests/sim/original/` run the original TypeScript with random buttons and write what it did. The C tests replay that into the library and compare every step: fights, chases, pistols, the ring, the petrol run, the night events, the rally, the concert, every purchase, the bears, the beach games, chess, the metro and the achievements. Longer runs with other seeds, up to 1.2 million rows, matched too.
 
 ## What got in the way
 
@@ -112,5 +115,5 @@ None of these is a blocker. Each was reproduced in a package of a few lines.
 ## Not shown yet
 
 - **A packaged, cooked Mac build** that plays through a rule. Linking there is the same static library, but only the editor has run it here.
-- **Stepping in lldb.** With `--symbols`, lldb finds `sunday.blood:82` and its inlined caller. Running under lldb hung in this unattended session, perhaps on a macOS permission prompt, so breakpoints were not hit.
+- **Stepping in lldb.** With `--symbols`, lldb finds `sunday.blood:82` and its inlined caller. Developer Mode is off on this Mac, so lldb stops at an administrator prompt and no breakpoint was hit.
 - **Windows or Intel.** The pinned compiler and the script are for Apple Silicon only.

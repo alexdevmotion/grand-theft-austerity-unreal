@@ -2,6 +2,7 @@
 
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
+#include "Figure.h"
 #include "UObject/UnrealType.h"
 
 using namespace Streets;
@@ -57,11 +58,18 @@ void FStreetCar::Flag(FName Property, bool bOn) const
 	if (const FBoolProperty* Found = FindFProperty<FBoolProperty>(Actor->GetClass(), Property)) Found->SetPropertyValue_InContainer(Actor.Get(), bOn);
 }
 
-void FStreetCar::Indicate(int32 Side) const
+namespace
 {
-	if (const FEnumProperty* Found = FindFProperty<FEnumProperty>(Actor->GetClass(), TEXT("Indicator")))
-		Found->GetUnderlyingProperty()->SetIntPropertyValue(Found->ContainerPtrToValuePtr<void>(Actor.Get()), static_cast<uint64>(Side < 0 ? 1 : Side > 0 ? 2 : 0));
+	/** Off, left, right, hazard. */
+	void SetIndicator(AActor* Actor, uint64 Value)
+	{
+		if (const FEnumProperty* Found = FindFProperty<FEnumProperty>(Actor->GetClass(), TEXT("Indicator")))
+			Found->GetUnderlyingProperty()->SetIntPropertyValue(Found->ContainerPtrToValuePtr<void>(Actor), Value);
+	}
 }
+
+void FStreetCar::Indicate(int32 Side) const { SetIndicator(Actor.Get(), Side < 0 ? 1 : Side > 0 ? 2 : 0); }
+void FStreetCar::Hazards() const { SetIndicator(Actor.Get(), 3); }
 
 void FStreetCar::Stop() const
 {
@@ -81,4 +89,53 @@ void FStreetCar::Drive(const Streets::Vec& Aim, double Wish, double Push, double
 	Input.Brake = static_cast<float>(Feet.brake);
 	Input.bHandbrake = Feet.handbrake;
 	Vehicle->SetDriveInput(Input);
+}
+
+void FStreetCar::Crew(FName Id)
+{
+	IAusterityVehicle* Vehicle = Car();
+	if (!Vehicle || Driver.IsValid() || StreetPeople::HasCrowd()) return;
+	const EAusterityDriver Who = Vehicle->VehicleStatus().Driver;
+	if (Who != EAusterityDriver::Civilian && Who != EAusterityDriver::Militia) return;
+	const FTransform Seat = Vehicle->Seat(-1);
+	AActor* Person = StreetPeople::Spawn(Actor->GetWorld(), Id, Seat.GetLocation(), Actor->GetActorRotation().Yaw);
+	IAusterityPassenger* Passenger = Cast<IAusterityPassenger>(Person);
+	if (!Passenger)
+	{
+		if (Person) Person->Destroy();
+		return;
+	}
+	Driver = Person;
+	Vehicle->SetDriver(Who, Person);
+	// The contract puts a sitting body's origin 52 cm under its hips.
+	Passenger->BoardingEnded(Actor.Get(), EAusterityBoardingEnd::Seated, FTransform(Actor->GetActorQuat(), Seat.GetLocation() - Seat.GetUnitAxis(EAxis::Z) * 52));
+}
+
+void FStreetCar::Uncrew()
+{
+	if (Driver.IsValid())
+	{
+		if (IAusterityVehicle* Vehicle = Car())
+		{
+			const EAusterityDriver Who = Vehicle->VehicleStatus().Driver;
+			if (Who == EAusterityDriver::Civilian || Who == EAusterityDriver::Militia) Vehicle->SetDriver(Who, nullptr);
+		}
+		Driver->Destroy();
+	}
+	Driver.Reset();
+}
+
+bool FStreetCar::IsBeingTaken() const
+{
+	const IAusterityVehicle* Vehicle = Car();
+	FAusterityBoardingPose Pose;
+	return Vehicle && Taker.IsValid() && Vehicle->BoardingPose(Taker.Get(), Pose);
+}
+
+void FStreetCar::Destroy()
+{
+	if (Driver.IsValid()) Driver->Destroy();
+	if (Actor.IsValid()) Actor->Destroy();
+	Driver.Reset();
+	Actor.Reset();
 }

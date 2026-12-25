@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -f Austerity.uproject ] || exit 0
+if git grep -nE '^(<<<<<<<|>>>>>>>) '; then echo "Conflict markers are left in these files"; exit 1; fi
 if [ -x Tools/build-sim.sh ]; then Tools/build-sim.sh; fi
 python3 - <<'PY'
 import json, pathlib, sys

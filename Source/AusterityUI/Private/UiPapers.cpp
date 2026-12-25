@@ -370,62 +370,243 @@ namespace
 	};
 
 	/** Every counter, desk and kitchen table. */
-	class FForm : public FUiPanel
+	class FForm : public UiConsoles::FConsole
 	{
 	public:
-		using FUiPanel::FUiPanel;
+		using FConsole::FConsole;
+
+		/** The aerial turns with the arrows as well as with the rows. */
+		virtual bool Key(const FKey& Key, bool bRepeat) override
+		{
+			const bool bLeft = Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left, bRight = Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right;
+			if (Page != TEXT("broadcast") || (!bLeft && !bRight) || Choices.Num() < 2) return FConsole::Key(Key, bRepeat);
+			Focus = Choices[bLeft ? 0 : 1].Item;
+			Activate(Focus);
+			return true;
+		}
 
 	private:
 		FName Page;
+		/** The radio's needle on its way to the station. */
+		float Mark = -1;
+
 		virtual void Read() override { Page = FName(UiJson::Str(Print, TEXT("page"), UiJson::Str(Model, TEXT("page")))); }
-		virtual float Dim() const override { return 0.6f; }
+		virtual float Dim() const override { return Page == TEXT("broadcast") ? 0.35f : 0.6f; }
+
+		virtual void Tick(float Seconds) override
+		{
+			FConsole::Tick(Seconds);
+			const TArray<UiJson::FObject> Stations = UiJson::List(Print, TEXT("stations"));
+			const int32 Channel = UiJson::Num(Print, TEXT("channel"));
+			if (!Stations.Num()) return;
+			const float To = Stations.IsValidIndex(Channel - 1) ? UiJson::Num(Stations[Channel - 1], TEXT("mark")) : 0.02f;
+			Mark = Mark < 0 || Stage->IsReduced() ? To : FMath::FInterpTo(Mark, To, Seconds, 6);
+		}
+
+		/** The six stations of a Gloria 3, lit when it is on. */
+		float PaintRadio(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			const TArray<UiJson::FObject> Stations = UiJson::List(Print, TEXT("stations"));
+			constexpr float Tall = 190;
+			if (!Stations.Num()) return 0;
+			if (!bDraw) return Tall + 18;
+			const int32 Channel = UiJson::Num(Print, TEXT("channel"));
+			const bool bOn = Channel > 0;
+			Ui.Shadow(X, Y + 6, Width, Tall, 20, 0.5f);
+			Ui.Round(X, Y, Width, Tall, 16, Ink(0x2a1610));
+			Ui.PushClip(X + 3, Y + 3, Width - 6, Tall - 6);
+			Ui.Tile(TEXT("bakelite"), X + 3, Y + 3, Width - 6, Tall - 6, 1);
+			Ui.PopClip();
+			// The loudspeaker's cloth.
+			for (int32 Slot = 0; Slot < 17; ++Slot) Ui.Round(X + 20 + Slot * 8.5f, Y + 22, 4, Tall - 44, 2, Ink(0x0c0706, 0.85f));
+			const float Lx = X + 182, Ly = Y + 22, Lw = Width - 182 - 92, Lh = Tall - 44;
+			Ui.Round(Lx - 6, Ly - 6, Lw + 12, Lh + 12, 8, Ink(0x0c0706));
+			Ui.WashDown(Lx, Ly, Lw, Lh, bOn ? Ink(0xf6e3a8) : Ink(0x8f866a), bOn ? Ink(0xe0bd6d) : Ink(0x6d6550));
+			const FLinearColor Mark1 = Ink(0x3a2412);
+			for (int32 Row = 0; Row < 4; ++Row)
+			{
+				static const TCHAR* const Bands[] = {TEXT("UL"), TEXT("UM"), TEXT("US"), TEXT("UUS")};
+				const float By = Ly + 26 + Row * (Lh - 34) / 3;
+				Ui.Text(Lx + 8, By + 5, Bands[Row], Caps(11, Mark1));
+				Ui.Box(Lx + 44, By, Lw - 56, 1.4f, Fade(Mark1, 0.7f));
+				for (int32 Tick = 0; Tick <= 24; ++Tick) Ui.Box(Lx + 44 + (Lw - 56) * Tick / 24, By - (Tick % 4 ? 5 : 9), 1.2f, Tick % 4 ? 5 : 9, Fade(Mark1, 0.7f));
+				for (int32 At = 0; At < Stations.Num(); ++At)
+				{
+					if (UiJson::Str(Stations[At], TEXT("band")) != Bands[Row]) continue;
+					Ui.Disc(Lx + 44 + (Lw - 56) * UiJson::Num(Stations[At], TEXT("mark")), By, 5, At == Channel - 1 ? UiInk::PrintRed : Mark1);
+				}
+			}
+			Ui.Box(Lx + 44 + (Lw - 56) * FMath::Max(0.f, Mark) - 1.5f, Ly + 4, 3, Lh - 8, Ink(0xd6311d));
+			Ui.WashDown(Lx, Ly, Lw, 24, Ink(0xffffff, 0.3f), Ink(0xffffff, 0.02f));
+			Ui.Sprite(TEXT("knob"), X + Width - 46, Y + 62, 66, 66, -140 + FMath::Max(0.f, Mark) * 280);
+			Lamp(Ui, X + Width - 46, Y + 128, 24, Ink(0xffb53d), bOn ? 1 : 0);
+			Ui.Text(X + Width - 46, Y + 166, TEXT("GLORIA"), Caps(11, Ink(0xe8cf9a)).Centre());
+			return Tall + 18;
+		}
+
+		/** One channel, three hours, and the aerial. */
+		float PaintTelevision(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			if (Page != TEXT("broadcast")) return 0;
+			constexpr float Tall = 360;
+			if (!bDraw) return Tall + 18;
+			static const TCHAR* const Pictures[] = {TEXT("feed_meeting_0"), TEXT("life_works"), TEXT("key_blackout"), TEXT("job_power"), TEXT("key_decembrie"), TEXT("life_capital")};
+			const int32 Segment = UiJson::Num(Print, TEXT("segment"), -1);
+			const float Signal = UiJson::Num(Print, TEXT("signal"));
+			const bool bDark = UiJson::Flag(Print, TEXT("blackout"));
+			Ui.Shadow(X, Y + 6, Width, Tall, 22, 0.55f);
+			Ui.Round(X, Y, Width, Tall, 16, Ink(0x20120d));
+			Ui.PushClip(X + 3, Y + 3, Width - 6, Tall - 6);
+			Ui.Tile(TEXT("wood"), X + 3, Y + 3, Width - 6, Tall - 6, 1);
+			Ui.PopClip();
+			const float Sx = X + 24, Sy = Y + 24, Sw = Width - 150, Sh = Tall - 48;
+			Ui.Round(Sx - 9, Sy - 9, Sw + 18, Sh + 18, 18, Ink(0x0c0706));
+			if (bDark) Ui.Box(Sx, Sy, Sw, Sh, Ink(0x070a0a));
+			else Tube(Ui, Sx, Sy, Sw, Sh, FName(Segment >= 0 && Segment < 6 ? Pictures[Segment] : TEXT("logo")), Segment < 0 ? 0 : Signal, UiJson::Num(Print, TEXT("dial")) - 5);
+			if (bDark) Ui.Image(TEXT("crt"), Sx - 2, Sy - 2, Sw + 4, Sh + 4);
+			else
+			{
+				const FUiText Screen = FUiText(EUiFace::Heavy, 20, Ink(0xe9fff4), 0.06f).Haloed(0.7f);
+				Ui.Text(Sx + Sw - 20, Sy + 34, UiJson::Str(Print, TEXT("clock")), FUiText(Screen).Right());
+				Ui.Fit(Sx + 20, Sy + Sh - 20, Sw - 40, Upper(UiJson::Str(Print, TEXT("programme"))), FUiText(EUiFace::Big, 30, UiInk::Cream).Haloed(0.7f));
+			}
+			const float Kx = X + Width - 58;
+			Ui.Sprite(TEXT("knob"), Kx, Y + 82, 84, 84, -120 + UiJson::Num(Print, TEXT("dial")) * 24);
+			Ui.Text(Kx, Y + 146, TEXT("ANTENĂ"), Caps(12, Ink(0xe8cf9a)).Centre());
+			for (int32 At = 0; At < 10; ++At) Ui.Box(Kx - 18, Y + 312 - At * 15, 36, 10, !bDark && Signal * 10 > At + 0.4f ? (At < 4 ? Ink(0xd9482f) : At < 8 ? Ink(0xffb53d) : Ink(0x6dff7e)) : Ink(0x0c0706, 0.7f));
+			Ui.Text(Kx, Y + 340, TEXT("SEMNAL"), Caps(12, Ink(0xe8cf9a)).Centre());
+			return Tall + 18;
+		}
+
+		/** Dad's green book from the savings bank. */
+		float PaintSavings(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			const UiJson::FObject Book = UiJson::Obj(Print, TEXT("savings"));
+			constexpr float Tall = 168, Wide = 300;
+			if (!Book) return 0;
+			if (!bDraw) return Tall + 22;
+			Ui.Push(X + Width / 2, Y + Tall / 2, -1.6f);
+			for (const float Side : {-Wide, 0.f})
+			{
+				Ui.Shadow(Side, -Tall / 2 + 4, Wide, Tall, 12, 0.45f);
+				Ui.Round(Side, -Tall / 2, Wide - 2, Tall, 5, Side < 0 ? Ink(0x2f5a45) : Ink(0xe9ead2));
+			}
+			Ui.Frame(-Wide + 10, -Tall / 2 + 10, Wide - 22, Tall - 20, 1.6f, Ink(0xc9b26a, 0.8f));
+			const FLinearColor Gilt = Ink(0xd8c27c);
+			Ui.Text(-Wide / 2, -42, TEXT("CASA DE ECONOMII"), Caps(14, Gilt).Centre());
+			Ui.Text(-Wide / 2, -22, TEXT("ȘI CONSEMNAȚIUNI"), Caps(14, Gilt).Centre());
+			Ui.Text(-Wide / 2, 34, TEXT("C.E.C."), Head(48, Gilt).Centre());
+			Ui.Text(-Wide / 2, 62, TEXT("LIBRET CU CÂȘTIGURI ÎN AUTOTURISME"), Caps(9.5f, Gilt).Centre());
+			for (int32 Row = 0; Row < 6; ++Row) Ui.Box(16, -48 + Row * 22, Wide - 34, 1, Ink(0x2f5a45, 0.35f));
+			Ui.Text(18, -56, TEXT("AGENȚIA"), Caps(11));
+			Ui.Text(Wide - 20, -52, UiJson::Str(Book, TEXT("branch")), Typed(22).Right());
+			Ui.Text(18, -12, TEXT("SERIA"), Caps(11));
+			Ui.Text(Wide - 20, -8, UiJson::Str(Book, TEXT("number")), Typed(26).Right());
+			const FString Struck2 = UiJson::Str(Book, TEXT("mark"));
+			if (!Struck2.IsEmpty()) Stamp(Ui, Wide / 2, 42, Struck2, 24, -7, Age - 0.5f, Ink(0x3a4f9a), false);
+			Ui.Pop();
+			return Tall + 22;
+		}
+
+		/** The view from the kiosk is yours once you have printed it. */
+		float PaintPostcard(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			if (Page != TEXT("postcard")) return 0;
+			const float Tall = Width * 0.62f;
+			if (!bDraw) return Tall + 24;
+			const FName Picture = UiPages::PrintOf(*Stage, Title);
+			Ui.Push(X + Width / 2, Y + Tall / 2, -1.2f);
+			Ui.Shadow(-Width / 2, -Tall / 2 + 5, Width, Tall, 14, 0.45f);
+			Ui.Box(-Width / 2, -Tall / 2, Width, Tall, Ink(0xf6f1e2));
+			const float Iw = Width - 28, Ih = Tall - 28;
+			if (!Picture.IsNone()) Ui.Cover(Picture, -Iw / 2, -Ih / 2, Iw, Ih);
+			else
+			{
+				Ui.Box(-Iw / 2, -Ih / 2, Iw, Ih, Ink(0xd9d2bb));
+				Ui.Frame(-Iw / 2 + 12, -Ih / 2 + 12, Iw - 24, Ih - 24, 1.6f, Ink(0x182f36, 0.35f));
+				Ui.Sprite(TEXT("icon_camera"), 0, -26, 92, 92, 0, Ink(0x182f36, 0.45f));
+				Ui.Text(0, 60, TEXT("LOC PENTRU FOTOGRAFIE"), Caps(14, Ink(0x182f36, 0.7f)).Centre());
+				if (bEnglish) Ui.Text(0, 84, TEXT("Your own print goes here"), Copy(17, Ink(0x182f36, 0.6f)).Centre());
+			}
+			Ui.Pop();
+			return Tall + 24;
+		}
+
+		/** Something somebody wrote in the margin. */
+		static bool IsNote(const FFigure& Slip) { return Slip.Value.IsEmpty() && Slip.Label.Len() > 24; }
+
+		float PaintSlips(FUi& Ui, float X, float Y, float Width, bool bDraw = true)
+		{
+			const TArray<FFigure> Slips = Figures(Print, TEXT("slips"));
+			if (!Slips.Num()) return 0;
+			const bool bRuled = Slips.ContainsByPredicate([](const FFigure& Each) { return !IsNote(Each); });
+			float Used = bRuled ? 0 : 4;
+			if (bDraw && bRuled) Rule(Ui, X, Y, Width, UiInk::Print, 2);
+			for (const FFigure& Each : Slips)
+			{
+				if (IsNote(Each))
+				{
+					Used += Ui.Block(X + 8, Y + Used + 4, Width - 16, Each.Label, Hand(27).Spaced(1.05f), bDraw) + 10;
+					continue;
+				}
+				if (bDraw)
+				{
+					const FString Value = Each.Value + (Each.Unit.IsEmpty() ? FString() : TEXT(" ") + Each.Unit);
+					const float Sum = Ui.Text(X + Width, Y + Used + 27, Value, Typed(20).Right());
+					const float Name = Ui.Fit(X, Y + Used + 27, Width - Sum - 24, Each.Label, Typed(20));
+					Leader(Ui, X + Name + 10, Y + Used + 25, Width - Name - Sum - 24, Ink(0x182f36, 0.45f));
+				}
+				Used += 34;
+			}
+			if (bDraw && bRuled) Rule(Ui, X, Y + Used + 8, Width, UiInk::Print, 2);
+			return Used + (bRuled ? 22 : 10);
+		}
+
+		float PaintFeature(FUi& Ui, float X, float Y, float Width, bool bDraw = true)
+		{
+			return PaintRadio(Ui, X, Y, Width, bDraw) + PaintTelevision(Ui, X, Y, Width, bDraw) + PaintPostcard(Ui, X, Y, Width, bDraw) + PaintSavings(Ui, X, Y, Width, bDraw);
+		}
 
 		virtual void Draw(FUi& Ui) override
 		{
-			constexpr float Width = 660, Pad = 44;
+			// Long lists get a wider sheet, and a smaller one if they still do not fit.
+			const float Width = Choices.Num() > 9 ? 760 : 700;
+			constexpr float Pad = 44;
 			const float Inner = Width - 2 * Pad;
-			const TArray<FFigure> Slips = Figures(Print, TEXT("slips"));
 			const float HeadTall = PaintHead(Ui, 0, 0, Inner, 62, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 21, false);
 			const float MessageTall = PaintMessage(Ui, 0, 0, Inner, false), ChoiceTall = PaintChoices(Ui, 0, 0, Inner, false);
-			const float SlipTall = Slips.Num() ? Slips.Num() * 34 + 22 : 0;
-			const float Height = 34 + HeadTall + 10 + SpeechTall + 14 + SlipTall + (Balance.IsEmpty() && Struck.IsEmpty() ? 0 : 58) + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 34;
-			const float X = Ui.W - Width - 96, Y = FMath::Max(24.f, (Ui.H - 46 - Height) / 2);
+			const float SlipTall = PaintSlips(Ui, 0, 0, Inner, false), FeatureTall = PaintFeature(Ui, 0, 0, Inner, false);
+			const float Height = 34 + HeadTall + 10 + SpeechTall + 14 + FeatureTall + SlipTall + (Balance.IsEmpty() && Struck.IsEmpty() ? 0 : 58) + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 34;
+			const float Size = FMath::Min(1.f, (Ui.H - 104) / Height);
+			const float X = Ui.W - Width * Size - 96, Y = FMath::Max(24.f, (Ui.H - 46 - Height * Size) / 2);
 			const float In = Drop();
 			// Ration cards are pink, bank forms green, the relay's log blue.
-			const uint32 Stock = Page == TEXT("ration") || Page == TEXT("shelf") || Page == TEXT("fruit") ? 0xf3dcd2 : Page == TEXT("bank") || Page == TEXT("hire") ? 0xdfe8d6
-				: Page == TEXT("relay") || Page == TEXT("panel1989") ? 0xdbe5ea : 0xffffff;
-			Ui.Push(X + Width / 2 + Shake(), Y + Height / 2 + (1 - In) * 700, (1 - In) * 7 + 0.4f);
+			const uint32 Stock = Page == TEXT("ration") || Page == TEXT("shelf") || Page == TEXT("fruit") || Page == TEXT("bag") ? 0xf3dcd2
+				: Page == TEXT("bank") || Page == TEXT("hire") || Page == TEXT("passbook") || Page == TEXT("cec") || Page == TEXT("statement") ? 0xdfe8d6
+				: Page == TEXT("relay") || Page == TEXT("panel1989") || Page == TEXT("metro") || Page == TEXT("bus") ? 0xdbe5ea
+				: Page == TEXT("draw") || Page == TEXT("article") || Page == TEXT("paper") ? 0xe9e6da : 0xffffff;
+			Ui.Push(X + Width * Size / 2 + Shake(), Y + Height * Size / 2 + (1 - In) * 700, (1 - In) * 7 + 0.4f, Size);
 			Ui.Push(-Width / 2, -Height / 2);
 			Pile(Ui, 0, 0, Width, Height, 1, 8);
-			Sheet(Ui, 0, 0, Width, Height, GetTypeHash(Panel) % 50, 1, Ink(Stock));
+			Sheet(Ui, 0, 0, Width, Height, GetTypeHash(Page) % 50, 1, Ink(Stock));
 			float Pen = 34;
 			Pen += PaintHead(Ui, Pad, Pen, Inner, 62) + 10;
 			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 21) + 14;
-			if (Slips.Num())
-			{
-				Rule(Ui, Pad, Pen, Inner, UiInk::Print, 2);
-				for (const FFigure& Each : Slips)
-				{
-					const float Name = Ui.Text(Pad, Pen + 27, Each.Label, Typed(20));
-					const FString Value = Each.Value + (Each.Unit.IsEmpty() ? FString() : TEXT(" ") + Each.Unit);
-					const float Sum = Ui.Text(Pad + Inner, Pen + 27, Value, Typed(20).Right());
-					Leader(Ui, Pad + Name + 10, Pen + 25, Inner - Name - Sum - 24, Ink(0x182f36, 0.45f));
-					Pen += 34;
-				}
-				Rule(Ui, Pad, Pen + 8, Inner, UiInk::Print, 2);
-				Pen += 22;
-			}
+			Pen += PaintFeature(Ui, Pad, Pen, Inner);
+			Pen += PaintSlips(Ui, Pad, Pen, Inner);
 			if (!Balance.IsEmpty() || !Struck.IsEmpty())
 			{
-				Ui.Text(Pad + Inner, Pen + 34, Balance, Head(36, UiInk::PrintRed).Right());
-				Stamp(Ui, Pad + 120, Pen + 24, Struck, 27, -5, Age - 0.7f);
+				const float Lei = Balance.IsEmpty() ? 0 : Ui.Text(Pad + Inner, Pen + 34, Balance, Head(36, UiInk::PrintRed).Right());
+				// A stamp that does not fit beside the lei is only a printed line.
+				if (Struck.Len() <= 18) Stamp(Ui, Pad + 120, Pen + 24, Struck, 27, -5, Age - 0.7f);
+				else Ui.Fit(Pad, Pen + 30, Inner - Lei - 20, Struck, Typed(18));
 				Pen += 58;
 			}
 			if (MessageTall) Pen += PaintMessage(Ui, Pad, Pen, Inner) + 12;
 			PaintChoices(Ui, Pad, Pen, Inner);
 			Ui.Pop();
 			Ui.Pop();
-			PaintKeys(Ui, X + Width, Y + Height + 34, EUiAlign::Right);
+			PaintKeys(Ui, X + Width * Size, Y + Height * Size + 34, EUiAlign::Right);
 		}
 	};
 }

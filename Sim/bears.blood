@@ -1,0 +1,229 @@
+// Wild bears on the Transfagarasan. Moods and numbers come from src/carpati/bears.ts.
+namespace austerity_sim
+
+/// Just under Ilie's sprint. Jogging away is not enough.
+const GALLOP: f64 = 7.15
+/// How many come at once. The rest browse until there is room.
+const PARTY: u32 = 7
+const PATIENCE: f64 = 15.0
+const SCENT: f64 = 56.0
+const EARSHOT: f64 = 32.0
+const BEAR_REACH: f64 = 2.5
+const STAND_OFF: f64 = 1.95
+const SWIPE_LANDS: f64 = 0.46
+
+fn low(x: i32) -> u32 { (x.to_i64() & 0xffffffff).to_u32() }
+/// The noise of the original's terrain, -1 to 1.
+@overflow(wrap)
+fn scatter(x: i32, z: i32) -> f64 {
+    let k: u32 = low(x) * 11959 ^ low(z) * 57859
+    k = (k ^ (k >> 15)) * 0x2c1b3c6d
+    k = (k ^ (k >> 12)) * 0x297a2d39
+    (k ^ (k >> 15)).to_f64() / 2147483648.0 - 1.0
+}
+fn whole(x: f64) -> i32 { std.f64.floor(x).to_i32() }
+fn wrap_angle(x: f64) -> f64 { x - 2.0 * std.f64.PI * std.f64.floor((x + std.f64.PI) / (2.0 * std.f64.PI)) }
+
+fn bear_new(slot: u32, den: u32, x: f64, y: f64, time: f64) -> AusBearState {
+    AusBearState {
+        awake: 1, slot, den, den_x: x, den_y: y, goal_x: x, goal_y: y,
+        since: time, until: time + scatter(den.to_i32(), 31) * 4.0,
+        yaw: wrap_angle(-scatter(den.to_i32(), 29) * 2.0 * std.f64.PI),
+        ..AusBearState.zero()
+    }
+}
+fn AusBearState.turn(mut b: AusBearState, mood: u32, time: f64, seconds: f64) {
+    b.mood = mood
+    b.since = time
+    b.until = time + seconds
+    if mood != AUS_BEAR_CHARGE { b.swipe = 0.0 }
+}
+fn AusBearState.pace(mut b: AusBearState, speed: f64, accel: f64) {
+    b.velocity_x = std.f64.cos(b.yaw) * speed
+    b.velocity_y = std.f64.sin(b.yaw) * speed
+    b.accel = accel
+}
+fn AusBearState.go(mut b: AusBearState, p: AusBearInput, x: f64, y: f64, speed: f64, away: bool, dt: f64) {
+    if p.helpless == 1 {
+        b.pace(0.0, 9.0)
+        return
+    }
+    let want = std.f64.atan2(y - p.y, x - p.x) + (if away { std.f64.PI } else { 0.0 })
+    let off = wrap_angle(want - b.yaw)
+    // A quarter tonne cannot turn on the spot at a gallop.
+    if speed > 0.0 { b.yaw = wrap_angle(b.yaw + clamp(off, -1.0, 1.0) * (if speed > 3.0 { 4.6 } else { 2.3 }) * dt) }
+    let pace = if p.blocked == 1 { 0.0 } else { speed }
+    b.pace(pace * clamp(1.25 - std.f64.abs(off) * 0.62, 0.18, 1.0), if pace > 0.0 { 15.0 } else { 11.0 })
+}
+fn AusBearState.face(mut b: AusBearState, p: AusBearInput, dt: f64) {
+    // Two metres of bear need room to swing. It shuffles back from a clinch.
+    let near = std.f64.hypot(p.target_x - p.x, p.target_y - p.y) < 1.6
+    b.pace(if near && p.helpless == 0 { -1.9 } else { 0.0 }, 14.0)
+    if p.helpless == 1 { return }
+    let off = wrap_angle(std.f64.atan2(p.target_y - p.y, p.target_x - p.x) - b.yaw)
+    b.yaw = wrap_angle(b.yaw + clamp(off, -1.0, 1.0) * 6.5 * dt)
+}
+fn AusBearState.browse(mut b: AusBearState, p: AusBearInput, time: f64, dt: f64) {
+    if time > b.until {
+        // Browse in one spot, then amble to another within sight of the den.
+        let n = whole(time * 3.1) + b.slot.to_i32() * 17
+        let turn = scatter(n, b.den.to_i32()) * 2.0 * std.f64.PI
+        let d = 2.0 + 8.0 * scatter(b.den.to_i32(), n)
+        b.goal_x = b.den_x - std.f64.cos(turn) * d
+        b.goal_y = b.den_y + std.f64.sin(turn) * d
+        b.until = time + 5.0 + 9.0 * scatter(n, 7)
+    }
+    let gap = std.f64.hypot(b.goal_x - p.x, b.goal_y - p.y)
+    let speed = if gap <= 1.1 { 0.0 } else if gap > 16.0 { 3.1 } else { 1.15 }
+    b.go(p, b.goal_x, b.goal_y, speed, false, dt)
+}
+fn AusPackState.roar(mut s: AusPackState, mut b: AusBearState) {
+    s.next_roar = s.time + 2.2
+    b.cue = b.cue | AUS_BEAR_ROARS
+}
+
+fn bear_step(mut s: AusPackState, u: AusPackInput, p: AusBearInput, mut b: AusBearState, others: BearCount, dt: f64) {
+    let time = s.time
+    if p.helpless == 1 {
+        b.swipe = 0.0
+        b.go(p, p.x, p.y, 0.0, false, dt)
+        return
+    }
+    let driving = u.driving == 1
+    let gap = std.f64.hypot(p.target_x - p.x, p.target_y - p.y)
+    if b.mood == AUS_BEAR_FLEE {
+        b.go(p, u.x, u.y, 6.4, true, dt)
+        if time > b.until || (u.quarry == 0 && gap > 60.0) { b.turn(AUS_BEAR_ROAM, time, 0.0) }
+        return
+    }
+    if p.health < 24.0 && b.mood == AUS_BEAR_CHARGE && b.swipe == 0.0 {
+        b.turn(AUS_BEAR_FLEE, time, 8.0)
+        return
+    }
+    let notice = if b.mood == AUS_BEAR_ROAM { if driving { EARSHOT } else { SCENT } } else if driving { 64.0 } else { 135.0 }
+    if u.quarry == 0 || gap > notice || std.f64.hypot(b.den_x - p.x, b.den_y - p.y) > 170.0 {
+        if b.mood != AUS_BEAR_ROAM { b.turn(AUS_BEAR_ROAM, time, 0.0) }
+        b.swipe = 0.0
+        b.browse(p, time, dt)
+        return
+    }
+    if b.mood == AUS_BEAR_ROAM {
+        // A fast car has gone before they are on their feet.
+        if s.hunters >= PARTY || (driving && u.car_speed > 12.0) {
+            b.browse(p, time, dt)
+            return
+        }
+        s.hunters += 1
+        b.turn(AUS_BEAR_WARN, time, 0.75 + 0.5 * scatter(b.slot.to_i32(), whole(time)))
+        s.roar(mut b)
+        s.warned = 1
+    }
+    if b.mood == AUS_BEAR_WARN {
+        b.face(p, dt)
+        if time > b.until { b.turn(AUS_BEAR_CHARGE, time, PATIENCE) }
+        return
+    }
+    if b.swipe > 0.0 {
+        let before = b.swipe
+        b.swipe += dt * 1.24
+        b.face(p, dt)
+        if before < SWIPE_LANDS && b.swipe >= SWIPE_LANDS && gap < BEAR_REACH { b.cue = b.cue | AUS_BEAR_HITS }
+        if b.swipe >= 1.0 { b.swipe = 0.0 }
+        return
+    }
+    if gap < STAND_OFF {
+        let off = wrap_angle(std.f64.atan2(p.target_y - p.y, p.target_x - p.x) - b.yaw)
+        if std.f64.abs(off) < 0.7 && others.striking < 3 && time > s.next_strike && time > b.next_swipe && u.lift < 0.9 {
+            b.swipe = 0.001
+            b.cue = b.cue | AUS_BEAR_SWIPES
+            s.next_strike = time + 0.52
+            b.next_swipe = time + 1.25 + 0.6 * scatter(b.slot.to_i32(), whole(time * 7.0))
+            if time > s.next_roar { s.roar(mut b) }
+        } else { b.face(p, dt) }
+        return
+    }
+    // A cliff or a parapet is in the way. It leaves the chase to another.
+    if time > b.until && gap > 5.0 {
+        b.turn(AUS_BEAR_FLEE, time, 7.0)
+        return
+    }
+    // One that trails another rears up within sight. The leader never waits.
+    if !driving && time > s.next_display && gap > 13.0 && gap < 17.0 && others.nearest < gap - 1.0 {
+        s.next_display = time + 12.0
+        b.turn(AUS_BEAR_WARN, time, 1.06)
+        b.face(p, dt)
+        s.roar(mut b)
+        return
+    }
+    if gap < 13.0 && gap > 5.0 && time > s.next_snarl {
+        s.next_snarl = time + 3.0
+        b.cue = b.cue | AUS_BEAR_SNARLS
+    }
+    // They spread around him instead of queuing nose to tail, and brake in time to stand over him.
+    let flank = if gap > 5.0 { ((b.slot % 5).to_f64() - 2.0) * std.f64.min(1.7, gap * 0.1) } else { 0.0 }
+    let line_x = (p.x - p.target_x) / gap
+    let line_y = (p.y - p.target_y) / gap
+    let speed = std.f64.min(if p.health < 60.0 { GALLOP * 0.86 } else { GALLOP },
+        1.2 + std.f64.sqrt(18.0 * std.f64.max(0.0, gap - STAND_OFF)))
+    b.go(p, p.target_x + line_y * flank, p.target_y - line_x * flank, speed, false, dt)
+}
+
+/// What one bear must know of the rest.
+@derive(Copy)
+struct BearCount { striking: u32, nearest: f64 }
+
+fn hunts(b: AusBearState) -> bool { b.awake == 1 && b.dead == 0 && (b.mood == AUS_BEAR_WARN || b.mood == AUS_BEAR_CHARGE) }
+
+fn pack_step(mut s: AusPackState, u: AusPackInput, senses: [AusBearInput], mut bears: [AusBearState], dt: f64) {
+    s.time += dt
+    let n = bears.len()
+    let striking: u32 = 0
+    s.hunters = 0
+    for i in 0u64..n {
+        bears[i].cue = 0
+        if bears[i].awake == 0 { continue }
+        bears[i].dead = if senses[i].health <= 0.0 { 1 } else { 0 }
+        if bears[i].swipe > 0.0 { striking += 1 }
+        if hunts(bears[i]) { s.hunters += 1 }
+    }
+    // Nobody rests for long on foot. The next one picks up the trail.
+    if u.quarry == 1 && u.driving == 0 && s.hunters < 3 && s.time > s.next_prowl {
+        s.next_prowl = s.time + 7.0
+        let next = n
+        let nearest = 125.0
+        for i in 0u64..n {
+            let gap = std.f64.hypot(senses[i].x - u.x, senses[i].y - u.y)
+            if bears[i].mood != AUS_BEAR_ROAM || bears[i].awake == 0 || bears[i].dead == 1 || gap > nearest { continue }
+            next = i
+            nearest = gap
+        }
+        if next < n {
+            s.hunters += 1
+            bears[next].turn(AUS_BEAR_CHARGE, s.time, PATIENCE + 14.0)
+        }
+    }
+    for i in 0u64..n {
+        if bears[i].awake == 0 { continue }
+        if bears[i].dead == 1 {
+            if bears[i].mood != AUS_BEAR_FLEE { bears[i].turn(AUS_BEAR_FLEE, s.time, 26.0) }
+            continue
+        }
+        let others = BearCount { striking, nearest: 1000000.0 }
+        let gap = std.f64.hypot(senses[i].target_x - senses[i].x, senses[i].target_y - senses[i].y)
+        // The nearest that is charging, for one that may rear up behind it.
+        if gap > 13.0 && gap < 17.0 && s.time > s.next_display { for k in 0u64..n {
+            if bears[k].awake == 0 || bears[k].dead == 1 || bears[k].mood != AUS_BEAR_CHARGE || senses[k].helpless == 1 { continue }
+            others.nearest = std.f64.min(others.nearest, std.f64.hypot(senses[k].x - u.x, senses[k].y - u.y))
+        } }
+        let b = bears[i]
+        bear_step(mut s, u, senses[i], mut b, others, dt)
+        bears[i] = b
+    }
+    s.hunters = 0
+    for i in 0u64..n { if hunts(bears[i]) { s.hunters += 1 } }
+}
+fn pack_rescue(s: AusPackState, mut bears: [AusBearState]) {
+    for i in 0u64..bears.len() {
+        if bears[i].awake == 1 && bears[i].dead == 0 { bears[i].turn(AUS_BEAR_FLEE, s.time, 9.0) }
+    }
+}

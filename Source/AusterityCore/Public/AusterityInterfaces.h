@@ -50,6 +50,7 @@ struct AUSTERITYCORE_API FAusterityDriveInput
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Steer = 0;
+	/** For drivers other than the player, below 0 reverses. The player reverses by holding the brake at a standstill. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Throttle = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Brake = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float Clutch = 0;

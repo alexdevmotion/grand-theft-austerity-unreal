@@ -1,0 +1,140 @@
+// Swimming, rowing and the three trials at Costinesti. Rules from src/litoral/{aquatics,waters}.ts.
+namespace austerity_sim
+
+@derive(Copy)
+struct SwimCourse { marks: u32, radius: f64, pay: i32, gold: f64 }
+fn course(trial: u32) -> SwimCourse {
+    match trial {
+        AUS_SWIM_SCHOOL => SwimCourse { marks: 6, radius: 3.85, pay: 22, gold: 35.0 },
+        AUS_SWIM_LAGOON => SwimCourse { marks: 12, radius: 4.83, pay: 35, gold: 48.0 },
+        AUS_SWIM_REGATTA => SwimCourse { marks: 14, radius: 7.45, pay: 72, gold: 104.0 },
+        _ => SwimCourse { marks: 0, radius: 0.0, pay: 0, gold: 0.0 }
+    }
+}
+/// East and south, m, as on the original's map. The start comes last in each row.
+const BUOYS: [[(f64, f64); 15]; 3] = [
+    [(1120.0, 845.0), (1132.0, 839.0), (1147.0, 846.0), (1141.0, 861.0), (1124.0, 864.0), (1109.0, 856.0),
+        (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), (1108.0, 845.0)],
+    [(923.0, 929.0), (898.0, 936.0), (878.0, 929.0), (871.0, 910.0), (881.0, 888.0), (899.0, 878.0), (922.0, 884.0),
+        (935.0, 898.0), (926.0, 909.0), (910.0, 912.0), (903.0, 901.0), (889.0, 896.0), (0.0, 0.0), (0.0, 0.0), (939.0, 926.0)],
+    [(1141.0, 836.0), (1177.0, 844.0), (1204.0, 826.0), (1216.0, 794.0), (1224.0, 761.0), (1239.0, 718.0), (1233.0, 687.0),
+        (1213.0, 661.0), (1186.0, 671.0), (1168.0, 702.0), (1163.0, 745.0), (1151.0, 780.0), (1127.0, 801.0), (1114.0, 835.0),
+        (1112.0, 836.0)]
+]
+fn buoy(trial: u32, index: u32) -> AusPace {
+    let at = BUOYS[(trial - 1).to_u64()][index.to_u64()]
+    // He starts facing east, or west on the lagoon.
+    AusPace { x: -at.1, y: at.0, yaw: if trial == AUS_SWIM_LAGOON { -std.f64.PI * 0.5 } else { std.f64.PI * 0.5 }, ..AusPace.zero() }
+}
+fn towards(a: f64, b: f64, rate: f64, dt: f64) -> f64 { a + (b - a) * (1.0 - std.f64.exp(-dt * rate)) }
+
+fn swim_new(trial: u32, boat: bool, speed: f64) -> AusSwimState {
+    let s = AusSwimState { trial, boat: if boat { 1 } else { 0 }, struck: -1, afloat: 1.0, ..AusSwimState.zero() }
+    // He walks in and keeps his pace.
+    if trial == AUS_SWIM_FREE && !boat {
+        s.afloat = 0.0
+        s.drive = speed
+        s.effort = unit(speed / 3.05)
+    }
+    s
+}
+fn AusSwimState.tell(s: AusSwimState, what: u32, b: u32, value: f64, mut e: AusEvents) {
+    e.add(AUS_EV_SWIM, what.to_i32(), b.to_i32(), value)
+}
+
+fn AusSwimState.row(mut s: AusSwimState, u: AusSwimInput, aim: f64, guided: bool, dt: f64) -> f64 {
+    let thrust = if u.brake == 1 { 0.0 } else { u.forward }
+    let turn = if guided && thrust > 0.0 && u.right == 0.0 { clamp(wrap_angle(aim - s.yaw) * 2.65, -1.0, 1.0) } else { u.right }
+    s.steer = towards(s.steer, turn, 9.3, dt)
+    s.yaw = wrap_angle(s.yaw + s.steer * (1.71 - 0.088 * std.f64.min(6.0, u.speed)) * dt)
+    s.effort = towards(s.effort, std.f64.max(std.f64.abs(thrust), std.f64.abs(s.steer) * 0.48), 5.41, dt)
+    // Reverse through the same grip, even in the middle of a stroke.
+    let back: u32 = if thrust < 0.0 { 1 } else { 0 }
+    if thrust != 0.0 && s.reverse != back {
+        s.phase = (1.46 - s.phase) % 1.0
+        s.reverse = back
+    }
+    let previous = s.phase
+    let cadence = (if s.fast == 1 { 1.0 / 1.37 } else { 1.0 / 2.05 }) * std.f64.pow(s.effort, 0.49)
+    s.phase = (s.phase + dt * cadence) % 1.0
+    let pull = if s.phase < 0.46 { std.f64.sin(std.f64.PI * s.phase / 0.46) } else { 0.0 }
+    let pace = if thrust < 0.0 { 1.89 } else if s.fast == 1 { 5.2 } else { 3.2 }
+    s.drive = towards(s.drive, thrust * pace * (0.58 + 1.434 * pull),
+        if thrust != 0.0 { 1.74 } else if u.brake == 1 { 4.6 } else { 0.93 }, dt)
+    previous
+}
+fn AusSwimState.crawl(mut s: AusSwimState, u: AusSwimInput, aim: f64, guided: bool, power: f64, dt: f64) -> f64 {
+    let look = if guided && u.forward > 0.0 && u.right == 0.0 { aim } else { u.view_yaw + std.f64.atan2(u.right, u.forward) }
+    s.effort = towards(s.effort, power, 5.79, dt)
+    let previous = s.phase
+    s.phase = (s.phase + dt * (if s.fast == 1 { 1.0 / 0.98 } else { (0.57 + 0.43 * power) / 1.42 })) % 1.0
+    if power > 0.005 { s.yaw = wrap_angle(s.yaw + wrap_angle(look - s.yaw) * (1.0 - std.f64.exp(-dt * 8.15))) }
+    let pulse = 1.0 + 0.192 * std.f64.cos((s.phase - 0.312) * 2.0 * std.f64.PI * (if s.fast == 1 { 2.0 } else { 1.0 }))
+    let pace = if s.fast == 1 { 2.66 } else { 1.68 }
+    s.drive = towards(s.drive, (1.0 - s.afloat) * 3.04 * power + s.afloat * pace * pulse * power, 4.27, dt)
+    previous
+}
+/// He slides along the floats, the hull and the bank.
+fn AusSwimState.keep_clear(mut s: AusSwimState, u: AusSwimInput, mut e: AusEvents, dt: f64) {
+    s.warned -= dt
+    if u.room > std.f64.max(0.34, std.f64.hypot(s.velocity_x, s.velocity_y) * dt + 0.12) { return }
+    let inward = u.away_x * s.velocity_x + u.away_y * s.velocity_y
+    if u.room <= 0.12 && inward < 0.12 && s.warned <= 0.0 {
+        s.warned = 4.5
+        s.tell(AUS_SWIM_EDGE, 0, u.room, mut e)
+    }
+    let rebound = std.f64.max(0.0, std.f64.min(0.73, (0.103 - u.room) * 4.0) - inward)
+    s.velocity_x += u.away_x * rebound
+    s.velocity_y += u.away_y * rebound
+}
+fn swim_step(mut s: AusSwimState, u: AusSwimInput, mut e: AusEvents, dt: f64) {
+    if s.finished == 1 { return }
+    if s.boat == 0 && u.depth < 0.17 {
+        s.finished = 1
+        s.tell(AUS_SWIM_SHORE, 0, u.depth, mut e)
+        return
+    }
+    s.yaw = u.yaw
+    s.afloat = if s.boat == 1 { 1.0 } else { unit((u.depth - 0.226) / 2.43) }
+    let c = course(s.trial)
+    let next = if c.marks > 0 { buoy(s.trial, s.index) } else { AusPace.zero() }
+    if s.started == 1 && c.marks > 0 && std.f64.hypot(next.x - u.x, next.y - u.y) <= c.radius {
+        s.index += 1
+        s.tell(AUS_SWIM_MARK, s.index - 1, s.time, mut e)
+        if s.index == c.marks {
+            s.finished = 1
+            s.tell(AUS_SWIM_FINISH, s.trial, s.time, mut e)
+            return
+        }
+        next = buoy(s.trial, s.index)
+    }
+    let power = std.f64.min(1.0, std.f64.hypot(u.right, u.forward))
+    if power > 0.01 { s.started = 1 }
+    if s.started == 1 { s.time += dt }
+    s.fast = if u.fast == 1 && power > 0.0 { 1 } else { 0 }
+    let guided = u.guided == 1 && c.marks > 0
+    let aim = std.f64.atan2(next.y - u.y, next.x - u.x)
+    let previous = if s.boat == 1 { s.row(u, aim, guided, dt) } else { s.crawl(u, aim, guided, power, dt) }
+    if s.phase < previous { s.cycle += 1 }
+    if s.phase > 0.16 && s.cycle != s.struck { s.chain = 0 }
+    s.push = std.f64.max(0.0, s.push - dt)
+    // Guidance keeps a measured pace. Good strokes make up for it.
+    let pace = (if u.guided == 1 { 0.838 } else { 1.0 })
+        * (1.0 + unit(s.push * 1.72) * (0.25 + 0.015 * std.f64.min(6.0, s.chain.to_f64())))
+    s.velocity_x = std.f64.cos(s.yaw) * s.drive * pace
+    s.velocity_y = std.f64.sin(s.yaw) * s.drive * pace
+    s.keep_clear(u, mut e, dt)
+}
+fn swim_stroke(mut s: AusSwimState, mut e: AusEvents) {
+    let which = s.cycle + (if s.phase >= 0.89 { 1 } else { 0 })
+    if s.finished == 1 || s.started == 0 || s.struck == which || s.effort < 0.23 || s.reverse == 1 { return }
+    s.struck = which
+    if s.phase <= 0.161 || s.phase >= 0.89 {
+        s.chain += 1
+        s.push = if s.boat == 1 { 1.09 } else { 0.82 }
+        s.tell(AUS_SWIM_GOOD, s.chain, s.push, mut e)
+        return
+    }
+    s.chain = 0
+    s.tell(if s.phase < 0.48 { AUS_SWIM_LATE } else { AUS_SWIM_EARLY }, 0, s.phase, mut e)
+}

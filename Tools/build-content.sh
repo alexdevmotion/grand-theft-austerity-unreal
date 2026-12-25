@@ -23,17 +23,30 @@ stamps=Saved/ContentStamps; logs=Saved/Logs/content
 mkdir -p "$stamps" "$logs"
 
 fingerprint() {
+  # The area's script, the modules it imports, and the folders of SourceArt/ and Data/ that they name.
   # File names, sizes and times are enough to notice an edit, and take milliseconds on gigabytes of art.
-  { stat -f '%N %z %m' Tools/unreal/*.py
-    find SourceArt Data -type f -print0 2>/dev/null | sort -z | xargs -0 stat -f '%N %z %m'
-  } | shasum | cut -d' ' -f1
+  python3 - "$1" <<'PY'
+import hashlib, os, re, sys
+area, tools = sys.argv[1], 'Tools/unreal/'
+todo, code = [tools + f'build_{area}.py', f'Tools/build-{area}.sh'], []
+while todo:
+    path = todo.pop()
+    if path in code or not os.path.exists(path): continue
+    code.append(path)
+    todo += [tools + name + '.py' for name in re.findall(r'^\s*(?:from|import) (\w+)', open(path).read(), re.M)]
+text = ''.join(open(path).read() for path in code if area in path)
+own = [os.path.join(top, d) for top in ('SourceArt', 'Data') if os.path.isdir(top) for d in os.listdir(top) if d.lower() == area]
+named = [d for d in {*own, *re.findall(r'(?:SourceArt|Data)/\w+', text)} if os.path.isdir(d)] or ['SourceArt', 'Data']
+files = code + [os.path.join(d, f) for top in named for d, _, names in os.walk(top) for f in names]
+print(hashlib.sha1('\n'.join(f'{f} {os.stat(f).st_size} {int(os.stat(f).st_mtime)}' for f in sorted(files)).encode()).hexdigest(), *sorted(named))
+PY
 }
 
 failed=()
 for area in ${areas[@]+"${areas[@]}"}; do
   script=Tools/unreal/build_$area.py
   [ -e "$script" ] || { echo "[content] no $script"; exit 1; }
-  print=$(fingerprint)
+  print=$(fingerprint "$area")
   if [ $changed = 1 ] && [ "$(cat "$stamps/$area" 2>/dev/null)" = "$print" ]; then
     echo "[content] $area is up to date"; continue
   fi

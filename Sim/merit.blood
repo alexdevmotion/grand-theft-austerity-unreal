@@ -1,0 +1,126 @@
+// The 48 achievements. Rules from src/achievements/profile.ts.
+namespace austerity_sim
+
+const TARGETS: [u32; 48] = [
+    1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 3, 6, 8, 5, 4, 1, 1, 1, 1, 1, 4, 3,
+    1, 1, 1, 8, 4, 4, 8, 1, 1, 1, 3, 1, 1, 1, 1, 3, 1, 1, 1, 5, 1, 1, 1, 4
+]
+/// Gold on the four courses, hundredths.
+const COURSE_GOLD: [u32; 4] = [6400, 14300, 15500, 40800]
+/// The stops on the outer ring, east and south, m.
+const RING_STOPS: [(f64, f64); 4] = [(200.0, -632.0), (-632.0, -200.0), (-200.0, 632.0), (632.0, 200.0)]
+
+fn merit_target(merit: u32) -> u32 { if merit < AUS_MERIT_COUNT { TARGETS[merit.to_u64()] } else { 0 } }
+/// These keep a bit per item. The others count.
+fn is_set(merit: u32) -> bool {
+    merit == AUS_MERIT_SPECTRUM || merit == AUS_MERIT_JOURNEY || merit == AUS_MERIT_RELAYS || merit == AUS_MERIT_TRIPLE_GOLD
+}
+fn AusMeritState.progress(s: AusMeritState, merit: u32) -> u32 {
+    let mark = s.marks[merit.to_u64()]
+    if is_set(merit) { bits(mark) } else { mark }
+}
+/// Only ever upwards.
+fn AusMeritState.reach(mut s: AusMeritState, merit: u32, mark: u32, mut e: AusEvents) {
+    let i = merit.to_u64()
+    let full = if is_set(merit) { (1u32 << merit_target(merit)) - 1 } else { merit_target(merit) }
+    if mark <= s.marks[i] || mark > full { return }
+    s.marks[i] = mark
+    if mark != full { return }
+    s.count += 1
+    s.last = 1 + merit
+    e.add(AUS_EV_MERIT, merit.to_i32(), s.count.to_i32(), merit_target(merit).to_f64())
+}
+fn AusMeritState.once(mut s: AusMeritState, merit: u32, done: bool, mut e: AusEvents) { if done { s.reach(merit, 1, mut e) } }
+fn AusMeritState.collect(mut s: AusMeritState, merit: u32, items: u32, mut e: AusEvents) {
+    s.reach(merit, s.marks[merit.to_u64()] | (items & ((1u32 << merit_target(merit)) - 1)), mut e)
+}
+fn merit_feat(mut s: AusMeritState, feat: u32, mut e: AusEvents) {
+    match feat {
+        AUS_FEAT_COMBO => s.reach(AUS_MERIT_COMBO, 1, mut e),
+        AUS_FEAT_PARRY => s.reach(AUS_MERIT_PARRY, 1, mut e),
+        AUS_FEAT_CONTENDER => s.reach(AUS_MERIT_CONTENDER, 1, mut e),
+        AUS_FEAT_TAKEOVER => s.reach(AUS_MERIT_TAKEOVER, 1, mut e),
+        AUS_FEAT_PATROL => s.reach(AUS_MERIT_PATROL, 1, mut e),
+        AUS_FEAT_CIRCUIT => s.reach(AUS_MERIT_CIRCUIT, 1, mut e),
+        AUS_FEAT_PROVISIONS => s.reach(AUS_MERIT_PROVISIONS, 1, mut e),
+        AUS_FEAT_NORM => s.reach(AUS_MERIT_NORM, 1, mut e),
+        _ => s.collect(AUS_MERIT_SPECTRUM, 1u32 << (feat - AUS_FEAT_PULSE), mut e)
+    }
+}
+fn merit_observe(
+    mut s: AusMeritState, story: AusStoryState, p: AusPocketState, jobs: AusJobsState, trip: AusTripState, city: AusCityState,
+    u: AusMeritInput, mut e: AusEvents
+) {
+    // A Garage run starts after the escape without playing it.
+    if u.campaign == 1 {
+        s.once(AUS_MERIT_SHIFT, story.stage >= AUS_STAGE_METER, mut e)
+        s.once(AUS_MERIT_BACKUP, story.stage >= AUS_STAGE_ALEX, mut e)
+        s.once(AUS_MERIT_BROADCAST, story.stage >= AUS_STAGE_GATE, mut e)
+        s.once(AUS_MERIT_HOUSE, story.stage == AUS_STAGE_FREE, mut e)
+    }
+    s.reach(AUS_MERIT_PAPER, city.file, mut e)
+    s.collect(AUS_MERIT_RELAYS, story.relays, mut e)
+    s.once(AUS_MERIT_MIDNIGHT, city.best > 0.0, mut e)
+    s.reach(AUS_MERIT_JOBS, bits(jobs.done & 31), mut e)
+    s.reach(AUS_MERIT_TAPES, bits(jobs.found & 255), mut e)
+    let rally = jobs.best[AUS_JOB_RALLY.to_u64()]
+    s.once(AUS_MERIT_RALLY, rally > 0.0 && rally < 57.0, mut e)
+
+    s.reach(AUS_MERIT_CALENDAR, bits(p.papers & 15), mut e)
+    s.reach(AUS_MERIT_FEAST, bits(p.portions & 7), mut e)
+    s.once(AUS_MERIT_TUNING, city.tuned == 1, mut e)
+    s.once(AUS_MERIT_SUPPER, p.dinners > 0, mut e)
+    s.once(AUS_MERIT_FESTIVAL, city.concert >= 45, mut e)
+    s.reach(AUS_MERIT_ALBUM, bits(p.visits & 255), mut e)
+    s.reach(AUS_MERIT_SUBWAY, bits(p.metro & 15), mut e)
+    s.reach(AUS_MERIT_PROPERTY, bits(p.returned & 15), mut e)
+    s.reach(AUS_MERIT_PRINTS, bits(p.prints & 255), mut e)
+    s.once(AUS_MERIT_PRIZE, p.passbook == 4, mut e)
+
+    s.once(AUS_MERIT_FORUM_KEY, trip.key == 2, mut e)
+    s.once(AUS_MERIT_DOUBLES, trip.volley_wins > 0, mut e)
+    s.reach(AUS_MERIT_CHECKMATE, bits(trip.mates & 7), mut e)
+    s.once(AUS_MERIT_RING_DANCE, trip.dance >= 65, mut e)
+    for i in 1u32..4u32 {
+        let time = trip.trials[i.to_u64()]
+        if time == 0 { continue }
+        s.reach(AUS_MERIT_SWIM_TIME + i - 1, 1, mut e)
+        if time <= (course(i).gold * 100.0).to_u32() { s.collect(AUS_MERIT_TRIPLE_GOLD, 1u32 << (i - 1), mut e) }
+    }
+    s.once(AUS_MERIT_CABLE, trip.crossings > 0, mut e)
+    s.once(AUS_MERIT_CIRCUIT_BOARD, trip.desks > 0, mut e)
+    s.once(AUS_MERIT_SAVED, trip.rescue == 3, mut e)
+    s.reach(AUS_MERIT_MOUNTAIN_BOOK, bits(trip.road_book & 31), mut e)
+    s.once(AUS_MERIT_CHEESE, trip.deliveries > 0, mut e)
+    let gold: u32 = 0
+    for i in 0u64..4u64 {
+        let time = city.courses[i]
+        if time == 0 { continue }
+        s.reach(AUS_MERIT_STAGE_DRIVER, 1, mut e)
+        if i == 3 { s.reach(AUS_MERIT_PASS_DRIVER, 1, mut e) }
+        if time <= COURSE_GOLD[i] { gold += 1 }
+    }
+    s.reach(AUS_MERIT_RACE_GOLD, gold, mut e)
+    s.once(AUS_MERIT_NORM, p.perfect_shifts > 0, mut e)
+    s.once(AUS_MERIT_PROVISIONS, p.ration > 0 || p.baskets > 0, mut e)
+
+    s.once(AUS_MERIT_REDLINE, u.driving == 1 && u.speed * 3.6 >= 160.0, mut e)
+    s.once(AUS_MERIT_GETAWAY, city.escapes > 0, mut e)
+    if story.upstairs == 1 { return }
+    for i in 0u64..4u64 {
+        let at = RING_STOPS[i]
+        if std.f64.hypot(u.y - at.0, u.x + at.1) <= 95.0 { s.collect(AUS_MERIT_JOURNEY, 1u32 << i.to_u32(), mut e) }
+    }
+}
+/// A damaged entry starts again. The rest stays.
+fn merit_restore(mut s: AusMeritState) {
+    s.count = 0
+    for m in 0u32..AUS_MERIT_COUNT {
+        let i = m.to_u64()
+        let full = if is_set(m) { (1u32 << merit_target(m)) - 1 } else { merit_target(m) }
+        s.marks[i] = within(s.marks[i], full)
+        if s.marks[i] == full { s.count += 1 }
+    }
+    if s.last > AUS_MERIT_COUNT { s.last = 0 }
+    if s.last > 0 && s.progress(s.last - 1) != merit_target(s.last - 1) { s.last = 0 }
+}

@@ -25,6 +25,8 @@ protected:
 		FName Item;
 		FString Id, Title, TitleEnglish, Detail, Badge;
 		bool bEnabled = true;
+		/** Tried on, not paid. */
+		bool bSelected = false;
 	};
 
 	FName Panel;
@@ -48,6 +50,8 @@ protected:
 	virtual float Dim() const { return 0.5f; }
 
 	void Send(const FString& Act, const FString& Id = FString(), int32 Side = -1);
+	/** One with fields of its own. */
+	void Send(const FString& Act, std::initializer_list<TPair<FString, TSharedPtr<FJsonValue>>> Fields);
 
 	// Pieces of a form. Each returns its height.
 	float PaintChoices(FUi& Ui, float X, float Y, float Width, bool bDraw = true);

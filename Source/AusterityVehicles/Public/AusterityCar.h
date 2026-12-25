@@ -80,6 +80,7 @@ public:
 
 	/** What the physics step last measured, at the moment shown on screen. */
 	const FAusterityCarFrame& Frame() const { return Shown; }
+	bool IsHandbrakeOn() const { return bHandbrake; }
 	float DoorOpen(int32 Side) const { return Doors[Side > 0 ? 1 : 0]; }
 	AActor* DriverActor() const { return DriverRef.Get(); }
 	UAusterityCarBody* Body() const { return Dress; }
@@ -143,11 +144,13 @@ private:
 	int32 ShiftsUp = 0, ShiftsDown = 0;
 	bool bEngine = false;
 	bool bFlooded = false;
+	bool bHandbrake = true;
 	bool bHornWas = false, bSirenWas = false;
 	EAusterityIndicator IndicatorWas = EAusterityIndicator::Off;
 	/** Wheels on an edge, a rail or a pothole in the last frame. */
 	uint32 Crossing = 0;
 	float LastJoint = 0;
+	float NextShift = 0;
 
 	void ReadPlayer();
 	void MoveDoors(float Dt);
