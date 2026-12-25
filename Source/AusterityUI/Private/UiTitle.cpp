@@ -262,7 +262,7 @@ namespace
 			if (Age < 0.25f || Stage->IsTravelling()) return;
 			Stage->Cue(TEXT("stamp"));
 			if (Id == TEXT("resume")) Stage->Travel(TEXT("Start=outing"));
-			else Stage->Travel(FString::Printf(TEXT("Start=%s:%s"), Kind == TEXT("lifeMenu") ? TEXT("outing") : Kind == TEXT("nightMenu") ? TEXT("night") : TEXT("job"), *Id.ToString()));
+			else Stage->Travel(FString::Printf(TEXT("Start=%s?Outing=%s"), Kind == TEXT("lifeMenu") ? TEXT("outing") : Kind == TEXT("nightMenu") ? TEXT("night") : TEXT("job"), *Id.ToString()));
 		}
 		virtual void Tick(float Seconds) override
 		{

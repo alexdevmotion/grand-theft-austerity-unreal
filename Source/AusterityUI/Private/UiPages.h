@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 class FUiScreen;
+class UUiStage;
 
 /** Every page there is. */
 namespace UiPages
@@ -19,4 +20,6 @@ namespace UiPages
 	TSharedRef<FUiScreen> Buses();
 	TSharedRef<FUiScreen> Photo();
 	TSharedRef<FUiScreen> Album();
+	/** The player's own print of a landmark, by the name on its postcard. None when there is no print yet. */
+	FName PrintOf(UUiStage& Stage, const FString& Landmark);
 }

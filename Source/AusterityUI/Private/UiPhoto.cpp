@@ -643,3 +643,8 @@ namespace
 
 TSharedRef<FUiScreen> UiPages::Photo() { return MakeShared<FPhoto>(); }
 TSharedRef<FUiScreen> UiPages::Album() { return MakeShared<FAlbum>(false, 0); }
+FName UiPages::PrintOf(UUiStage& Stage, const FString& Landmark)
+{
+	const FSubject* Subject = Subjects().FindByPredicate([&Landmark](const FSubject& Each) { return Each.Name == Landmark; });
+	return Subject ? Album::Picture(Stage.Art(), Subject->Slot) : NAME_None;
+}

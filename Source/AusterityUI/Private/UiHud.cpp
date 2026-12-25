@@ -66,7 +66,7 @@ void FUiHud::Open()
 	});
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -118,6 +118,11 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		ReceiptFor = Event.Value > 0 ? Event.Value : 7;
 		Stage->Cue(TEXT("paper"));
 	}
+	else if (Name == TEXT("medal"))
+	{
+		if (!Medals.Num()) MedalAge = 0;
+		Medals.AddUnique(Event.Id);
+	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
@@ -129,7 +134,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 }
 
-void FUiHud::Look()
+void FUiHud::Survey()
 {
 	APlayerController* Player = Stage->Player();
 	UAusterityState* State = Stage->State();
@@ -183,7 +188,12 @@ void FUiHud::Look()
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge}) *Each += Seconds;
+	if (Medals.Num() && MedalAge > 5.2f)
+	{
+		Medals.RemoveAt(0);
+		MedalAge = 0;
+	}
 	if (bPosed) return;
 	Fps = FMath::Lerp(Fps, 1.f / FMath::Max(0.001f, float(FApp::GetDeltaTime())), 0.06f);
 	APlayerController* Player = Stage->Player();
@@ -210,7 +220,7 @@ void FUiHud::Tick(float Seconds)
 	if ((NextLook -= Seconds) <= 0)
 	{
 		NextLook = 0.12f;
-		Look();
+		Survey();
 	}
 }
 
@@ -260,6 +270,7 @@ void FUiHud::Paint(FUi& Ui)
 		if (bDriving && !bInCockpit) PaintDials(Ui);
 		PaintPrompt(Ui);
 		PaintToast(Ui);
+		PaintMedal(Ui);
 		PaintReceipt(Ui);
 	}
 	PaintSubtitle(Ui);
@@ -535,6 +546,35 @@ void FUiHud::PaintPrompt(FUi& Ui)
 	Ui.Box(-Width / 2, -26, 4, 52, UiInk::Gold);
 	Ui.Key(-Width / 2 + 20, 0, TEXT("interact"), 34);
 	Ui.Text(-Width / 2 + 20 + Key + 14, 8, Prompt, Style);
+	Ui.Pop();
+	Ui.PopFade();
+}
+
+/** One at a time, out of the glass cabinet at home. */
+void FUiHud::PaintMedal(FUi& Ui)
+{
+	if (!Medals.Num()) return;
+	FString Title;
+	for (const UiJson::FObject& Group : UiMenu::List(TEXT("medals")))
+		for (const UiJson::FObject& Medal : UiJson::List(Group, TEXT("medals")))
+			if (UiJson::Str(Medal, TEXT("id")) == Medals[0].ToString()) Title = UiJson::Str(Medal, TEXT("title"));
+	const float In = UiMath::EaseOut(FMath::Min(1.f, MedalAge / 0.45f)), Out = 1 - UiMath::Ramp(MedalAge, 4.6f, 5.1f);
+	const FUiText Style = Head(34, UiInk::Cream);
+	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
+	constexpr float Tall = 108;
+	const float Under = !Toast.IsEmpty() && ToastAge < ToastFor ? 96 : 26;
+	Ui.PushFade(In * Out);
+	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
+	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
+	Ui.PushClip(0, 0, Width, Tall);
+	Ui.Cover(TEXT("wood"), 0, 0, Width, Tall, Ink(0x8f7a6a));
+	Ui.PopClip();
+	Ui.Box(8, 8, Width - 16, Tall - 16, Ink(0x3d1512));
+	Ui.WashDown(8, 8, Width - 16, 34, Ink(0x000000, 0.5f), Ink(0x000000, 0));
+	Ui.Glow(66, Tall / 2, 74, Ink(0xffcb68, 0.55f));
+	Ui.Sprite(FName(TEXT("medal_") + Medals[0].ToString()), 66, Tall / 2, 88, 88);
+	Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), Caps(14, Ink(0xffe0a0)));
+	Ui.Fit(128, 78, Width - 152, Title, Style);
 	Ui.Pop();
 	Ui.PopFade();
 }

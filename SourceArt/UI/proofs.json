@@ -1940,6 +1940,273 @@
    },
    "cancel": true,
    "dial": 17.4
+  },
+  "form_radio": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Scara B   /   Ap. 16",
+   "title": "Gloria 3",
+   "text": "Aparat cu baterii",
+   "page": "wireless",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Cântecul tricolorului",
+     "detail": "Ciprian Porumbescu · instrumental",
+     "badge": "UL",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "1",
+     "title": "Marșul schimbului doi",
+     "detail": "Fanfara uzinei · brass band",
+     "badge": "UM",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "2",
+     "title": "Ultimul tramvai",
+     "detail": "Muzică ușoară · light music",
+     "badge": "UUS",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "3",
+     "title": "Sârba de la Obor",
+     "detail": "Orchestra populară · folk",
+     "badge": "UM",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "4",
+     "title": "Planul la difuzor",
+     "detail": "Cântece de masă · workers’ choir",
+     "badge": "UL",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "5",
+     "title": "Timișoara, 20 decembrie",
+     "detail": "Unde scurte · dramatised bulletin",
+     "badge": "US",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "6",
+     "title": "Oprit",
+     "detail": "Switch off",
+     "badge": "",
+     "enabled": true,
+     "selected": false
+    }
+   ],
+   "print": {
+    "stations": [
+     {
+      "title": "Cântecul tricolorului",
+      "band": "UL",
+      "mark": 0.095
+     },
+     {
+      "title": "Marșul schimbului doi",
+      "band": "UM",
+      "mark": 0.252
+     },
+     {
+      "title": "Ultimul tramvai",
+      "band": "UUS",
+      "mark": 0.439
+     },
+     {
+      "title": "Sârba de la Obor",
+      "band": "UM",
+      "mark": 0.595
+     },
+     {
+      "title": "Planul la difuzor",
+      "band": "UL",
+      "mark": 0.721
+     },
+     {
+      "title": "Timișoara, 20 decembrie",
+      "band": "US",
+      "mark": 0.912
+     }
+    ],
+    "channel": 3,
+    "page": "wireless"
+   },
+   "english": "The batteries work even during a power cut."
+  },
+  "form_tv": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Scara B   /   Ap. 16",
+   "title": "Programul 1",
+   "text": "Turn right   →     62%",
+   "page": "broadcast",
+   "choices": [
+    {
+     "id": "0",
+     "title": "←",
+     "detail": "Turn the aerial left",
+     "badge": "",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "1",
+     "title": "→",
+     "detail": "Turn the aerial right",
+     "badge": "",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "2",
+     "title": "Mai târziu",
+     "detail": "Skip to what comes next",
+     "badge": "",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "3",
+     "title": "Oprește televizorul",
+     "detail": "Switch off",
+     "badge": "",
+     "enabled": true,
+     "selected": false
+    }
+   ],
+   "print": {
+    "programme": "Uzina 23 August",
+    "segment": 1,
+    "minute": 44,
+    "clock": "19:44",
+    "signal": 0.62,
+    "dial": 4,
+    "blackout": false,
+    "page": "broadcast"
+   }
+  },
+  "form_savings": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Casa de Economii și Consemnațiuni",
+   "title": "Libretul tatei",
+   "text": "Dad has been paying in since 1976. The draw is on Friday.",
+   "page": "passbook",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Agenția 24",
+     "detail": "Sanda · Universitate · B for the bus",
+     "badge": "GPS",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "1",
+     "title": "Difuzarea presei",
+     "detail": "Find the CEC results at the kiosk",
+     "badge": "GPS",
+     "enabled": true,
+     "selected": false
+    }
+   ],
+   "print": {
+    "savings": {
+     "branch": "24",
+     "number": "184 297",
+     "mark": "ÎNSCRIS"
+    },
+    "page": "passbook"
+   },
+   "balance": "200 lei"
+  },
+  "form_clothes": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Scara B   /   Ap. 16",
+   "title": "Magazinul Victoria",
+   "text": "Choose once to try it on, once more to pay.",
+   "page": "clothes",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Palton de stofă",
+     "detail": "Warm, one size",
+     "badge": "420 lei",
+     "enabled": true,
+     "selected": true
+    },
+    {
+     "id": "1",
+     "title": "Căciulă de blană",
+     "detail": "Fox, says the label",
+     "badge": "160 lei",
+     "enabled": true,
+     "selected": false
+    },
+    {
+     "id": "2",
+     "title": "Fâș",
+     "detail": "Rustles in the cinema",
+     "badge": "95 lei",
+     "enabled": true,
+     "selected": false
+    }
+   ],
+   "print": {
+    "page": "clothes"
+   },
+   "balance": "612 lei",
+   "stamp": "Raionul 2"
+  },
+  "form_postcard": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Carte poștală · Șos. Kiseleff",
+   "title": "Casa Scînteii",
+   "text": "Casa Scînteii brought the printing plant, publishers and newspaper offices together under the same tower.",
+   "page": "postcard",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Open the album",
+     "detail": "Eight stops around the city",
+     "badge": "",
+     "enabled": true
+    },
+    {
+     "id": "1",
+     "title": "Înapoi",
+     "detail": "Back to the street",
+     "badge": "",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "page": "postcard",
+    "slips": [
+     {
+      "label": "Cerneala se lua pe degete. Pe prima pagină nu era niciodată ceva de citit.",
+      "value": ""
+     }
+    ]
+   }
   }
  },
  "receipt": {

@@ -55,6 +55,10 @@ private:
 /** Spawns people by cast id, with the real ones as soon as their module has them. */
 namespace StreetPeople
 {
+	/** The people module is here. It seats somebody in every car that is driven. */
+	bool HasCrowd();
+	/** Sits in or climbs through a car, so it is no obstacle of its own. */
+	bool IsRiding(const AActor* Actor);
 	AActor* Spawn(UWorld* World, FName Id, const FVector& Feet, float Yaw);
 	void Stand(AActor* Actor, const FVector& Feet, float Yaw, const FVector& Velocity);
 	/** Height of the ground under a point, or the point's own height. */

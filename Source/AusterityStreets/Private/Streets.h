@@ -12,6 +12,7 @@ class AAusterityStreetsView;
 class FPatrols;
 class FTrouble;
 class UWorld;
+struct FStreamableHandle;
 
 /** A lane slot with a real car standing in for it. */
 struct FStreetBody
@@ -55,6 +56,8 @@ struct FStreets
 	void Tick(float Dt);
 	void Clear();
 	void SetFleet();
+	/** 1989 has its own cars. */
+	void SetYear(int32 NewYear);
 
 	/** The car the player drives, or the player on foot. */
 	AActor* PlayerActor() const;
@@ -73,6 +76,8 @@ private:
 	};
 	TArray<FOther> Others;
 	double NextSurvey = 0;
+	/** Meshes of every car in the mix, so the first of a kind does not stop the game. */
+	TSharedPtr<FStreamableHandle> Showroom;
 	bool bFilled = false;
 	uint32 Pictured = 0;
 	std::vector<Streets::Shape> Everything;
@@ -82,6 +87,9 @@ private:
 	bool bHasEye = false;
 
 	void Survey();
+	void Fetch();
+	/** The mix for the road the player is on: town, outskirts or mountains. */
+	Streets::District DistrictHere() const;
 	void See();
 	void CollectObstacles(const AActor* Player);
 	void SwapBodies();
@@ -90,5 +98,7 @@ private:
 	bool GiveBack(int32 Slot, FStreetBody& Body);
 	void OnTakeover(const FAusterityEvent& Event);
 	void OnDriverOut(const FAusterityEvent& Event);
+	void OnSession(const FAusterityEvent& Event);
+	void OnPower(const FAusterityEvent& Event);
 	void Lose(int32 Slot);
 };

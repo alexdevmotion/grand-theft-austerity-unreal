@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "gainDb": 10.5,
+ "trims": { "voices": 1, "music": 0.38, "radio": 0.46, "effects": 0.76, "engines": 0.34, "ambience": 0.5 },
+ "duckDepth": { "music": 1, "radio": 1, "effects": 1, "engines": 1, "ambience": 1 },
+ "compressor": { "threshold": -15, "ratio": 2.6, "knee": 9, "attack": 6, "release": 180, "after": 1 },
+ "limiter": { "threshold": -1.5, "ratio": 20, "attack": 1, "release": 90 },
+ "rooms": {
+  "outdoor": { "decay": 1.0, "bright": 0.4, "wallDelay": 0.09, "wall": 0.16, "lateDelay": 0.1, "late": 0.3, "send": 0.07 },
+  "street": { "decay": 1.5, "bright": 0.55, "wallDelay": 0.048, "wall": 0.34, "lateDelay": 0.055, "late": 0.5, "send": 0.15 },
+  "stairwell": { "decay": 2.1, "bright": 0.74, "wallDelay": 0.011, "wall": 0.5, "lateDelay": 0.016, "late": 1.0, "send": 0.42 },
+  "floor1": { "decay": 2.7, "bright": 0.31, "wallDelay": 0.021, "wall": 0.44, "lateDelay": 0.034, "late": 1.15, "send": 0.47 },
+  "floor2": { "decay": 1.25, "bright": 0.93, "wallDelay": 0.007, "wall": 0.8, "lateDelay": 0.009, "late": 0.72, "send": 0.38 },
+  "floor3": { "decay": 3.5, "bright": 0.86, "wallDelay": 0.014, "wall": 0.3, "lateDelay": 0.026, "late": 1.05, "send": 0.44 },
+  "room": { "decay": 0.46, "bright": 0.5, "wallDelay": 0.006, "wall": 0.4, "lateDelay": 0.008, "late": 0.5, "send": 0.24 },
+  "hall": { "decay": 2.3, "bright": 0.6, "wallDelay": 0.027, "wall": 0.32, "lateDelay": 0.036, "late": 0.95, "send": 0.33 },
+  "metro": { "decay": 3.0, "bright": 0.55, "wallDelay": 0.031, "wall": 0.42, "lateDelay": 0.042, "late": 1.0, "send": 0.36 },
+  "tunnel": { "decay": 3.6, "bright": 0.62, "wallDelay": 0.016, "wall": 0.62, "lateDelay": 0.024, "late": 1.2, "send": 0.46 },
+  "car": { "decay": 0.16, "bright": 0.4, "wallDelay": 0.003, "wall": 0.3, "lateDelay": 0.004, "late": 0.3, "send": 0.08 }
+ }
+}

@@ -130,6 +130,8 @@ namespace
 			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
 			Hud->ReceiptFor = 9;
 			Hud->ReceiptAge = 3;
+			Hud->Medals = {TEXT("shift")};
+			Hud->MedalAge = 2;
 			Hud->Solved = TEXT("The bill for Scara B");
 			Hud->SolvedAge = 0.8f;
 			Hud->Sound = TEXT("[siren]");

@@ -25,6 +25,8 @@ protected:
 		FName Item;
 		FString Id, Title, TitleEnglish, Detail, Badge;
 		bool bEnabled = true;
+		/** Tried on, not paid. */
+		bool bSelected = false;
 	};
 
 	FName Panel;
