@@ -48,6 +48,11 @@ namespace
 FName FAusterityLayer::Pick() const { return Cues.IsEmpty() ? NAME_None : Cues[FMath::RandHelper(Cues.Num())]; }
 float FAusterityLayer::Vary() const { return Pitch * (1 + Spread * FMath::FRandRange(-1.f, 1.f)); }
 
+bool FAusterityBed::IsOpen(float Hour) const
+{
+	return Open.IsEmpty() || Open.ContainsByPredicate([Hour](const FVector2f& Span) { return Hour >= Span.X && Hour <= Span.Y; });
+}
+
 float FAusterityBed::Reach() const
 {
 	float Most = Cue.IsNone() ? 0 : Radius;
@@ -87,6 +92,9 @@ bool FAusterityTriggers::Load()
 		Row->TryGetNumberField(TEXT("level"), Bed.Level);
 		Row->TryGetNumberField(TEXT("radius"), Bed.Radius);
 		Pitch(Row, Bed.Pitch, Spread);
+		const TArray<TSharedPtr<FJsonValue>>* Hours = nullptr;
+		if (Row->TryGetArrayField(TEXT("open"), Hours))
+			for (const TSharedPtr<FJsonValue>& Each : *Hours) Bed.Open.Add(FVector2f(Each->AsArray()[0]->AsNumber(), Each->AsArray()[1]->AsNumber()));
 		const TArray<TSharedPtr<FJsonValue>>* Shots = nullptr;
 		if (Row->TryGetArrayField(TEXT("shots"), Shots))
 			for (const TSharedPtr<FJsonValue>& Each : *Shots)

@@ -35,6 +35,8 @@ struct FAusterityPlaces
 	/** What the old radio at home plays, or none. */
 	void Wireless(FName Song);
 	void Blackout(bool bOut) { bBlackout = bOut; }
+	/** The dance at the disco plays the song itself, in step with the arrows. */
+	void Dance(bool bOn) { bDance = bOn; }
 	int32 Num() const { return Beds.Num(); }
 	int32 Humming() const;
 
@@ -71,7 +73,7 @@ private:
 	float ClimbStep = 2, ClimbTime = 0;
 	int32 Column = 0, Sink = 0;
 
-	bool bTelevision = false, bBlackout = false, bCircus = false;
+	bool bTelevision = false, bBlackout = false, bCircus = false, bDance = false;
 	int32 Item = 0, Gloria = 0;
 	double NextItem = 0;
 	FName Tuned;
