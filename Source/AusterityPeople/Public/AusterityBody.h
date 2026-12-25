@@ -148,6 +148,8 @@ private:
 	FVector LastVelocity = FVector::ZeroVector;
 	float LastYaw = 0, TurnRate = 0;
 	FVector2f Tilt = FVector2f::ZeroVector;
+	/** 0 upright to 1 crouching. */
+	float Duck = 0;
 	FVector2f Hem = FVector2f::ZeroVector, HemSpeed = FVector2f::ZeroVector;
 	FVector LookAt = FVector::ZeroVector;
 	float LookWeight = 0;
