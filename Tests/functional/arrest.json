@@ -11,9 +11,8 @@
   {"shot": "patrol"},
   {"expect": {"heard": {"name": "player.detained", "times": 1}}, "within": 90, "because": "standing still ends in an arrest"},
   {"shot": "detained"},
-  {"expect": {"heard": {"name": "pursuit.calm", "id": "detained", "times": 1}}, "within": 3, "because": "the story answers with the fine and a breather"},
-  {"wait": 5},
-  {"expect": {"stars_max": 1, "vehicle": false}, "within": 5, "because": "Ilie is free to go on"},
+  {"wait": 8},
+  {"expect": {"stars_max": 0, "vehicle": false}, "within": 1, "because": "Ilie is free and nobody starts again at once"},
   {"shot": "released"}
  ]
 }

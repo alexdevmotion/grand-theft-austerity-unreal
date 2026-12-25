@@ -21,6 +21,8 @@ VIEWS = {
     'wheel': (75, 0.45, 2.6, 0.4, 60),
     'under': (30, 0.1, 3, 0.3, 32),
     'cabin': (0, 3.6, 0, 0.5, 50),
+    'lampF': (28, 0.3, 1.5, 0, 45),
+    'lampR': (152, 0.35, 1.5, 0, 45),
 }
 
 
@@ -140,6 +142,9 @@ def shots(slug, built, objects, views=None, out=None, quick=False):
             elif v == 'cabin':
                 o = camera((0.02, 0.75, 3.6), (0, -0.02, 0.5), 50)
                 o.data.clip_start = 3.6 - built.spec.get('eave', 1.4) + 0.12
+            elif v in ('lampF', 'lampR'):
+                x, y, z = max(l['position'] for l in built.info['lamps'] if l['part'].startswith('LampHead' if v == 'lampF' else 'LampTail'))
+                camera((x + math.sin(a) * d, -z + math.cos(a) * d, y + h), (x, -z, y), lens)
             elif v == 'under':
                 camera((1.6, 2.6, 0.06), (0, 0, 0.3), 32)
             else:

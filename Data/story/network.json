@@ -1,0 +1,312 @@
+{
+	"about": "New in the remake: the heating network under Bucharest. Eight manholes, one valve that was temporary in 1989, and what each ending does to the pipes. Written for this version, not exported from the original. No recordings exist yet.",
+	"model": {
+		"source": 92,
+		"back": 16,
+		"ground": 8,
+		"boiler": 23500,
+		"loss": 0.0177,
+		"share": 0.02,
+		"trickle": 0.065,
+		"surge": 5,
+		"eased": 0.36
+	},
+	"nodes": [
+		{
+			"id": "plant",
+			"label": "Termocentrala",
+			"at": {
+				"x": -410,
+				"y": 0,
+				"z": 8
+			},
+			"load": 0,
+			"city": 0,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Nouăzeci și două la plecare. Deci căldură este. Nu e pentru noi.",
+					"english": "Ninety-two on the way out. So there is heat. It just isn’t for us."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Cazanul duce tot orașul. Abia duce, dar duce.",
+					"english": "The boiler is carrying the whole city. Barely, but it is."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Un cazan cât un cartier, pentru o scară.",
+					"english": "A boiler the size of a district, for one staircase."
+				}
+			}
+		},
+		{
+			"id": "victoriei",
+			"label": "Piața Victoriei",
+			"at": {
+				"x": -211,
+				"y": 0,
+				"z": -62
+			},
+			"from": "plant",
+			"load": 0,
+			"city": 150,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Vana 3, deschisă toată. Vana orașului, cât un deget.",
+					"english": "Valve 3, wide open. The city’s valve, a finger’s width."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Toate vanele la mijloc. Nimeni mulțumit, toată lumea caldă.",
+					"english": "Every valve at half. Nobody pleased, everybody warm."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "O singură vană deschisă. Are pe ea numărul meu de apartament.",
+					"english": "One valve open. It has my flat number on it."
+				}
+			}
+		},
+		{
+			"id": "ministry",
+			"label": "Cotroceni",
+			"at": {
+				"x": -309,
+				"y": 0,
+				"z": 196
+			},
+			"from": "victoriei",
+			"load": 22,
+			"city": 0,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "La Minister este căldură. La parter, pentru dosare.",
+					"english": "The Ministry has heat. On the ground floor, for the files."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Ministerul a cerut supliment. A primit formular.",
+					"english": "The Ministry asked for extra. It was given a form."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "La Minister e cald oricum. Din discursuri.",
+					"english": "The Ministry is warm anyway. It’s the speeches."
+				}
+			}
+		},
+		{
+			"id": "magheru",
+			"label": "Bulevardul Magheru",
+			"at": {
+				"x": -9,
+				"y": 0,
+				"z": -110
+			},
+			"from": "victoriei",
+			"load": 0,
+			"city": 300,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Frige prin talpă. Și toată se duce la Dorobanți.",
+					"english": "It burns through the sole. And all of it goes off to Dorobanți."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Pe Magheru aburesc canalele. Ca pe vremuri, dar cu apometru.",
+					"english": "Steam from every drain on Magheru. Like the old days, with a meter."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Magheru aburește, dar vitrinele sunt reci. Apa doar trece.",
+					"english": "Magheru is steaming, but the shops are cold. The water is only passing through."
+				}
+			}
+		},
+		{
+			"id": "dorobanti",
+			"label": "Dorobanți",
+			"at": {
+				"x": 191,
+				"y": 0,
+				"z": -209
+			},
+			"from": "magheru",
+			"load": 0,
+			"city": 90,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Trotuar uscat, încălzit, fără nicio pisică. Le-au dat afară.",
+					"english": "Dry pavement, heated, and not one cat. They had them evicted."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Dorobanți plătește la metru cub. Se aude cum numără.",
+					"english": "Dorobanți pays by the cubic metre. You can hear them counting."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Aici nu mai vine nimic. A ieșit unul cu termosul.",
+					"english": "Nothing comes through here any more. One of them is out with a thermos."
+				}
+			}
+		},
+		{
+			"id": "pool",
+			"label": "Primăverii · Racord 3",
+			"at": {
+				"x": 290,
+				"y": 0,
+				"z": -290
+			},
+			"from": "dorobanti",
+			"load": 150,
+			"city": 0,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Bazin de protocol. Treizeci și patru de grade, opt culoare, un singur înotător.",
+					"english": "Protocol pool. Thirty-four degrees, eight lanes, one swimmer."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "S-a răcit bazinul. Pe poartă scrie: închis pentru inventar.",
+					"english": "The pool has gone cold. The sign on the gate says: closed for stocktaking."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Închis pentru inventar. Inventarul sunt eu.",
+					"english": "Closed for stocktaking. I am the stock."
+				}
+			}
+		},
+		{
+			"id": "obor",
+			"label": "Obor",
+			"at": {
+				"x": 391,
+				"y": 0,
+				"z": -9
+			},
+			"from": "magheru",
+			"load": 0,
+			"city": 260,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Aici a fost cald. A rămas trotuarul umed.",
+					"english": "This was warm once. What’s left is a damp pavement."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "La Obor a dat căldură. Lumea stă la coadă din obișnuință.",
+					"english": "Obor has heat. People are queueing out of habit."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Toată magistrala asta duce la o singură scară. A mea.",
+					"english": "This whole main leads to one staircase. Mine."
+				}
+			}
+		},
+		{
+			"id": "scara-b",
+			"label": "Blocul 32 · Scara B",
+			"at": {
+				"x": 620,
+				"y": 0,
+				"z": 11.5
+			},
+			"from": "obor",
+			"load": 6,
+			"city": 0,
+			"note": {
+				"stolen": {
+					"speaker": "Ilie",
+					"text": "Rece. Țeava vine de la Obor. Apa, nu.",
+					"english": "Cold. The pipe comes from Obor. The water doesn’t."
+				},
+				"city": {
+					"speaker": "Ilie",
+					"text": "Treizeci și opt. Nu ustură, dar curge.",
+					"english": "Thirty-eight. It doesn’t sting, but it runs."
+				},
+				"block": {
+					"speaker": "Ilie",
+					"text": "Șaizeci. Trotuarul e mai cald decât patul lui Nicu.",
+					"english": "Sixty. The pavement is warmer than Nicu’s bed."
+				}
+			}
+		}
+	],
+	"book": {
+		"at": {
+			"dx": 1.5,
+			"dz": 0
+		},
+		"entries": [
+			{
+				"year": "13.12.1989",
+				"text": "Racord provizoriu pentru bazin. Se desface luni.",
+				"english": "Temporary branch for the pool. To be removed on Monday."
+			},
+			{
+				"year": "1997",
+				"text": "Provizoriu. Se prelungește.",
+				"english": "Temporary. Extended."
+			},
+			{
+				"year": "2008",
+				"text": "Provizoriu. S-a vopsit.",
+				"english": "Temporary. Painted."
+			},
+			{
+				"year": "2023",
+				"text": "Provizoriu. Patrimoniu.",
+				"english": "Temporary. Listed as heritage."
+			},
+			{
+				"year": "2039",
+				"text": "Provizoriu. Consumul se trece la ap. 16.",
+				"english": "Temporary. Consumption is billed to No. 16."
+			}
+		],
+		"last": {
+			"city": {
+				"text": "S-a desfăcut. Era luni.",
+				"english": "Removed. It was Monday."
+			},
+			"block": {
+				"text": "Închis. Cheia e la ap. 16.",
+				"english": "Shut. No. 16 has the key."
+			}
+		}
+	},
+	"told": {
+		"speaker": "Tanti Anica",
+		"text": "Racordul 3? Vana aia e la Victoriei. Un sfert de tură nu se vede din avion.",
+		"english": "Branch 3? That valve is at Victoriei. A quarter turn won’t show from the air."
+	},
+	"eased": {
+		"speaker": "Tanti Anica",
+		"text": "Ilie! A venit călduță! Ține-o așa, că pun rufele.",
+		"english": "Ilie! It’s come through lukewarm! Hold it there, I’m putting the washing on."
+	},
+	"log": {
+		"copied": {
+			"time": "17:05",
+			"text": "Registrul Racord 3: consultat. Consultant neidentificat.",
+			"english": "Branch 3 book: consulted. Consultant not identified."
+		},
+		"eased": {
+			"time": "17:20",
+			"text": "Racord 3: lipsă un sfert. Se recuperează de la scara B.",
+			"english": "Branch 3: a quarter missing. To be recovered from entrance B."
+		}
+	}
+}

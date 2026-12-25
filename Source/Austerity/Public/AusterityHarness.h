@@ -63,6 +63,8 @@ private:
 	double StepStart = 0, ScriptStart = 0, LastTime = 0, Limit = 600;
 	/** Loading has its own limit and does not count against the script. */
 	double LoadStart = 0, LoadLimit = 1800, LoadSeconds = 0, UpAt = 0;
+	/** The script asked to end at its first failure. */
+	bool bStrict = false;
 	int32 Calm = 0;
 	bool Loading = false;
 	TWeakObjectPtr<const UWorld> LoadedWorld, Leaving;
@@ -81,6 +83,9 @@ private:
 	double StuckFor = 0;
 	/** Seconds left of backing away from an obstacle. */
 	double Backing = 0;
+	bool bStopping = false;
+	/** How far the automatic driver goes round something, to the right of its path. */
+	double Swerve = 0;
 	/** Which key of a fight is down, and for how much longer. */
 	int32 Move = -1;
 	double MoveLeft = 0;

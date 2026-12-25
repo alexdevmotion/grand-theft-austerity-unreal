@@ -1,7 +1,7 @@
 // Fetch CC0 photo-scanned things from Poly Haven, put each in one mesh with its foot at the origin, and keep their textures.
-import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { file, get, save } from './polyhaven.mjs'
 import { root } from './ref.mjs'
 import { glb, section } from './glb.ts'
 
@@ -15,19 +15,8 @@ export const things = {
   television: ['Television_01', true], stove: ['electric_stove', true], kettle: ['vintage_electric_kettle', false], lantern: ['vintage_oil_lamp', false],
   chair: ['SchoolChair_01', true], armchair: ['ArmChair_01', true], clock: ['wall_clock', false],
 }
-const out = join(root, 'SourceArt/World/clutter'), cache = join(root, 'Saved/polyhaven')
+const out = join(root, 'SourceArt/World/clutter')
 mkdirSync(out, { recursive: true })
-mkdirSync(cache, { recursive: true })
-const sum = (b) => createHash('md5').update(b).digest('hex')
-const get = async (url) => { const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error(r.status + ' ' + url); return Buffer.from(await r.arrayBuffer()) }
-async function file(f) {
-  const at = join(cache, f.md5)
-  if (existsSync(at)) return readFileSync(at)
-  const data = await get(f.url)
-  if (sum(data) !== f.md5) throw new Error('Bad checksum for ' + f.url)
-  writeFileSync(at, data)
-  return data
-}
 
 const mul = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[(i >> 2) * 4 + k], 0))
 function local(n) {
@@ -77,7 +66,7 @@ for (const [name, [id, solid]] of Object.entries(things)) {
     for (const [kind, tex] of [['col', mat.pbrMetallicRoughness?.baseColorTexture], ['nor', mat.normalTexture], ['arm', mat.pbrMetallicRoughness?.metallicRoughnessTexture]]) {
       if (!tex) continue
       const uri = doc.images[doc.textures[tex.index].source].uri, ext = uri.split('.').pop()
-      writeFileSync(join(out, key.replace('scan__', '').replace(/__m$/, '') + '_' + kind + '.' + ext), await file(g.include[uri]))
+      save(join(out, key.replace('scan__', '').replace(/__m$/, '') + '_' + kind + '.' + ext), await file(g.include[uri]))
     }
   }
   const mid = [(box[0][0] + box[1][0]) / 2, box[0][1], (box[0][2] + box[1][2]) / 2]

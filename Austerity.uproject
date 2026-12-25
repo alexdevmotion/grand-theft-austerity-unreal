@@ -40,6 +40,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "AusterityAway",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "AusterityAudio",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
@@ -206,10 +211,6 @@
 		},
 		{
 			"Name": "AutomationUtils",
-			"Enabled": true
-		},
-		{
-			"Name": "XInputDevice",
 			"Enabled": true
 		},
 		{

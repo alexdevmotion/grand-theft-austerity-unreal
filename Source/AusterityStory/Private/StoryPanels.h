@@ -4,6 +4,8 @@
 #include "StoryJson.h"
 #include "StoryRules.h"
 
+struct FStoryNetworkNews;
+
 /** What the player last did in the open panel, for its reply line and its animation. */
 struct FStoryPanelReply
 {
@@ -27,5 +29,5 @@ namespace StoryPanels
 	/** The notice on the board after the ending. */
 	StoryJson::FObject Accounting(const FStoryRules& Rules, int32 Minutes, int32 Fines, int32 JobsDone, int32 TapesFound, int32 Revision);
 	/** The heating network, before the choice and after it. */
-	StoryJson::FObject Dispatch(const FStoryRules& Rules, int32 Revision);
+	StoryJson::FObject Dispatch(const FStoryRules& Rules, int32 Revision, const FStoryNetworkNews& News);
 }

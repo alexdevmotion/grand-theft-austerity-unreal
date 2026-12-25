@@ -40,7 +40,7 @@
   {"wait": 1},
   {"teleport": {"x": 222, "z": -632, "yaw": 1.5708}},
   {"wait": 2},
-  {"drive": {"path": [[222, -632], [201, -632]], "speed": 15}, "seconds": 20},
+  {"drive": {"path": [[222, -634], [196, -634]], "speed": 15, "halt": true}, "seconds": 20},
   {"expect": {"speed_max": 3}, "within": 8, "because": "the car stands under the gate"},
   {"shot": "5-gate"},
   {"keys": ["E"]},

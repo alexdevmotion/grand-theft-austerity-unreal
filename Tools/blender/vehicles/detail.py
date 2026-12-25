@@ -189,10 +189,18 @@ def lamp(prim, sign, depth=0.022, mat='LensHead', tint=0xffffff, bulb=0xfff0cf):
     d = front[:, :2] - c
     A = np.stack([np.ones(len(d)), d[:, 0], d[:, 1], d[:, 0] ** 2, d[:, 1] ** 2], 1)
     k, *_ = np.linalg.lstsq(A, front[:, 2], rcond=None)
-    if front[:, 2].std() < 0.004:
-        k = np.array([k[0], 0, 0, 0, 0])
     size = loop.max(0) - loop.min(0)
-    dome = 0.008 if front[:, 2].std() < 0.004 else 0.0
+    flat = front[:, 2].std() < 0.004
+    if flat:
+        k = np.array([np.median(front[:, 2]), 0, 0, 0, 0])
+    elif np.hypot(*(d / (size / 2)).T).min() > 0.5:
+        # Only an outline to go by: lay a plane through it instead of guessing how deep the middle is.
+        flat = True
+        near = np.hypot(loop[:, None, 0] - v[None, :, 0], loop[:, None, 1] - v[None, :, 1]) < 0.025
+        rim = sign * np.where(near, sign * v[None, :, 2], -9).max(1)
+        e = loop - c
+        k = np.concatenate([np.linalg.lstsq(np.stack([np.ones(n), e[:, 0], e[:, 1]], 1), rim, rcond=None)[0], [0, 0]])
+    dome = 0.008 if flat else 0.0
 
     def z(xy, t):
         e = xy - c
@@ -244,7 +252,61 @@ def _facing(p, d):
     return p.weld()
 
 
-def headlamps(b, prims, home=lambda p: 'Body'):
+def surround(p, block, sign):
+    """A frame around lamp `p` in the shape of the solid block it was glued to, so the bowl has room to be deep."""
+    n = 96
+    inner, outer = hull2(p.v[:, :2]), hull2(block.v[:, :2])
+    c = inner.mean(0)
+
+    def ray(loop):
+        a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        d = np.stack([np.cos(a), np.sin(a)], 1)
+        q, e = loop, np.roll(loop, -1, 0) - loop
+        # Distance from the centre to the outline along every direction.
+        t = np.full(n, 9.0)
+        for q0, e0 in zip(q, e):
+            det = d[:, 0] * -e0[1] + d[:, 1] * e0[0]
+            with np.errstate(all='ignore'):
+                r = q0 - c
+                k = (r[0] * -e0[1] + r[1] * e0[0]) / det
+                w = (d[:, 0] * r[1] - d[:, 1] * r[0]) / det
+            ok = (k > 0) & (w >= -1e-6) & (w <= 1 + 1e-6) & np.isfinite(k)
+            t = np.where(ok, np.minimum(t, k), t)
+        return c + d * t[:, None]
+
+    def face(v, xy):
+        """Depth of a prim's front over these points."""
+        near = v[np.argsort(sign * v[:, 2])[-max(24, len(v) // 3):]]
+        d = near[:, :2] - c
+        A = np.stack([np.ones(len(d)), d[:, 0], d[:, 1]], 1)
+        k, *_ = np.linalg.lstsq(A, near[:, 2], rcond=None)
+        e = xy - c
+        return k[0] + k[1] * e[:, 0] + k[2] * e[:, 1]
+    skin = block.v[sign * block.v[:, 2] > sign * block.v[:, 2].mean() - 0.6 * np.ptp(block.v[:, 2])]
+
+    def over(xy):
+        """Height of the block's own front, so the frame wraps round the corner as the block did."""
+        d = np.hypot(xy[:, None, 0] - skin[None, :, 0], xy[:, None, 1] - skin[None, :, 1]) + 1e-4
+        k = np.argsort(d, 1)[:, :6]
+        w = 1 / np.take_along_axis(d, k, 1) ** 2
+        return (np.take(skin[:, 2], k) * w).sum(1) / w.sum(1)
+    a, o = ray(inner), ray(outer)
+    za, zo = face(p.v, a), over(o)
+    back = block.hi[2] if sign < 0 else block.lo[2]
+    row = lambda xy, z: np.concatenate([xy, np.broadcast_to(z, len(xy))[:, None]], 1)
+    between = [row(o + (a - o) * t, over(o + (a - o) * t)) for t in (0.12, 0.3, 0.5, 0.7, 0.86)]
+    rows = np.array([row(o, back), row(o, zo - sign * 0.004), row(o + (a - o) * 0.04, zo - sign * 0.001), *between, row(a + (o - a) * 0.05, za - sign * 0.003),
+                     row(a, za - sign * 0.005), row(a, za - sign * 0.05)])
+    rows = np.concatenate([rows, rows[:, :1]], 1)
+    q = sheet(rows, mat=classify.family(block, -1), tint=block.color)
+    m = q.v[q.f].mean(1)
+    f = np.cross(q.v[q.f[:, 1]] - q.v[q.f[:, 0]], q.v[q.f[:, 2]] - q.v[q.f[:, 0]])
+    if f[:, 2].sum() * sign < 0:
+        q.flip()
+    return q.weld()
+
+
+def headlamps(b, prims, home=lambda p: 'Body', bend=lambda q: q):
     """Replace every painted headlamp face with a real unit. Returns the prims this swallowed."""
     gone = set()
     ref = b.ref
@@ -269,10 +331,16 @@ def headlamps(b, prims, home=lambda p: 'Body'):
                     gone.add(id(q))
                     continue
             if a[0] < p.mid[0] < c[0] and a[1] < p.mid[1] < c[1] and a[2] > tip + 0.003:
+                tight = np.all(a[:2] < p.lo[:2] + 0.004) and np.all(c[:2] > p.hi[:2] - 0.004) and max(p.lo[0] - a[0], c[0] - p.hi[0], p.lo[1] - a[1], c[1] - p.hi[1]) < 0.15 and q.kind in ('grid', 'bezel')
+                if tight and a[2] < tip + 0.018 and c[2] - a[2] > 0.02 and classify.family(q, -1) in ('Rubber', 'Plastic', 'Chrome') and q.mesh == p.mesh:
+                    gone.add(id(q))
+                    b.at(home(q)).add(bend(surround(p, q, sign)))
+                    continue
                 back.append(a[2])
         depth = float(np.clip((min(back) if back else tip + 0.05) - tip - 0.007, 0.008, 0.045))
         fog = classify.family(p, -1) == 'LensFog'
         glass, rest = lamp(p, sign, min(depth, 0.02) if fog else depth, mat='LensFog' if fog else 'LensHead')
+        glass, rest = [bend(q) for q in glass], [bend(q) for q in rest]
         side = 'L' if p.mid[0] < 0 else 'R'
         b.part(('LampFog' if fog else 'LampHead') + side, 'lamp', breakable=True).add(glass)
         b.at(home(p)).add(rest)
@@ -333,7 +401,9 @@ def underside(b, F=None):
         body.add(rod((-0.24, y0 + 0.03, F.end - 0.22), (0.24, y0 + 0.03, F.end - 0.22), 0.07, mat='Steel', tint=0x6d5848, chamfer=0.014))
     # Fuel tank and spare wheel well.
     if style not in REAR_ENGINE and not F.pickup:
-        body.add(box((0.2, y0 + 0.055, rear + F.arch + 0.09), (0.5, 0.15, 0.3), 0.03, 3, mat='Under', tint=0x24211e))
+        # Short tails have no room behind the axle, so their tank sits ahead of it.
+        z = rear + F.arch + 0.09 if rear + F.arch + 0.24 < F.end - 0.08 else rear - F.arch - 0.12
+        body.add(box((0.2, y0 + 0.055, z), (0.5, 0.15, 0.3), 0.03, 3, mat='Under', tint=0x24211e))
     # Lower arms, springs and dampers. They stand still, the wheels move past them.
     inner = hx - 0.13
     for sx in (-1, 1):

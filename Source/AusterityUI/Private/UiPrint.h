@@ -32,6 +32,7 @@ namespace UiPrint
 		/** A control name, or a literal key when it starts with '='. "=enter|A" gives the keyboard and the pad label. */
 		FString Key;
 		FString Label;
+		bool operator==(const FHint&) const = default;
 	};
 	/** A row of keys and what they do. Returns its width. Y is the middle. */
 	float Hints(FUi& Ui, float X, float Y, TConstArrayView<FHint> Row, const FUiText& Style, EUiAlign Align = EUiAlign::Left);

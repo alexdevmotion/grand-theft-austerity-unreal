@@ -146,6 +146,10 @@ private:
 	int32 Charge[6] = {0, 12, 5, 7, 0, 6};
 	float Life = 100, LastHurt = -100, Stun = 0, DownFor = -1, NextShot = 0, NextBlock = 0, Reload = 0, AimBlend = 0;
 	bool bGuardDown = false, bAim = false, bTrigger = false;
+	/** Another area has put something in his hands, such as a bow or oars: no punches, and aiming draws nothing. */
+	bool bHandsFull = false;
+	/** His own choice of view while a ride has another. */
+	TOptional<bool> ViewBefore;
 	TWeakObjectPtr<AActor> Foe;
 	FVector DodgeWay = FVector::ZeroVector;
 	float Clock = 0;

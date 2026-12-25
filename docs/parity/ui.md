@@ -8,10 +8,17 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Weapon belt, charges, crosshair | `src/combat/hud.ts` | partial | Gallery `hud2`. Needs `UAusterityState::Hands` from the player pawn |
 | Round mini-map with district names, route and militia | `src/cartography.ts` | partial | Gallery `hud0`, `hud1` |
 | Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | partial | Gallery `hud2` |
+| Guard, dodge and counter cues, blow results, bar over the opponent, which side they are on, corners of the boxing match | `src/combat/hud.ts` | partial | Gallery `hud5`, `hud6`, `hud7`. Works from `action` and `bout` |
+| Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
+| Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | partial | Gallery `hud3`, `hud4` |
+| Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. The sheet needs `VehicleStatus().Repair` from `drive` |
+| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | `/Game/UI/Workshop/M_Tape`, Y after the tapes job |
+| Floor plan of the dispatch office on the mini-map | `src/cartography.ts` | partial | Gallery `hud5` |
+| Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |
 | Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
 | Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | partial | Gallery `title`, `ask`, `credits` |
 | Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | partial | Gallery `outings`, `night`, `jobs`. They open `?Start=outing\|night\|job` with `?Outing=<id>` |
-| Garage | `src/garage.ts` | partial | Gallery `garage`. Opens `?Start=garage` with `?Style` and `?Mode` |
+| Garage: Atelier 06 with the real car on the turntable, door, damage, fast cars and classics, logbook notes | `src/garage.ts`, `src/render/depot.ts` | partial | Script `interface`. Opens `?Start=garage` with `?Style` and `?Mode` |
 | Achievements cabinet | `src/achievements` | partial | Gallery `medals`. Reads Profile `medals` |
 | Canal 0 opening and the news after the valves | `src/arrival.ts` | partial | Gallery `opening0` to `opening7`, `news` |
 | Pause | `src/game.ts` | partial | Gallery `pause` |
@@ -21,7 +28,7 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Pipes, tuner, valves, dispatch | `src/arrival.ts`, `src/paperwork.ts` | partial | Gallery `pipes*`, `tuner`, `valves`, `dispatch` |
 | Factory line, press | `src/life/shift.ts` | partial | Gallery `shift`, `press` |
 | Țambal and dance, typewriter, junction box, chess, tapes | `src/life/concert.ts`, `src/plan` | partial | Gallery `rhythm`, `dance`, `typewriter`, `switchboard`, `chess`, `cinema*` |
-| Counters, bag, ledger, wardrobe, savings book, radio, television, postcards | `src/life/counters.ts`, `passbook.ts`, `wireless.ts` | partial | Gallery `form*`. Story owns the pages, the interface draws them |
+| Counters, bag, ledger, wardrobe, savings book, radio, television, postcards | `src/life/counters.ts`, `passbook.ts`, `wireless.ts` | partial | Gallery `form*`. Story owns the pages, the interface draws them. `form_riser` is the pencilled note behind the riser cover |
 | City map with places, pins, route, tracks and bus map | `src/cartography.ts` | partial | Gallery `map`, `buses`, test `Austerity.UI.Map` |
 | Photo mode, album, contact sheet | `src/photo` | partial | Gallery `photo`, `album` |
 

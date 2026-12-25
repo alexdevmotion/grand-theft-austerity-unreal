@@ -10,7 +10,7 @@ import detail
 import haul
 import prints
 from form import Form
-from meshlib import Piece, Ref, box, grid_faces, rod, rounded_rect, srgb, unit
+from meshlib import Piece, Ref, box, grid_faces, join, rod, rounded_rect, srgb, unit
 from shell import REPLACED, Shell, fits
 
 FL, FR = 'FL', 'FR'
@@ -221,7 +221,7 @@ def waistline(b):
             if p.mat != 'Paint':
                 rows.append(p)
                 continue
-            white, blue = p.split(line)
+            white, blue = p.split(line) if getattr(p, 'role', '') != 'face' else (None, p)
             if blue is not None:
                 blue.mat, blue.tint = 'PaintB', srgb(SECOND[b.slug])
             rows += [q for q in (white, blue) if q is not None]
@@ -338,7 +338,7 @@ def owner(b, p, zones):
     lo, hi, mid = p.lo, p.hi, p.mid
     for name, (a, c) in zones.items():
         sign = -1 if name.endswith('F') else 1
-        if sign * mid[2] > 0 and lo[1] > a[1] - 0.03 and hi[1] < c[1] + 0.03 and min(sign * lo[2], sign * hi[2]) > F.end - (0.32 if hi[0] - lo[0] > 1.2 else 0.0):
+        if sign * mid[2] > 0 and lo[1] > a[1] - 0.03 and hi[1] < c[1] + 0.03 and min(sign * lo[2], sign * hi[2]) > (min(abs(a[2]), abs(c[2])) - 0.01 if hi[0] - lo[0] > 1.2 else F.end):
             return name
     side = 'L' if mid[0] < 0 else 'R'
     if 'DoorR' + side in b.parts and not getattr(p, 'files', set()) & {'runningGear'} and abs(mid[0]) > 0.5 and hi[0] * lo[0] > 0:
@@ -372,7 +372,9 @@ def body(b):
     eave = s.get('eave', 1.4)
     skip = {'Steering wheel', 'Horn badge', 'Speedometer', 'Tachometer', 'Wiper', 'Driver wiper', 'Passenger wiper'}
     outside = [p for p in ref.prims if p.mesh == 'dacia / steel' and not p.meta.get('proxy') and p.finish > -0.4]
-    gone = detail.headlamps(b, outside, lambda p: owner(b, p, zones))
+    b.flat = flat_panels(b, outside, zones) if new else []
+    bend = (lambda q: bow(b.shell.form, q, b.flat)) if b.flat else (lambda q: q)
+    gone = detail.headlamps(b, outside, lambda p: owner(b, p, zones), bend)
     if new:
         detail.underside(b)
         cabin.fit_out(b)
@@ -412,9 +414,13 @@ def body(b):
             continue
         lens = classify.lens_part(p, fam, eave) if fam.startswith('Lens') else None
         piece = p.piece(fam)
+        if not owner(b, p, zones).startswith('Bumper'):
+            piece = bend(piece)
         fixed = new and (1 if p.mid[2] > 0 else -1) in plates and max(abs(p.lo[2]), abs(p.hi[2])) > b.shell.form.end + 0.004 and p.dims[2] < 0.2
         if new and not inside and not fixed and not owner(b, p, zones).startswith('Bumper'):
-            piece.v = b.shell.adhere(piece.v)
+            piece = clothe(b.shell, piece)
+        if b.slug == 'trabant601' and p.at('period:279', 'period:280', 'period:309') and p.mid[2] > 0:
+            piece = piece.moved(lambda v: tailfin(b.shell.form, v))
         if lens and not door:
             b.part(lens, 'lamp', breakable=True).add(piece)
             if rig and rig.truck and rig.owner(p).startswith('Bumper'):
@@ -437,6 +443,70 @@ def body(b):
             b.at(owner(b, p, zones)).add(piece)
     interior_mirror(b)
     printed(b, hinge, zones)
+
+
+def clothe(shell, piece):
+    """Lay a detail on the new body. What has to bend for it is cut fine first, or its corners would dip into what is under it."""
+    moved = shell.adhere(piece.v)
+    if np.abs(moved - piece.v).max(initial=0) > 0.002:
+        piece = piece.dice(0.035)
+        moved = shell.adhere(piece.v)
+    piece.v = moved
+    return piece
+
+
+def on_end(F, p):
+    return abs(p.mid[2]) > F.end - 0.12
+
+
+def coarse(v):
+    return np.diff(np.unique(np.round(v[:, 0], 4))).max(initial=0) > 0.1
+
+
+def flat_panels(b, prims, zones):
+    """Bounds of the grilles, plates and lamp bands across the nose and tail, widest first. They only had corners at
+    their ends, so the curved body showed through the middle."""
+    F = b.shell.form
+    if F.vintage:
+        return []
+    prims = [p for p in prims if on_end(F, p) and p.kind in ('bezel', 'box', 'rod') and p.dims[0] > 0.25 and coarse(p.v) and not owner(b, p, zones).startswith('Bumper')]
+    return [(p.lo, p.hi) for p in sorted(prims, key=lambda p: -p.dims[0])]
+
+
+def lift(F, flat, piece, v=None):
+    """How far the panel under a piece comes forward at the points v. What is larger than the panel is not fixed to it."""
+    v = piece.v if v is None else v
+    c, d = piece.mid, piece.hi - piece.lo
+    s = np.sign(c[2])
+    for lo, hi in flat:
+        if lo[2] * s > 0 and np.all(d[:2] < hi[:2] - lo[:2] + 0.03) and np.all(lo[:2] - 0.012 < c[:2]) and np.all(c[:2] < hi[:2] + 0.012):
+            body = lambda x: np.abs(F.contour(x, v[:, 1], np.full(len(v), s * F.end)))
+            t = (v[:, 0] - lo[0]) / (hi[0] - lo[0])
+            return s * (body(v[:, 0]) - (1 - t) * body(np.full(len(v), lo[0])) - t * body(np.full(len(v), hi[0])))
+
+
+def bow(F, piece, flat):
+    """Lay a panel, or anything that is fixed to one, on the curve."""
+    if not on_end(F, piece) or lift(F, flat, piece) is None:
+        return piece
+    rows = [piece.copy()]
+    if coarse(piece.v):
+        rows[0].normals = None
+        for at in np.arange(np.ceil(piece.lo[0] / 0.045 + 0.1), np.floor(piece.hi[0] / 0.045 - 0.1) + 1) * 0.045:
+            rows = [q for p in rows for q in (p.split(lambda v: v[:, 0] - at, smooth=False) if p.lo[0] < at < p.hi[0] else [p]) if q is not None]
+    out = join(rows)
+    out.v[:, 2] += lift(F, flat, piece, out.v)
+    return out.weld()
+
+
+def tailfin(F, v):
+    """The Trabant's fin rises over its lamp and falls away towards the boot lid."""
+    x = np.abs(v[:, 0])
+    w = np.clip((x - 0.44) / 0.12, 0, 1)
+    w = w * w * (3 - 2 * w)
+    base = F.lid(x, np.clip(v[:, 2], -F.end, F.end))
+    y = np.where(v[:, 1] > base, base + (v[:, 1] - base) * (0.02 + 0.98 * w) - 0.012 * (1 - w), v[:, 1])
+    return np.stack([v[:, 0], y, v[:, 2] - 0.09 * (1 - w) * np.clip((v[:, 2] - F.end + 0.12) / 0.12, 0, 1)], 1)
 
 
 def interior_mirror(b):
@@ -506,8 +576,12 @@ def printed(b, hinge, zones):
             f = q['f'][keep] - start
             piece = Piece(q['v'][start:start + count], f, q['uv'][start:start + count], fam, tag='print')
             if is_plate(ref, label, piece):
+                if b.flat and (up := lift(b.shell.form, b.flat, piece, piece.mid[None])) is not None:
+                    piece.v[:, 2] += up[0]
                 plate(b, piece, zones)
                 continue
+            if b.flat:
+                piece = bow(b.shell.form, piece, b.flat)
             box = cut[fam].add(q['sheet'], piece)
             cabin = fam == 'Dial' or 'ARO' in q['name'] or 'parcurs' in q['name'] or 'badge' in q['name']
             todo.append((piece, fam, box, 'Dashboard' if cabin else door, label, site))
@@ -529,7 +603,7 @@ def printed(b, hinge, zones):
         piece.mat = f'{fam}:{cut[fam].name}'
         if where is None:
             if hasattr(b, 'shell'):
-                piece.v = b.shell.adhere(piece.v)
+                piece = clothe(b.shell, piece)
             where = 'RoofLoad' if any(k in site for k in ROOF) and 'RoofLoad' in b.parts else owner(b, piece, zones)
         if where == 'Dashboard':
             b.part('Dashboard', 'cabin')

@@ -4,19 +4,20 @@ Every third-party or generated asset, with its licence and source. Each area own
 
 ## Audio
 
-`Data/audio/cues.json` carries `origin`, `licence` and `source` for each of the 633 cues. This is the summary. The originals are cut from the banks of the original game at revision `d50079d` by `Tools/ref-export/audio-cues.mjs`. The original's own credits are its `public/audio/NOTICES.txt`.
+`Data/audio/cues.json` carries `origin`, `licence` and `source` for each of the 635 cues. This is the summary. The originals are cut from the banks of the original game at revision `d50079d` by `Tools/ref-export/audio-cues.mjs`. The original's own credits are its `public/audio/NOTICES.txt`.
 
 ### In this repository
 
 | Origin | Cues | What | Licence and source |
 | --- | --- | --- | --- |
-| `gemini` | 218 | Romanian lines, the shortwave bulletin, the crowd | Made for the original game with Google Gemini 3.8 Flash, 3.8 Flash Lite, 3.1 Flash Preview and 2.5 Flash Preview TTS |
+| `gemini` | 219 | Romanian lines, the shortwave bulletin, the crowd, „S-a dat apă!” | Made for the original game with Google Gemini 3.8 Flash, 3.8 Flash Lite, 3.1 Flash Preview and 2.5 Flash Preview TTS |
 | `cc0` | 212 | Engines, street, weather, till, paper, glass, animals, instruments | CC0 1.0. Freesound recordings listed below, [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [Versilian Community Sample Library](https://github.com/sgossner/VCSL) |
 | `synthesis` | 138 | Sirens, machines, signals, water, footsteps, music without voices | Rendered from code of the original game or written for this project |
-| `piper` | 7 | Songs and one photograph with voices | Composed for the original game. Voices from Piper `ro_RO-mihai`, trained on a CC0 dataset |
+| `piper` | 8 | Songs and one photograph with voices, „Închide, că se duce!” | Composed for the original game. Voices from Piper `ro_RO-mihai`, trained on a CC0 dataset |
 
 - *Cântecul tricolorului* is a new arrangement of the melody by Ciprian Porumbescu, 1880, public domain, on CC0 instruments.
 - `Data/audio/vehicle-bank.bin` holds engine takes and starters cut by `Tools/ref-export/audio-vehicles.mjs` from CC0 recordings and synthesis.
+- The two shouts in `SourceArt/Audio/coda` are made by `Tools/audio/shout.py`. „S-a dat apă!” is cut from the Canal 0 news, a Gemini recording of the original game. „Închide, că se duce!” is read by Piper. WORLD turns both into shouts by other people.
 - Everything in `SourceArt/Audio/foley` is rendered by `Tools/ref-export/audio-foley.mjs` from the cues above and from synthesis.
 
 Freesound recordings in use, all CC0 1.0: [67041](https://freesound.org/s/67041/), [71738](https://freesound.org/s/71738/), [151624](https://freesound.org/s/151624/), [170744](https://freesound.org/s/170744/), [174819](https://freesound.org/s/174819/), [189895](https://freesound.org/s/189895/), [249636](https://freesound.org/s/249636/), [348243](https://freesound.org/s/348243/), [362069](https://freesound.org/s/362069/), [363092](https://freesound.org/s/363092/), [401551](https://freesound.org/s/401551/), [401552](https://freesound.org/s/401552/), [401555](https://freesound.org/s/401555/), [401556](https://freesound.org/s/401556/), [401557](https://freesound.org/s/401557/), [401558](https://freesound.org/s/401558/), [420356](https://freesound.org/s/420356/), [435656](https://freesound.org/s/435656/), [445783](https://freesound.org/s/445783/), [451962](https://freesound.org/s/451962/), [452572](https://freesound.org/s/452572/), [468080](https://freesound.org/s/468080/), [497561](https://freesound.org/s/497561/), [518459](https://freesound.org/s/518459/), [520998](https://freesound.org/s/520998/), [522129](https://freesound.org/s/522129/), [543559](https://freesound.org/s/543559/), [546827](https://freesound.org/s/546827/), [548384](https://freesound.org/s/548384/), [558146](https://freesound.org/s/558146/), [584878](https://freesound.org/s/584878/), [592388](https://freesound.org/s/592388/), [612677](https://freesound.org/s/612677/), [612680](https://freesound.org/s/612680/), [680686](https://freesound.org/s/680686/), [697758](https://freesound.org/s/697758/), [717907](https://freesound.org/s/717907/), [724095](https://freesound.org/s/724095/), [778603](https://freesound.org/s/778603/), [801435](https://freesound.org/s/801435/), [811952](https://freesound.org/s/811952/), [813116](https://freesound.org/s/813116/), [859009](https://freesound.org/s/859009/), [871628](https://freesound.org/s/871628/), [877216](https://freesound.org/s/877216/).
@@ -74,8 +75,7 @@ A packaged game leaves them out even when they are imported, because `Config/Def
 
 | Line | Where | State |
 | --- | --- | --- |
-| „S-a dat apă!” | The quiet ending outside Scara B | No recording exists. The closest is `storyFree`, Mama's „A venit, mamă! Închid, că se duce.”, which is a telephone line with a different meaning. The game shows the caption. |
-| „Închide, că se duce!” | The answer from the stairwell | No recording exists. The game shows the caption. |
+| „S-a dat apă!” and „Închide, că se duce!” | The quiet ending outside Scara B | No actor has recorded them. The game plays the two processed voices described above. A speech recogniser understands both. Nobody has judged the acting. |
 | Ilie, Mara and the others beyond the 25 campaign lines | Panels, postgame, 1989 | The original has text only. See `written` in `src/audio/english.ts`. |
 | Miliția chatter during a pursuit | Patrol radio | Three recorded calls: `left`, `right`, `chase`. |
 | Engines | All 32 registrations | Four petrol, two diesel and two three-cylinder recordings exist. The other voices are built from them and synthesis. No model was recorded for the game. |
@@ -89,6 +89,12 @@ A packaged game leaves them out even when they are imported, because `Config/Def
 | Key art, medals, icons, maps and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
 | Map sheets in `SourceArt/UI/art` | Made for the original game | Drawn from the original's street data by the same script |
 | Paper, ration cards, stamps, Bakelite and tape in `SourceArt/UI/art` | Made for this project | Drawn by `SourceArt/UI/art.html` |
+
+## Vehicles
+
+Meshes, cockpits and prints in `SourceArt/Vehicles` are built by `Tools/blender/vehicles` from the shapes, sizes and paint that the original game draws in code. No downloaded model or photograph is involved. Badges, signs and dial faces are drawn by the original's own code through `Tools/ref-export/vehicles.mjs`. Number plates, tyre lettering and cassette labels are drawn by `Tools/ref-export/vehicles-prints.mjs` with fonts installed on the Mac that ran it (DIN Condensed and DIN Alternate). The repository holds the pictures, not the fonts. Published dimensions used for comparison are cited in [parity/cars.md](parity/cars.md).
+
+Car makers' names and badges appear as they do in the original. The project has no licence from their owners.
 
 ## World
 

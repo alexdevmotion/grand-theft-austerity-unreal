@@ -29,9 +29,9 @@ You need no Apple developer account. The app is signed to run locally.
 | `Tools/build-content.sh [area]` | Imports the art and builds the map. `--changed` skips areas whose inputs are the same |
 | `Tools/ue run` | Opens the editor |
 | `Tools/ue game /Game/Maps/Romania` | Plays without packaging |
-| `Tools/smoke.sh` | Compiles and runs the quick tests. Every landing on `main` runs it |
+| `Tools/smoke.sh` | Compiles and runs the quick tests. `main` moves only after it passes |
 | `Tools/ue test Austerity` | Runs every automated test |
-| `Tools/package.sh` | Makes the app in `Packages/`, checks its contents and launches it once |
+| `Tools/package.sh` | Makes the app in `Packages/`, checks its contents and launches it once. `--no-content` skips the import when `Content/` is already built |
 
 `Tools/ue` lets two engine processes run at a time on one Mac. Add `--heavy` to have the machine to yourself.
 

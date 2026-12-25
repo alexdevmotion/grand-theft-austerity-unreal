@@ -93,8 +93,14 @@ bool FUiInput::HandleKeyUpEvent(FSlateApplication& App, const FKeyEvent& Event)
 bool FUiInput::HandleAnalogInputEvent(FSlateApplication& App, const FAnalogInputEvent& Event)
 {
 	if (!Listening()) return false;
-	if (FMath::Abs(Event.GetAnalogValue()) > 0.35f && Event.GetKey().IsGamepadKey())
-		if (UAusterityControls* Controls = Stage->Controls()) Controls->NoteDevice(true);
+	if (Event.GetKey().IsGamepadKey())
+	{
+		// A worn stick rests off centre and a loose trigger never quite shuts. Only a push well past the player's own dead zone means the pad is in hand.
+		const FAusterityPreferences& Choices = UAusteritySettings::Read(Stage.Get());
+		const float Loose = FMath::Max3(Choices.LeftDeadZone, Choices.RightDeadZone, Choices.TriggerDeadZone);
+		if (FMath::Abs(Event.GetAnalogValue()) > FMath::Clamp(Loose + 0.2f, 0.4f, 0.9f))
+			if (UAusterityControls* Controls = Stage->Controls()) Controls->NoteDevice(true);
+	}
 	return Stage->Analog(Event.GetKey(), Event.GetAnalogValue());
 }
 

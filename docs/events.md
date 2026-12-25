@@ -13,7 +13,7 @@ What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` ne
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `foot.step` | Surface: `paving`, `wet`, `snow`, `gravel`, `grass`, `mud`, `sand`, `wood`, `terrazzo`, `metal`, `carpet`, `water` | Ground speed, m/s | One per heel contact. `None` lets audio trace the floor. |
-| `action` | The original's `CueKind`: `jump` `land` `swing` `punch` `heavy` `block` `parry` `dodge` `hurt` `scuffle` `switch` `empty` `charge` `scatter` `arc` `pulse` `shock` `repair` `glass` `doorOpen` `doorShut` `bell` `ironDraw` `ironSwing` `ironHit` `ironGuard` `flareDraw` `flareFire` `flareBloom` `flareLoad` `patrolAim` `patrolFire` `patrolImpact` `bearRoar` `bearSnarl` `bearSwipe` `bearHurt` `bowDraw` `bowShot` `arrowHit` `spray` `bottles` `returns` `serveBall` `setBall` `spikeBall` `sandBall` `beachPoint` `pushboat` `landboat` `buoy` `lifeguard` `wings` | Strength, 0 to 1. 0 means 1. | One per action. |
+| `action` | The original's `CueKind`: `jump` `land` `swing` `punch` `heavy` `block` `parry` `dodge` `hurt` `scuffle` `switch` `empty` `charge` `scatter` `arc` `pulse` `shock` `repair` `glass` `doorOpen` `doorShut` `bell` `ironDraw` `ironSwing` `ironHit` `ironGuard` `flareDraw` `flareFire` `flareBloom` `flareLoad` `patrolAim` `patrolFire` `patrolImpact` `bearRoar` `bearSnarl` `bearSwipe` `bearHurt` `bowDraw` `bowShot` `arrowHit` `spray` `bottles` `returns` `serveBall` `setBall` `spikeBall` `sandBall` `beachPoint` `pushboat` `landboat` `buoy` `lifeguard` `wings` | Strength, 0 to 1. 0 means 1. | One per action. `windup` is silent: somebody is about to hit `Target`, in `Value` seconds. The interface shows the guard key. |
 
 ## Vehicles
 
@@ -31,7 +31,7 @@ What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` ne
 | `vehicle.joint` | `joint`, `kerb`, `pothole`, `rail` | Speed, m/s | A wheel crossed an edge. |
 | `vehicle.tyre` | | 1 burst | |
 | `traffic` | `horn`, `long_horn`, `brakes`, `tram_bell`, `shout` | Style of the car | Somebody in traffic: a tap on the horn, a held horn, a hard stop, a tram ringing people off the rails, a driver shouting. `Source` is empty for cars that are only drawn. |
-| `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Story sends it at Scara B after the ending. |
+| `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Music, loudspeakers and gossip keep quiet that long. Story sends it at Scara B after the ending. |
 | `vehicle.takeover` | `civilian`, `militia` | Door: -1 left, 1 right | Somebody is getting into a car with a driver in it. `Source` is the car, `Target` the person. Whoever steers the car lets go of it. |
 | `vehicle.driver_out` | `civilian`, `militia` | Unreal yaw | The driver stands on the pavement at `Location`. `Target` is their body, or nothing when the car had none and the crowd may put somebody there. |
 | `vehicle.wiper` | | | The wipers turn round at the far end. |
@@ -57,10 +57,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door`. Pages: `tick` `pin` `denied` | Volume, 0 to 1. 0 means 1. | Bind the UI and the rules to these. Heard while the game is paused. |
-| `job` | `press` `power` `video` `taxi` `rally` | | A Planul cincinal job was finished. |
-| `tape` | `vhs1` to `vhs9` | 1 play, 0 stop | |
-| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
+| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door`. Pages: `tick` `pin` `denied` `map.open` `map.close` | Volume, 0 to 1. 0 means 1. | Bind the UI and the rules to these. Heard while the game is paused. `python3 Tools/audio/check-events.py` finds a name in the code that has no sound. |
 | `job` | `press` `power` `video` `taxi` `rally` | Seconds, turns or lei | A Planul cincinal job was finished. |
 | `tape` | `vhs1` to `vhs9`, `hit` | 1 play, 0 stop. For `hit` the damage | `hit` is a bump that wears the cassette during the video job. |
 | `plan.open` | `plan`, `night`, `tapes`, `city`, `protocol` | | The map and the pause menu open the book of jobs, night events, tapes, rumours and Ministry cars. Story answers with a `form` panel. |
@@ -95,6 +92,9 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
 | `story.riser` | Who signed the repair: `anica`, `ilie`, `block` | 3 | In 1989 the riser of Scara B has been repaired, or in 2039 the old elbow got its quarter turn. |
 | `story.after` | `bath` `laundry` `tap` `bank` `argument` | Visits so far | The player looked at something the ending has left behind. |
+| `story.trail` | A manhole (`plant` `victoriei` `ministry` `magheru` `dorobanti` `pool` `obor` `scara-b`), `book`, `copied`, `eased` | Degrees at Scara B | The player read a gauge or the valve book of the heating network, or eased the valve. |
+| `story.city` | `asked` `seated` `home` `gone`, `through`, `cut` `power` `stairs` | Seconds the power stays off for `cut`, crossings so far for `through` | The neighbour with a lift to the TV tower, the staircase during the broadcast and the power cut after it. |
+| `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
@@ -102,11 +102,18 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.heal` | | Health to add | Food, supper and the village table. |
 | `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
 | `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
+| `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
+| `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
+| `metro.enter` | | Station, 0 to 3 | Takes Ilie down the stairs of a station, for tests and menus. He pays the leu. |
+| `metro.board` | `pipera`, `imgb` | Station, 0 to 3 | The doors have shut and he is on the train. |
+| `metro.arrive`, `metro.alight` | | Station, 0 to 3 | His train has stopped there, and he has stepped onto the platform. |
 | `life.start` | The outing | | A day in 1989 has begun. |
 | `life.open` | `bag`, `bus` | | A menu or the map opens the bag or the bus ticket. |
 | `life.travel` | A stop's `key` in `stops` in `Data/story/life.json` | | The map asks for the bus. Story says why when it cannot come. |
 | `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
-| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. The campaign sends `life.blackout` too, from the end of the broadcast until the console. |
 | `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
 | `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
 | `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |
@@ -114,6 +121,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway`. From the coast, the pass, the metro and the water: the medal’s own id, `subway` `property` `forumKey` `doubles` `checkmate` `ringDance` `swimTime` `lakeTime` `seaTime` `tripleGold` `cable` `circuitBoard` `saved` `mountainBook` `cheese` `stageDriver` `passDriver` `raceGold` | For those, how much of it is done so far, or nothing for all of it | Something worth a medal was done. |
 | `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
+| `bout` | The cue: `guard` `counter` `combo` `break` `return` `canvas` `won`, or `None` | How close the blow is, 0 to 1 | Twenty times a second while a boxing match is on. `Text` is JSON: `rival`, `nick`, `round` from 1, `clock` in seconds, `own` and `theirs` 0 to 1. The corners go when it stops. |
 | `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 

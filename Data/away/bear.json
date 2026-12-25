@@ -1,0 +1,204 @@
+{
+ "space": "ref-m-yup-negz",
+ "about": "Rest pose of the bear, each joint relative to its parent.",
+ "bones": [
+  {
+   "name": "Pelvis",
+   "parent": -1,
+   "at": [
+    0,
+    0.84,
+    0.5
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": 0,
+   "at": [
+    0,
+    0.04,
+    -0.74
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": 1,
+   "at": [
+    0,
+    0.07,
+    -0.42
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": 2,
+   "at": [
+    0,
+    0.05,
+    -0.31
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": 3,
+   "at": [
+    0,
+    -0.055,
+    -0.11
+   ]
+  },
+  {
+   "name": "Teeth",
+   "parent": 3,
+   "at": [
+    0,
+    -0.086,
+    -0.41
+   ]
+  },
+  {
+   "name": "Ear-1",
+   "parent": 3,
+   "at": [
+    -0.163,
+    0.107,
+    -0.088
+   ]
+  },
+  {
+   "name": "Ear1",
+   "parent": 3,
+   "at": [
+    0.163,
+    0.107,
+    -0.088
+   ]
+  },
+  {
+   "name": "Eye-1",
+   "parent": 3,
+   "at": [
+    -0.111,
+    0.04,
+    -0.256
+   ]
+  },
+  {
+   "name": "Eye1",
+   "parent": 3,
+   "at": [
+    0.111,
+    0.04,
+    -0.256
+   ]
+  },
+  {
+   "name": "Fore-1",
+   "parent": 1,
+   "at": [
+    -0.215,
+    0.02,
+    -0.19
+   ]
+  },
+  {
+   "name": "Fore-1Knee",
+   "parent": 10,
+   "at": [
+    -0.02,
+    -0.38,
+    0.09
+   ]
+  },
+  {
+   "name": "Fore-1Foot",
+   "parent": 11,
+   "at": [
+    0.01,
+    -0.42,
+    -0.1
+   ]
+  },
+  {
+   "name": "Hind-1",
+   "parent": 0,
+   "at": [
+    -0.19,
+    -0.02,
+    0.04
+   ]
+  },
+  {
+   "name": "Hind-1Knee",
+   "parent": 13,
+   "at": [
+    -0.035,
+    -0.36,
+    -0.13
+   ]
+  },
+  {
+   "name": "Hind-1Foot",
+   "parent": 14,
+   "at": [
+    0.01,
+    -0.36,
+    0.19
+   ]
+  },
+  {
+   "name": "Fore1",
+   "parent": 1,
+   "at": [
+    0.215,
+    0.02,
+    -0.19
+   ]
+  },
+  {
+   "name": "Fore1Knee",
+   "parent": 16,
+   "at": [
+    0.02,
+    -0.38,
+    0.09
+   ]
+  },
+  {
+   "name": "Fore1Foot",
+   "parent": 17,
+   "at": [
+    -0.01,
+    -0.42,
+    -0.1
+   ]
+  },
+  {
+   "name": "Hind1",
+   "parent": 0,
+   "at": [
+    0.19,
+    -0.02,
+    0.04
+   ]
+  },
+  {
+   "name": "Hind1Knee",
+   "parent": 19,
+   "at": [
+    0.035,
+    -0.36,
+    -0.13
+   ]
+  },
+  {
+   "name": "Hind1Foot",
+   "parent": 20,
+   "at": [
+    -0.01,
+    -0.36,
+    0.19
+   ]
+  }
+ ]
+}

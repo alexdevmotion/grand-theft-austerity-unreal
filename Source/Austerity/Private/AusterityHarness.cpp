@@ -325,6 +325,7 @@ bool UAusterityHarness::Play(const FString& Script)
 	Name = FPaths::GetBaseFilename(File);
 	Limit = Number(*Root, TEXT("limit"), 900);
 	LoadLimit = Number(*Root, TEXT("load_limit"), 1800);
+	bStrict = Root->HasField(TEXT("strict"));
 	Steps = *List;
 	Begin();
 	return true;
@@ -348,6 +349,7 @@ void UAusterityHarness::Begin()
 		EventHandle = Events->On(NAME_None).AddWeakLambda(this, [this](const FAusterityEvent& Event)
 		{
 			Heard.Add({ Event.Name, Event.Id, Event.Value });
+			if (Event.Name == TEXT("toast")) Note(TEXT("the game says: ") + Event.Text);
 		});
 	Note(FString::Printf(TEXT("playing %s, results in %s"), *Name, *OutDir));
 }
@@ -409,7 +411,10 @@ bool UAusterityHarness::Tick(float)
 	if (Loading)
 	{
 		// The clocks stand still until the map has drawn a frame. Cold caches can hold that back for minutes.
-		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || !FApp::CanEverRender());
+		// The title covers the whole window, so there the map is never drawn.
+		const UGameViewportClient* Window = GetGameInstance()->GetGameViewportClient();
+		const bool bCovered = Window && Window->bDisableWorldRendering;
+		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || bCovered || !FApp::CanEverRender());
 		const double Taken = Now - LoadStart;
 		if (!bUp)
 		{
@@ -441,12 +446,13 @@ bool UAusterityHarness::Tick(float)
 			Step = Steps[Index]->AsObject();
 			StepStart = Now;
 			StepBegun = true;
-			Along = 0; StuckFor = 0; Backing = 0; Path.Reset();
+			Along = 0; StuckFor = 0; Backing = 0; Swerve = 0; Path.Reset();
 			if (const AActor* Player = PlayerActor()) StepOrigin = Player->GetActorLocation();
 		}
 		if (!Run(Now - StepStart, Dt)) return true;
 		StepBegun = false;
 		Index++;
+		if (bStrict && Failures.Num()) { Finish(); return false; }
 		// Anything that moves the world needs a frame before the next step looks at it.
 		if (Step->HasField(TEXT("teleport")) || Step->HasField(TEXT("start")) || Step->HasField(TEXT("take"))) return true;
 	}
@@ -464,6 +470,17 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	FString Word;
 	double Value = 0;
 
+	// After a drive the brake stays down until the car stands. Held any longer it would put the car in reverse.
+	if (bStopping)
+	{
+		IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle());
+		if (!Car || S.HasField(TEXT("drive"))) bStopping = false;
+		else if (FVector::DotProduct(Vehicle()->GetVelocity(), Vehicle()->GetActorForwardVector()) < 40)
+		{
+			bStopping = false;
+			Steer(*Car, FAusterityDriveInput(), Dt);
+		}
+	}
 	if (bFirst)
 	{
 		if (S.TryGetStringField(TEXT("note"), Word)) Note(Word);
@@ -526,6 +543,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	}
 
 	const double Seconds = Number(S, TEXT("seconds"), Number(S, TEXT("wait"), Number(S, TEXT("hold"), 0)));
+	// The picture is taken at the end of a frame. Stay until then, or the next step's jump would be in it.
+	if (S.HasField(TEXT("shot")) && Seconds <= 0 && (bFirst || FScreenshotRequest::IsScreenshotRequested())) return false;
 
 	// Keeps the car whole for the length of a step, to measure a run through street furniture.
 	if (S.HasField(TEXT("repair")))
@@ -568,7 +587,7 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
 		if (bArrived || bOver || bDone || StuckFor > 20)
 		{
-			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); }
+			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); bStopping = true; }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
 			if (bDone) Note(TEXT("ok: ") + Text(S, TEXT("because")));
 			else if (StuckFor > 20) Fail(TEXT("the automatic driver is stuck"));
@@ -660,7 +679,19 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	if (S.TryGetObjectField(TEXT("expect"), Inner))
 	{
 		FString Why;
-		if (Meets(**Inner, Why)) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
+		const bool bMet = Meets(**Inner, Why);
+		// A door can be blocked by somebody passing. "again" taps the keys once more every few seconds, as a player would.
+		if (const TSharedPtr<FJsonObject>* Again = nullptr; S.TryGetObjectField(TEXT("again"), Again))
+		{
+			const double Every = FMath::Max(Number(**Again, TEXT("every"), 6), 1.0), Before = Elapsed - Dt;
+			const bool bTap = FMath::FloorToInt(Elapsed / Every) > FMath::FloorToInt(FMath::Max(Before, 0.0) / Every);
+			for (const TSharedPtr<FJsonValue>& Key : (*Again)->GetArrayField(TEXT("keys")))
+			{
+				const FKey Tapped(*Key->AsString());
+				if (bTap && !bMet) Press(Tapped, true); else if (Down.Contains(Tapped)) Press(Tapped, false);
+			}
+		}
+		if (bMet) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
 		if (Elapsed < Number(S, TEXT("within"), 0)) return false;
 		Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 		Shot(FString::Printf(TEXT("failed-%d"), Index));
@@ -975,8 +1006,27 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		if (Gap < Nearest) { Nearest = Gap; Mark = Try; }
 	}
 	Along = Mark;
+	// Go round whatever is in the way, as far as the road allows, and slow down behind it if there is no room.
+	const auto Free = [&](double Aside)
+	{
+		FCollisionQueryParams Except(SCENE_QUERY_STAT(HarnessRoad), false, Actor);
+		if (const AActor* Player = PlayerActor()) Except.AddIgnoredActor(Player);
+		// Trams move as WorldDynamic, people as Pawn.
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
+		for (double Ahead = 450; Ahead < 900 + FMath::Max(Speed, 0.0) * 170; Ahead += 250)
+		{
+			const FTransform At = PathAt(Along + Ahead, Total);
+			const FVector Spot(At.TransformPositionNoScale(FVector(0, Aside, 0)).X, At.TransformPositionNoScale(FVector(0, Aside, 0)).Y, Here.Z + 60);
+			if (Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, FCollisionShape::MakeBox(FVector(130, 115, 45)), Except)) return false;
+		}
+		return true;
+	};
+	bool bRoom = false;
+	for (const double Aside : { Swerve, 0.0, 270.0, -270.0, 480.0, -480.0 })
+		if (Free(Aside)) { Swerve = Aside; bRoom = true; break; }
+	if (bRoom && Swerve != 0 && Free(0)) Swerve = 0;
 	const double Look = 500 + FMath::Max(Speed, 0.0) * 55;
-	const FVector Goal = PathAt(Along + Look, Total).GetLocation();
+	const FVector Goal = PathAt(Along + Look, Total).TransformPositionNoScale(FVector(0, Swerve, 0));
 	const FVector Local = Actor->GetActorTransform().InverseTransformPositionNoScale(Goal);
 	const double Bearing = FMath::Atan2(Local.Y, Local.X);
 	// Pure pursuit with a 2.5 m wheelbase and 0.6 rad of lock.
@@ -990,6 +1040,11 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		const double Corner = FMath::Sqrt(3.5 * 8 / FMath::Max(Bend, 0.02));
 		Target = FMath::Min(Target, FMath::Sqrt(Corner * Corner + 2 * 3.5 * FMath::Max(0.0, Ahead / 100 - 4)));
 	}
+	if (!bRoom) Target = FMath::Min(Target, 3.0);
+	// "halt" comes to rest at the end of the path instead of passing it.
+	const TSharedPtr<FJsonObject>* How = nullptr;
+	if (Step->TryGetObjectField(TEXT("drive"), How) && (*How)->HasField(TEXT("halt")))
+		Target = FMath::Min(Target, 1.2 + FMath::Sqrt(5 * FMath::Max(0.0, (Total - 500 - Along) / 100)));
 	FAusterityDriveInput Input;
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);

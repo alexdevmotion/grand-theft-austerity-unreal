@@ -1,0 +1,253 @@
+{
+	"about": "New in the remake: a neighbour who needs a lift, the staircase he opens for you during the broadcast, and the power cut that answers it. Every one of them can be ignored. Written for this version, not exported from the original. No recordings exist yet.",
+	"neighbour": {
+		"name": "Nea Costel",
+		"outfit": "factory",
+		"seed": 2131,
+		"at": {
+			"x": 620.4,
+			"y": 0,
+			"z": 24.6,
+			"yaw": -1.5708
+		},
+		"car": {
+			"style": 12,
+			"at": {
+				"x": 622.6,
+				"y": 0,
+				"z": 29.5,
+				"yaw": 3.14159
+			}
+		},
+		"home": {
+			"x": -189,
+			"y": 0,
+			"z": -165
+		},
+		"homeReach": 70
+	},
+	"stair": {
+		"fee": 20,
+		"calm": 12,
+		"rest": 25,
+		"ends": [
+			{
+				"x": -150,
+				"y": 0,
+				"z": -188.4,
+				"yaw": 3.14159,
+				"door": -187.04
+			},
+			{
+				"x": -150,
+				"y": 0,
+				"z": -166.0,
+				"yaw": 0,
+				"door": -167.33
+			}
+		]
+	},
+	"cut": {
+		"after": 4,
+		"seconds": 240,
+		"climb": 4.5,
+		"pocket": 5,
+		"fuse": {
+			"x": -282.72,
+			"y": 1.45,
+			"z": 230.4,
+			"yaw": -1.5708
+		}
+	},
+	"windows": [
+		{
+			"x": -212.94,
+			"y": 4.9,
+			"z": -142.77,
+			"yaw": -90
+		},
+		{
+			"x": -148.91,
+			"y": 4.9,
+			"z": -137.24,
+			"yaw": 180
+		},
+		{
+			"x": -176.95,
+			"y": 7.9,
+			"z": -137.28,
+			"yaw": 180
+		},
+		{
+			"x": -166.19,
+			"y": 13.9,
+			"z": -212.94,
+			"yaw": 0
+		},
+		{
+			"x": -182.09,
+			"y": 13.9,
+			"z": -212.94,
+			"yaw": 0
+		},
+		{
+			"x": -162.29,
+			"y": 4.9,
+			"z": -179.68,
+			"yaw": 90
+		},
+		{
+			"x": -212.94,
+			"y": 4.9,
+			"z": -115.62,
+			"yaw": -90
+		},
+		{
+			"x": -151.42,
+			"y": 7.9,
+			"z": -137.24,
+			"yaw": 180
+		},
+		{
+			"x": -212.94,
+			"y": 10.9,
+			"z": -167.13,
+			"yaw": -90
+		},
+		{
+			"x": -212.94,
+			"y": 4.9,
+			"z": -169.41,
+			"yaw": -90
+		},
+		{
+			"x": -182.56,
+			"y": 10.9,
+			"z": -168.72,
+			"yaw": 90
+		},
+		{
+			"x": -212.94,
+			"y": 4.9,
+			"z": -154.67,
+			"yaw": -90
+		},
+		{
+			"x": -182.56,
+			"y": 4.9,
+			"z": -168.58,
+			"yaw": 90
+		},
+		{
+			"x": -162.29,
+			"y": 13.9,
+			"z": -175.3,
+			"yaw": 90
+		},
+		{
+			"x": -240.56,
+			"y": 4.9,
+			"z": 230.0,
+			"yaw": 90
+		},
+		{
+			"x": -312.94,
+			"y": 10.9,
+			"z": 257.17,
+			"yaw": -90
+		},
+		{
+			"x": -312.94,
+			"y": 13.9,
+			"z": 251.76,
+			"yaw": -90
+		},
+		{
+			"x": -240.56,
+			"y": 13.9,
+			"z": 226.66,
+			"yaw": 90
+		},
+		{
+			"x": -270.94,
+			"y": 13.9,
+			"z": 255.94,
+			"yaw": 180
+		},
+		{
+			"x": -312.94,
+			"y": 10.9,
+			"z": 231.09,
+			"yaw": -90
+		},
+		{
+			"x": -312.94,
+			"y": 10.9,
+			"z": 220.95,
+			"yaw": -90
+		},
+		{
+			"x": -278.52,
+			"y": 13.9,
+			"z": 255.94,
+			"yaw": 180
+		}
+	],
+	"lines": {
+		"ask": {
+			"speaker": "Nea Costel",
+			"text": "Mergi la Televiziune? Stau fix peste drum de antenă. Ia Trabantul meu, că eu noaptea nu mai văd.",
+			"english": "Going to the TV station? I live right across from the aerial. Take my Trabant, I can’t see at night any more."
+		},
+		"seated": {
+			"speaker": "Nea Costel",
+			"text": "Ușurel cu dânsul. E de carton, dar are suflet.",
+			"english": "Go easy on it. It’s cardboard, but it has a soul."
+		},
+		"home": {
+			"speaker": "Nea Costel",
+			"text": "Aici stau. Dacă vin ăștia, bate la ușa verde. Scara dă în curtea antenei.",
+			"english": "This is me. If that lot turn up, knock on the green door. The stairs come out in the aerial’s yard."
+		},
+		"gone": {
+			"speaker": "Nea Costel",
+			"text": "Lasă, maică, iau tramvaiul. A zis că vine și ăla.",
+			"english": "Never mind, I’ll take the tram. That’s supposed to come too."
+		},
+		"through": {
+			"speaker": "Nea Costel",
+			"text": "Repede, prin scară! Și șterge-te pe picioare.",
+			"english": "Quick, through the stairs! And wipe your feet."
+		},
+		"again": {
+			"speaker": "Nea Costel",
+			"text": "Iar? La anul îți fac legitimație.",
+			"english": "Again? Next year I’ll have you a pass made."
+		},
+		"paid": {
+			"speaker": "Administratorul",
+			"text": "Douăzeci de lei, fond de rulment. Nu v-am văzut.",
+			"english": "Twenty lei, for the maintenance fund. I never saw you."
+		},
+		"cut": {
+			"speaker": "Nicușor Dănescu",
+			"text": "Au tăiat curentul în tot cartierul. Prea târziu, Ilie. Se uită toți pe geam, cu lumânarea.",
+			"english": "They’ve cut the power to the whole district. Too late, Ilie. They’re all at the windows with candles."
+		},
+		"stairs": {
+			"speaker": "Portarul",
+			"text": "Liftul merge cu programare. Scara merge cu genunchii.",
+			"english": "The lift runs by appointment. The stairs run on knees."
+		},
+		"fuse": {
+			"speaker": "Portarul",
+			"text": "Cine a pus siguranța? Acum ne vede toată strada!",
+			"english": "Who put the fuse back? Now the whole street can see us!"
+		},
+		"back": {
+			"speaker": "Mama",
+			"text": "A venit curentul! Sufl-o, că-i păcat de lumânare.",
+			"english": "The power’s back! Blow it out, it’s a waste of a candle."
+		}
+	}
+}
