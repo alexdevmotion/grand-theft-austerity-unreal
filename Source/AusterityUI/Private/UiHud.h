@@ -15,6 +15,7 @@ public:
 	virtual void Open() override;
 	virtual void Tick(float Seconds) override;
 	virtual void Paint(FUi& Ui) override;
+	virtual void PaintSubtitle(FUi& Ui) override;
 	virtual bool Locks() const override { return false; }
 	virtual ~FUiHud() override;
 
@@ -46,6 +47,13 @@ public:
 
 	FString Prompt;
 	float PromptAge = 0;
+	/** What the vehicle key does here. */
+	FString Boarding;
+	float BoardingAge = 0;
+
+	UAusterityState::FHands Hands;
+	/** Since something else was drawn. */
+	float DrawnAge = 100;
 	FString Toast;
 	float ToastAge = 0, ToastFor = 0;
 
@@ -57,6 +65,10 @@ public:
 
 	TSharedPtr<FJsonObject> Receipt;
 	float ReceiptAge = 0, ReceiptFor = 0;
+
+	/** Achievements waiting for their moment, and how long the first has been shown. */
+	TArray<FName> Medals;
+	float MedalAge = 0;
 
 	bool bDriving = false;
 	/** The cockpit has its own dials. */
@@ -81,7 +93,7 @@ private:
 	float NextLook = 0;
 	FDelegateHandle Handles[8];
 
-	void Look();
+	void Survey();
 	void Aim(FUi& Ui);
 	void OnObjective(const FAusterityObjective& Next);
 	void OnLine(const FAusterityLine& Next);
@@ -94,7 +106,8 @@ private:
 	void PaintMap(FUi& Ui);
 	void PaintDials(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
+	void PaintHands(FUi& Ui);
 	void PaintToast(FUi& Ui);
-	void PaintSubtitle(FUi& Ui);
+	void PaintMedal(FUi& Ui);
 	void PaintReceipt(FUi& Ui);
 };

@@ -9,7 +9,7 @@ namespace austerity_sim
 /// Bumped only when an existing struct changes. Every struct's `version` must equal it.
 pub const AUS_ABI_VERSION: u32 = 1
 /// Bumped when functions, structs or constants are added.
-pub const AUS_ABI_MINOR: u32 = 1
+pub const AUS_ABI_MINOR: u32 = 3
 
 /// The call did its work.
 pub const AUS_OK: i32 = 1
@@ -611,6 +611,59 @@ pub const AUS_EV_QUEUE_LOST: u32 = 84
 pub const AUS_EV_PART: u32 = 85
 /// Eight parts done. a: lei for AUS_POCKET_WORK, b: 1 for a perfect shift.
 pub const AUS_EV_SHIFT: u32 = 86
+/// A letter at the typewriter. a: AUS_KEY_*, b: line from 0.
+pub const AUS_EV_KEY: u32 = 90
+/// A switchboard tile was turned. a: sockets lit now, b: how many were before.
+pub const AUS_EV_TILE: u32 = 91
+/// A street job starts its clock. a: AUS_JOB_*. value: seconds it may take.
+pub const AUS_EV_RUN: u32 = 92
+/// A checkpoint, a copy delivered or a stop served. a: from 0, b: 1 if it was the last. value:
+/// seconds so far. The rally compares it with aus_job_split.
+pub const AUS_EV_RUN_GATE: u32 = 93
+/// The run is over without pay. a: AUS_LOST_*.
+pub const AUS_EV_RUN_LOST: u32 = 94
+/// A job is finished. a: AUS_JOB_*. value: the score for aus_jobs_file.
+pub const AUS_EV_JOB: u32 = 95
+/// The job went into the plan: save it. a: lei for AUS_POCKET_PAY, b: 1 a new best, 2 also the
+/// last of the five. value: the score as recorded.
+pub const AUS_EV_JOB_FILED: u32 = 96
+/// Something for the archive was found the first time. a: AUS_FOUND_*, b: tapes so far. value:
+/// 1 when it opened Radio 89,9.
+pub const AUS_EV_FOUND: u32 = 97
+/// The petrol run moved on. a: AUS_SUNDAY_*. value depends on it.
+pub const AUS_EV_SUNDAY: u32 = 100
+/// A night event moved on. a: AUS_NIGHT_* step, b: AUS_EVENT_*. value: seconds so far.
+pub const AUS_EV_NIGHT: u32 = 101
+/// The mountain rally moved on. a: AUS_PASS_*, b and value depend on it.
+pub const AUS_EV_PASS: u32 = 102
+/// A note on the tambal. a: AUS_NOTE_*, b: lane. value: seconds off, early below 0.
+pub const AUS_EV_NOTE: u32 = 103
+/// The tune is over. a: lei for AUS_POCKET_PAY, b: percent.
+pub const AUS_EV_CONCERT: u32 = 104
+/// The volleyball went on. a: AUS_VOLLEY_*, b depends on it.
+pub const AUS_EV_VOLLEY: u32 = 105
+/// The dance is over. a: percent.
+pub const AUS_EV_DANCE: u32 = 106
+/// In the water. a: AUS_SWIM_* step, b and value depend on it.
+pub const AUS_EV_SWIM: u32 = 107
+/// On the giant board. a: AUS_CHESS_*, b and value depend on it.
+pub const AUS_EV_CHESS: u32 = 108
+/// At the relay desk. a: AUS_DESK_*, b depends on it.
+pub const AUS_EV_RELAY_DESK: u32 = 109
+/// Entered in the summer or mountain book: save it. a: lei paid out or in, b: AUS_TRIP_*.
+/// value: stamps of the summer so far.
+pub const AUS_EV_TRIP: u32 = 110
+/// An achievement is earned: save the ledger. a: AUS_MERIT_*, b: how many so far.
+pub const AUS_EV_MERIT: u32 = 111
+/// The midnight circuit. a: AUS_MIDNIGHT_*, b: gate from 0. value: seconds.
+pub const AUS_EV_MIDNIGHT: u32 = 112
+/// A paper from a counter. a: AUS_PAPER_*, b: papers in order so far, 0 to 3. value: 1 when
+/// this one was new: save it.
+pub const AUS_EV_PAPER: u32 = 113
+/// The car is as new: aus_vehicle damage back to 0, health 100. Save it.
+pub const AUS_EV_REPAIRED: u32 = 114
+/// A metro train arrives at the next station. a: its direction.
+pub const AUS_EV_TRAIN: u32 = 115
 
 //# Story
 
@@ -1600,4 +1653,1228 @@ pub struct AusShiftView {
     pub bonus: i32
     pub net: i32
     pub reserved: [f64; 2]
+}
+
+//# Planul cincinal
+
+pub const AUS_JOB_PRESS: u32 = 0
+pub const AUS_JOB_POWER: u32 = 1
+pub const AUS_JOB_VIDEO: u32 = 2
+pub const AUS_JOB_TAXI: u32 = 3
+pub const AUS_JOB_RALLY: u32 = 4
+pub const AUS_JOB_COUNT: u32 = 5
+pub const AUS_KEY_RIGHT: u32 = 0
+pub const AUS_KEY_WRONG: u32 = 1
+/// The word is complete.
+pub const AUS_KEY_LINE: u32 = 2
+/// Out of time: the word starts again.
+pub const AUS_KEY_CENSORED: u32 = 3
+/// Left the car, or a chase or mission began.
+pub const AUS_LOST_CANCELLED: u32 = 1
+pub const AUS_LOST_TIME: u32 = 2
+pub const AUS_LOST_TAPE: u32 = 3
+/// Arg of aus_jobs_find: a tape 0 to 7, or one of these.
+pub const AUS_FOUND_ORANGES: u32 = 8
+pub const AUS_FOUND_SPEED: u32 = 9
+pub const AUS_FOUND_PROTOCOL: u32 = 10
+pub const AUS_FOUND_ANNEX: u32 = 11
+pub const AUS_TAPE_COUNT: u32 = 8
+/// A gate counts within this distance, m. The taxi bay is 9 m.
+pub const AUS_GATE_RADIUS: f64 = 12.0
+pub const AUS_TAXI_RADIUS: f64 = 9.0
+/// Passengers get in and out below this speed, m/s.
+pub const AUS_TAXI_SPEED: f64 = 1.8
+
+/// Three censored words on the front page: PAINE, CURENT and LIBERTATE without the accents.
+/// The clock of a word starts with its first right letter.
+@repr(C) @derive(Copy)
+pub struct AusPressState {
+    pub size: u32
+    pub version: u32
+    /// Word from 0, 3 when done, and letters right so far.
+    pub row: u32
+    pub letters: u32
+    pub strikes: u32
+    pub reserved_flags: u32
+    /// Seconds for this word, and seconds left, 0 while it waits.
+    pub limit: f64
+    pub left: f64
+    pub elapsed: f64
+    pub reserved: [f64; 3]
+}
+
+/// Twelve tiles in rows of four. Current comes in on the left of tile 4 and must leave on the
+/// right of tiles 3, 7 and 11.
+@repr(C) @derive(Copy)
+pub struct AusBoardState {
+    pub size: u32
+    pub version: u32
+    /// Open sides of each tile: 1 up, 2 right, 4 down, 8 left.
+    pub tiles: [u32; 12]
+    pub selected: u32
+    pub turns: u32
+    /// Bit per tile with current, and per socket: lift, kitchen, television.
+    pub live: u32
+    pub sockets: u32
+    pub done: u32
+    pub reserved_flags: u32
+    pub reserved: [f64; 2]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusRunInput {
+    pub size: u32
+    pub version: u32
+    /// In the driver's seat, and no chase, mission or event began.
+    pub ready: u32
+    /// The driver presses the throttle or the brake, or the car does 2 m/s: this starts the clock.
+    pub moving: u32
+    /// Taxi, for one step: everyone for this stop is out or in and the door is shut. At each stop
+    /// the last passenger leaves first, then the next one gets in. Ask with the horn.
+    pub served: u32
+    pub stars: i32
+    /// Car to the current gate, m.
+    pub goal: f64
+    pub reserved: [f64; 3]
+}
+
+/// The video, taxi and rally jobs.
+@repr(C) @derive(Copy)
+pub struct AusRunState {
+    pub size: u32
+    pub version: u32
+    /// AUS_JOB_*.
+    pub job: u32
+    /// Gate or stop ahead. Video: 3 means lose the Militia.
+    pub index: u32
+    pub started: u32
+    /// 0 going on, 1 finished, else 1 + AUS_LOST_*.
+    pub result: u32
+    pub time: f64
+    pub limit: f64
+    /// Taxi: lei off the tip for damage. Tip as it stands.
+    pub penalty: f64
+    pub tips: f64
+    /// Video: percent of the tape that is still good.
+    pub tape: f64
+    /// Seconds at each gate passed.
+    pub splits: [f64; 5]
+    pub reserved: [f64; 4]
+}
+
+/// The plan's file: survives a new campaign.
+@repr(C) @derive(Copy)
+pub struct AusJobsState {
+    pub size: u32
+    pub version: u32
+    /// Bit per AUS_JOB_* done, and per AUS_FOUND_* found.
+    pub done: u32
+    pub found: u32
+    /// Seconds, turns of the switchboard, or lei for the taxi. 0 before the first.
+    pub best: [f64; 5]
+    pub reserved: [f64; 3]
+}
+
+/// Where the state's car is in the rally. Unreal axes, m and radians.
+@repr(C) @derive(Copy)
+pub struct AusPace {
+    pub size: u32
+    pub version: u32
+    pub x: f64
+    pub y: f64
+    pub yaw: f64
+    pub reserved: f64
+}
+
+//# Duminica pe sosea
+
+pub const AUS_SUNDAY_NONE: u32 = 0
+/// Phases of AusSundayState.
+pub const AUS_SUNDAY_QUEUE: u32 = 1
+pub const AUS_SUNDAY_PUMP: u32 = 2
+pub const AUS_SUNDAY_DRIVE: u32 = 3
+/// Further steps in AUS_EV_SUNDAY. The plate is for the other Sunday. value: 1 if it is odd.
+pub const AUS_SUNDAY_WRONG_DAY: u32 = 4
+/// Ilie's turn at the pump. value: litres the trip needs.
+pub const AUS_SUNDAY_TURN: u32 = 5
+pub const AUS_SUNDAY_FLOW: u32 = 6
+/// At least five litres. value: litres so far.
+pub const AUS_SUNDAY_MINIMUM: u32 = 7
+/// Off he goes. value: litres in the tank.
+pub const AUS_SUNDAY_LEAVE: u32 = 8
+/// 1.5 L left.
+pub const AUS_SUNDAY_LOW: u32 = 9
+/// No charge for these three: left the car or it broke down, stars, no fuel left.
+pub const AUS_SUNDAY_CANCELLED: u32 = 10
+pub const AUS_SUNDAY_INTERRUPTED: u32 = 11
+pub const AUS_SUNDAY_EMPTY: u32 = 12
+/// Pass value to AUS_POCKET_SUNDAY.
+pub const AUS_SUNDAY_DELIVERED: u32 = 13
+/// Satul Nou, for even plates.
+pub const AUS_ROUTE_VILLAGE: u32 = 0
+/// Casa Scinteii, for odd plates.
+pub const AUS_ROUTE_PRESS: u32 = 1
+/// How close to the parcel's address, m, and how slow, m/s.
+pub const AUS_SUNDAY_RADIUS: f64 = 13.0
+pub const AUS_SUNDAY_SPEED: f64 = 2.0
+
+@repr(C) @derive(Copy)
+pub struct AusSundayInput {
+    pub size: u32
+    pub version: u32
+    /// In the car that joined the queue, and it still runs.
+    pub driving: u32
+    /// The Dacia from Dad's savings book.
+    pub family: u32
+    pub stars: i32
+    pub reserved_flags: u32
+    /// Since the last step, m.
+    pub moved: f64
+    pub speed: f64
+    /// Sideways angle of the car, radians.
+    pub slip: f64
+    /// Engine load, 0 to 1.
+    pub load: f64
+    /// 0 to 100.
+    pub car_health: f64
+    /// To the address, m.
+    pub goal: f64
+    pub reserved: [f64; 2]
+}
+
+/// The queue at PECO, the pump and the delivery.
+@repr(C) @derive(Copy)
+pub struct AusSundayState {
+    pub size: u32
+    pub version: u32
+    /// AUS_SUNDAY_NONE, _QUEUE, _PUMP or _DRIVE.
+    pub phase: u32
+    /// AUS_ROUTE_*.
+    pub route: u32
+    pub flowing: u32
+    /// No visible damage since the start, for the bonus.
+    pub clean: u32
+    /// Cars ahead of Ilie.
+    pub ahead: u32
+    pub low: u32
+    /// Seconds since he joined.
+    pub age: f64
+    pub litres: f64
+    pub remaining: f64
+    pub metres: f64
+    pub car_health: f64
+    pub reserved: [f64; 3]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusSundayBill {
+    pub size: u32
+    pub version: u32
+    /// Lei: fee, fuel at 9 a litre, no scratches, Dad's Dacia, and what is left.
+    pub fee: i32
+    pub fuel: i32
+    pub clean: i32
+    pub family: i32
+    pub net: i32
+    /// Litres the trip needs without hurry.
+    pub budget: i32
+}
+
+//# Night events
+
+/// Take the Ministry van and lose the patrols.
+pub const AUS_EVENT_MOTORCADE: u32 = 0
+/// Fifteen floating speakers in three banks.
+pub const AUS_EVENT_SOUND_CHECK: u32 = 1
+/// One lap of the ring road through 32 gates.
+pub const AUS_EVENT_CIRCUIT: u32 = 2
+/// Steps in AUS_EV_NIGHT. The clock starts.
+pub const AUS_NIGHT_START: u32 = 0
+/// In the van: AUS_EV_STARS follows with 4.
+pub const AUS_NIGHT_SEATED: u32 = 1
+/// A gate passed or a bank cleared.
+pub const AUS_NIGHT_GATE: u32 = 2
+/// value: seconds. Pay aus_night_prize.
+pub const AUS_NIGHT_WON: u32 = 3
+pub const AUS_NIGHT_LOST: u32 = 4
+/// Walked or drove away before it counted.
+pub const AUS_NIGHT_LEFT: u32 = 5
+pub const AUS_CIRCUIT_GATES: u32 = 32
+/// Metres from a gate, and from the steelworks to get clear.
+pub const AUS_CIRCUIT_RADIUS: f64 = 11.5
+pub const AUS_MOTORCADE_CLEAR: f64 = 650.0
+
+@repr(C) @derive(Copy)
+pub struct AusNightInput {
+    pub size: u32
+    pub version: u32
+    pub driving: u32
+    /// Motorcade: the car he drives is the van, and the van still runs.
+    pub in_van: u32
+    pub van_runs: u32
+    /// Between street and seat, fallen or knocked down.
+    pub busy: u32
+    pub stars: i32
+    /// Sound check: speakers lit in this step.
+    pub hits: u32
+    pub speed: f64
+    /// To the van, the stand or the next gate, m.
+    pub goal: f64
+    /// From the steelworks, m.
+    pub away: f64
+    pub reserved: [f64; 3]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusNightState {
+    pub size: u32
+    pub version: u32
+    /// AUS_EVENT_*.
+    pub event: u32
+    /// 0 going on, else AUS_NIGHT_WON, _LOST or _LEFT.
+    pub result: u32
+    /// Motorcade: in the van. Circuit: under way.
+    pub started: u32
+    /// Gate ahead or bank on show, from 0.
+    pub stage: u32
+    /// Speakers lit in this bank, of 3, 5 and 7, and in all.
+    pub lit: u32
+    pub count: u32
+    pub time: f64
+    /// Seconds before the next bank rises.
+    pub wait: f64
+    pub reserved: [f64; 4]
+}
+
+/// A speaker of the sound check, from the stand, m. It lights when a shot passes within
+/// 1.18 m of its middle, 1.35 m for the scatter emitter. Arc jumps to the nearest dark one in
+/// the clear within 5.7 m, twice.
+@repr(C) @derive(Copy)
+pub struct AusLamp {
+    pub size: u32
+    pub version: u32
+    pub right: f64
+    pub up: f64
+    pub ahead: f64
+}
+
+//# The mountain rally
+
+pub const AUS_COURSE_DAM: u32 = 0
+pub const AUS_COURSE_TUNNEL: u32 = 1
+pub const AUS_COURSE_HAIRPINS: u32 = 2
+pub const AUS_COURSE_FULL: u32 = 3
+pub const AUS_COURSE_COUNT: u32 = 4
+pub const AUS_MAX_SECTORS: u32 = 24
+/// Steps in AUS_EV_PASS. The flag drops.
+pub const AUS_PASS_GO: u32 = 0
+/// b: sector from 0. value: hundredths of a second against the best, 0 without one.
+pub const AUS_PASS_SPLIT: u32 = 1
+/// b: AUS_MEDAL_*. value: lei for AUS_POCKET_PAY.
+pub const AUS_PASS_FINISH: u32 = 2
+/// Off the road or 29 m behind his best: turn round.
+pub const AUS_PASS_WRONG: u32 = 3
+pub const AUS_MEDAL_BRONZE: u32 = 1
+pub const AUS_MEDAL_SILVER: u32 = 2
+pub const AUS_MEDAL_GOLD: u32 = 3
+pub const AUS_TURN_LEFT: i32 = -1
+pub const AUS_TURN_STRAIGHT: i32 = 0
+pub const AUS_TURN_RIGHT: i32 = 1
+pub const AUS_BEND_EASY: u32 = 0
+pub const AUS_BEND_MEDIUM: u32 = 1
+pub const AUS_BEND_TIGHT: u32 = 2
+pub const AUS_BEND_HAIRPIN: u32 = 3
+/// The dam, the tunnel, a village or the finish.
+pub const AUS_BEND_LANDMARK: u32 = 4
+
+/// One course of the A.C.R. on the Transfagarasan. `s` is metres along the road centreline from
+/// the start of the pass.
+@repr(C) @derive(Copy)
+pub struct AusPassState {
+    pub size: u32
+    pub version: u32
+    /// AUS_COURSE_*.
+    pub course: u32
+    pub sectors: u32
+    /// Sectors done.
+    pub done: u32
+    /// On the road and in order.
+    pub valid: u32
+    pub wrong: u32
+    /// AUS_MEDAL_* once finished.
+    pub medal: u32
+    pub start: f64
+    pub end: f64
+    /// Next time control, m.
+    pub next: f64
+    pub s: f64
+    /// Furthest point reached in order.
+    pub high: f64
+    pub countdown: f64
+    pub seconds: f64
+    pub penalty: f64
+    /// Seconds off the road.
+    pub away: f64
+    /// Hundredths at each time control, and those of the best run. Write `best` after
+    /// aus_pass_begin. Copy `tape` over the record if aus_pass_better says so.
+    pub tape: [u32; 24]
+    pub best: [u32; 24]
+    pub reserved: [f64; 4]
+}
+
+/// What the co-driver says. Say `voice` once for each `number`.
+@repr(C) @derive(Copy)
+pub struct AusPaceNote {
+    pub size: u32
+    pub version: u32
+    /// 0 when there is nothing to say.
+    pub present: u32
+    /// Number of the note on the road, 34 for the finish.
+    pub number: u32
+    /// Line to say, 0 to 25, in the order of `paceLines` in the original's src/carpati/notes.ts:
+    /// passLeftShort, passRightShort, passLeftLong, passRising, passRightCloses, passDam,
+    /// passRightOpen, passLeftTight, passRightLong, passRightTight, passLeftCloses, passLongOpen,
+    /// passLeftOpen, passTunnel, passPortal, passSummit, passDownhill, passBrakeLeft,
+    /// passBrakeRight, passKeepLeft, passKeepRight, passLeftEasy, passRightEasy, passLower,
+    /// passVillage, passFinish.
+    pub voice: u32
+    /// AUS_TURN_*.
+    pub turn: i32
+    /// AUS_BEND_*.
+    pub bend: u32
+    pub reserved_flags: u32
+    pub at: f64
+    pub distance: f64
+}
+
+//# Hora tramvaielor
+
+pub const AUS_NOTE_PERFECT: u32 = 0
+pub const AUS_NOTE_GOOD: u32 = 1
+/// Nobody played it.
+pub const AUS_NOTE_MISS: u32 = 2
+/// The wrong key, or no note near.
+pub const AUS_NOTE_WRONG: u32 = 3
+/// Seconds either side of a note that count, and that are perfect.
+pub const AUS_NOTE_WINDOW: f64 = 0.22
+pub const AUS_NOTE_PERFECT_WINDOW: f64 = 0.098
+/// Whole tune with the count-in and the last chord, s. Two beats a bar, 120 a minute.
+pub const AUS_CONCERT_SECONDS: f64 = 44.0
+
+@repr(C) @derive(Copy)
+pub struct AusConcertState {
+    pub size: u32
+    pub version: u32
+    /// Next note.
+    pub index: u32
+    pub total: u32
+    pub hits: u32
+    pub perfect: u32
+    pub slips: u32
+    pub streak: u32
+    pub best_streak: u32
+    pub finished: u32
+    /// Hits less half of the slips, of all notes, 0 to 100.
+    pub percent: u32
+    /// Lei: 135 for 100, 100 from 85, 60 from 65, 30 from 45.
+    pub prize: i32
+    pub time: f64
+    pub reserved: [f64; 3]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusNote {
+    pub size: u32
+    pub version: u32
+    /// 0 A, 1 S, 2 D, 3 Space.
+    pub lane: u32
+    /// MIDI pitches.
+    pub pitch: u32
+    pub bass: u32
+    pub reserved_flags: u32
+    pub time: f64
+}
+
+//# Beach volleyball
+
+/// Strokes of a player. A clip is 0 to 1 in `player_phase` and meets the ball at 0.55.
+pub const AUS_STROKE_READY: u32 = 0
+pub const AUS_STROKE_SERVE: u32 = 1
+/// Dana's or Ana's set.
+pub const AUS_STROKE_SWING: u32 = 2
+pub const AUS_STROKE_DIG: u32 = 3
+pub const AUS_STROKE_SPIKE: u32 = 4
+/// Steps in AUS_EV_VOLLEY. The first three are contacts, with the player in b.
+pub const AUS_VOLLEY_SERVE: u32 = 0
+pub const AUS_VOLLEY_SET: u32 = 1
+pub const AUS_VOLLEY_SPIKE: u32 = 2
+/// The ball lands. b: 1 when the point is Ilie's.
+pub const AUS_VOLLEY_POINT: u32 = 3
+/// First to five. b: 1 when Ilie and Dana won.
+pub const AUS_VOLLEY_MATCH: u32 = 4
+/// He pressed well: b is the stroke he will play. value: 0 to 1, perfect above 0.85.
+pub const AUS_VOLLEY_READY: u32 = 5
+/// He pressed too early or too late: press again.
+pub const AUS_VOLLEY_WAIT: u32 = 6
+
+/// Court axes, m from the middle of the net: x across, y along with Ilie's half above 0, z up.
+/// Players: 0 Ilie, 1 Dana, 2 Mircea, 3 Ana.
+@repr(C) @derive(Copy)
+pub struct AusVolleyState {
+    pub size: u32
+    pub version: u32
+    pub ours: u32
+    pub theirs: u32
+    /// Player who serves: 0 or 2.
+    pub server: u32
+    /// Waiting for the serve. Ilie serves with aus_volley_tap.
+    pub waiting: u32
+    pub done: u32
+    /// Rallies played, contacts in this one, and points in a row for Ilie.
+    pub rallies: u32
+    pub combo: u32
+    pub streak: u32
+    pub digs: u32
+    pub spikes: u32
+    /// The ball is on its way to `to`, who plays `stroke`.
+    pub flying: u32
+    pub to: u32
+    pub stroke: u32
+    /// 0 when `to` cannot get there in time.
+    pub viable: u32
+    /// His stroke is chosen: 0, or AUS_STROKE_DIG or _SPIKE.
+    pub armed: u32
+    /// 1 while a press counts: the ring is green.
+    pub green: u32
+    pub serving: u32
+    pub attack: u32
+    /// Side he last leant to, -1, 0 or 1. The ball goes there.
+    pub aim: i32
+    pub player_stroke: [u32; 4]
+    pub reserved_flags: u32
+    pub player_x: [f64; 4]
+    pub player_y: [f64; 4]
+    pub player_speed: [f64; 4]
+    pub player_phase: [f64; 4]
+    /// Height of the jump.
+    pub player_jump: [f64; 4]
+    pub ball: [f64; 3]
+    /// Where the receiver must stand.
+    pub mark_x: f64
+    pub mark_y: f64
+    /// Seconds to the contact, and how long before it the ring turns green.
+    pub left: f64
+    pub window: f64
+    pub from: [f64; 3]
+    pub goal: [f64; 3]
+    pub span: f64
+    pub elapsed: f64
+    /// Timing of his press, 0 to 1.
+    pub quality: f64
+    /// Seconds until play goes on after a point.
+    pub pause: f64
+    pub rest: f64
+    pub reserved: [f64; 3]
+}
+
+//# Disco Ring
+
+/// Before the first beat, for free. Other grades are AUS_NOTE_*.
+pub const AUS_NOTE_EARLY: u32 = 4
+pub const AUS_DANCE_STEPS: u32 = 34
+/// Sixteen bars at 128 beats a minute, s.
+pub const AUS_DANCE_SECONDS: f64 = 30.0
+
+@repr(C) @derive(Copy)
+pub struct AusDanceState {
+    pub size: u32
+    pub version: u32
+    pub good: u32
+    pub perfect: u32
+    pub errors: u32
+    pub streak: u32
+    pub best_streak: u32
+    pub finished: u32
+    /// Steps on the beat less half of the errors, of all steps, 0 to 100. 65 earns the stamp.
+    pub percent: u32
+    pub reserved_flags: u32
+    /// Grade of each step: 0 to come, else 1 + AUS_NOTE_*.
+    pub grades: [u32; 34]
+    pub time: f64
+    pub reserved: [f64; 3]
+}
+
+//# Swimming and rowing
+
+pub const AUS_SWIM_FREE: u32 = 0
+/// Six buoys by the beach.
+pub const AUS_SWIM_SCHOOL: u32 = 1
+/// Twelve buoys on the lagoon, by boat.
+pub const AUS_SWIM_LAGOON: u32 = 2
+/// Fourteen buoys round the wreck, by boat.
+pub const AUS_SWIM_REGATTA: u32 = 3
+/// Steps in AUS_EV_SWIM. A buoy rounded, b from 0.
+pub const AUS_SWIM_MARK: u32 = 0
+/// All of them. value: seconds. Pay aus_swim_prize and put him ashore.
+pub const AUS_SWIM_FINISH: u32 = 1
+/// Stroke on time. b: strokes in a row. value: seconds of push.
+pub const AUS_SWIM_GOOD: u32 = 2
+pub const AUS_SWIM_EARLY: u32 = 3
+pub const AUS_SWIM_LATE: u32 = 4
+/// Feet on the sand: walk on.
+pub const AUS_SWIM_SHORE: u32 = 5
+/// Against the floats, the hull or the bank.
+pub const AUS_SWIM_EDGE: u32 = 6
+/// He floats from this depth, m, and stands again below 0.17 m.
+pub const AUS_SWIM_DEPTH: f64 = 0.82
+
+@repr(C) @derive(Copy)
+pub struct AusSwimInput {
+    pub size: u32
+    pub version: u32
+    /// Crawl, or strong strokes.
+    pub fast: u32
+    /// Oars in the water.
+    pub brake: u32
+    /// Forward alone also steers to the next buoy.
+    pub guided: u32
+    pub reserved_flags: u32
+    /// Stick, -1 to 1: right, and forward.
+    pub right: f64
+    pub forward: f64
+    /// Camera and body, radians, and the body's speed, m/s.
+    pub view_yaw: f64
+    pub yaw: f64
+    pub speed: f64
+    /// Water under him, m.
+    pub depth: f64
+    /// Room to the nearest edge, m, and the way from it as a unit vector.
+    pub room: f64
+    pub away_x: f64
+    pub away_y: f64
+    /// His place, in the level's metres: Unreal's X and Y divided by 100.
+    pub x: f64
+    pub y: f64
+    pub reserved: [f64; 3]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusSwimState {
+    pub size: u32
+    pub version: u32
+    /// AUS_SWIM_FREE to _REGATTA.
+    pub trial: u32
+    pub boat: u32
+    pub finished: u32
+    pub started: u32
+    /// Next buoy, from 0.
+    pub index: u32
+    pub fast: u32
+    /// Rowing backwards.
+    pub reverse: u32
+    /// Good strokes in a row.
+    pub chain: u32
+    pub cycle: i32
+    pub struck: i32
+    pub time: f64
+    /// Phase of the stroke, 0 to 1. Good presses fall before 0.161 or from 0.89.
+    pub phase: f64
+    pub effort: f64
+    /// From wading, 0, to swimming, 1.
+    pub afloat: f64
+    /// Rudder to the right, -1 to 1.
+    pub steer: f64
+    pub drive: f64
+    /// Seconds left of the push from a good stroke.
+    pub push: f64
+    pub warned: f64
+    /// Give the body this heading and velocity.
+    pub yaw: f64
+    pub velocity_x: f64
+    pub velocity_y: f64
+    pub reserved: [f64; 3]
+}
+
+//# Giant chess
+
+/// Steps in AUS_EV_CHESS. A piece moves. b: from + 64 * to. value: 1 when it is white's.
+pub const AUS_CHESS_MOVE: u32 = 0
+/// Mate. b: the study.
+pub const AUS_CHESS_WON: u32 = 1
+/// This move does not force mate. b: 0 stalemate, 1 no check, 2 the king escapes, 3 another
+/// answer. value: that answer as from + 64 * to. The board starts again by itself.
+pub const AUS_CHESS_FAILED: u32 = 2
+/// Nothing there to pick, or out of reach.
+pub const AUS_CHESS_REFUSED: u32 = 3
+pub const AUS_CHESS_STUDIES: u32 = 3
+pub const AUS_CHESS_MEN: u32 = 8
+pub const AUS_MAN_NONE: u32 = 0
+pub const AUS_MAN_PAWN: u32 = 1
+pub const AUS_MAN_KNIGHT: u32 = 2
+pub const AUS_MAN_BISHOP: u32 = 3
+pub const AUS_MAN_ROOK: u32 = 4
+pub const AUS_MAN_QUEEN: u32 = 5
+pub const AUS_MAN_KING: u32 = 6
+
+/// Squares count from a1, 0, along the rank to h8, 63.
+@repr(C) @derive(Copy)
+pub struct AusChessState {
+    pub size: u32
+    pub version: u32
+    pub study: u32
+    /// Moves still allowed.
+    pub left: u32
+    pub won: u32
+    /// The side to move is in check.
+    pub check: u32
+    /// AUS_MAN_*, 1 for white, and the square.
+    pub man: [u32; 8]
+    pub white: [u32; 8]
+    pub at: [i32; 8]
+    pub cursor: i32
+    /// Square of the piece in hand, or -1.
+    pub selected: i32
+    /// The move on show, or -1. The piece slides for 0.41 s from `slide_time`.
+    pub slide_from: i32
+    pub slide_to: i32
+    pub slide_white: u32
+    pub retry: u32
+    /// Black's answer to come, or -1.
+    pub reply_from: i32
+    pub reply_to: i32
+    /// The move Dorin suggests, or -1.
+    pub hint_from: i32
+    pub hint_to: i32
+    pub time: f64
+    pub slide_time: f64
+    pub retry_time: f64
+    pub reserved: [f64; 3]
+}
+
+//# The relay desk at Vidraru
+
+/// Steps in AUS_EV_RELAY_DESK. b: the lamp pressed.
+pub const AUS_DESK_HIT: u32 = 0
+pub const AUS_DESK_MISS: u32 = 1
+pub const AUS_DESK_ROUND: u32 = 2
+/// Three rounds. b: lei for AUS_POCKET_PAY.
+pub const AUS_DESK_DONE: u32 = 3
+/// Seconds of the cable car between the waterfall and the lake.
+pub const AUS_CABLE_SECONDS: f64 = 46.0
+/// Lei for the ticket. Free with the rescue case or on the way back.
+pub const AUS_CABLE_FARE: i32 = 5
+
+@repr(C) @derive(Copy)
+pub struct AusDeskState {
+    pub size: u32
+    pub version: u32
+    pub pattern: [u32; 5]
+    pub round: u32
+    /// Lamps to repeat in this round, and how many are right so far.
+    pub length: u32
+    pub pointer: u32
+    pub hits: u32
+    pub strikes: u32
+    /// The desk is showing the pattern: wait.
+    pub calling: u32
+    pub done: u32
+    /// Lamp alight, 0 to 3, or -1.
+    pub lamp: i32
+    pub pressed: i32
+    pub pay: i32
+    pub reserved_flags: u32
+    pub time: f64
+    pub flash: f64
+    pub error: f64
+    pub reserved: [f64; 3]
+}
+
+//# Bears on the Transfagarasan
+
+pub const AUS_BEAR_ROAM: u32 = 0
+/// Up on its hind legs, for about a second.
+pub const AUS_BEAR_WARN: u32 = 1
+pub const AUS_BEAR_CHARGE: u32 = 2
+pub const AUS_BEAR_FLEE: u32 = 3
+/// Bits of AusBearState.cue, for this step only.
+pub const AUS_BEAR_ROARS: u32 = 1
+pub const AUS_BEAR_SNARLS: u32 = 2
+pub const AUS_BEAR_SWIPES: u32 = 4
+/// The swipe lands. On foot: aus_fight_defend with 16. By car: AUS_BEAR_DENT of its health, or
+/// 0.045 for a heavy vehicle, and a push of 0.85 m/s, or 0.12.
+pub const AUS_BEAR_HITS: u32 = 8
+pub const AUS_BEAR_BITE: f64 = 16.0
+pub const AUS_BEAR_DENT: f64 = 0.115
+/// Awake at once. Wake those nearest within 172 m, but not in sight: 27 m on arrival, 74 m
+/// later. Let one rest beyond 214 m. A dead bear's den stays empty for 75 s.
+pub const AUS_BEAR_PACK: u32 = 36
+pub const AUS_BEAR_WAKE: f64 = 172.0
+pub const AUS_BEAR_REST: f64 = 214.0
+
+@repr(C) @derive(Copy)
+pub struct AusPackInput {
+    pub size: u32
+    pub version: u32
+    /// Ilie may be hunted. Not at a counter, in the cable car, during a rally or a night event,
+    /// indoors, in the two fenced yards, in the tunnel, in the water, dead or just rescued.
+    pub quarry: u32
+    pub driving: u32
+    pub car_speed: f64
+    /// Ilie or the middle of his car, m, and his height above the ground.
+    pub x: f64
+    pub y: f64
+    pub lift: f64
+    pub reserved: [f64; 2]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusPackState {
+    pub size: u32
+    pub version: u32
+    /// Bears that warn or charge.
+    pub hunters: u32
+    /// Nonzero once the first warning was given.
+    pub warned: u32
+    pub time: f64
+    pub next_strike: f64
+    pub next_roar: f64
+    pub next_snarl: f64
+    pub next_display: f64
+    pub next_prowl: f64
+    pub reserved: [f64; 2]
+}
+
+/// What the engine sees of one bear.
+@repr(C) @derive(Copy)
+pub struct AusBearInput {
+    pub size: u32
+    pub version: u32
+    /// Stunned, knocked down or falling.
+    pub helpless: u32
+    /// 1.8 m ahead it is wet or more than 3.4 m higher or lower.
+    pub blocked: u32
+    pub x: f64
+    pub y: f64
+    /// Nearest point of the car's body, or Ilie.
+    pub target_x: f64
+    pub target_y: f64
+    /// 0 to 100. Below 24 it runs, at 0 it is dead.
+    pub health: f64
+    pub reserved: [f64; 2]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusBearState {
+    pub size: u32
+    pub version: u32
+    /// 0 for an empty place in the pack.
+    pub awake: u32
+    /// AUS_BEAR_ROAM to _FLEE.
+    pub mood: u32
+    /// Its number in the pack, and that of its den.
+    pub slot: u32
+    pub den: u32
+    /// AUS_BEAR_ROARS and others.
+    pub cue: u32
+    pub dead: u32
+    /// At least 21 m from the road, so that it browses beside it.
+    pub den_x: f64
+    pub den_y: f64
+    pub goal_x: f64
+    pub goal_y: f64
+    pub since: f64
+    pub until: f64
+    /// The swipe, 0 to 1. It lands at 0.46.
+    pub swipe: f64
+    pub next_swipe: f64
+    /// Turn the body to this, and speed it up to the velocity by `accel` m/s2.
+    pub yaw: f64
+    pub velocity_x: f64
+    pub velocity_y: f64
+    pub accel: f64
+    pub reserved: [f64; 2]
+}
+
+//# Summer and mountain book
+
+/// A holiday pass: 62 lei, 28 after a paid shift. It covers the room, the disco and the boats.
+pub const AUS_TRIP_PASS: u32 = 0
+/// The key of room 208 in the sand, then Catalin at the Obelisk: 24 lei.
+pub const AUS_TRIP_KEY: u32 = 1
+pub const AUS_TRIP_KEY_BACK: u32 = 2
+/// Hotel Forum, 12 lei: full health and a minute of sprint.
+pub const AUS_TRIP_ROOM: u32 = 3
+/// Radio Vacanta, 1 leu.
+pub const AUS_TRIP_DEDICATION: u32 = 4
+/// Entry to Disco Ring, 3 lei.
+pub const AUS_TRIP_DISCO: u32 = 5
+/// A dance. arg: percent. The first with 65 pays 32 lei.
+pub const AUS_TRIP_DANCE: u32 = 6
+/// An hour with a boat, 3 lei.
+pub const AUS_TRIP_BOAT: u32 = 7
+/// A swimming or rowing trial. arg: AUS_SWIM_*, value: seconds. 22, 35 or 72 lei the first
+/// time, and 15 for the first gold.
+pub const AUS_TRIP_TRIAL: u32 = 8
+/// A chess study solved. arg: 0 to 2. 12 lei the first time.
+pub const AUS_TRIP_CHESS: u32 = 9
+/// The volleyball is won. 45 lei the first time.
+pub const AUS_TRIP_VOLLEY: u32 = 10
+/// All five stamps of the summer: 55 lei, once.
+pub const AUS_TRIP_SUMMER: u32 = 11
+/// Road book at the mountain desks. arg: 0 A.C.R. gate, 1 Vidraru, 2 the chalet or the upper
+/// cable station, 3 Salvamont or the lower one, 4 Cartisoara. The fifth stamp pays 55 lei.
+pub const AUS_TRIP_STAMP: u32 = 12
+/// Cable car. arg: 1 up, 0 down. 5 lei, or free with the rescue case or the stamped return.
+pub const AUS_TRIP_CABLE: u32 = 13
+/// The hikers. arg: 1 take the case at Salvamont, 2 give it to Ina, 3 tell Aurel: 72 lei.
+pub const AUS_TRIP_RESCUE: u32 = 14
+/// Leana's cheese. arg: 0 take it, 1 bring it to the chalet: 58 lei.
+pub const AUS_TRIP_CHEESE: u32 = 15
+/// At the chalet. arg: 0 bean soup 7 lei, 42 health, 1 bilberry tea 3 lei, 65 s of sprint.
+pub const AUS_TRIP_CHALET: u32 = 16
+/// The relay desk at Vidraru. arg: AusDeskState.pay.
+pub const AUS_TRIP_DESK: u32 = 17
+/// A postcard to Tanti Anica, 2 lei. arg: 0 to 3.
+pub const AUS_TRIP_POSTCARD: u32 = 18
+/// Her answer at home: a cake.
+pub const AUS_TRIP_ANSWER: u32 = 19
+/// Bread in Cartisoara, 4 lei. It uses the coupon of the Alimentara.
+pub const AUS_TRIP_BREAD: u32 = 20
+/// A stage of the mountain rally. arg: lei from AUS_PASS_FINISH.
+pub const AUS_TRIP_RALLY: u32 = 21
+pub const AUS_TRIP_COUNT: u32 = 22
+
+@repr(C) @derive(Copy)
+pub struct AusTripState {
+    pub size: u32
+    pub version: u32
+    pub pass: u32
+    pub forum: u32
+    /// 1 found, 2 given back.
+    pub key: u32
+    /// Bit for each chess study.
+    pub mates: u32
+    pub volley_wins: u32
+    /// Best dance, percent.
+    pub dance: u32
+    pub summer: u32
+    pub dedications: u32
+    /// Best times in hundredths, by AUS_SWIM_*. The first is unused.
+    pub trials: [u32; 4]
+    /// Stamps of the summer, 0 to 5.
+    pub stamps: u32
+    /// Bit for each mountain desk.
+    pub road_book: u32
+    /// Steps of the rescue done, 0 to 3.
+    pub rescue: u32
+    /// The way down is paid by Salvamont.
+    pub free_return: u32
+    /// The cheese is with Ilie.
+    pub cheese: u32
+    pub deliveries: u32
+    pub crossings: u32
+    pub desks: u32
+    /// 1 + the postcard sent, and whether she answered.
+    pub letter: u32
+    pub answered: u32
+    pub reserved: [u32; 8]
+}
+
+//# Accidents
+
+/// What a car ran into, for aus_crash_severity.
+pub const AUS_HIT_WALL: u32 = 0
+pub const AUS_HIT_CAR: u32 = 1
+pub const AUS_HIT_PERSON: u32 = 2
+pub const AUS_HIT_BEAR: u32 = 3
+/// Crates, drums and cones.
+pub const AUS_HIT_PROP: u32 = 4
+/// A lamp post that is already down.
+pub const AUS_HIT_FALLEN: u32 = 5
+/// A sign, a fence or a stall that gives way. It has a `resistance`, 0 to 1.
+pub const AUS_HIT_BREAKABLE: u32 = 6
+/// Health a car loses at severity 1, of 100.
+pub const AUS_CRASH_HEALTH: f64 = 53.0
+/// Above this Ilie's crash is an offence: one star more.
+pub const AUS_CRASH_OFFENCE: f64 = 0.46
+/// Above this another driver is dazed for twice the severity in seconds, 0.35 to 2.1.
+pub const AUS_CRASH_DAZE: f64 = 0.16
+
+pub const AUS_BODY_PASSERBY: u32 = 0
+pub const AUS_BODY_OFFICER: u32 = 1
+pub const AUS_BODY_ILIE: u32 = 2
+pub const AUS_BODY_BEAR: u32 = 3
+
+/// A car touches somebody on foot. Level axes, m and radians.
+@repr(C) @derive(Copy)
+pub struct AusKnockInput {
+    pub size: u32
+    pub version: u32
+    /// AUS_BODY_*.
+    pub body: u32
+    /// Already falling.
+    pub falling: u32
+    /// Speed at which they meet along the contact, m/s.
+    pub closing: f64
+    pub car_x: f64
+    pub car_y: f64
+    pub car_yaw: f64
+    pub car_velocity_x: f64
+    pub car_velocity_y: f64
+    /// The contact, and which way the person looked.
+    pub hit_x: f64
+    pub hit_y: f64
+    pub yaw: f64
+    pub reserved: f64
+}
+
+@repr(C) @derive(Copy)
+pub struct AusKnock {
+    pub size: u32
+    pub version: u32
+    /// 0 for a touch without effect.
+    pub hurt: u32
+    /// Off the feet. Else a stumble.
+    pub falls: u32
+    /// Health lost, of 100. For Ilie: aus_fight_hurt.
+    pub damage: f64
+    /// Seconds without control, and seconds on the ground.
+    pub stunned: f64
+    pub down: f64
+    /// The fall: speed up, level velocity to add, and turn. Gravity 19 m/s2 suits it.
+    pub up: f64
+    pub push_x: f64
+    pub push_y: f64
+    /// The body turns to this and spins on, rad/s, over this shoulder: 1 or -1.
+    pub yaw: f64
+    pub spin: f64
+    pub side: f64
+    pub reserved: f64
+}
+
+//# Errands in Bucharest
+
+/// Papers from the two counters.
+pub const AUS_PAPER_TICKET: u32 = 0
+pub const AUS_PAPER_INVOICE: u32 = 1
+pub const AUS_PAPER_CERTIFICATE: u32 = 2
+pub const AUS_PAPER_DUPLICATE: u32 = 3
+/// The wrong counter first: a receipt for bananas.
+pub const AUS_PAPER_BANANAS: u32 = 4
+/// Steps in AUS_EV_MIDNIGHT.
+pub const AUS_MIDNIGHT_START: u32 = 0
+pub const AUS_MIDNIGHT_GATE: u32 = 1
+pub const AUS_MIDNIGHT_FINISH: u32 = 2
+/// A finish in the best time so far: save it.
+pub const AUS_MIDNIGHT_BEST: u32 = 3
+pub const AUS_MIDNIGHT_LEFT: u32 = 4
+/// The first gate is also the last.
+pub const AUS_MIDNIGHT_GATES: u32 = 7
+
+/// What the other ledgers do not hold. Save it.
+@repr(C) @derive(Copy)
+pub struct AusCityState {
+    pub size: u32
+    pub version: u32
+    /// Papers in order, 0 to 3. The certificate halves the time of repairs.
+    pub file: u32
+    /// The evening signal was found on the television at home: channel 7.
+    pub tuned: u32
+    /// Best concert on the tambal, percent.
+    pub concert: u32
+    /// Five-star pursuits from the Garage that he escaped.
+    pub escapes: u32
+    /// Best time on each course of the mountain rally, hundredths. 0 before the first.
+    pub courses: [u32; 4]
+    /// Next gate of the midnight circuit, or -1.
+    pub gate: i32
+    pub reserved_flags: u32
+    pub seconds: f64
+    /// Best circuit, s. 0 before the first.
+    pub best: f64
+    /// Repair by the road, 0 to 1.
+    pub repair: f64
+    pub reserved: [f64; 5]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusCityInput {
+    pub size: u32
+    pub version: u32
+    pub driving: u32
+    /// T is held, beside or in a damaged car that stands below 1.25 m/s.
+    pub repairing: u32
+    pub spanner: u32
+    pub reserved_flags: u32
+    /// Ilie or his car, m.
+    pub x: f64
+    pub y: f64
+    pub reserved: [f64; 2]
+}
+
+//# Metro
+
+/// Between two stations, m, and seconds from one departure to the next.
+pub const AUS_TRAIN_SPAN: f64 = 360.0
+pub const AUS_TRAIN_CYCLE: f64 = 36.0
+
+@repr(C) @derive(Copy)
+pub struct AusTrainState {
+    pub size: u32
+    pub version: u32
+    /// 1 towards Pipera, -1 towards the depot.
+    pub direction: i32
+    /// The doors let people through.
+    pub boarding: u32
+    /// Seconds since it arrived. It leaves at 18.
+    pub phase: f64
+    /// 0 closed, 1 open.
+    pub doors: f64
+    /// From the station it left, m.
+    pub metres: f64
+    pub speed: f64
+    /// Seconds until people can board.
+    pub wait: f64
+    pub reserved: [f64; 2]
+}
+
+//# Achievements
+
+/// Story. Read Mara's bill outside the Ministry.
+pub const AUS_MERIT_SHIFT: u32 = 0
+/// The stolen meter is through the cordon.
+pub const AUS_MERIT_BACKUP: u32 = 1
+/// The Party pool on state television.
+pub const AUS_MERIT_BROADCAST: u32 = 2
+/// The hot water is diverted.
+pub const AUS_MERIT_HOUSE: u32 = 3
+/// Combat. The finisher of a three-hit combo. AUS_FEAT_COMBO.
+pub const AUS_MERIT_COMBO: u32 = 4
+/// A strike deflected in time. AUS_FEAT_PARRY.
+pub const AUS_MERIT_PARRY: u32 = 5
+/// A hit with each of the three emitters. AUS_FEAT_PULSE and others.
+pub const AUS_MERIT_SPECTRUM: u32 = 6
+/// All three rounds at Luna Park. AUS_FEAT_CONTENDER.
+pub const AUS_MERIT_CONTENDER: u32 = 7
+/// Vehicles. The wheel taken from a civilian. AUS_FEAT_TAKEOVER.
+pub const AUS_MERIT_TAKEOVER: u32 = 8
+/// A patrol car or van taken. AUS_FEAT_PATROL.
+pub const AUS_MERIT_PATROL: u32 = 9
+/// 160 km/h.
+pub const AUS_MERIT_REDLINE: u32 = 10
+/// A five-star Garage pursuit escaped.
+pub const AUS_MERIT_GETAWAY: u32 = 11
+/// City life. The certificate of existence, 3 papers.
+pub const AUS_MERIT_PAPER: u32 = 12
+/// Six relays.
+pub const AUS_MERIT_RELAYS: u32 = 13
+/// Eight video tapes.
+pub const AUS_MERIT_TAPES: u32 = 14
+/// Five street jobs.
+pub const AUS_MERIT_JOBS: u32 = 15
+/// Routes. Four stops on the outer ring.
+pub const AUS_MERIT_JOURNEY: u32 = 16
+/// The midnight circuit.
+pub const AUS_MERIT_MIDNIGHT: u32 = 17
+/// The state rally record, 57 s, beaten.
+pub const AUS_MERIT_RALLY: u32 = 18
+/// The outer circuit. AUS_FEAT_CIRCUIT.
+pub const AUS_MERIT_CIRCUIT: u32 = 19
+/// Bucharest in 1989. A ration parcel after waiting in line.
+pub const AUS_MERIT_PROVISIONS: u32 = 20
+/// Eight parts right in one shift.
+pub const AUS_MERIT_NORM: u32 = 21
+/// Four newspapers dated.
+pub const AUS_MERIT_CALENDAR: u32 = 22
+/// Three neighbours served at the Ignat meal.
+pub const AUS_MERIT_FEAST: u32 = 23
+/// Free time. The evening signal on the television.
+pub const AUS_MERIT_TUNING: u32 = 24
+/// A plate for the neighbour at No. 17.
+pub const AUS_MERIT_SUPPER: u32 = 25
+/// 45 percent on the tambal.
+pub const AUS_MERIT_FESTIVAL: u32 = 26
+/// Eight landmark postcards.
+pub const AUS_MERIT_ALBUM: u32 = 27
+/// Memories. Four metro stations.
+pub const AUS_MERIT_SUBWAY: u32 = 28
+/// Four owners with their lost property.
+pub const AUS_MERIT_PROPERTY: u32 = 29
+/// Eight landmarks photographed.
+pub const AUS_MERIT_PRINTS: u32 = 30
+/// The red Dacia from the savings draw.
+pub const AUS_MERIT_PRIZE: u32 = 31
+/// Seaside. The hotel key returned.
+pub const AUS_MERIT_FORUM_KEY: u32 = 32
+/// The volleyball match.
+pub const AUS_MERIT_DOUBLES: u32 = 33
+/// Three chess problems.
+pub const AUS_MERIT_CHECKMATE: u32 = 34
+/// 65 percent at the Disco Ring.
+pub const AUS_MERIT_RING_DANCE: u32 = 35
+/// On the water. The swimming school.
+pub const AUS_MERIT_SWIM_TIME: u32 = 36
+/// The lake slalom.
+pub const AUS_MERIT_LAKE_TIME: u32 = 37
+/// The sea regatta.
+pub const AUS_MERIT_SEA_TIME: u32 = 38
+/// Three gold times on the water.
+pub const AUS_MERIT_TRIPLE_GOLD: u32 = 39
+/// Fagaras mountains. The cable car.
+pub const AUS_MERIT_CABLE: u32 = 40
+/// The relay desk at Vidraru.
+pub const AUS_MERIT_CIRCUIT_BOARD: u32 = 41
+/// The hikers rescued.
+pub const AUS_MERIT_SAVED: u32 = 42
+/// Five stamps in the road book.
+pub const AUS_MERIT_MOUNTAIN_BOOK: u32 = 43
+/// Transfagarasan. A delivery to the chalet.
+pub const AUS_MERIT_CHEESE: u32 = 44
+/// A timed mountain stage.
+pub const AUS_MERIT_STAGE_DRIVER: u32 = 45
+/// The full mountain rally.
+pub const AUS_MERIT_PASS_DRIVER: u32 = 46
+/// Gold on all four courses.
+pub const AUS_MERIT_RACE_GOLD: u32 = 47
+pub const AUS_MERIT_COUNT: u32 = 48
+
+/// Feats only the engine sees at the moment they happen, for aus_merit_feat.
+pub const AUS_FEAT_COMBO: u32 = 0
+pub const AUS_FEAT_PARRY: u32 = 1
+pub const AUS_FEAT_CONTENDER: u32 = 2
+pub const AUS_FEAT_TAKEOVER: u32 = 3
+pub const AUS_FEAT_PATROL: u32 = 4
+pub const AUS_FEAT_CIRCUIT: u32 = 5
+pub const AUS_FEAT_PROVISIONS: u32 = 6
+pub const AUS_FEAT_NORM: u32 = 7
+pub const AUS_FEAT_PULSE: u32 = 8
+pub const AUS_FEAT_SCATTER: u32 = 9
+pub const AUS_FEAT_ARC: u32 = 10
+pub const AUS_FEAT_COUNT: u32 = 11
+
+/// One ledger for all games on this machine. A new story never takes anything away.
+@repr(C) @derive(Copy)
+pub struct AusMeritState {
+    pub size: u32
+    pub version: u32
+    /// Earned so far, and 1 + the last one.
+    pub count: u32
+    pub last: u32
+    /// Progress. aus_merit_progress counts it.
+    pub marks: [u32; 48]
+    pub reserved: [f64; 2]
+}
+
+@repr(C) @derive(Copy)
+pub struct AusMeritInput {
+    pub size: u32
+    pub version: u32
+    /// 0 for a Garage run, which starts in the middle of the story.
+    pub campaign: u32
+    pub driving: u32
+    /// m/s, and his place, m.
+    pub speed: f64
+    pub x: f64
+    pub y: f64
+    pub reserved: f64
 }

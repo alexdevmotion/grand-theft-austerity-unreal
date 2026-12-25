@@ -1,0 +1,35 @@
+# People
+
+Status: `missing`, `partial`, `playable` or `verified`. A row counts only with proof that ran.
+
+The stage is a set of short scenes inside the game: `Tools/ue game /Engine/Maps/Entry -PeopleStage=<lineup|faces|moves|player|fight|car|all>`, and `-PeopleStage=town` on `/Game/Maps/Romania`. It logs a line for every check and puts its pictures in `Saved/People`.
+
+| Feature | Original | Status | Proof |
+| --- | --- | --- | --- |
+| 18 people on one 53-bone skeleton with clothes, hair and hats, four levels of detail | `src/models/people` | playable | Stage `lineup` and `faces` |
+| 103 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
+| Walk, run, sprint, steps, vault, climb, jump, wade | `src/locomotion.ts` | playable | Stage `player` |
+| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player` |
+| Combinations, heavy blows, guard, parry, counter, dodge | `src/action.ts` | playable | Stage `fight`, test `Austerity.People.Fight` |
+| Pulse, Scatter, Arc, spanner, signal pistol | `src/combat/arsenal.ts`, `signal.ts` | playable | Stage `fight` |
+| Health, recovery, going down and getting up | `src/action.ts` | playable | Stage `fight` |
+| Getting in and out on both sides, pulling a driver out, hands on the wheel | `src/motor.ts` `Transfer`, `src/takeover.ts` | partial | Stage `car` |
+| Passers-by on the pavements: stroll, cross, wait, queue, sit, chat, sweep, shelter, watch from balconies | `src/life/footpath.ts`, `queue.ts` | partial | Stage `town` |
+| Drivers with bodies in the nearest cars | | partial | Stage `town` |
+| Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | partial | Compiled, not staged |
+| Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | partial | Stage `faces`. Lips not checked against a playing line |
+| Bow and bear spray | `src/combat/hunting.ts` | missing | |
+| Automatic cover | not in the original | missing | The pose exists, nothing asks for it |
+
+## How the moves work
+
+`Data/people/moves.bin` holds every clip as global bone turns relative to the bind pose, 30 frames a second, once for men and once for women. `UAusterityBody` samples and blends them natively, so one file serves every height and there is nothing to import. The price is that they are not `UAnimSequence` assets: Sequencer and Persona cannot open them. Cutscenes ask for them by name with `IAusterityPerson::PlayGesture`.
+
+`Data/people/gestures.json` lists the names that story lines may use, the clip each one plays and the prop it needs. A clip name that is not listed works too.
+
+## For the other areas
+
+- An officer's swing starts with `PlayGesture("punch", 0)`. The blow should arrive 0.35 s later, which gives the player time to parry.
+- `IAusterityVehicle::SetDriver(kind, body)` is called by the crowd for the nearest 14 cars, so a pulled-out driver is somebody.
+- Hands look for a component tagged `SteeringWheel` and fall back to a rim in front of the seat.
+- `Person` must be set before `FinishSpawning`. `crowd-0` to `crowd-9` are ten different passers-by.

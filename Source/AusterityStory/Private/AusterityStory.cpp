@@ -3,6 +3,10 @@
 #include "AusterityAxes.h"
 #include "AusterityEvents.h"
 #include "AusterityInterfaces.h"
+#include "AusterityLife.h"
+#include "AusterityMerits.h"
+#include "AusterityNight.h"
+#include "AusterityPlan.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
 #include "Engine/World.h"
@@ -28,6 +32,21 @@ UAusterityStory* UAusterityStory::Get(const UObject* Context)
 
 TStatId UAusterityStory::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UAusterityStory, STATGROUP_Tickables); }
 FName UAusterityStory::Stage() const { return FStoryScript::StageName(Rules.State.stage); }
+UAusterityLife* UAusterityStory::Life() const { return UAusterityLife::Get(this); }
+
+bool UAusterityStory::IsRestricted() const
+{
+	if (!bRunning) return false;
+	switch (Rules.State.stage)
+	{
+	case AUS_STAGE_ESCAPE:
+	case AUS_STAGE_EVADE:
+	case AUS_STAGE_HOLD:
+	case AUS_STAGE_GATE:
+	case AUS_STAGE_DESK: return true;
+	default: return Rules.State.upstairs == 1;
+	}
+}
 
 void UAusterityStory::OnWorldBeginPlay(UWorld& World)
 {
@@ -55,9 +74,26 @@ void UAusterityStory::Deinitialize()
 
 void UAusterityStory::OnSession(const FAusterityEvent& Event)
 {
-	if (Event.Id == TEXT("continue") && Continue()) return;
-	if (Event.Id == TEXT("story") || Event.Id == TEXT("new") || Event.Id == TEXT("continue")) Begin();
-	else Stop();
+	// A menu in the running level asks for "outing:line". The title loads the level again with "?Start=outing?Outing=line".
+	const FString Id = Event.Id.ToString();
+	FString Kind = Id, Route;
+	if (!Id.Split(TEXT(":"), &Kind, &Route) && Event.Name == TEXT("session.start"))
+		if (const TCHAR* Asked = GetWorld()->URL.GetOption(TEXT("Outing="), nullptr)) Route = Asked;
+
+	const bool bCity = Kind != TEXT("title") && Kind != TEXT("course");
+	UAusterityMerits::Get(this)->Open(bCity);
+	UAusterityPlan* Plan = UAusterityPlan::Get(this);
+	UAusterityNight* Night = UAusterityNight::Get(this);
+	Plan->Open(bCity);
+	Night->Open(bCity);
+	if (Kind == TEXT("continue") && Continue()) return;
+	if (Kind == TEXT("story") || Kind == TEXT("new") || Kind == TEXT("continue")) return Begin();
+	Stop();
+	if (Kind != TEXT("outing") && Kind != TEXT("job") && Kind != TEXT("night")) return;
+	const FName Place(Route);
+	if (Plan->QuickStart(Place) || Night->QuickStart(Place) || Life()->BeginOuting(Place)) return;
+	// "outing" alone goes back to the last one.
+	if (!Life()->ResumeOuting()) Life()->BeginOuting(TEXT("line"));
 }
 
 // ---- Starting, stopping and arriving ----
@@ -77,6 +113,7 @@ void UAusterityStory::Begin()
 		Car = Yellow;
 		BuildSet();
 		StoryWorld::PutOnFoot(this, Home.At, Home.Yaw);
+		Life()->Join(nullptr);
 		Present(false);
 	});
 }
@@ -102,6 +139,7 @@ bool UAusterityStory::Continue()
 void UAusterityStory::Stop()
 {
 	Arrival.Cancel();
+	Life()->Stop();
 	Notice.Reset();
 	if (bRunning && State())
 	{
@@ -160,15 +198,6 @@ void UAusterityStory::BuildSet()
 	Screen->Priority = 20;
 	Points.Add(Screen);
 
-	Points.Add(AAusterityStoryPoint::Spawn(World, TEXT("noticeboard"), Places.Read(TEXT("stations"), TEXT("landing")).At + FVector(0, 0, 130),
-		[this] {
-			if (Rules.State.stage != AUS_STAGE_FREE || StoryWorld::IsDriving(this)) return FString();
-			return FString(Rules.State.supply == AUS_SUPPLY_BLOCK && Rules.RelayCount() >= 3 ? TEXT("Dă și la vecini") : TEXT("Warm up"));
-		},
-		[this] {
-			if (Rules.State.supply == AUS_SUPPLY_BLOCK && Rules.RelayCount() >= 3) Share();
-			else WarmUp();
-		}));
 	const TArray<FStoryPose> Fountains = Places.List(TEXT("fountains"));
 	for (int32 I = 0; I < Fountains.Num(); I++)
 	{
@@ -238,10 +267,12 @@ void UAusterityStory::Tick(float Seconds)
 		}
 	}
 	PlayCoda(Seconds);
+	if (bSaveDue && !bApplying) Checkpoint();
 	if (Notice && !State()->HasPanel() && !StoryWorld::IsDriving(this))
 	{
 		Revision = 1;
-		State()->OpenPanel(TEXT("accounting"), StoryJson::Text(StoryPanels::Accounting(Rules, Notice->Minutes, Notice->Fines, 0, 0, Revision)),
+		const FPlanArchive& Archive = UAusterityPlan::Get(this)->Archive;
+		State()->OpenPanel(TEXT("accounting"), StoryJson::Text(StoryPanels::Accounting(Rules, Notice->Minutes, Notice->Fines, Archive.Annexes(), Archive.Tapes(), Revision)),
 			FAusterityPanelResult());
 		State()->bPlayerLocked = true;
 		Notice.Reset();
@@ -710,6 +741,7 @@ void UAusterityStory::UpdateObjective()
 	const uint32 Now = Rules.State.stage;
 	const FStoryBeat& Beat = Script.Beat(Now, Rules.State.supply);
 	FAusterityObjective Next;
+	const TOptional<FAusterityObjective> Errand = IsRestricted() ? TOptional<FAusterityObjective>() : Life()->Errand(Rules.State.stage != AUS_STAGE_FREE);
 	Next.Id = Stage();
 	Next.Act = Script.Acts.IsValidIndex(Beat.Act) ? Script.Acts[Beat.Act] : FString();
 	Next.Title = Beat.Title;
@@ -729,8 +761,9 @@ void UAusterityStory::UpdateObjective()
 			Rules.World.tower_distance > AUS_HOLD_RADIUS ? TEXT("Return to the tower!") : TEXT("Stay within 55 m. Dodge shots or use cover."));
 	else if (Now == AUS_STAGE_PETITION && StoryWorld::IsDriving(this))
 		Next.Hint = TEXT("Drive to Alimentara. Or park, get out with F and press B for the bus.");
+	if (Errand) Next = *Errand;
 	const FAusterityObjective& Shown = State()->Objective();
-	if (Shown.Id == Next.Id && Shown.Title == Next.Title && Shown.Hint == Next.Hint && FMath::Abs(Shown.Progress - Next.Progress) < 0.004f
+	if (Shown.Id == Next.Id && Shown.Act == Next.Act && Shown.Title == Next.Title && Shown.Hint == Next.Hint && FMath::Abs(Shown.Progress - Next.Progress) < 0.004f
 		&& FVector::DistSquared(Shown.Marker, Next.Marker) < 2500)
 		return;
 	State()->SetObjective(Next);
@@ -744,6 +777,7 @@ TSharedRef<FJsonObject> UAusterityStory::Capture() const
 	const APawn* Pawn = StoryWorld::Player(this);
 	Out->SetObjectField(TEXT("rules"), Rules.Save());
 	Out->SetBoolField(TEXT("coda"), Coda.IsDone());
+	if (Life()->Mode() == UAusterityLife::EMode::Campaign) Out->SetObjectField(TEXT("life"), Life()->Capture());
 	Out->SetNumberField(TEXT("lei"), State()->Money());
 	Out->SetNumberField(TEXT("stars"), State()->Stars());
 	Out->SetBoolField(TEXT("driving"), StoryWorld::IsDriving(this));
@@ -797,6 +831,7 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 	else if (Hero && (!bUp || Hero->GetLocation().Z > Upstairs - 200)) StoryWorld::PutOnFoot(this, Hero->GetLocation(), Hero->Rotator().Yaw);
 	else if (bUp) StoryWorld::PutOnFoot(this, Office.At + FVector(0, 0, Upstairs), AusterityAxes::YawFromRef(-UE_HALF_PI));
 	else StoryWorld::PutOnFoot(this, Home.At, Home.Yaw);
+	Life()->Join(StoryJson::Child(Saved, TEXT("life")));
 	LookAround();
 	{
 		TGuardValue<bool> Applying(bApplying, true);

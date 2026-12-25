@@ -1,6 +1,8 @@
 #include "UiRoot.h"
 
 #include "AusterityControls.h"
+#include "AusteritySettings.h"
+#include "AusterityState.h"
 #include "Engine/Console.h"
 #include "Engine/GameViewportClient.h"
 #include "UiStage.h"
@@ -36,18 +38,56 @@ bool FUiInput::Listening() const
 	return !Client->ViewportConsole || !Client->ViewportConsole->ConsoleActive();
 }
 
+bool FUiInput::Latch(const FKey& Key, bool bDown)
+{
+	const UAusteritySettings* Settings = Stage->Settings();
+	const UAusterityState* State = Stage->State();
+	// A page or a car gives the keys another meaning, and the game has let go of everything by then.
+	if (!Settings || !Settings->Current().bToggleHolds || Stage->HasPage() || !State || State->HasPanel() || State->PlayerVehicle.IsValid())
+	{
+		Held.Reset();
+		return false;
+	}
+	EHeld* Now = Held.Find(Key);
+	if (!Now)
+	{
+		if (!bDown || !Stage->Controls()) return false;
+		for (const TCHAR* Each : {TEXT("sprint"), TEXT("walk"), TEXT("aim"), TEXT("guard"), TEXT("call")})
+			if (const FAusterityBinding* Binding = Stage->Controls()->Find(Each); Binding && (Binding->Key == Key || Binding->Spare == Key || (Binding->Pad == Key && !Binding->bPadShift)))
+			{
+				Held.Add(Key, EHeld::FirstPress);
+				break;
+			}
+		return false;
+	}
+	if (bDown)
+	{
+		if (*Now == EHeld::FirstPress) return false;
+		*Now = EHeld::SecondPress;
+		return true;
+	}
+	if (*Now == EHeld::FirstPress)
+	{
+		*Now = EHeld::Latched;
+		return true;
+	}
+	Held.Remove(Key);
+	return false;
+}
+
 bool FUiInput::HandleKeyDownEvent(FSlateApplication& App, const FKeyEvent& Event)
 {
 	if (!Listening() || Event.IsCommandDown()) return false;
 	if (UAusterityControls* Controls = Stage->Controls()) Controls->NoteDevice(Event.GetKey().IsGamepadKey());
-	return Stage->KeyDown(Event.GetKey(), Event.IsRepeat());
+	return Stage->KeyDown(Event.GetKey(), Event.IsRepeat()) || Latch(Event.GetKey(), true);
 }
 
 bool FUiInput::HandleKeyUpEvent(FSlateApplication& App, const FKeyEvent& Event)
 {
 	// Let the game see every release, so nothing sticks when a page opens or closes.
-	if (Listening()) Stage->KeyUp(Event.GetKey());
-	return false;
+	if (!Listening()) return false;
+	Stage->KeyUp(Event.GetKey());
+	return Latch(Event.GetKey(), false);
 }
 
 bool FUiInput::HandleAnalogInputEvent(FSlateApplication& App, const FAnalogInputEvent& Event)
@@ -63,19 +103,18 @@ bool FUiInput::HandleMouseMoveEvent(FSlateApplication& App, const FPointerEvent&
 	if (!Listening()) return false;
 	if (Event.GetCursorDelta().SizeSquared() > 4)
 		if (UAusterityControls* Controls = Stage->Controls()) Controls->NoteDevice(false);
-	Stage->PointerMoved(FVector2f(Event.GetScreenSpacePosition()));
-	return false;
+	return Stage->PointerMoved(FVector2f(Event.GetScreenSpacePosition()), FVector2f(Event.GetCursorDelta()));
 }
 
 bool FUiInput::HandleMouseButtonDownEvent(FSlateApplication& App, const FPointerEvent& Event)
 {
 	if (!Listening()) return false;
-	return Stage->PointerDown(FVector2f(Event.GetScreenSpacePosition()), Event.GetEffectingButton());
+	return Stage->PointerDown(FVector2f(Event.GetScreenSpacePosition()), Event.GetEffectingButton()) || Latch(Event.GetEffectingButton(), true);
 }
 
 bool FUiInput::HandleMouseButtonUpEvent(FSlateApplication& App, const FPointerEvent& Event)
 {
-	return Listening() && Stage->PointerUp(Event.GetEffectingButton());
+	return Listening() && (Stage->PointerUp(Event.GetEffectingButton()) || Latch(Event.GetEffectingButton(), false));
 }
 
 bool FUiInput::HandleMouseWheelOrGestureEvent(FSlateApplication& App, const FPointerEvent& Event, const FPointerEvent* Gesture)

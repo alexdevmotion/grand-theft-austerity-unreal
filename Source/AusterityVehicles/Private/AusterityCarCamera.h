@@ -1,20 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AusteritySpring.h"
 #include "Components/ActorComponent.h"
 #include "AusterityCarCamera.generated.h"
 
 class AAusterityCar;
 struct FMinimalViewInfo;
-
-/** A weight on a spring. Exact for any frame time. */
-struct FAusteritySpring
-{
-	FVector Value = FVector::ZeroVector;
-	FVector Rate = FVector::ZeroVector;
-	/** Damping 1 settles without overshoot. */
-	void Follow(const FVector& Goal, double Hz, double Damping, double Dt);
-};
 
 /** Chase, cockpit and bonnet views. Each answers the road in its own way. */
 UCLASS()

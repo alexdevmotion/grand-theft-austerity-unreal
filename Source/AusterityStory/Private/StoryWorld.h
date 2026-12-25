@@ -16,7 +16,7 @@ namespace StoryWorld
 	void PutInCar(const UObject* Context, AActor* Vehicle);
 	/** The nearest place a person fits, as the original searches in growing rings. */
 	FVector Footing(const UObject* Context, const FVector& Ground);
-	AActor* SpawnCar(const UObject* Context, int32 Style, const FTransform& At, bool bSettle = true);
+	AActor* SpawnCar(const UObject* Context, int32 Style, const FTransform& At, bool bSettle = true, const FString& Edition = FString());
 	void Fade(const UObject* Context, float Seconds);
 
 	void Toast(const UObject* Context, const FString& Text, float Seconds = 2.7f);

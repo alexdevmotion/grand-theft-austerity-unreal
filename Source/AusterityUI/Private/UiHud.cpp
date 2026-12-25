@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "UiAtlas.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiPrint.h"
 #include "UiRoute.h"
@@ -65,7 +66,7 @@ void FUiHud::Open()
 	});
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -117,6 +118,13 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		ReceiptFor = Event.Value > 0 ? Event.Value : 7;
 		Stage->Cue(TEXT("paper"));
 	}
+	else if (Name == TEXT("medal"))
+	{
+		if (!Medals.Num()) MedalAge = 0;
+		Medals.AddUnique(Event.Id);
+	}
+	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
+	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
 	{
 		// Your own horn needs no caption.
@@ -126,7 +134,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 }
 
-void FUiHud::Look()
+void FUiHud::Survey()
 {
 	APlayerController* Player = Stage->Player();
 	UAusterityState* State = Stage->State();
@@ -137,28 +145,45 @@ void FUiHud::Look()
 	const AActor* Body = Ride ? Ride : State->PlayerOnFoot.IsValid() ? Cast<AActor>(State->PlayerOnFoot.Get()) : Pawn;
 	if (!Body) return;
 
-	FString Next;
-	if (!Ride && !State->bPlayerLocked && Pawn)
+	FString Next, Door;
+	if (!Ride && !State->bPlayerLocked && !State->HasPanel() && Pawn)
 	{
-		// The same choice the player pawn makes: the most important thing in reach, then the nearest.
-		int32 Rank = MIN_int32;
-		float Nearest = MAX_flt;
-		for (TActorIterator<AActor> It(Player->GetWorld()); It; ++It)
+		AActor* Use = State->Hands.Use.Get();
+		AActor* Car = State->Hands.Car.Get();
+		if (!State->Hands.bKnown)
 		{
-			const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(*It);
-			if (!Thing) continue;
-			const float Distance = FVector::Dist(Thing->InteractionPoint(), Body->GetActorLocation());
-			if (Distance > Thing->InteractionRadius() + 60) continue;
-			const FString Verb = Thing->InteractionPrompt(Pawn).ToString();
-			const int32 Priority = Thing->InteractionPriority();
-			if (Verb.IsEmpty() || Priority < Rank || (Priority == Rank && Distance >= Nearest)) continue;
-			Rank = Priority;
-			Nearest = Distance;
-			Next = Verb;
+			// Nobody says what is in reach, so choose as the player pawn does: the story, then what is close.
+			float Best = -MAX_flt, Nearest = 430;
+			for (TActorIterator<AActor> It(Player->GetWorld()); It; ++It)
+			{
+				if (const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(*It))
+				{
+					const FVector To = Thing->InteractionPoint() - Body->GetActorLocation();
+					const float Reach = Thing->InteractionRadius(), Score = Thing->InteractionPriority() * 10 - To.Size() / Reach * 4;
+					if (To.Size() > Reach || Score <= Best || Thing->InteractionPrompt(Pawn).IsEmpty()) continue;
+					Best = Score;
+					Use = *It;
+				}
+				if (const IAusterityVehicle* Wheels = Cast<IAusterityVehicle>(*It))
+				{
+					const float Range = FMath::Min(FVector::Dist(Wheels->DoorStand(-1).GetLocation(), Body->GetActorLocation()), FVector::Dist(Wheels->DoorStand(1).GetLocation(), Body->GetActorLocation()));
+					if (Range >= Nearest || FMath::Abs(Wheels->VehicleStatus().SpeedKmh) > 24) continue;
+					Nearest = Range;
+					Car = *It;
+				}
+			}
+		}
+		if (const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Use)) Next = Thing->InteractionPrompt(Pawn).ToString();
+		if (const IAusterityVehicle* Wheels = Cast<IAusterityVehicle>(Car))
+		{
+			const EAusterityDriver Driver = Wheels->VehicleStatus().Driver;
+			Door = Driver == EAusterityDriver::Militia ? TEXT("Take the patrol car") : Driver == EAusterityDriver::Civilian ? TEXT("Take the car from its driver") : TEXT("Get in");
 		}
 	}
 	if (Next != Prompt) PromptAge = 0;
 	Prompt = Next;
+	if (Door != Boarding) BoardingAge = 0;
+	Boarding = Door;
 
 	Militia.Reset();
 	if (Stars > 0)
@@ -180,7 +205,12 @@ void FUiHud::Look()
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge}) *Each += Seconds;
+	if (Medals.Num() && MedalAge > 5.2f)
+	{
+		Medals.RemoveAt(0);
+		MedalAge = 0;
+	}
 	if (bPosed) return;
 	Fps = FMath::Lerp(Fps, 1.f / FMath::Max(0.001f, float(FApp::GetDeltaTime())), 0.06f);
 	APlayerController* Player = Stage->Player();
@@ -203,11 +233,13 @@ void FUiHud::Tick(float Seconds)
 			Health = Next;
 		}
 	}
+	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
+	Hands = State->Hands;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
 	{
 		NextLook = 0.12f;
-		Look();
+		Survey();
 	}
 }
 
@@ -255,8 +287,10 @@ void FUiHud::Paint(FUi& Ui)
 		PaintMoney(Ui);
 		PaintMap(Ui);
 		if (bDriving && !bInCockpit) PaintDials(Ui);
+		if (!bDriving) PaintHands(Ui);
 		PaintPrompt(Ui);
 		PaintToast(Ui);
+		PaintMedal(Ui);
 		PaintReceipt(Ui);
 	}
 	PaintSubtitle(Ui);
@@ -520,18 +554,118 @@ void FUiHud::PaintDials(FUi& Ui)
 
 void FUiHud::PaintPrompt(FUi& Ui)
 {
-	if (Prompt.IsEmpty()) return;
-	const float In = Ui.bReducedMotion ? 1 : UiMath::EaseOut(PromptAge / 0.16f);
 	const FUiText Style(EUiFace::Body, 24, UiInk::Cream);
-	const float Key = Ui.Key(0, 0, TEXT("interact"), 34, false);
-	const float Width = Key + 16 + Ui.Measure(Prompt, Style) + 44;
-	Ui.PushFade(In);
-	Ui.Push(Ui.W / 2, Ui.H * 0.735f + (1 - In) * 8);
-	Ui.Shadow(-Width / 2, -26, Width, 52, 22, 0.5f);
-	Ui.Round(-Width / 2, -26, Width, 52, 6, Ink(0x0f1a1d, 0.9f));
-	Ui.Box(-Width / 2, -26, 4, 52, UiInk::Gold);
-	Ui.Key(-Width / 2 + 20, 0, TEXT("interact"), 34);
-	Ui.Text(-Width / 2 + 20 + Key + 14, 8, Prompt, Style);
+	float Y = Ui.H * 0.735f;
+	const auto Row = [&](FName Control, const FString& Words, float Since)
+	{
+		if (Words.IsEmpty()) return;
+		const float In = Ui.bReducedMotion ? 1 : UiMath::EaseOut(Since / 0.16f);
+		const float Key = Ui.Key(0, 0, Control, 34, false);
+		const float Width = Key + 16 + Ui.Measure(Words, Style) + 44;
+		Ui.PushFade(In);
+		Ui.Push(Ui.W / 2, Y + (1 - In) * 8);
+		Ui.Shadow(-Width / 2, -26, Width, 52, 22, 0.5f);
+		Ui.Round(-Width / 2, -26, Width, 52, 6, Ink(0x0f1a1d, 0.9f));
+		Ui.Box(-Width / 2, -26, 4, 52, UiInk::Gold);
+		Ui.Key(-Width / 2 + 20, 0, Control, 34);
+		Ui.Text(-Width / 2 + 20 + Key + 14, 8, Words, Style);
+		Ui.Pop();
+		Ui.PopFade();
+		Y += 62;
+	};
+	Row(TEXT("interact"), Prompt, PromptAge);
+	Row(TEXT("vehicle"), Boarding, BoardingAge);
+}
+
+/** What is in your hands. The whole belt shows for a moment after a change. */
+void FUiHud::PaintHands(FUi& Ui)
+{
+	struct FTool { FName Id, Icon; const TCHAR* Label; FLinearColor Tone; };
+	static const FTool Belt[] = {
+		{TEXT("fists"), TEXT("icon_fists"), TEXT("Fists"), Ink(0xfaeacc)},
+		{TEXT("pulse"), TEXT("icon_pulse"), TEXT("Pulse"), Ink(0x66e8ff)},
+		{TEXT("scatter"), TEXT("icon_scatter"), TEXT("Scatter"), Ink(0xffb33e)},
+		{TEXT("arc"), TEXT("icon_arc"), TEXT("Arc"), Ink(0xc892ff)},
+		{TEXT("spanner"), TEXT("icon_spanner"), TEXT("Spanner"), Ink(0xff9067)},
+		{TEXT("signal"), TEXT("icon_pistol"), TEXT("Signal"), Ink(0xff6853)},
+		{TEXT("bow"), TEXT("icon_bow"), TEXT("Bow"), Ink(0xd9b26a)},
+		{TEXT("spray"), TEXT("icon_spray"), TEXT("Spray"), Ink(0xff7d4a)},
+	};
+	const FTool* Held = Algo::FindBy(Belt, Hands.Held, &FTool::Id);
+	if (!Held) return;
+	if (Hands.bAiming)
+	{
+		const float X = Ui.W / 2, Y = Ui.H / 2;
+		Ui.Ring(X, Y, 15, 5, Ink(0x0c171a, 0.5f));
+		Ui.Ring(X, Y, 15, 2, Held->Tone);
+		Ui.Disc(X, Y, 3.4f, Ink(0x0c171a, 0.6f));
+		Ui.Disc(X, Y, 2, UiInk::Cream);
+		if (Hands.Recharge >= 0) Ui.Arc(X, Y, 23, -90, -90 + 360 * FMath::Clamp(Hands.Recharge, 0.f, 1.f), 4, Held->Tone);
+	}
+	const float Whole = 1 - UiMath::Ramp(DrawnAge, 2.6f, 3.1f);
+	const bool bEmpty = Hands.Held == TEXT("fists");
+	if (bEmpty && Whole <= 0) return;
+	constexpr float Cell = 84, Tall = 92;
+	const float Right = Ui.W - Edge, Y = Ui.H - Edge - Tall;
+	const auto Slot = [&](const FTool& Each, float X, bool bArmed, int32 Number)
+	{
+		Ui.Shadow(X, Y + 3, Cell - 6, Tall, 14, 0.45f);
+		Ui.Round(X, Y, Cell - 6, Tall, 6, bArmed ? Ink(0xf5ecd8, 0.96f) : Ink(0x0f1a1d, 0.86f));
+		if (bArmed) Ui.Box(X, Y + Tall - 5, Cell - 6, 5, Each.Tone);
+		const FLinearColor Front = bArmed ? UiInk::Print : Each.Tone;
+		Ui.Text(X + 8, Y + 19, FString::FromInt(Number), FUiText(EUiFace::Heavy, 14, Fade(Front, 0.7f)));
+		Ui.Image(Each.Icon, X + (Cell - 6) / 2 - 20, Y + 16, 40, 40, Front);
+		Ui.Text(X + (Cell - 6) / 2, Y + 76, Each.Label, FUiText(EUiFace::Heavy, 13.5f, Front).Centre());
+	};
+	if (Whole > 0)
+	{
+		// Bow and spray are for the mountains and only show in the hand.
+		constexpr int32 Known = 6;
+		Ui.PushFade(Whole);
+		for (int32 At = 0; At < Known; ++At)
+			if (&Belt[At] != Held) Slot(Belt[At], Right - Cell * (Known - At) + 6, false, At + 1);
+		Ui.PopFade();
+	}
+	const int32 Place = Held - Belt;
+	const float Home = Right - Cell + 6, From = Place < 6 ? Right - Cell * (6 - Place) + 6 : Home;
+	const float X = bEmpty || Ui.bReducedMotion ? (Whole > 0 ? From : Home) : FMath::Lerp(Home, From, UiMath::EaseInOut(Whole));
+	Ui.PushFade(bEmpty ? Whole : 1);
+	Slot(*Held, X, true, Place + 1);
+	Ui.PopFade();
+	for (int32 At = 0; At < Hands.Size; ++At)
+	{
+		const float Px = X + Cell - 6 - 13 * (Hands.Size - At);
+		Ui.Round(Px, Y - 24, 9, 17, 2, Ink(0x0c171a, 0.75f));
+		if (At < Hands.Cells) Ui.Round(Px + 1.5f, Y - 22.5f, 6, 14, 1.5f, Held->Tone);
+	}
+	if (Hands.Size && !Hands.Cells && Hands.Recharge < 0) Ui.Key(X - 46, Y + Tall / 2, TEXT("recharge"), 34);
+}
+
+/** One at a time, out of the glass cabinet at home. */
+void FUiHud::PaintMedal(FUi& Ui)
+{
+	if (!Medals.Num()) return;
+	FString Title;
+	for (const UiJson::FObject& Group : UiMenu::List(TEXT("medals")))
+		for (const UiJson::FObject& Medal : UiJson::List(Group, TEXT("medals")))
+			if (UiJson::Str(Medal, TEXT("id")) == Medals[0].ToString()) Title = UiJson::Str(Medal, TEXT("title"));
+	const float In = UiMath::EaseOut(FMath::Min(1.f, MedalAge / 0.45f)), Out = 1 - UiMath::Ramp(MedalAge, 4.6f, 5.1f);
+	const FUiText Style = Head(34, UiInk::Cream);
+	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
+	constexpr float Tall = 108;
+	const float Under = !Toast.IsEmpty() && ToastAge < ToastFor ? 96 : 26;
+	Ui.PushFade(In * Out);
+	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
+	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
+	Ui.PushClip(0, 0, Width, Tall);
+	Ui.Cover(TEXT("wood"), 0, 0, Width, Tall, Ink(0x8f7a6a));
+	Ui.PopClip();
+	Ui.Box(8, 8, Width - 16, Tall - 16, Ink(0x3d1512));
+	Ui.WashDown(8, 8, Width - 16, 34, Ink(0x000000, 0.5f), Ink(0x000000, 0));
+	Ui.Glow(66, Tall / 2, 74, Ink(0xffcb68, 0.55f));
+	Ui.Sprite(FName(TEXT("medal_") + Medals[0].ToString()), 66, Tall / 2, 88, 88);
+	Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), Caps(14, Ink(0xffe0a0)));
+	Ui.Fit(128, 78, Width - 152, Title, Style);
 	Ui.Pop();
 	Ui.PopFade();
 }

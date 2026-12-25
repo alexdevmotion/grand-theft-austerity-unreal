@@ -14,4 +14,7 @@ if [ "${1:-scene}" != data ]; then
   $run terrain.mjs
   $run mountains.mjs
   $run kit.mjs
+  node cover.mjs
+  $run clutter.mjs
+  $run dress.mjs
 fi

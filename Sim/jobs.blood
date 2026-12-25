@@ -1,0 +1,219 @@
+// The five jobs of Planul cincinal: typewriter, switchboard, tapes, taxi, rally, and the file
+// they go into. Numbers come from src/plan/{activity,boards,pace,archive}.ts.
+namespace austerity_sim
+
+/// As the original rounds: halves go up.
+fn nearest(x: f64) -> f64 { std.f64.floor(x + 0.5) }
+
+/// PAINE, CURENT, LIBERTATE.
+const WORDS: [[u32; 9]; 3] = [
+    [80, 65, 73, 78, 69, 0, 0, 0, 0], [67, 85, 82, 69, 78, 84, 0, 0, 0], [76, 73, 66, 69, 82, 84, 65, 84, 69]
+]
+fn letters_in(row: u32) -> u32 { match row { 0 => 5, 1 => 6, _ => 9 } }
+
+fn press_new() -> AusPressState { AusPressState { limit: 2.8 + 5.0 * 0.63, ..AusPressState.zero() } }
+fn press_type(mut s: AusPressState, letter: u32, mut e: AusEvents) {
+    if s.row >= 3 || letter < 65 || letter > 90 { return }
+    let row = s.row
+    if letter != WORDS[row.to_u64()][s.letters.to_u64()] {
+        s.strikes += 1
+        if s.left > 0.0 { s.left = std.f64.max(0.001, s.left - 0.65) }
+        e.add(AUS_EV_KEY, AUS_KEY_WRONG.to_i32(), row.to_i32(), 0.0)
+        return
+    }
+    if s.left <= 0.0 { s.left = s.limit }
+    s.letters += 1
+    if s.letters < letters_in(row) {
+        e.add(AUS_EV_KEY, AUS_KEY_RIGHT.to_i32(), row.to_i32(), 0.0)
+        return
+    }
+    s.letters = 0
+    s.left = 0.0
+    s.row += 1
+    e.add(AUS_EV_KEY, AUS_KEY_LINE.to_i32(), row.to_i32(), 0.0)
+    if s.row < 3 { s.limit = 2.8 + letters_in(s.row).to_f64() * 0.63 }
+    else { e.add(AUS_EV_JOB, AUS_JOB_PRESS.to_i32(), 0, s.elapsed + s.strikes.to_f64() * 0.65) }
+}
+fn press_step(mut s: AusPressState, mut e: AusEvents, dt: f64) {
+    if s.left <= 0.0 { return }
+    s.elapsed += dt
+    s.left -= dt
+    if s.left > 0.0 { return }
+    s.left = 0.0
+    s.letters = 0
+    e.add(AUS_EV_KEY, AUS_KEY_CENSORED.to_i32(), s.row.to_i32(), 0.0)
+}
+
+fn turned(tile: u32) -> u32 { ((tile << 1) & 15) | (tile >> 3) }
+fn AusBoardState.flow(mut s: AusBoardState) {
+    // Spread from the feed until nothing changes. Twelve tiles need at most eleven rounds.
+    let live: u32 = if has(s.tiles[4], 8) { 1u32 << 4 } else { 0 }
+    for _ in 0u32..12u32 {
+        for n in 0u32..12u32 {
+            let i = n.to_u64()
+            let m = s.tiles[i]
+            let up = n > 3 && has(m, 1) && has(s.tiles[(n + 8).to_u64() % 12], 4) && has(live, 1u32 << ((n + 8) % 12))
+            let right = n % 4 < 3 && has(m, 2) && has(s.tiles[((n + 1) % 12).to_u64()], 8) && has(live, 1u32 << ((n + 1) % 12))
+            let down = n < 8 && has(m, 4) && has(s.tiles[((n + 4) % 12).to_u64()], 1) && has(live, 1u32 << ((n + 4) % 12))
+            let left = n % 4 > 0 && has(m, 8) && has(s.tiles[((n + 11) % 12).to_u64()], 2) && has(live, 1u32 << ((n + 11) % 12))
+            if up || right || down || left { live = live | (1u32 << n) }
+        }
+    }
+    s.live = live
+    s.sockets = 0
+    for k in 0u32..3u32 {
+        let n = 3 + 4 * k
+        if has(live, 1u32 << n) && has(s.tiles[n.to_u64()], 2) { s.sockets = s.sockets | (1u32 << k) }
+    }
+}
+fn board_new(second: bool) -> AusBoardState {
+    let first_tiles: [u32; 12] = [6, 12, 6, 10, 13, 3, 11, 10, 3, 10, 10, 10]
+    let first_spins: [u32; 12] = [1, 0, 3, 0, 0, 1, 2, 1, 0, 1, 0, 1]
+    let second_tiles: [u32; 12] = [6, 10, 10, 10, 13, 6, 14, 10, 3, 9, 3, 10]
+    let second_spins: [u32; 12] = [1, 3, 0, 3, 2, 2, 1, 1, 2, 1, 1, 0]
+    let s = AusBoardState { selected: 4, tiles: if second { second_tiles } else { first_tiles }, ..AusBoardState.zero() }
+    let spins = if second { second_spins } else { first_spins }
+    for i in 0u64..12u64 {
+        for _ in 0..spins[i] { s.tiles[i] = turned(s.tiles[i]) }
+    }
+    s.flow()
+    s
+}
+fn board_turn(mut s: AusBoardState, tile: i32, mut e: AusEvents) {
+    if s.done == 1 { return }
+    if tile >= 0 { s.selected = tile.to_u32() }
+    let i = s.selected.to_u64()
+    let before = s.sockets
+    s.tiles[i] = turned(s.tiles[i])
+    s.turns += 1
+    s.flow()
+    e.add(AUS_EV_TILE, bits(s.sockets).to_i32(), bits(before).to_i32(), 0.0)
+    if s.sockets == 7 {
+        s.done = 1
+        e.add(AUS_EV_JOB, AUS_JOB_POWER.to_i32(), 0, s.turns.to_f64())
+    }
+}
+fn bits(x: u32) -> u32 {
+    let n: u32 = 0
+    for i in 0u32..32u32 { if has(x, 1u32 << i) { n += 1 } }
+    n
+}
+
+fn run_new(job: u32) -> AusRunState {
+    AusRunState {
+        job, tape: 100.0, tips: if job == AUS_JOB_TAXI { 246.0 } else { 0.0 },
+        limit: match job { AUS_JOB_TAXI => 125.0, AUS_JOB_VIDEO => 75.0, _ => 180.0 },
+        ..AusRunState.zero()
+    }
+}
+fn AusRunState.lose(mut s: AusRunState, why: u32, mut e: AusEvents) {
+    s.result = 1 + why
+    e.add(AUS_EV_RUN_LOST, why.to_i32(), s.job.to_i32(), s.time)
+}
+fn AusRunState.finish(mut s: AusRunState, score: f64, mut e: AusEvents) {
+    s.result = 1
+    e.add(AUS_EV_JOB, s.job.to_i32(), 0, score)
+}
+fn AusRunState.tip(mut s: AusRunState) {
+    if s.job == AUS_JOB_TAXI { s.tips = std.f64.max(1.0, nearest((s.limit - s.time) * 1.25 + 90.0 - s.penalty)) }
+}
+fn run_step(mut s: AusRunState, p: AusRunInput, mut e: AusEvents, dt: f64) {
+    if s.result > 0 { return }
+    if p.ready == 0 {
+        s.lose(AUS_LOST_CANCELLED, mut e)
+        return
+    }
+    if s.started == 0 {
+        if p.moving == 0 { return }
+        s.started = 1
+        e.add(AUS_EV_RUN, s.job.to_i32(), 0, s.limit)
+        if s.job == AUS_JOB_VIDEO { e.add(AUS_EV_STARS, most(3, p.stars), 0, 0.0) }
+    }
+    s.time += dt
+    s.tip()
+    if s.job == AUS_JOB_VIDEO && s.index == 3 {
+        // The clock keeps running for the record until nobody follows.
+        if p.stars == 0 { s.finish(s.time, mut e) }
+        return
+    }
+    if s.time > s.limit || s.tape <= 0.0 {
+        s.lose(if s.tape <= 0.0 { AUS_LOST_TAPE } else { AUS_LOST_TIME }, mut e)
+        return
+    }
+    if s.job == AUS_JOB_TAXI { if p.served == 0 { return } } else if p.goal > AUS_GATE_RADIUS { return }
+    let last = match s.job { AUS_JOB_TAXI => 3, AUS_JOB_VIDEO => 2, _ => 4 }
+    s.splits[s.index.to_u64()] = nearest(s.time * 100.0) / 100.0
+    e.add(AUS_EV_RUN_GATE, s.index.to_i32(), if s.index == last { 1 } else { 0 }, s.time)
+    if s.job == AUS_JOB_VIDEO { e.add(AUS_EV_STARS, most(p.stars, if s.index < 2 { 4 } else { 5 }), 0, 0.0) }
+    if s.index == last && s.job != AUS_JOB_VIDEO {
+        s.finish(if s.job == AUS_JOB_TAXI { s.tips } else { s.time }, mut e)
+        return
+    }
+    s.index += 1
+}
+/// Damage to the car, as shown: the tape and the tip suffer with it.
+fn run_damage(mut s: AusRunState, loss: f64) {
+    if s.started == 0 || s.result > 0 || loss <= 0.0 { return }
+    if s.job == AUS_JOB_VIDEO && s.index < 3 { s.tape = std.f64.max(0.0, s.tape - loss * 1.14) }
+    if s.job == AUS_JOB_TAXI { s.penalty += loss * 1.28 }
+    s.tip()
+}
+
+fn jobs_file(mut s: AusJobsState, job: u32, score: f64, mut e: AusEvents) {
+    let i = job.to_u64()
+    let repeat = job <= AUS_JOB_POWER && has(s.done, 1u32 << job)
+    let before = s.done
+    let n = std.f64.max(0.01, nearest(score * 100.0) / 100.0)
+    let old = s.best[i]
+    let better = score > 0.0 && score <= 1000000.0 && (old == 0.0 || (if job == AUS_JOB_TAXI { n > old } else { n < old }))
+    if better {
+        s.done = s.done | (1u32 << job)
+        s.best[i] = n
+    }
+    let fee = match job { AUS_JOB_PRESS => 55, AUS_JOB_POWER => 80, AUS_JOB_VIDEO => 110, AUS_JOB_TAXI => score.to_i32(), _ => 175 }
+    // The desk jobs take seconds. Full pay for each repeat would make them the only work worth doing.
+    e.add(AUS_EV_JOB_FILED, if repeat && !better { 8 } else { fee },
+        if before != 31 && s.done == 31 { 2 } else if better { 1 } else { 0 }, n)
+}
+fn jobs_find(mut s: AusJobsState, what: u32, mut e: AusEvents) {
+    if has(s.found, 1u32 << what) { return }
+    s.found = s.found | (1u32 << what)
+    let tapes = bits(s.found & 255)
+    e.add(AUS_EV_FOUND, what.to_i32(), tapes.to_i32(), if what < AUS_TAPE_COUNT && tapes == AUS_TAPE_COUNT { 1.0 } else { 0.0 })
+}
+fn jobs_restore(mut s: AusJobsState) {
+    s.done = s.done & 31
+    s.found = s.found & 4095
+    for i in 0u64..5u64 {
+        let ok = has(s.done, 1u32 << i.to_u32()) && finite(s.best[i]) && s.best[i] > 0.0 && s.best[i] <= 1000000.0
+        if !ok { s.best[i] = 0.0 }
+    }
+}
+
+const SPLITS: [f64; 5] = [9.5, 20.0, 34.4, 46.0, 57.0]
+/// Time, place and velocity of the state's car, in the original's axes.
+const PACE: [(f64, f64, f64, f64, f64); 12] = [
+    (0.0, 149.0, 303.5, 8.0, 0.0), (3.0, 199.0, 303.5, 21.0, 0.0), (7.6, 263.0, 303.5, 13.0, 0.0),
+    (9.5, 288.55, 303.5, 14.0, 0.0), (11.16, 303.5, 288.55, 0.0, -14.0), (20.0, 303.5, 51.45, 0.0, -31.0),
+    (31.9, 303.5, -246.2, 0.0, -20.0), (34.4, 303.5, -288.55, 0.0, -14.0), (36.06, 288.55, -303.5, -14.0, 0.0),
+    (46.0, 35.45, -303.5, -30.0, 0.0), (57.0, -288.55, -303.5, -28.0, 0.0), (58.8, -338.0, -303.5, -26.0, 0.0)
+]
+fn smooth(a: f64, b: f64, va: f64, vb: f64, d: f64, u: f64) -> f64 {
+    a + (b - a) * u * u * (3.0 - 2.0 * u) + d * u * (1.0 - u) * ((1.0 - u) * va - u * vb)
+}
+fn slope(a: f64, b: f64, va: f64, vb: f64, d: f64, u: f64) -> f64 {
+    (b - a) * 6.0 * u * (1.0 - u) + d * ((3.0 * u * u - 4.0 * u + 1.0) * va + (3.0 * u * u - 2.0 * u) * vb)
+}
+fn pace_at(time: f64) -> AusPace {
+    let i: u64 = 1
+    while i < 11 && PACE[i].0 < time { i += 1 }
+    let a = PACE[i - 1]
+    let b = PACE[i]
+    let d = b.0 - a.0
+    let u = unit((time - a.0) / d)
+    let x = smooth(a.1, b.1, a.3, b.3, d, u)
+    let z = smooth(a.2, b.2, a.4, b.4, d, u)
+    let dx = slope(a.1, b.1, a.3, b.3, d, u)
+    let dz = slope(a.2, b.2, a.4, b.4, d, u)
+    AusPace { x: -z, y: x, yaw: std.f64.atan2(dx, -dz), ..AusPace.zero() }
+}
