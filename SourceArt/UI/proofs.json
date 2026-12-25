@@ -1,6 +1,11 @@
 {
  "about": "Sample models for the interface proofs: Tools/ue game -UiGallery=<folder>. Not shipped.",
  "dial": 0.36,
+ "profile": {
+  "medals": {"shift": 1, "broadcast": 1, "combo": 1, "spectrum": 2, "takeover": 1, "redline": 1, "getaway": 1, "paper": 3, "relays": 4, "tapes": 8, "jobs": 3, "journey": 2, "midnight": 1, "provisions": 1, "calendar": 3, "tuning": 1, "album": 5, "subway": 4, "checkmate": 1, "saved": 1, "last": "midnight"},
+  "plan": {"archive": {"done": ["press", "power", "video", "rally"], "best": {"press": 74.2, "power": 9, "video": 131.46, "rally": 55.91}}},
+  "night": {"fight": 48.37, "circuit": 92.04, "gallery": 61.5}
+ },
  "panels": {
   "bill": {
    "panel": "bill",

@@ -250,6 +250,7 @@ namespace
 		{
 			// The last day of 1989 waits where it was left.
 			const UAusteritySave* Save = Stage->Save();
+			if (Save) Tally(*Save);
 			const FString Left = bResume && Save ? UiJson::Str(Save->Section(EAusteritySlot::Outing, TEXT("life")), TEXT("route")) : FString();
 			const FPlace* Was = Places.FindByPredicate([&](const FPlace& Each) { return Each.Id == Left; });
 			if (!Was || Left.IsEmpty()) return;
@@ -300,6 +301,12 @@ namespace
 				Ui.Image(Now.Picture, -Wide / 2, -High / 2, Wide, High);
 				Ui.Sprite(TEXT("tape"), -Wide / 2 + 20, -High / 2, 150, 48, -38);
 				Ui.Sprite(TEXT("tape"), Wide / 2 - 20, -High / 2, 150, 48, 40);
+				if (Now.bDone)
+				{
+					const FString Seal = bHero && Now.Id == TEXT("rally") ? TEXT("Erou al volanului") : TEXT("Recuperat");
+					Ui.Round(-190, High / 2 - 142, 380, 92, 4, Ink(0xf1e8d0, 0.94f));
+					Stamp(Ui, 0, High / 2 - 96, Seal, bHero && Now.Id == TEXT("rally") ? 38 : 50, -3, Since);
+				}
 				Ui.Pop();
 				Ui.PopFade();
 			}
@@ -309,6 +316,13 @@ namespace
 			UiMenu::Masthead(Ui, Left, 74, Over);
 			const float Used = Ui.Text(Left - 4, 206, Heading, Head(118, UiInk::Cream).Haloed(0.4f));
 			if (!Year.IsEmpty()) Ui.Text(Left + Used + 18, 206, Year, Head(118, UiInk::Gold).Haloed(0.4f));
+			int32 Have = 0;
+			for (const FPlace& Each : Places) Have += Each.bDone;
+			if (Have)
+			{
+				Ui.Text(Left + Wide, 176, FString::Printf(TEXT("%02d / %02d"), Have, Places.Num()), Head(54, UiInk::Gold).Right().Haloed(0.4f));
+				Ui.Text(Left + Wide, 203, Have == Places.Num() ? TEXT("FLEET UNLOCKED") : TEXT("ANNEXES RECOVERED"), Caps(14, UiInk::Cream).Right());
+			}
 			const float Step = Places.Num() > 6 ? 63 : 74, Mid = Step / 2;
 			float Y = 250;
 			for (int32 At = 0; At < Places.Num(); ++At, Y += Step)
@@ -323,6 +337,7 @@ namespace
 			}
 			Y += 34;
 			Ui.Text(Left, Y + 14, Upper(Now.Area), FUiText(EUiFace::Heavy, 18, UiInk::Gold, 0.11f));
+			if (!Now.Best.IsEmpty()) Ui.Text(Left + Wide - 18, Y + 14, TEXT("Best  ") + Now.Best, FUiText(EUiFace::Typed, 24, UiInk::Gold).Right().Haloed(0.4f));
 			Ui.Text(Left, Y + 56, Upper(Now.Label), Head(38, UiInk::Cream));
 			Y += 74;
 			Y += Ui.Block(Left, Y, Wide - 20, Now.Guide, FUiText(EUiFace::Body, 22).Spaced(1.32f).Haloed(0.4f)) + 10;
@@ -337,11 +352,35 @@ namespace
 		{
 			FString Id, Title, Side, Area, Label, Guide, Help;
 			FName Picture;
-			FString Scrap;
+			FString Scrap, Best;
+			bool bDone = false;
 		};
+
+		/** Best times, and which annexes of the plan have been recovered. */
+		void Tally(const UAusteritySave& Save)
+		{
+			const bool bNight = Kind == TEXT("nightMenu");
+			if (!bNight && Kind != TEXT("streetJobs")) return;
+			const UiJson::FObject Archive = bNight ? nullptr : UiJson::Obj(Save.Section(EAusteritySlot::Profile, TEXT("plan")), TEXT("archive"));
+			const UiJson::FObject Bests = bNight ? UiJson::FObject(Save.Section(EAusteritySlot::Profile, TEXT("night"))) : UiJson::Obj(Archive, TEXT("best"));
+			const TArray<FString> Done = UiJson::Strings(Archive, TEXT("done"));
+			for (FPlace& Place : Places)
+			{
+				Place.bDone = Done.Contains(Place.Id);
+				if (Place.bDone) Place.Side = TEXT("Recovered");
+				const double Best = UiJson::Num(Bests, *Place.Id);
+				if (Best <= 0) continue;
+				const int32 Ticks = FMath::RoundToInt32(Best * 100);
+				Place.Best = bNight ? FString::Printf(TEXT("%d:%02d.%02d"), Ticks / 6000, Ticks / 100 % 60, Ticks % 100)
+					: Place.Id == TEXT("power") ? FString::Printf(TEXT("%.0f turns"), Best)
+					: Place.Id == TEXT("taxi") ? FString::Printf(TEXT("%.0f lei"), Best) : FString::Printf(TEXT("%.2f s"), Best);
+				bHero |= Place.Id == TEXT("rally") && Best < 57;
+			}
+		}
+
 		FName Kind;
 		FString Heading, Year, Over;
-		bool bUpright = false, bResume = false;
+		bool bUpright = false, bResume = false, bHero = false;
 		TArray<FPlace> Places;
 		int32 Shown = 0;
 		FName Before;

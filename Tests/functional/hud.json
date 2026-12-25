@@ -45,6 +45,11 @@
   {"shot": "10-chase"},
   {"stars": 0},
   {"wait": 1.2},
-  {"shot": "11-escaped"}
+  {"shot": "11-escaped"},
+  {"profile": {"plan": {"archive": {"done": ["video"], "best": {}}}}},
+  {"keys": ["Y"]},
+  {"wait": 1},
+  {"shot": "12-camcorder"},
+  {"keys": ["Y"]}
  ]
 }

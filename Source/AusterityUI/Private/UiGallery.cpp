@@ -1,6 +1,7 @@
 #include "UiGallery.h"
 
 #include "AusterityLog.h"
+#include "AusteritySave.h"
 #include "AusterityState.h"
 #include "Dom/JsonObject.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -233,6 +234,18 @@ bool UiGallery::Run(UUiStage& Stage)
 	const UiJson::FObject Samples = UiJson::Parse(Json);
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 
+	// Somebody who has been out at night. Kept in memory, put back at the end.
+	UAusteritySave* Save = Stage.Save();
+	TMap<FString, UiJson::FObject> Kept;
+	const UiJson::FObject Profile = UiJson::Obj(Samples, TEXT("profile"));
+	if (Save)
+		for (const auto& Each : Profile->Values)
+		{
+			const FString Name(Each.Key);
+			Kept.Add(Name, Save->Section(EAusteritySlot::Profile, Name));
+			Save->SetSection(EAusteritySlot::Profile, Name, Each.Value->AsObject().ToSharedRef());
+		}
+
 	TArray<FProof> Proofs;
 	for (int32 Which = 0; Which < 9; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
@@ -328,6 +341,7 @@ bool UiGallery::Run(UUiStage& Stage)
 			Target->RemoveFromRoot();
 		}
 	}
+	for (const TPair<FString, UiJson::FObject>& Each : Kept) Save->SetSection(EAusteritySlot::Profile, Each.Key, Each.Value ? Each.Value.ToSharedRef() : MakeShared<FJsonObject>());
 	BeginCleanup(Renderer);
 	FlushRenderingCommands();
 	return true;
