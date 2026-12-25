@@ -67,7 +67,7 @@ private:
 	bool bFinished = false;
 	float Spent = 0;
 	double Clock = 0;
-	double Note = 0, Aside = 0;
+	double Note = 0, Aside = 0, Placed = -1;
 	bool bBraking = false;
 	int32 Tapped = 0;
 	float Paced = 0;
