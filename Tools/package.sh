@@ -2,7 +2,8 @@
 # Package a native arm64 Mac app, check what is inside it, launch it and fail on anything missing.
 #
 #   Tools/package.sh                 build, cook, stage, sign to run locally, verify, launch
-#     --clean                        regenerate all content and cook from nothing (default: only what changed)
+#     --clean                        regenerate all content and cook from nothing (default: only what changed).
+#                                    With --no-content it only cooks from nothing
 #     --partial                      package even when an area's content fails, and still end with an error
 #     --no-editor                    cook with the editor modules that are already built
 #     --no-content                   cook the content that is already in Content/
@@ -82,10 +83,12 @@ binary=$app/Contents/MacOS/$name
 codesign --verify --deep --strict "$app" 2> "$logs/codesign.txt" || { cat "$logs/codesign.txt"; fail "signature"; }
 if [ -f Source/ThirdParty/AusteritySim/include/austerity_sim.h ]; then
   # Shipping strips symbols, so ask the game itself there (the launch test does).
-  [ $config = Shipping ] || nm "$binary" 2>/dev/null | grep -qE ' T _aus_abi_version' || fail "the Blood library is not linked into $name"
+  [ $config = Shipping ] || [ "$(nm "$binary" 2>/dev/null | grep -cE ' T _aus_abi_version')" = 1 ] || fail "the Blood library is not linked into $name"
 fi
 stage=$app/Contents/UE
 [ -d "$stage" ] || fail "no staged content in $app"
+# Native shader libraries crash 5.9 at start, and an incremental cook leaves old ones behind. See docs/building.md.
+[ -z "$(find "$stage" -name '*.metallib')" ] || fail "native shader libraries in the app, cook again with --clean"
 paks=$(find "$stage" -name '*.pak' -o -name '*.utoc' | wc -l | tr -d ' ')
 [ "$paks" -gt 0 ] || fail "no pak or IoStore container"
 : > "$logs/pak-list.txt"
