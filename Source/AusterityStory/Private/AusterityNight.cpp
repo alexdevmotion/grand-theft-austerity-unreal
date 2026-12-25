@@ -153,7 +153,12 @@ void UAusterityNight::Build()
 		const FName Id = Each.Id;
 		if (Id == TEXT("circuit")) continue;
 		AAusterityStoryPoint* Point = AAusterityStoryPoint::Spawn(GetWorld(), FName(TEXT("night:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 110),
-			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] { Begin(Id); });
+			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] {
+				// The key that asks for another go reaches this place too.
+				if (Life()->IsArriving()) return;
+				if (!Quick.IsNone() && Now < RetryUntil) OnUse();
+				else Begin(Id);
+			});
 		Point->Reach = Reaches[Id] * 100;
 		Point->Priority = 8;
 		Set.Add(Point);

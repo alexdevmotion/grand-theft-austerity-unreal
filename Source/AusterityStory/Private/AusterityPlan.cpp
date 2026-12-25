@@ -195,7 +195,7 @@ void UAusterityPlan::Build()
 	{
 		const FName Id = Each.Id;
 		Point(FName(TEXT("job:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 105), Each.bCar ? 300 : 255, Each.bCar ? 5 : 25,
-			[this, Id] { return FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { Begin(Id); });
+			[this, Id] { return FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { if (!Life()->IsArriving()) Begin(Id); });
 	}
 	for (const FTape& Each : Tapes)
 	{
