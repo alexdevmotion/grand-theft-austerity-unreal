@@ -90,6 +90,8 @@ AAusterityWeather::AAusterityWeather()
 	Sun->SetAtmosphereSunLightIndex(0);
 	Sun->LightSourceAngle = 0.54f;
 	Sun->bCastCloudShadows = true;
+	Sun->CloudShadowMapResolutionScale = .5f;
+	Sun->CloudShadowRaySampleCountScale = .5f;
 	Moon = Light(TEXT("Moon"));
 	Moon->SetAtmosphereSunLightIndex(1);
 	Moon->SetLightColor(FLinearColor(.62f, .74f, 1));
@@ -250,33 +252,64 @@ void AAusterityWeather::Apply()
 	const float Height = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z));
 	NightNow = 1 - FMath::SmoothStep(-7.f, 3.f, Height);
 	const float Overcast = FMath::SmoothStep(.3f, 1.f, Now.Clouds);
-	Sun->SetWorldRotation((-ToSun).Rotation());
+	// A light that turns throws its whole shadow map away and the city is drawn into it again. So each waits for a step
+	// that can be seen, less than the sun's own width, and never do both turn in one frame.
+	const auto Turn = [](UDirectionalLightComponent* Light, const FVector& To)
+	{
+		if ((Light->GetForwardVector() | -To) > FMath::Cos(FMath::DegreesToRadians(.4))) return false;
+		Light->SetWorldRotation((-To).Rotation());
+		return true;
+	};
+	const FVector MoonStands = FVector(ToMoon.X, ToMoon.Y, FMath::Max(.35, ToMoon.Z)).GetSafeNormal();
+	bMoonFirst = !bMoonFirst;
+	if (bMoonFirst ? !Turn(Moon, MoonStands) : !Turn(Sun, ToSun)) bMoonFirst ? Turn(Sun, ToSun) : Turn(Moon, MoonStands);
 	// The sky keeps its light for half an hour after the sun has gone. The atmosphere itself takes the sun away from the ground.
 	Sun->SetIntensity(FMath::Lerp(95000.f, 9000.f, Overcast) * FMath::SmoothStep(-12.f, -7.f, Height));
 	Sun->SetVisibility(Height > -12);
-	Moon->SetWorldRotation((-FVector(ToMoon.X, ToMoon.Y, FMath::Max(.35, ToMoon.Z))).Rotation());
 	const float Dark = 1 - FMath::SmoothStep(-11.f, -4.f, Height);
 	Moon->SetIntensity(.5f * (1 - .85f * Overcast) * Dark);
 	Moon->SetVisibility(Dark > .05f);
+	// At 1.5 degrees under the horizon the atmosphere still lets 30 lux of the sun through, at 1.7 nothing: from there on its
+	// shadows only cost time. Then the moon may have them, unless the cloud hides it.
+	const bool bSunShadows = Height > (Sun->CastShadows ? -1.7f : -1.5f);
+	Sun->SetCastShadows(bSunShadows);
+	if (bool(Sun->bCastCloudShadows) != bSunShadows)
+	{
+		Sun->bCastCloudShadows = bSunShadows;
+		Sun->MarkRenderStateDirty();
+	}
+	Moon->SetCastShadows(!bSunShadows && Dark > .05f && Now.Clouds < (Moon->CastShadows ? .87f : .83f));
+	// The engine's 96 steps with 10 towards the light each, and 80 with 10 for the sky's own reflection, took 10 ms on an M4 Max.
+	Cloud->SetViewSampleCountScale(.4f);
+	Cloud->SetShadowViewSampleCountScale(.3f);
+	Cloud->SetReflectionViewSampleCountScale(.15f);
+	Cloud->SetShadowReflectionViewSampleCountScale(.2f);
+	Cloud->SetShadowTracingDistance(10);
 	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * DuskCalm.GetValueOnGameThread();
-	Air->SetOtherAbsorptionScale(.001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk));
-	Air->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm));
+	// Air and fog are built anew for every new number, so they hear only of a change that shows.
+	const float Ozone = .001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk), Dust = .003f + Now.Haze * .2f;
+	if (FMath::Abs(Ozone - Air->OtherAbsorptionScale) > .00001f) Air->SetOtherAbsorptionScale(Ozone);
+	if (FMath::Abs(Dust - Air->MieScatteringScale) > .00003f) Air->SetMieScatteringScale(Dust);
+	const FLinearColor Tint = FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm);
+	if (!Tint.Equals(Air->SkyLuminanceFactor, .004f)) Air->SetSkyLuminanceFactor(Tint);
 	Ambient->SetIntensity(FMath::Lerp(SkyFill.GetValueOnGameThread(), .8f, NightNow));
 	// Blue skylight on grey concrete reads violet next to all the red. Take the edge off it.
 	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
 	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
-	Fog->SetFogDensity(Now.Haze);
+	if (FMath::Abs(Now.Haze - Fog->FogDensity) > .0001f) Fog->SetFogDensity(Now.Haze);
 	Fog->SetFogHeightFalloff(.11f);
 	Fog->SetStartDistance(300);
 	Fog->SetVolumetricFogScatteringDistribution(.3f);
 	Fog->SetVolumetricFogExtinctionScale(1);
 	Fog->SetVolumetricFogDistance(14000);
-	Fog->SetVolumetricFogEmissive(Glow * NightNow * .2f);
-	Fog->SetFogInscatteringColor(Glow * NightNow);
+	if (!(Glow * NightNow).Equals(Fog->FogInscatteringLuminance, .0001f))
+	{
+		Fog->SetVolumetricFogEmissive(Glow * NightNow * .2f);
+		Fog->SetFogInscatteringColor(Glow * NightNow);
+	}
 	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(.8f, .76f, .7f));
-	Air->SetMieScatteringScale(.003f + Now.Haze * .2f);
 
 	FPostProcessSettings& P = Lens->Settings;
 	P.bOverride_AutoExposureMethod = true;
