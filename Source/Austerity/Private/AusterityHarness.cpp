@@ -1022,6 +1022,8 @@ void UAusterityHarness::GoRound(const AActor& Parked, const FVector& From)
 	// The first leg of a walk goes round the shorter end of the player's parked car instead of into it.
 	const FTransform At = Parked.GetActorTransform();
 	const FVector Start = At.InverseTransformPositionNoScale(From), Goal = At.InverseTransformPositionNoScale(Path[0]);
+	// A walk to the car itself ends beside it.
+	if (FMath::Abs(Goal.X) < 270 && FMath::Abs(Goal.Y) < 130) return;
 	bool bThrough = false;
 	for (double Part = 0.05; Part < 1; Part += 0.05)
 	{
@@ -1066,8 +1068,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	// How far it is clear with this much to the side of the lane.
 	const auto Clear = [&](double Aside)
 	{
-		// Trams move as WorldDynamic, people as Pawn.
-		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
+		// Trams move as WorldDynamic, people as Pawn. Loose things on the road are PhysicsBody, and a car drives through those.
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
 		for (double Ahead = 450; Ahead < Reach; Ahead += 250)
 		{
 			const FTransform At = PathAt(Along + Ahead, Total);

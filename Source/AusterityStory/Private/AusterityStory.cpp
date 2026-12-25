@@ -796,7 +796,8 @@ void UAusterityStory::PlaceMarker()
 	const TOptional<FVector> At = Target();
 	if (At) Marker->SetActorLocation(*At + FVector(0, 0, 110));
 	if (Rules.State.stage == AUS_STAGE_LOAD && Yellow.IsValid()) Marker->AttachToActor(Yellow.Get(), FAttachmentTransformRules::KeepWorldTransform);
-	Marker->Reach = Rules.State.stage == AUS_STAGE_GATE ? 380 : 305;
+	// The yellow car is offered from as far as any other car, or E does nothing where F is on the screen.
+	Marker->Reach = Rules.State.stage == AUS_STAGE_GATE ? 380 : Rules.State.stage == AUS_STAGE_LOAD ? 480 : 305;
 }
 
 void UAusterityStory::UpdateObjective()

@@ -70,6 +70,8 @@ private:
 	double Note = 0, Aside = 0, Placed = -1, Kmh = 0;
 	bool bBraking = false;
 	int32 Tapped = 0;
+	/** The red Dacia of the portrait. */
+	TWeakObjectPtr<AActor> Gift;
 	float Paced = 0;
 	/** Metres left to the door when the second window shouted. */
 	double Walked = -1;
