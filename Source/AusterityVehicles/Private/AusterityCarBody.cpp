@@ -18,6 +18,7 @@ namespace
 {
 	/** Candela, for the exposure of our nights. Other cars' lamps throw no shadows, so they shine through a car in front onto its windscreen. */
 	constexpr float MyBeam = 2400, TheirBeam = 700;
+	constexpr float MyReach = 6500, TheirReach = 4000;
 	UStaticMesh* Shape(const TCHAR* Name)
 	{
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));
@@ -152,9 +153,9 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 		Beam->SetLightColor(FLinearColor(1.0f, 0.83f, 0.6f));
 		Beam->SetInnerConeAngle(6);
 		Beam->SetOuterConeAngle(27);
-		Beam->SetAttenuationRadius(6500);
+		Beam->SetAttenuationRadius(TheirReach);
 		Beam->SetSourceRadius(6);
-		Beam->SetCastShadows(Side < 0);
+		Beam->SetCastShadows(false);
 		Beam->SetVisibility(false);
 		Beam->RegisterComponent();
 		Beams.Add(Beam);
@@ -332,9 +333,13 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 	{
 		USpotLightComponent* Beam = Beams[Side];
 		const bool bOut = HeadBits[Side] && (Car.Damage.LampsOut & HeadBits[Side]) == HeadBits[Side];
-		// One shadowed beam pair for the player. Traffic lights the road with one plain cone.
+		// The player's left beam casts shadows. Traffic lights the road with one plain cone: a shadow that moves every frame is drawn again every frame.
 		const bool bMine = Car.VehicleStatus().Driver == EAusterityDriver::Player;
 		const bool bShow = bLit && !bOut && (bMine || Side == 0);
+		const bool bShadow = bMine && Side == 0;
+		if (bool(Beam->CastShadows) != bShadow) Beam->SetCastShadows(bShadow);
+		const float Reach = bMine ? MyReach : TheirReach;
+		if (Beam->AttenuationRadius != Reach) Beam->SetAttenuationRadius(Reach);
 		if (Beam->IsVisible() != bShow) Beam->SetVisibility(bShow);
 		if (bShow) Beam->SetIntensity((bMine ? MyBeam : TheirBeam) * Glow);
 	}
