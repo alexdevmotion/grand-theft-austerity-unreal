@@ -1,6 +1,6 @@
 # Story
 
-Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`.
+Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`. All 27 passed on 25 December at 06:30.
 
 "Headless" means the test level: a floor, stand-in people, the real cars where they are built, the real rules, panels' models, saves and events. It proves the logic, not the staging.
 

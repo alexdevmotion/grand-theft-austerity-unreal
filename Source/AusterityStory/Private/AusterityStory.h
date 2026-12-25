@@ -130,6 +130,9 @@ private:
 	void UpdateObjective();
 	void PlaceMarker();
 	void LookAround();
+	/** Twice a second where Ilie is, into the log of a run with -AusterityPlay=, to see how a scripted drive went wrong. */
+	void Trace(float Seconds);
+	float TraceWait = 0;
 	void PlayCoda(float Seconds);
 	void ShowAftermath();
 	void BuildSet();
