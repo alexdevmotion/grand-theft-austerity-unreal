@@ -1,0 +1,32 @@
+{
+ "about": "The second rally runs against the ghost of the first.",
+ "limit": 900,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "job:rally"}},
+  {"expect": {"objective": "plan", "vehicle": true}, "within": 40, "because": "the car stands on the start line"},
+  {"wait": 2},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 5, "because": "the clock is ready"},
+  {"wait": 1},
+  {"drive": {"path": [[137, 303.5], [155, 300.5], [293, 300], [300, 293], [300, 60]], "speed": 90}},
+  {"drive": {"path": [[300, 70], [300, -293], [293, -300], [-320, -300]], "speed": 95}, "seconds": 120, "until": {"heard": {"name": "job", "id": "rally", "times": 1}}, "because": "across the line"},
+  {"expect": {"heard": {"name": "job", "id": "rally", "times": 1}}, "within": 5, "because": "the job is done and paid"},
+  {"expect": {"money_min": 250}, "within": 3, "because": "175 lei"},
+  {"expect": {"saved": {"slot": "profile", "section": "plan", "field": "archive.best.rally"}}, "within": 3, "because": "the best is in the profile"},
+  {"event": {"name": "session.request", "id": "job:rally"}},
+  {"expect": {"objective": "plan", "vehicle": true}, "within": 40, "because": "back on the start line"},
+  {"wait": 2},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 2}}, "within": 6, "because": "the clock is ready again"},
+  {"wait": 1},
+  {"shot": "1-own-ghost"},
+  {"drive": {"path": [[137, 303.5], [155, 300.5], [293, 300], [300, 293], [300, 60]], "speed": 78}},
+  {"shot": "2-chasing"},
+  {"drive": {"path": [[300, 70], [300, -293], [293, -300], [-320, -300]], "speed": 80}, "seconds": 140, "until": {"heard": {"name": "job", "id": "rally", "times": 2}}, "because": "across the line again"},
+  {"wait": 0.6},
+  {"shot": "3-slower"},
+  {"expect": {"money_min": 250, "money_max": 250}, "within": 3, "because": "the fee is the same"}
+ ]
+}
