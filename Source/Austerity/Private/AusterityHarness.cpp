@@ -393,13 +393,16 @@ AActor* UAusterityHarness::PlayerActor() const
 bool UAusterityHarness::Tick(float)
 {
 	if (!Running) return false;
-	const double Now = FPlatformTime::Seconds(), Dt = Now - LastTime;
+	const double Now = FPlatformTime::Seconds(), Whole = Now - LastTime;
 	LastTime = Now;
+	// A frame that hangs while a cache is filled is one short step for the player. Record() still writes down its full length.
+	const double Dt = FMath::Min(Whole, 0.25);
+	if (!Loading) { ScriptStart += Whole - Dt; StepStart += Whole - Dt; }
 	const UWorld* World = GetGameInstance()->GetWorld();
 	if (World != LoadedWorld.Get())
 	{
 		// The first map, or a script that starts another session.
-		if (!Loading) { Loading = true; LoadStart = Now - Dt; }
+		if (!Loading) { Loading = true; LoadStart = Now - Whole; Calm = 0; }
 		LoadedWorld = World;
 		LastDrawnWorld = nullptr;
 	}
@@ -411,8 +414,12 @@ bool UAusterityHarness::Tick(float)
 		if (!bUp)
 		{
 			if (Taken > LoadLimit) { Fail(FString::Printf(TEXT("no map after %.0f s"), Taken)); Finish(); return false; }
+			UpAt = Now;
 			return true;
 		}
+		// Then wait for the first shaders and textures: twenty quick frames in a row, or a minute and a half.
+		Calm = Whole < 0.25 ? Calm + 1 : 0;
+		if (Calm < 20 && Now - UpAt < 90) return true;
 		Loading = false;
 		Leaving = nullptr;
 		LoadSeconds = FMath::Max(LoadSeconds, Taken);
@@ -424,7 +431,7 @@ bool UAusterityHarness::Tick(float)
 	}
 	if (Now - ScriptStart > Limit) { Fail(TEXT("the script ran out of time")); Finish(); return false; }
 
-	if (Step) Record(Now, Dt);
+	if (Step) Record(Now, Whole);
 	// Several instant steps may run in one frame.
 	for (int32 Guard = 0; Guard < 64; Guard++)
 	{
@@ -558,7 +565,7 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		const bool bArrived = Along >= Total - 500, bOver = Seconds > 0 && Elapsed >= Seconds;
 		if (bArrived || bOver || StuckFor > 12)
 		{
-			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Car->SetDriveInput(Idle); }
+			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
 			if (StuckFor > 12) Fail(TEXT("the automatic driver is stuck"));
 			else if (!bArrived && Seconds <= 0) Fail(TEXT("never arrived"));
@@ -776,6 +783,15 @@ void UAusterityHarness::Axis(const FKey& Key, float Value, double Dt)
 		Player->InputKey(FInputKeyEventArgs(nullptr, FInputDeviceId::CreateFromInternalId(0), Key, float(Value * Dt), float(Dt), 1, FPlatformTime::Cycles64()));
 }
 
+void UAusterityHarness::Steer(IAusterityVehicle& Car, const FAusterityDriveInput& Input, double Dt)
+{
+	Car.SetDriveInput(Input);
+	// The player's car reads the player's controls every frame, so drive it the way a pad would.
+	Axis(EKeys::Gamepad_LeftX, Input.Steer, Dt);
+	Axis(EKeys::Gamepad_RightTriggerAxis, Input.Throttle, Dt);
+	Axis(EKeys::Gamepad_LeftTriggerAxis, Input.Brake, Dt);
+}
+
 AActor* UAusterityHarness::Opponent(const FJsonObject& Who) const
 {
 	const AActor* Player = PlayerActor();
@@ -970,7 +986,7 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);
 	Input.Brake = FMath::Clamp((Speed - Target - 0.8) * 0.3, 0.0, 1.0);
-	Car->SetDriveInput(Input);
+	Steer(*Car, Input, Dt);
 	StuckFor = FMath::Abs(Speed) < 0.6 && Target > 2 ? StuckFor + Dt : 0;
 }
 
