@@ -218,7 +218,7 @@ def quilt(size, at, tint):
         seam = np.minimum(np.abs(a - np.round(a)), np.abs(c - np.round(c))) * 0.105
         inside = smoothstep((w / 2 - 0.03 - np.abs(x)) / 0.02) * smoothstep((d / 2 - 0.03 - np.abs(z)) / 0.02)
         return np.stack([x, y + (y > 0) * inside * (0.007 * np.minimum(seam / 0.03, 1) ** 0.6 - 0.002), z], 1)
-    v, f = cushion(size, 0.026, (60, 6, 110), sew)
+    v, f, _ = cushion(size, 0.026, (60, 6, 110), sew)
     return upholster(v + np.asarray(at, float), f, [(None, 'Vinyl', tint)])
 
 
@@ -238,7 +238,7 @@ def loaf():
         thin = np.sqrt(1 - 0.72 * k ** 3)
         cut = sum(np.exp(-((x + 0.35 * z - c) / 0.007) ** 2) for c in (-0.085, 0.0, 0.085)) * smoothstep((0.045 - np.abs(z)) / 0.02)
         return np.stack([x, (y + 0.05) * thin - 0.05 - 0.009 * cut * (y > 0), z * thin], 1)
-    v, f = cushion((0.34, 0.095, 0.125), 0.045, (60, 12, 24), bake)
+    v, f, _ = cushion((0.34, 0.095, 0.125), 0.045, (60, 12, 24), bake)
     c = v[f].mean(1)
     slit = sum(np.exp(-((c[:, 0] + 0.35 * c[:, 2] - q) / 0.006) ** 2) for q in (-0.085, 0.0, 0.085)) * (np.abs(c[:, 2]) < 0.038) * (c[:, 1] > 0)
     return upholster(v, f, [(lambda q, n: slit > 0.4, 'Cloth', 0xd9b983), (lambda q, n: n[:, 1] < -0.7, 'Cloth', 0xc59a5e), (None, 'Cloth', 0xa8662c)])
