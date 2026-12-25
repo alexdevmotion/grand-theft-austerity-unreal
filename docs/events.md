@@ -20,25 +20,32 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `vehicle.enter`, `vehicle.exit` | | | `Source` is the vehicle, `Target` the person. |
-| `vehicle.door` | | 1 opens, 0 shuts | |
+| `vehicle.door` | | 1 opens, 0 shuts | The car itself sends `vehicle.door_open` and `vehicle.door_shut` with the side, -1 or 1. |
+| `vehicle.starter`, `vehicle.engine_off`, `vehicle.stall`, `vehicle.gear` | | | Audio hears these through `VehicleStatus` and does not need them. |
+| `vehicle.relay` | | 1 click, 0 clack | The indicator relay behind the dashboard. |
+| `vehicle.impact` | | Change of speed, m/s | The bodywork took a blow at `Location`. `Target` is what it hit. |
+| `vehicle.glass` | The pane | Damage | A window gave way. |
 | `vehicle.horn` | | 1 pressed, 0 released | |
 | `vehicle.indicator` | `left`, `right`, `hazard`, `off` | | |
 | `vehicle.siren` | `cruiser`, `van` | 1 on, 0 off | |
 | `vehicle.joint` | `joint`, `kerb`, `pothole`, `rail` | Speed, m/s | A wheel crossed an edge. |
 | `vehicle.tyre` | | 1 burst | |
-<<<<<<< HEAD
 | `traffic` | `horn`, `long_horn`, `brakes`, `tram_bell`, `shout` | Style of the car | Somebody in traffic: a tap on the horn, a held horn, a hard stop, a tram ringing people off the rails, a driver shouting. `Source` is empty for cars that are only drawn. |
 | `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Story sends it at Scara B after the ending. |
-=======
 | `vehicle.takeover` | `civilian`, `militia` | Door: -1 left, 1 right | Somebody is getting into a car with a driver in it. `Source` is the car, `Target` the person. Whoever steers the car lets go of it. |
 | `vehicle.driver_out` | `civilian`, `militia` | Unreal yaw | The driver stands on the pavement at `Location`. `Target` is their body, or nothing when the car had none and the crowd may put somebody there. |
 | `vehicle.wiper` | | | The wipers turn round at the far end. |
->>>>>>> ad78bd5 (Get in and out of cars, hail them and pull drivers out)
 | `impact` | `car` `dacia` `van` `tram` `wreck` `metal` `fence` `pole` `drum` `wood` `crate` `cone` `person` `body` `glass` `water` | Closing speed, m/s | Any vehicle or body hitting something. |
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |
 | `prop_broken` | The prop's id in `Data/world/props.json`, such as `street:30`, or `lamp:12` | Energy it took, kJ | For rules and saves. Sent with `break`, once per mesh. `Source` is the loose piece. |
 
-Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAusterityVehicle::VehicleStatus`. Do not send events for them.
+Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAusterityVehicle::VehicleStatus`. Every actor with that interface has an engine to hear, up to eight of them at once besides the player's. The booleans `bHorn` and `bSiren` are read by name if the actor has them.
+
+Trams, trains and helicopters are not vehicles. An actor carries the tag `Audio:tram`, `Audio:metro`, `Audio:cablecar` or `Audio:helicopter`. Without an actor, send `mover` a few times a second.
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `mover` | Any stable key | Speed, m/s | `Text` is the kind: `tram`, `metro`, `cablecar`, `helicopter`. `Location` is where it is now. It falls silent a second after the last one. |
 
 ## Story, street and household
 
@@ -52,9 +59,14 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | `roadblock` | `left`, `right` | | The side that is **open**. |
 | `pipes.floor` | `1`, `2`, `3` | 1 enter, 0 leave | Selects the acoustic character of the landing. |
 | `pipes.tap` | `left`, `right` | Floor, 1 to 3 | A knock with that floor's character. Use this in the puzzle, not `cue`. |
-| `water.rise` | | Seconds to climb four floors. 0 means 9. | The water climbs the riser. `Location` is the bottom of the riser. |
-| `radio` | `next`, `skip`, `off`, `portable`, `pirate` | | `next` is R, `skip` is Shift+R, `portable` toggles the pocket set, `pirate` unlocks Radio 89,9. |
-| `acoustics` | `outdoor` `street` `stairwell` `room` `hall` `metro` `tunnel` `car` | 1 enter, 0 leave | For interiors without an audio volume. |
+| `water.rise` | | Seconds to climb four floors. 0 means 9. | The water climbs the riser. `Location` is the bottom of the riser. The voices at the windows are the story's. |
+| `radio` | `next`, `skip`, `off`, `portable`, `pirate` | `portable`: 1 on, 0 off | `next` turns the knob, `skip` changes the song, `portable` is the pocket set, `pirate` unlocks Radio 89,9 and tunes in (after the eighth hidden tape). Audio binds the player's radio keys itself, so send `next` and `skip` only from a menu or a script. Whoever sells the pocket set sends `portable`. |
+| `ui.sound` | `move` `choose` `back` `paper` `stamp` `knob` `switch` `ping` `denied` | | Menus. Heard while the game is paused. |
+| `mix` | `master` `voices` `music` `radio` `effects` `engines` `ambience` | 0 to 1 | A fader, for tests. Players use `UAusteritySettings`. |
+| `thunder` | | | Lightning struck at `Location`. The sound follows at 343 m/s. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set, the fridge and the crowd follow. |
+| `life.radio` | A music cue, or `off` | | The old radio at home. |
+| `acoustics` | `outdoor` `street` `stairwell` `room` `hall` `metro` `tunnel` `car` | 1 enter, 0 leave | For interiors that the probes misread. `metro` is also the ride: doors, rails, and the name of the station nearest the player on leaving. |
 
 ## Sessions, checkpoints and requests
 
@@ -74,9 +86,16 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | `toast` | | Seconds | Short English notice in `Text`. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
+## Sent by audio
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `radio.station` | `plan` `recorder` `nocturna` `off` `pirate` | | For the dial on the HUD. `Text` is the name to print. |
+| `water.floor` | `0` to `4` | | The water has just reached this landing, at `Location`. Shake a pipe there. |
+
 ## Places
 
-An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the bed is a row in `beds` in `Data/audio/triggers.json` (`Audio:chatter`, `Audio:mill`, `Audio:gulls`, `Audio:fire`). Audio finds it and plays the bed while the listener is in range.
+An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the bed is a row in `beds` in `Data/audio/triggers.json` (`Audio:chatter`, `Audio:mill`, `Audio:gulls`, `Audio:fire`). Audio finds it and plays the bed while the listener is in range. The places the original had are already in `Data/audio/places.json`, exported by `Tools/ref-export/audio-places.mjs`.
 
 ## Vehicle surfaces
 

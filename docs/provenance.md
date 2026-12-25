@@ -33,6 +33,8 @@ To use them locally:
 
 Without them the station is on the dial and plays its music bed. It skips the extracts and shows no captions.
 
+A packaged game leaves them out even when they are imported, because `Config/DefaultGame.ini` never cooks `/Game/Audio/Recorder`. Remove that line once the owner confirms the remake.
+
 ## Register of missing recordings
 
 | Line | Where | State |
