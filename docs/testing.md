@@ -35,7 +35,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
 | `{"shot": "gate"}` | Saves a picture |
-| `{"expect": {...}, "within": 5, "because": "..."}` | Fails unless it becomes true in time |
+| `{"expect": {...}, "within": 5, "because": "..."}` | Fails unless it becomes true in time. `"again": {"keys": ["E"], "every": 6}` taps the keys again until it does, for a door that somebody is standing in |
 
 `"repair": 100` on a timed step keeps the car whole while it runs.
 

@@ -348,6 +348,7 @@ void UAusterityHarness::Begin()
 		EventHandle = Events->On(NAME_None).AddWeakLambda(this, [this](const FAusterityEvent& Event)
 		{
 			Heard.Add({ Event.Name, Event.Id, Event.Value });
+			if (Event.Name == TEXT("toast")) Note(TEXT("the game says: ") + Event.Text);
 		});
 	Note(FString::Printf(TEXT("playing %s, results in %s"), *Name, *OutDir));
 }
@@ -663,7 +664,19 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	if (S.TryGetObjectField(TEXT("expect"), Inner))
 	{
 		FString Why;
-		if (Meets(**Inner, Why)) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
+		const bool bMet = Meets(**Inner, Why);
+		// A door can be blocked by somebody passing. "again" taps the keys once more every few seconds, as a player would.
+		if (const TSharedPtr<FJsonObject>* Again = nullptr; S.TryGetObjectField(TEXT("again"), Again))
+		{
+			const double Every = FMath::Max(Number(**Again, TEXT("every"), 6), 1.0), Before = Elapsed - Dt;
+			const bool bTap = FMath::FloorToInt(Elapsed / Every) > FMath::FloorToInt(FMath::Max(Before, 0.0) / Every);
+			for (const TSharedPtr<FJsonValue>& Key : (*Again)->GetArrayField(TEXT("keys")))
+			{
+				const FKey Name(*Key->AsString());
+				if (bTap && !bMet) Press(Name, true); else if (Down.Contains(Name)) Press(Name, false);
+			}
+		}
+		if (bMet) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
 		if (Elapsed < Number(S, TEXT("within"), 0)) return false;
 		Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 		Shot(FString::Printf(TEXT("failed-%d"), Index));
