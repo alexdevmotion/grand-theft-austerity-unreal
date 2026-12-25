@@ -1,7 +1,7 @@
 {
  "version": 1,
  "gainDb": 10.5,
- "trims": { "voices": 1, "music": 0.38, "radio": 0.46, "effects": 0.76, "engines": 0.34, "ambience": 0.5 },
+ "trims": { "voices": 1, "music": 0.48, "radio": 0.46, "effects": 0.76, "engines": 0.34, "ambience": 0.5 },
  "duckDepth": { "music": 1, "radio": 1, "effects": 1, "engines": 1, "ambience": 1 },
  "compressor": { "threshold": -15, "ratio": 2.6, "knee": 9, "attack": 6, "release": 180, "after": 1 },
  "limiter": { "threshold": -1.5, "ratio": 20, "attack": 1, "release": 90 },

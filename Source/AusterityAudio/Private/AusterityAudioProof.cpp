@@ -228,8 +228,20 @@ void AAusterityAudioProof::Write()
 		Always = [=, T = 0.f](float Dt) mutable { if ((T += Dt) < 8) Seat->Go(80, 4500, 3, 1, 1); };
 		At(0.1f, TEXT("radio off"), [=] { Turn(TEXT("off")); });
 		At(8.1f, TEXT("engine off"), [=] { Seat->Go(0, 0, 0, 0, 0); Seat->Status.bEngineOn = false; Send(TEXT("vehicle.engine_off"), TEXT(""), 1, Seat->GetActorLocation(), Seat); });
+		At(9, TEXT("cooling"), [=] { Send(TEXT("vehicle.cooling"), TEXT(""), 40, Seat->GetActorLocation(), Seat); });
 		At(16, TEXT("water"), [=] { Send(TEXT("water.rise"), TEXT(""), 9, Sky + FVector(1800, 900, 0)); });
-		Length = 40;
+		AAusterityAudioProofCar* Third = Car(0, Sky + FVector(2600, 1100, 900));
+		AAusterityAudioProofCar* First = Car(0, Sky + FVector(2600, 600, 350));
+		auto Shout = [=, this](const TCHAR* Id, AActor* Window) {
+			FAusterityLine Line;
+			Line.CueId = Id;
+			Line.Priority = 100;
+			Line.SpeakerActor = Window;
+			State->Say(Line);
+		};
+		At(28, TEXT("the third floor"), [=] { Shout(TEXT("codaWater"), Third); });
+		At(33, TEXT("the first floor"), [=] { Shout(TEXT("codaShut"), First); });
+		Length = 42;
 	}
 	else if (Take == TEXT("street"))
 	{

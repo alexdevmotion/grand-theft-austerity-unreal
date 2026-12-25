@@ -50,6 +50,7 @@ private:
 		uint32 Serial = 0;
 		float Life = 100;
 		bool bSiren = false;
+		bool bSwinging = false;
 	};
 	struct FRunner
 	{
@@ -70,6 +71,11 @@ private:
 	bool bShownSearching = false;
 	bool bStory = false;
 	bool bAnswered = false;
+	/** The garage's five-star chase begins with five cars waiting on the grid. */
+	bool bGridRules = false, bGridDue = false;
+	/** The car whose driver was pulled out last. Worth a medal once somebody sits in it. */
+	TWeakObjectPtr<AActor> Prize;
+	bool bPrizePatrol = false;
 	FName Stage;
 	double TransferLeft = 0;
 	bool bWasDriving = false;
@@ -93,6 +99,7 @@ private:
 	void Arrest();
 	void OnCalm(const FAusterityEvent& Event);
 	void OnStage(const FAusterityEvent& Event);
+	void OnEnter(const FAusterityEvent& Event);
 	void OnSession(const FAusterityEvent& Event);
 	void OnImpact(const FAusterityEvent& Event);
 	void OnBreak(const FAusterityEvent& Event);

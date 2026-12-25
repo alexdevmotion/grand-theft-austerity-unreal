@@ -390,7 +390,12 @@ namespace
 		/** The radio's needle on its way to the station. */
 		float Mark = -1;
 
-		virtual void Read() override { Page = FName(UiJson::Str(Print, TEXT("page"), UiJson::Str(Model, TEXT("page")))); }
+		virtual void Read() override
+		{
+			Page = FName(UiJson::Str(Print, TEXT("page"), UiJson::Str(Model, TEXT("page"))));
+			// What was written in pencil is read on the plywood itself.
+			if (!UiJson::Str(Print, TEXT("note")).IsEmpty()) Text.Reset();
+		}
 		virtual float Dim() const override { return Page == TEXT("broadcast") ? 0.35f : 0.6f; }
 
 		virtual void Tick(float Seconds) override
@@ -533,6 +538,48 @@ namespace
 			return Tall + 24;
 		}
 
+		/** Behind the cover of the riser, fifty years later: a name in pencil, the elbow, and a postcard tucked behind it. */
+		float PaintRiser(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			const FString Note = UiJson::Str(Print, TEXT("note"));
+			if (Note.IsEmpty()) return 0;
+			const FUiText Pencil = Hand(30, Ink(0x1d1712, 0.86f)).Spaced(1.02f);
+			const float Written = Ui.Block(0, 0, Width - 68, Note, Pencil, false);
+			const float Tall = Written + 268;
+			if (!bDraw) return Tall + 24;
+			Ui.Shadow(X, Y + 4, Width, Tall, 14, 0.4f);
+			Ui.PushClip(X, Y, Width, Tall);
+			Ui.Tile(TEXT("wood"), X, Y, Width, Tall, 1.3f, Ink(0xfff0d2));
+			Ui.Box(X, Y, Width, Tall, Ink(0xe9cfa0, 0.42f));
+			Ui.WashDown(X, Y, Width, 40, Ink(0x1a0f08, 0.4f), Ink(0x1a0f08, 0));
+			for (const FVector2f& Corner : {FVector2f(18, 18), FVector2f(Width - 18, 18), FVector2f(18, Tall - 18), FVector2f(Width - 18, Tall - 18)}) Ui.Sprite(TEXT("screw"), X + Corner.X, Y + Corner.Y, 20, 20, Corner.X * 3 + Corner.Y);
+			Ui.Push(X + 34, Y + 34, -0.6f);
+			Ui.Block(0, 0, Width - 68, Note, Pencil);
+			Ui.Pop();
+
+			// The card's own words are the ones in quotation marks.
+			FString Card = UiJson::Str(Print, TEXT("card")), Rest;
+			if (Card.Split(TEXT("„"), &Rest, &Card)) Card.Split(TEXT("”"), &Card, &Rest);
+			const float Cx = X + Width * 0.61f, Cy = Y + Written + 142, Cw = 318, Ch = 188;
+			Ui.Push(Cx, Cy, 3.2f);
+			Ui.Shadow(-Cw / 2, -Ch / 2 + 4, Cw, Ch, 10, 0.5f);
+			Ui.Box(-Cw / 2, -Ch / 2, Cw, Ch, Ink(0xf1e8cf));
+			Ui.Text(-Cw / 2 + 16, -Ch / 2 + 22, TEXT("COSTINEȘTI · LITORAL"), Caps(9.5f, Ink(0x2f5f86)));
+			Ui.Box(Cw / 2 - 98, -Ch / 2 + 36, 1.2f, Ch - 54, Ink(0x2f5f86, 0.55f));
+			Ui.Frame(Cw / 2 - 54, -Ch / 2 + 12, 40, 48, 1.4f, Ink(0x2f5f86, 0.7f));
+			Ui.Text(Cw / 2 - 34, -Ch / 2 + 34, TEXT("1 LEU"), Caps(8, Ink(0x2f5f86)).Centre());
+			for (int32 Line = 0; Line < 3; ++Line) Ui.Box(Cw / 2 - 88, 4 + Line * 24, 76, 1, Ink(0x2f5f86, 0.5f));
+			Ui.Block(-Cw / 2 + 16, -Ch / 2 + 34, Cw - 126, Card, Hand(25, Ink(0x24406e)).Spaced(0.98f));
+			Ui.Pop();
+			// The pipe goes over the corner of the card, and the elbow turns once it has been tightened.
+			const float Py = Y + Tall - 34;
+			Ui.Image(TEXT("pipe_iron"), X, Py - 17, Width, 34);
+			const bool bHeld = UiJson::Flag(Print, TEXT("held"));
+			Ui.Sprite(TEXT("flange"), X + 96, Py, 78, 78, bHeld ? 22.5f : 0);
+			Ui.PopClip();
+			return Tall + 24;
+		}
+
 		/** Something somebody wrote in the margin. */
 		static bool IsNote(const FFigure& Slip) { return Slip.Value.IsEmpty() && Slip.Label.Len() > 24; }
 
@@ -565,7 +612,7 @@ namespace
 
 		float PaintFeature(FUi& Ui, float X, float Y, float Width, bool bDraw = true)
 		{
-			return PaintRadio(Ui, X, Y, Width, bDraw) + PaintTelevision(Ui, X, Y, Width, bDraw) + PaintPostcard(Ui, X, Y, Width, bDraw) + PaintSavings(Ui, X, Y, Width, bDraw);
+			return PaintRiser(Ui, X, Y, Width, bDraw) + PaintRadio(Ui, X, Y, Width, bDraw) + PaintTelevision(Ui, X, Y, Width, bDraw) + PaintPostcard(Ui, X, Y, Width, bDraw) + PaintSavings(Ui, X, Y, Width, bDraw);
 		}
 
 		virtual void Draw(FUi& Ui) override

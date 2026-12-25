@@ -67,12 +67,18 @@ public:
 	float MainsPower() const { return Now.Power * PowerScale; }
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnConstruction(const FTransform& Transform) override;
 
 private:
 	static const TMap<FName, FAusteritySky>& Presets();
 	void Apply();
+	/** sky.hour, life.blackout and city.lights. */
+	void Hear(const struct FAusterityEvent& Event);
+	/** Where the windows are coming back on: x, y, how many of them from 0 to 1, and the radius. Centimetres. */
+	FLinearColor Relit = FLinearColor(0, 0, 0, 0);
+	float RelitRate = 0;
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UDirectionalLightComponent> Moon;

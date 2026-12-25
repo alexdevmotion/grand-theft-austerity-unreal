@@ -64,6 +64,21 @@ public:
 	/** Water film on open road, metres. Below 0 it follows the weather. */
 	float FilmOverride = -1;
 
+	/** Deep water: rivers, lakes and the reservoir. The top of the box is the surface. Meshes named water_* are found on their own. */
+	void AddWater(const FBox& Where) { Water.Add(Where); }
+	/** Centimetres of water over a point. 0 on dry land. */
+	float WaterDepth(const FVector& Point) const;
+
+	/** A free place for a car at the kerb near a point, or beside it where there is no road. */
+	bool FindParking(const FVector& Near, const AAusterityCar& Car, FTransform& Out) const;
+	/** The player asks for their car: the story's, or the last one they drove. Bound to T. */
+	UFUNCTION(BlueprintCallable, Category = "Austerity") bool CallCar(APawn* Player);
+	/** The car the player drove last, or the story's. */
+	AAusterityCar* PlayerCar() const;
+	/** Seconds of holding the key to repair a car. Better files and a spanner make it shorter. */
+	UPROPERTY(BlueprintReadWrite, Category = "Austerity") float RepairSeconds = 2.5f;
+	void NoteDriven(AAusterityCar* Car);
+
 	/** Called for every physics step of every car, in order, on the game thread. */
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnCarStep, const FAusterityCarFrame&);
 	FOnCarStep OnCarStep;
@@ -77,11 +92,28 @@ private:
 	TSharedPtr<FAusterityRoad, ESPMode::ThreadSafe> Road;
 	TSharedPtr<FPending> Pending;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAusterityCar>> Fleet;
+	TWeakObjectPtr<AAusterityCar> LastDriven;
+	AAusterityCar* InReach(const APawn& Body) const;
+	void ListenForService();
+	/** Why T brings no car now, such as an event that must be left first. Empty when it may. */
+	FString CallRefusal;
+	/** The car a single press set the spanner to. */
+	TWeakObjectPtr<AAusterityCar> OnTheJack;
+	TArray<FBox> Water;
+	/** Kerb lanes near the player are looked up here. Centimetres and yaw. */
+	struct FKerb { FVector Place; float Yaw; };
+	mutable TArray<FKerb> Kerbs;
+	mutable bool bKerbs = false;
+	bool bCallWas = false;
 	int32 KnownMaterials = 0;
+	int32 KnownWater = 0;
 	double NextSurvey = 0;
 
 	void BeforePhysics(class FPhysScene_Chaos* Scene, float Dt);
 	void AfterPhysics(class FChaosScene* Scene);
 	void SurveyMaterials();
+	void SurveyWater();
+	/** The call key: hold it by a car to repair, press it elsewhere to have the car brought. */
+	void Serve(float Dt);
 	void Unhook();
 };

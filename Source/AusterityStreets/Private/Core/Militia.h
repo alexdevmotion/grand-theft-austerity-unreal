@@ -167,6 +167,9 @@ namespace Streets
 		void detained();
 		/** Five cars right behind the suspect, for the start of the big chases. */
 		void lineup();
+		/** The same, and they wait with their engines running until the suspect moves. */
+		void grid();
+		bool waiting() const { return onGrid; }
 		/** A parked patrol car that joins the first chase near it. */
 		void watch(const Pose& at, int unit = FirstCruiser);
 		void lose(int unit);
@@ -193,6 +196,7 @@ namespace Streets
 		double witness = 0;
 		double blockWait = 0;
 		int blockNode = -1;
+		bool onGrid = false;
 
 		void drain();
 		void look(double dt);
