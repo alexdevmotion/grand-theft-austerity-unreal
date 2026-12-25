@@ -297,6 +297,7 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 			return;
 		}
 		Shared.Fire(TEXT("cue"), TEXT("cassette"), 1, At, nullptr, false);
+		if (Id == TEXT("hit")) return; // a bump only rattles the cassette
 		Shared.Say(Id, nullptr, 95);
 		if (Id == TEXT("vhs9")) Shared.Fire(TEXT("cue"), TEXT("claps"), 1, At, nullptr, false);
 	}
