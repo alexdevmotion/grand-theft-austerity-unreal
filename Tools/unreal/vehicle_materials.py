@@ -445,7 +445,9 @@ def build(force=False):
     masters = ('M_CarPaint', 'M_CarMetal', 'M_CarSoft', 'M_CarGlass', 'M_CarLens', 'M_CarPrint', 'M_CarDial')
     if not force and not any(stale(f'{FOLDER}/{m}', VERSION) for m in masters):
         return {m: asset(f'{FOLDER}/{m}') for m in masters}
-    base = dict(tangent_space_normal=False, max_world_position_offset_displacement=80.0, used_with_nanite=True)
+    base = dict(tangent_space_normal=False, max_world_position_offset_displacement=80.0, used_with_nanite=True,
+                # Distant traffic is drawn as instances. A packaged game cannot add the flag itself and would show the default material.
+                used_with_instanced_static_meshes=True)
     solid = dict(Metallic=1, Specular=1, Roughness=1, Normal=3, Occlusion=1)
     made = {}
 

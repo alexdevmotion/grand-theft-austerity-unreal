@@ -215,6 +215,16 @@ private:
 	StoryJson::FObject ReelModel() const;
 
 	void Stamp(int32 Window);
+
+	/** The first time the lights of Obor come back, the camera shows the eight storeys that are out of the picture at the switchboard. */
+	void TickReveal(float Seconds);
+	void EndReveal();
+	TWeakObjectPtr<class ACameraActor> Eye;
+	/** Seconds since the lights came on, or below zero. */
+	double Revealed = -1;
+	FRotator Glance;
+	bool bHandsOff = false;
+
 	double Metres(const FVector& To) const;
 	double Speed() const;
 	void Toast(const FString& Text, float Seconds = 2.7f) const;
