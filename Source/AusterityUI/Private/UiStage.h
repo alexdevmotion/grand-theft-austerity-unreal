@@ -160,6 +160,10 @@ private:
 	bool bView = false, bViewUsed = false;
 	float Travelling = -1;
 	int32 TravelFrames = 0;
+	/** The card stays up while the first pipelines compile and pictures arrive. Negative once it has gone. */
+	float Arriving = -1;
+	int32 ArriveFrames = 0;
+	float CardFade = 0;
 	FString TravelTo;
 
 	void Move(FIntPoint Direction);
