@@ -20,6 +20,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | The camera in a narrow stairwell | `src/render/camera-arm.ts` | playable | Stage `stairwell`, four corners |
 | Good blows for the medals: `feat` with `combo`, `parry`, `pulse`, `scatter`, `arc` | `src/achievements` | playable | Test `Austerity.People.Blows` |
 | Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | playable | Stage `nerves` |
+| Passers-by stay on the kerb while a siren is within 80 m | | partial | Written, no run has shown it |
 | Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | playable | Stage `talk` starts and stops the lips with a line, `faces` |
 | Bow and bear spray | `src/combat/hunting.ts` | | Belongs to away: `AwayHunt.cpp` and its own page. `player.hands` keeps his fists down meanwhile |
 | Automatic cover: standing still behind a bonnet or a low wall he ducks while an officer aims, and the shot stops there | not in the original | partial | Test `Austerity.People.Cover` is written and has not run yet |
