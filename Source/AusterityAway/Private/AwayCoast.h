@@ -114,6 +114,8 @@ private:
 	double BeatUntil = 0;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Boat;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Oars[2];
+	/** Where his hands hold them. The people area finds these by name. */
+	UPROPERTY() TObjectPtr<USceneComponent> Grips[2];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Buoys[4];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
 	FTransform Figure;
