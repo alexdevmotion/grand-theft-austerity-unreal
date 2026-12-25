@@ -44,9 +44,11 @@ AAusterityPlayer::AAusterityPlayer(const FObjectInitializer& Initializer)
 	Shade = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Shade"));
 	Shade->SetupAttachment(Figure);
 	Shade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Shade->SetRenderInMainPass(false);
-	Shade->SetRenderInDepthPass(false);
-	Shade->SetVisibility(false);
+	// Hidden, but not its shadow. Left out of the main pass alone, its lashes still showed up in the pass for moving things.
+	Shade->SetHiddenInGame(true);
+	Shade->SetCastHiddenShadow(true);
+	Shade->SetCastShadow(false);
+	Shade->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 
 	InHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("InHand"));
 	InHand->SetupAttachment(Figure, TEXT("RightHand"));
@@ -656,7 +658,6 @@ void AAusterityPlayer::SetFirstPerson(bool bOn)
 	bFirstPerson = bOn;
 	bArmReady = false;
 	Figure->SetFirstPerson(bOn);
-	Shade->SetVisibility(bOn);
 	Shade->SetCastShadow(bOn);
 	Figure->SetCastShadow(!bOn);
 	if (bOn) HideFor(false);
@@ -668,7 +669,7 @@ void AAusterityPlayer::HideFor(bool bHidden)
 	bBodyHidden = bHidden;
 	Figure->SetVisibility(!bHidden);
 	InHand->SetVisibility(!bHidden && Held != EAusterityWeapon::Fists);
-	Shade->SetVisibility(bHidden || bFirstPerson);
+	Shade->SetCastShadow(bHidden || bFirstPerson);
 }
 
 void AAusterityPlayer::CalcCamera(float Dt, FMinimalViewInfo& Out)

@@ -309,7 +309,7 @@ void UPeopleStage::Clothes()
 		if (!Us()) return;
 		Us()->Draw(EAusterityWeapon::Fists);
 		Us()->PlaceOnFoot(FVector::ZeroVector, 180);
-		Look(FVector(-330, -70, 128), FVector(0, 0, 92), 38);
+		Look(FVector(-330, -70, 128), FVector(0, 0, 92), 60);
 	}, 0.8f);
 	for (const TCHAR* Each : {TEXT("cojoc"), TEXT("salopeta"), TEXT("trening"), TEXT("tribuna"), TEXT("palton"), TEXT("vacanta"), TEXT("munte")})
 	{
