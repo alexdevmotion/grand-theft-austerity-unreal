@@ -44,6 +44,7 @@ After `git pull`, run `Tools/bootstrap.sh` again or at least `Tools/get-art.sh`.
 - the app is not native arm64, or its signature does not verify
 - the Blood library is not linked in
 - a file from `Data/` is not in the package, or is still a Git LFS pointer
+- the code names an asset that is not in `Content/` (`Tools/named-assets.py`)
 - the app contains native shader libraries (`*.metallib`)
 - a material misses a usage flag, so the engine would draw it in its grey default material
 - the game crashes, reports a missing file, or quits with a problem during a short offscreen launch

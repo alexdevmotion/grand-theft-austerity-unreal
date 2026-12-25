@@ -57,6 +57,8 @@ if [ -z "$verify" ]; then
     Tools/build-content.sh ${only[@]+"${only[@]}"} || { broken=content; [ $partial = 1 ] || fail content; }
   fi
   [ -e Content/Maps/Romania.umap ] || fail "no map, run Tools/build-content.sh"
+  # The code finds some assets by name, and nothing complains when one was never built: the mirrors were only dark.
+  absent=$(python3 Tools/named-assets.py) || fail "the code names assets that are not in Content/, run Tools/build-content.sh: $absent"
 
   step "compile $config"
   Tools/ue build Austerity $config > "$logs/game.log" 2>&1 || { errors "$logs/game.log" 'error:|Error:|Undefined symbols|referenced from|will cause problems|will not be staged'; fail "game build, see $logs/game.log"; }

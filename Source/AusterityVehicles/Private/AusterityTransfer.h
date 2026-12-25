@@ -54,7 +54,8 @@ private:
 	/** How far from the ideal spot the walk ended. Faded out during the reach. */
 	FVector Start = FVector::ZeroVector;
 	double StartYaw = 0;
-	bool bAtDoor = false;
+	/** The first door did not open far enough, so this is the other one. */
+	bool bTurned = false;
 
 	double T() const { return bStopping ? (bEntering ? 0 : 1) : bEntering ? Elapsed : 1 - Elapsed; }
 	bool DoorClear(int32 At, bool bCountPeople, double Slack) const;
