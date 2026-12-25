@@ -108,6 +108,7 @@ private:
 	double Room(double X, double Y, bool bBoat) const;
 	TOptional<FAusteritySimSwim> Swim;
 	bool bSea = true, bGuided = false, bAsked = false;
+	double LastPhase = 0;
 	FVector Shore = FVector::ZeroVector;
 	float ShoreYaw = 0;
 	FString Beat;
