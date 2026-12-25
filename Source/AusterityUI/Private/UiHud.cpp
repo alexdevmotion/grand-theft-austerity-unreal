@@ -39,18 +39,29 @@ namespace
 		else return 0;
 	}
 
-	/** Miliția cars and the Ministry's van carry a siren. The vehicles are not a dependency, so they are asked by property name. */
-	bool HasSiren(const AActor* Car, int32 Style)
+	// The vehicles are not a dependency, so what their status leaves out is asked by property name.
+	FString Edition(const AActor* Car)
 	{
-		if (Style == 31) return true;
 		const FStrProperty* Dress = FindFProperty<FStrProperty>(Car->GetClass(), TEXT("Edition"));
-		const FString Edition = Dress ? Dress->GetPropertyValue_InContainer(Car) : FString();
-		return Edition == TEXT("cruiser") || Edition == TEXT("patrol");
+		return Dress ? Dress->GetPropertyValue_InContainer(Car) : FString();
 	}
 
-	/** What the fleet's own list calls a car. */
-	FString CarName(int32 Style)
+	/** Miliția cars and the Ministry's van carry one. */
+	bool HasSiren(const AActor* Car, int32 Style) { return Style == 31 || Edition(Car) == TEXT("cruiser") || Edition(Car) == TEXT("patrol"); }
+
+	float Dent(const AActor* Car, const TCHAR* Side)
 	{
+		const FStructProperty* Damage = FindFProperty<FStructProperty>(Car->GetClass(), TEXT("Damage"));
+		const FFloatProperty* Zone = Damage ? FindFProperty<FFloatProperty>(Damage->Struct, Side) : nullptr;
+		return Zone ? Zone->GetPropertyValue_InContainer(Damage->ContainerPtrToValuePtr<void>(Car)) : 0;
+	}
+
+	FString CarName(const AActor* Car, int32 Style)
+	{
+		const FString Dress = Edition(Car);
+		if (Dress == TEXT("cruiser")) return TEXT("Miliția cruiser");
+		if (Dress == TEXT("patrol")) return TEXT("Miliția patrol");
+		if (Dress == TEXT("prize")) return TEXT("Dacia 1300 · 1-B-2436");
 		const UiJson::FObject Fleet = AusterityData::Load(TEXT("vehicles/fleet.json"));
 		for (const UiJson::FObject& Each : UiJson::List(Fleet, TEXT("vehicles")))
 			if (int32(UiJson::Num(Each, TEXT("style"), -1)) == Style) return UiJson::Str(Each, TEXT("name"));
@@ -204,7 +215,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Event.Source.Get());
 		Patient = Car && Event.Id == TEXT("start") ? Event.Source.Get() : nullptr;
 		Repair = 0;
-		if (Patient.IsValid()) PatientName = CarName(Car->VehicleStatus().Style);
+		if (Patient.IsValid()) PatientName = CarName(Patient.Get(), Car->VehicleStatus().Style);
 	}
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
@@ -295,12 +306,13 @@ void FUiHud::Survey()
 		Keys = Now;
 		KeysAge = 0;
 	}
+	Wear = Ride && bDriving ? FWear{Dent(Ride, TEXT("Front")), Dent(Ride, TEXT("Rear")), Dent(Ride, TEXT("Left")), Dent(Ride, TEXT("Right"))} : FWear();
 	if (Ride) bInCockpit = FVector::Dist(Eye, Ride->GetActorLocation()) < 190 && Ride->GetComponentsBoundingBox(true).ExpandBy(-10).IsInside(Eye);
 }
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge, &JobAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge, &JobAge, &RideAge}) *Each += Seconds;
 	// The keys wait their turn while somebody speaks.
 	const bool bSpoken = LineAge < LineFor || SoundAge < 2.6f;
 	if (bSpoken) KeysAge -= Seconds;
@@ -321,6 +333,12 @@ void FUiHud::Tick(float Seconds)
 	const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Ride);
 	bDriving = Car != nullptr;
 	if (Car) Vehicle = Car->VehicleStatus();
+	if (Ride != LastRide.Get())
+	{
+		LastRide = Ride;
+		RideName = Car ? CarName(Ride, Vehicle.Style) : FString();
+		RideAge = 0;
+	}
 	const AActor* Body = Ride ? Ride : State->PlayerOnFoot.IsValid() ? Cast<AActor>(State->PlayerOnFoot.Get()) : Player->GetPawn();
 	if (Body)
 	{
@@ -361,6 +379,8 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 {
 	const UAusterityState* State = Stage->State();
 	if (!State || State->bPlayerLocked || State->HasPanel()) return {};
+	// A run, a night event or an errand on the GPS can be given up.
+	const bool bErrand = Objective.Id == TEXT("night") || Objective.Id == TEXT("plan");
 	if (bDriving)
 	{
 		const bool bPad = UAusterityControls::Get(Stage)->IsPad();
@@ -374,7 +394,7 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 			return Next;
 		}
 		if (Speed < 4.5f) return {{TEXT("vehicle"), TEXT("Get out")}};
-		return {};
+		return bErrand ? TArray<UiPrint::FHint>{{TEXT("cancel"), TEXT("Give up")}} : TArray<UiPrint::FHint>{};
 	}
 	const FName Held = Hands.Held;
 	const UiPrint::FHint Stow = {TEXT("draw"), TEXT("Stow")};
@@ -387,6 +407,9 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 	const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Hands.Car.Get());
 	if (Car && Car->VehicleStatus().Driver == EAusterityDriver::Nobody && Car->VehicleStatus().Condition < 94) return {{TEXT("call"), TEXT("Hold to repair")}};
 	if (Walked < 12) return {{TEXT("move"), TEXT("Walk")}, {TEXT("sprint"), TEXT("Sprint")}, {TEXT("jump"), TEXT("Jump")}, {TEXT("map"), TEXT("Map")}};
+	if (bErrand) return {{TEXT("cancel"), TEXT("Give up")}, {TEXT("map"), TEXT("Map")}};
+	if (Walked < 24 && Objective.Id == TEXT("life")) return {{TEXT("bag"), TEXT("Bag")}, {TEXT("bus"), TEXT("Bus")}, {TEXT("view"), TEXT("View")}, {TEXT("map"), TEXT("Map")}};
+	if (Walked < 24) return {{TEXT("call"), TEXT("Call your car")}, {TEXT("draw"), TEXT("Draw")}, {TEXT("photo"), TEXT("Photo")}};
 	return {};
 }
 
@@ -452,6 +475,7 @@ void FUiHud::Paint(FUi& Ui)
 		PaintMap(Ui);
 		if (bDriving && !bInCockpit) PaintDials(Ui);
 		if (bDriving) PaintStation(Ui);
+		if (bDriving) PaintRide(Ui);
 		if (!bDriving) PaintHands(Ui);
 		Clash.Paint(Ui, Edge, Toast.Len() && ToastAge < ToastFor);
 		if (Repair > 0) PaintRepair(Ui);
@@ -787,6 +811,8 @@ void FUiHud::PaintDials(FUi& Ui)
 	Ui.Round(Side - 24, Y + 32, 48, 60, 7, Ink(0x10181a, 0.88f));
 	Ui.RoundFrame(Side - 24, Y + 32, 48, 60, 7, 1.5f, Ink(0xc9b27a, 0.6f));
 	Ui.Text(Side, Y + 77, Gear, Head(42, UiInk::Cream).Centre());
+	// Below that the gauge is honest enough without a drawing.
+	if (Wear.Front + Wear.Rear + Wear.Left + Wear.Right > 0.05f) PaintBody(Ui, Side - 24 - 14 - 42, Y + 13);
 	float Row = Y + 14;
 	const auto Warn = [&](const TCHAR* Icon, const FLinearColor& Tone)
 	{
@@ -795,6 +821,39 @@ void FUiHud::PaintDials(FUi& Ui)
 	};
 	if (Vehicle.Fuel < 0.12f) Warn(TEXT("icon_fuel"), UiInk::Gold);
 	if (Vehicle.Condition < 35) Warn(TEXT("icon_wrench"), Vehicle.Condition < 15 ? UiInk::Red : UiInk::Gold);
+}
+
+/** The car from above, 42 by 79, nose up. Each side reddens with what it has taken. */
+void FUiHud::PaintBody(FUi& Ui, float X, float Y) const
+{
+	const auto Tone = [](float Taken)
+	{
+		const FLinearColor Sound = Ink(0xd8d0bb), Bent = UiInk::Gold, Gone = UiInk::Red;
+		return Taken < 0.4f ? FMath::Lerp(Sound, Bent, Taken / 0.4f) : FMath::Lerp(Bent, Gone, FMath::Min(1.f, (Taken - 0.4f) / 0.4f));
+	};
+	Ui.Push(X, Y);
+	Ui.Round(-6, -5, 54, 89, 9, Ink(0x10181a, 0.88f));
+	const FVector2f Nose[] = {{5, 20}, {5, 8}, {9, 3}, {33, 3}, {37, 8}, {37, 20}};
+	const FVector2f LeftWing[] = {{5, 20}, {11, 20}, {5, 25}}, RightWing[] = {{37, 20}, {37, 25}, {31, 20}};
+	const FVector2f LeftDoor[] = {{5, 28}, {11, 23}, {11, 55}, {5, 61}}, RightDoor[] = {{37, 28}, {31, 23}, {31, 55}, {37, 61}};
+	const FVector2f Tail[] = {{5, 64}, {11, 58}, {31, 58}, {37, 64}, {37, 72}, {33, 76}, {9, 76}, {5, 72}};
+	for (const TConstArrayView<FVector2f>& Each : {TConstArrayView<FVector2f>(Nose), TConstArrayView<FVector2f>(LeftWing), TConstArrayView<FVector2f>(RightWing)}) Ui.Poly(Each, Tone(Wear.Front));
+	Ui.Poly(LeftDoor, Tone(Wear.Left));
+	Ui.Poly(RightDoor, Tone(Wear.Right));
+	Ui.Poly(Tail, Tone(Wear.Rear));
+	Ui.Round(14, 32, 14, 19, 2, Ink(0x8da19b, 0.7f));
+	Ui.Pop();
+}
+
+/** What he has just got into. */
+void FUiHud::PaintRide(FUi& Ui)
+{
+	constexpr float For = 5;
+	if (RideName.IsEmpty() || RideAge > For) return;
+	const bool bStation = !Station.IsEmpty() && StationAge < 4;
+	Ui.PushFade(FMath::Min(UiMath::Ramp(RideAge, 0.2f, 0.6f), 1 - UiMath::Ramp(RideAge, For - 0.8f, For)));
+	Ui.Text(Ui.W - Edge, Ui.H - Edge - (bInCockpit ? 14 : 216) - (bStation ? 62 : 0), RideName, FUiText(EUiFace::Heavy, 24, UiInk::Cream).Right().Haloed(0.8f));
+	Ui.PopFade();
 }
 
 void FUiHud::PaintPrompt(FUi& Ui)
