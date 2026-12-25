@@ -12,10 +12,10 @@ How much each kind of proof is worth:
 | --- | --- | --- |
 | 14 stages from the bill to free play, exact lines, stars, 45 + 90 + 240 lei | headless, stage actions, in part keys | `Austerity.Story.Campaign.City`, `.Block`, `.Script`. City run at 06:18 and block run at 07:20 in Romania. Stages by keys: see below |
 | Bill, register with two wrong serials, pipes per floor, tuner, valves, final notice as panel models | headless, stage actions, keys | same, contract in `docs/panels.md`. All five panels and the notice were opened and worked with keys in the packaged game, see below |
-| 180 m escape, signal over 25 s with decay outside 55 m, three cuts on air, gate by hand or at 25 km/h, lift, both endings, relays and sharing | headless, stage actions, in part keys | same. In the city run 170 m were not enough and 181 m were, the signal fell when Ilie walked away, and the shutter held against a slow car. By keys only the 455 m of the escape and 12 s on air have been seen |
+| 180 m escape, signal over 25 s with decay outside 55 m, three cuts on air, gate by hand or at 25 km/h, lift, both endings, relays and sharing | headless, stage actions, in part keys | same. In the city run 170 m were not enough and 181 m were, the signal fell when Ilie walked away, and the shutter held against a slow car. By keys the escape and the 25 s on air have passed, the gate not yet |
 | A checkpoint after every stage: place, car and its damage, stars, lei, supply | headless, stage actions | `Austerity.Story.Checkpoints.Every` loads each of the 13 from disk in both endings and compares. The city run loaded every checkpoint again in Romania and compared it. The keyed runs go on from the same files after a restart |
 | Interrupted write, interrupted rename, damaged file, unreadable file, impossible values | headless only | `Austerity.Story.Checkpoints.Damaged` |
-| Detention: fine paid by the neighbours, 10 s of signal, stars the stage keeps | headless, seen by keys | `Austerity.Story.Detained`. Parked with stars after Nicu’s invoice, Ilie was arrested again and again, released on the spot and saved there. `Tests/functional/arrest.json` and `escape.json` are QA’s |
+| Detention: fine paid by the neighbours, 10 s of signal, stars the stage keeps | headless, seen by keys | `Austerity.Story.Detained`. Parked or stuck in a queue with stars, Ilie is arrested after about ten seconds, released near the spot and saved there. `Tests/functional/arrest.json` and `escape.json` are QA’s |
 | Same campaign in the real city, city ending | stage actions whole, keys in part | `-AusterityPlaythrough=city -AusterityReload -AusterityShots` passed in Romania at 06:18 on 25 December: 14 stages to free play, every checkpoint loaded again and compared, then the consequences. Listed shortcuts: teleports between the places, stars cleared when no patrol gives up within 45 s, the car brought to the neighbour and to the gate. By keys (`Tests/story/campaign-city.json`, planned by `Tests/story/campaign.py`) it has not passed in one piece |
 | Same campaign in the real city, block ending | stage actions whole, keys not yet | `-AusterityPlaythrough=block -AusterityReload -AusterityShots` passed in the packaged game (1e2c8f0) at 07:20 on 25 December: every checkpoint loaded again, the gate opened by hand, the ending for the block, the queue at the standpipe, the closed laundry, then the relays shared and all four places visited again as the city. Same shortcuts as above. `Tests/story/campaign-block.json` has not been played |
 | Mission props: rack and meter, shutter with the SIGILAT sign, trestles and seals, two valve wheels, radio relays, noticeboards, laundry line | seen in the city, except the radio relays | `Tools/blender/story/props.py` makes `SourceArt/Story/props.glb`, `Tools/build-content.sh story` imports it. The dispatch console is the room’s own |
@@ -44,20 +44,20 @@ How much each kind of proof is worth:
 
 ## The campaign by keys, stage by stage
 
-Packaged game of 06:39 on 25 December (1e2c8f0), city ending. "Whole" means from the checkpoint before it to the next stage with nothing but keys.
+City ending in package 4 (2acb9e5) between 07:38 and 07:48 on 25 December, unless stated. "Whole" means from the checkpoint before it to the next stage with nothing but keys.
 
 | Stage | By keys | What was skipped |
 | --- | --- | --- |
 | The bill, the meter, loading it, getting into the yellow Dacia | whole | |
-| Escape | 455 m of the drive, past the 180 m that end the stage | the rest of the way to Alex except its last 45 m: the driver gave up behind standing traffic |
+| Escape | whole, all 455 m to Victoriei in one go | |
 | Alex and the register, the wrong serial first | whole | |
-| Nicu’s invoice | the last 45 m, parking, walking, the talk | the long drive |
-| Losing the Milicia | not passed | the stars were cleared. A parked car is searched, he has to keep driving |
-| Pipes at Anica’s door | whole | started in the street, with the stars cleared |
-| TV tower, the tuner | all three feeds locked and on air, after one arrest on the way | started at the tower from a save set to this stage |
-| Keeping the signal for 25 s | 12 s seen | not finished |
-| The gate | not yet | |
-| Lift, valves, 38 °C, the news and the notice | whole | started at the lift from a save set to this stage |
-| Drive home and the two windows | not yet | |
+| Nicu’s invoice | the last 45 m, parking, walking, the talk | the rest of the drive. A patrol stopped him behind a queue after 340 m and arrested him |
+| Losing the Milicia | not passed | he could not get back into the car: the traffic queue stood against its doors, and he was arrested twice beside it |
+| Pipes at Anica’s door | whole, in package 3 (1e2c8f0) | started in the street, with the stars cleared |
+| TV tower, the tuner | getting into the car, the last 45 m, the walk, all three feeds | the long drive. The save was given an undamaged Dacia parked at Luna Park |
+| Keeping the signal for 25 s | whole, arrested twice meanwhile | |
+| The gate | not passed | at 28 km/h the car slid three metres past the shutter on the wet road and hit the wall |
+| Lift, valves, 38 °C, the news and the notice | whole, in package 3 | started at the lift from a save set to this stage. This run is the interface area’s, checked here by log and picture |
+| Drive home and the two windows | not reached | |
 
-The two runs that start from a save set to the stage are the interface area’s (tuner and valves, both passed), checked here by log and picture.
+The block ending has not been started by keys.
