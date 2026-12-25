@@ -65,6 +65,7 @@ private:
 	double LoadStart = 0, LoadLimit = 1800, LoadSeconds = 0, UpAt = 0;
 	/** The script asked to end at its first failure. */
 	bool bStrict = false;
+	bool bOwnSaves = false;
 	int32 Calm = 0;
 	bool Loading = false;
 	TWeakObjectPtr<const UWorld> LoadedWorld, Leaving;
