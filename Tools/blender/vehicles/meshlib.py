@@ -18,6 +18,12 @@ def srgb(h):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
+def coded(c):
+    """Linear to the sRGB curve. Unreal keeps vertex colours in bytes, and dark trim needs the steps."""
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
 def unit(a, axis=-1):
     a = np.asarray(a, float)
     n = np.linalg.norm(a, axis=axis, keepdims=True)
@@ -339,7 +345,22 @@ class Prim:
     def piece(self, mat, **kw):
         kw.setdefault('tint', self.color)
         kw.setdefault('tag', self.site[0] if self.site else '')
-        return Piece(self.v, self.f, self.uv, mat, shade=self.tint, **kw).weld()
+        p = Piece(self.v, self.f, self.uv, mat, shade=self.tint, **kw).weld()
+        if self.kind in ('rod', 'box') or not len(p.f):
+            return p
+        # The original draws both sides of everything. Unreal does not, so shells face outwards and sheets get a back.
+        e = np.sort(np.concatenate([p.f[:, [0, 1]], p.f[:, [1, 2]], p.f[:, [2, 0]]]), 1)
+        _, count = np.unique(e, axis=0, return_counts=True)
+        q = p.v - p.v.mean(0)
+        a, b, c = q[p.f[:, 0]], q[p.f[:, 1]], q[p.f[:, 2]]
+        if (count == 1).mean() < 0.02:
+            return p.flip() if (a * np.cross(b, c)).sum() < 0 else p
+        n = np.zeros_like(p.v)
+        for k in range(3):
+            np.add.at(n, p.f[:, k], np.cross(b - a, c - a))
+        back = p.copy().flip()
+        back.v = back.v - unit(n) * 0.0004
+        return join([p, back])
 
 
 class Ref:
@@ -387,7 +408,7 @@ def to_blender(part, name, pivot, materials, angle=38, weighted=True):
     v = np.concatenate([p.v for p in pieces])
     f = np.concatenate([p.f + k for p, k in zip(pieces, counts)])
     uv = np.concatenate([p.uv for p in pieces])
-    tint = np.concatenate([np.concatenate([np.repeat(p.tint[None], len(p.v), 0), np.clip(p.shade, 0, 1)[:, None]], 1) for p in pieces])
+    tint = np.concatenate([np.concatenate([np.repeat(coded(p.tint)[None], len(p.v), 0), np.clip(p.shade, 0, 1)[:, None]], 1) for p in pieces])
     slots = []
     index = []
     for p in pieces:
