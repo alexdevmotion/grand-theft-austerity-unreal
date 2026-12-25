@@ -150,6 +150,12 @@ void FStreets::Fetch()
 			if (!Mesh.IsEmpty() && FPackageName::DoesPackageExist(Folder / Mesh)) Wanted.AddUnique(FSoftObjectPath(Folder / Mesh + TEXT(".") + Mesh));
 		}
 	}
+	// An officer is needed at once when one is needed at all.
+	for (const TCHAR* Name : { TEXT("SK_militian"), TEXT("SK_militian_crowd"), TEXT("SM_Pistol") })
+	{
+		const FString Folder = TEXT("/Game/People/Meshes/");
+		if (FPackageName::DoesPackageExist(Folder + Name)) Wanted.Add(FSoftObjectPath(Folder + Name + TEXT(".") + Name));
+	}
 	// The old mix may go once the new one is here.
 	if (Wanted.Num()) Showroom = Loader.RequestAsyncLoad(MoveTemp(Wanted));
 }

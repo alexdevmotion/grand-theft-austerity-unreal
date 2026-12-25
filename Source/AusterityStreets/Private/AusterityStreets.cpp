@@ -3,8 +3,11 @@
 #include "AusterityEvents.h"
 #include "AusterityLog.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
+#include "Patrols.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Streets.h"
 #include "StreetsCheck.h"
@@ -141,4 +144,12 @@ static FAutoConsoleCommandWithWorldAndArgs StreetsStats(TEXT("streets.Stats"), T
 static FAutoConsoleCommandWithWorldAndArgs StreetsBlackout(TEXT("streets.Blackout"), TEXT("1 cuts the power to the lights and trams, 0 restores it"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
 		if (UAusterityStreets* Streets = UAusterityStreets::Get(World)) Streets->SetBlackout(!Args.Num() || Args[0] != TEXT("0"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs StreetsPatrol(TEXT("streets.Patrol"), TEXT("Park a patrol car on watch down the road, or the Ministry's van with the word van"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
+		UAusterityStreets* Streets = UAusterityStreets::Get(World);
+		const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+		if (!Streets || !Streets->Streets() || !Streets->Streets()->Patrols || !Player || !Player->GetPawn()) return;
+		Streets->Streets()->Patrols->Park(StreetUnits::From(Player->GetPawn()->GetActorLocation()), FMath::DegreesToRadians(Player->GetControlRotation().Yaw), Args.Num() && Args[0] == TEXT("van"));
 	}));

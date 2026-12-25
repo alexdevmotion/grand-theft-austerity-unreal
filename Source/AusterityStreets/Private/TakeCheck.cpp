@@ -84,16 +84,7 @@ bool FTakeCheck::Tick(FStreets& Streets, double Dt, ACameraActor* Camera)
 		State->PlayerOnFoot = Hero.Get();
 		State->PlayerVehicle.Reset();
 		State->SetHeat(0);
-		if (Kinds[At] != TEXT("car"))
-		{
-			// A patrol parked across the street with its crew in it.
-			const Vec Here = StreetUnits::From(Hero->GetActorLocation());
-			double S = 0;
-			const int Link = Streets.Map.nearest(Here, 0, 40, &S);
-			const Pose Post = Link >= 0 ? Streets.Map.links[Link].curve.sample(S + 14) : Pose{ Here + Vec{ 14, 0, 0 }, 0 };
-			Streets.Traffic.clearRoad(Post.at, 12);
-			Streets.Patrols->Force.watch(Post, Kinds[At] == TEXT("van") ? Militia::FirstVan : Militia::FirstCruiser);
-		}
+		if (Kinds[At] != TEXT("car")) Streets.Patrols->Park(StreetUnits::From(Hero->GetActorLocation()), 0, Kinds[At] == TEXT("van"));
 		bPulled = false;
 		Car.Reset();
 		Next(EStep::Look);

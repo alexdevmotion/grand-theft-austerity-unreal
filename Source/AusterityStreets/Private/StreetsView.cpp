@@ -74,11 +74,11 @@ void AAusterityStreetsView::Setup(const Traffic& Traffic)
 	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	SetupFleet(Moving, true);
 	SetupFleet(Still, false);
-	BrakeLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.02f, 0.01f), 14), 60000);
-	HeadLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.86f, 0.62f), 18), 90000);
-	Lights[0].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.03f, 0.01f), 22), 60000, false);
-	Lights[1].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.42f, 0.02f), 22), 60000, false);
-	Lights[2].Component = AddComponent(Cylinder, Colour(FLinearColor(0.05f, 1, 0.32f), 22), 60000, false);
+	BrakeLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.02f, 0.01f), 3), 60000);
+	HeadLamps.Component = AddComponent(Cube, Colour(FLinearColor(1, 0.86f, 0.62f), 5), 90000);
+	Lights[0].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.03f, 0.01f), 5), 60000, false);
+	Lights[1].Component = AddComponent(Cylinder, Colour(FLinearColor(1, 0.42f, 0.02f), 5), 60000, false);
+	Lights[2].Component = AddComponent(Cylinder, Colour(FLinearColor(0.05f, 1, 0.32f), 5), 60000, false);
 
 	// The original hangs three 30 cm lenses on the arm at each corner. Red is on top.
 	for (int32 N = 0; N < static_cast<int32>(Traffic.map.nodes.size()); ++N)
