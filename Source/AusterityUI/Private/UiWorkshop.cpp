@@ -247,7 +247,8 @@ void FUiWorkshop::Tick(float Seconds, bool bReduced)
 	if (!Camera.IsValid()) return;
 	constexpr float Half = 14.5f;
 	const float Tall = FMath::Tan(FMath::DegreesToRadians(Half));
-	const float Depth = FMath::Max(Length * 0.97f / Aspect / 0.371f, Length * (bHeavy ? 1.765f : 1.6f)) * Distance;
+	// The wall behind the camera is 13.8 m away.
+	const float Depth = FMath::Min(13.3f, FMath::Max(Length * 0.97f / Aspect / 0.371f, Length * (bHeavy ? 1.765f : 1.6f)) * Distance);
 	const float Middle = Height * 0.362f, Up = FMath::DegreesToRadians(Pitch);
 	// A step to the side, not a turn of the head, so the car moves on the glass and the wall stays square.
 	const float Aside = Across * Tall * Aspect * Depth;

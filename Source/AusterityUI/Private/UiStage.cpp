@@ -271,8 +271,10 @@ void UUiStage::Tick(float Seconds)
 		// One long frame says nothing about how long the player has waited.
 		Arriving += FMath::Min(Seconds, 0.1f);
 		++ArriveFrames;
-		const bool bBusy = IsAsyncLoading() || PipelineStateCache::NumActivePrecacheRequests() > 0;
-		if (ArriveFrames > 12 && Arriving > (bBusy ? 6.f : 0.6f))
+		const FUiScreen* Cover = Top();
+		const bool bCovered = Cover && Cover->IsOpaque() && !Cover->ShowsWorld();
+		const bool bBusy = !bCovered && (IsAsyncLoading() || PipelineStateCache::NumActivePrecacheRequests() > 0);
+		if (ArriveFrames > (bCovered ? 3 : 12) && Arriving > (bBusy ? 6.f : bCovered ? 0.15f : 0.6f))
 		{
 			UE_LOG(LogAusterity, Log, TEXT("The city was ready after %.1f s and %d frames"), Arriving, ArriveFrames);
 			Arriving = -1;
@@ -282,6 +284,8 @@ void UUiStage::Tick(float Seconds)
 	if (Hud) { Hud->Age += Seconds; Hud->Tick(Seconds); }
 	for (const TSharedRef<FUiScreen>& Each : TArray<TSharedRef<FUiScreen>>(Screens))
 	{
+		// Canal 0 does not go on the air behind the card.
+		if (Arriving >= 0) break;
 		Each->Age += Seconds;
 		Each->Tick(Seconds);
 		if (Each->bLeaving) Each->Leaving = IsReduced() ? 1 : FMath::Min(1.f, Each->Leaving + Seconds / LeaveTime);
