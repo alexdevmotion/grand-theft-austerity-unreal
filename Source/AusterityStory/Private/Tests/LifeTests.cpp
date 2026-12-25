@@ -571,6 +571,8 @@ bool FLifeFamilyTest::RunTest(const FString&)
 		Day.Run(0.5f);
 		return Car;
 	};
+	Day.State()->AddMoney(200, TEXT("test"));
+	Day.Life.Pocket.SaveAtCec(200);
 	for (int32 Step = 1; Step <= 4; Step++) Day.Life.Pocket.StampPassbook(Step);
 	TestEqual(TEXT("The prize has been collected"), Day.Book().Passbook, 4);
 	AActor* Other = Park(FString());
