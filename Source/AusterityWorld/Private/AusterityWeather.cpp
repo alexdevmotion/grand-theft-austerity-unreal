@@ -34,9 +34,31 @@ namespace
 		return FVector(North, East, Up);
 	}
 
-	// Sunset under clear air is violet: ozone takes the green out of it, and wet asphalt and grey concrete take that colour over whole.
-	TAutoConsoleVariable<float> DuskOzone(TEXT("Austerity.DuskOzone"), .3f, TEXT("Share of the ozone left at sunset. 1 is a violet sky."));
-	TAutoConsoleVariable<float> DuskCalm(TEXT("Austerity.DuskCalm"), .6f, TEXT("How far sky and skylight are pulled towards grey at sunset, 0 to 1."));
+	/** Where the evening sun of December stands, in degrees. AFI's street ends right under it, and the mountains behind reach 8. */
+	constexpr float SunsetHeight = 10, SunsetBearing = -2;
+
+	/** In lux. More than this drowns every lamp, sign and window in the street. */
+	constexpr float SunsetSun = 900;
+	const FLinearColor SunsetColour(FColor(255, 224, 182)), SunsetSky(.95f, .84f, 1.15f), SunsetShade(FColor(170, 200, 255));
+
+	/**
+	 * By 16:00 the real sun has 4.5 degrees left and is behind the blocks. The original lets it stand at the end of AFI's street
+	 * for the whole first act instead. So does this, until 16:45, and then it goes down there in half an hour.
+	 */
+	float ShownHeight(float Height)
+	{
+		if (Height > -2.2f) return FMath::Max(Height, SunsetHeight);
+		return Height > -7 ? FMath::Lerp(-7.f, SunsetHeight, (Height + 7) / 4.8f) : Height;
+	}
+
+	TAutoConsoleVariable<float> SunsetLens(TEXT("Austerity.SunsetLens"), -1.35f, TEXT("Exposure compensation at a winter sunset, in stops."));
+	TAutoConsoleVariable<float> SunsetFill(TEXT("Austerity.SunsetFill"), 8, TEXT("Strength of the skylight at a winter sunset."));
+	TAutoConsoleVariable<float> SunsetGlow(TEXT("Austerity.SunsetGlow"), .1f, TEXT("Extra light of the haze around the setting sun, as a share of the sun itself."));
+	void RenewProbes(bool bOn)
+	{
+		if (IConsoleVariable* All = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.RadianceCache.ForceFullUpdate"))) All->Set(bOn ? 1 : 0, ECVF_SetByCode);
+	}
+
 	TAutoConsoleVariable<float> SeaSummer(TEXT("Austerity.SeaSummer"), 1, TEXT("1 is August at Costinești, 0 is December there too."));
 	TAutoConsoleVariable<float> SkyFill(TEXT("Austerity.SkyFill"), 1.5f, TEXT("Strength of the skylight by day."));
 
@@ -188,6 +210,7 @@ void AAusterityWeather::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 		for (const TCHAR* Name : {TEXT("sky.hour"), TEXT("life.blackout"), TEXT("city.lights")}) Events->On(Name).RemoveAll(this);
+	if (OldLight > 0) RenewProbes(false);
 	Super::EndPlay(Reason);
 }
 
@@ -246,6 +269,37 @@ void AAusterityWeather::Tick(float DeltaSeconds)
 	PowerScale = FMath::FInterpConstantTo(PowerScale, PowerTarget, DeltaSeconds, PowerRate);
 	Relit.B = FMath::Min(1, Relit.B + DeltaSeconds * RelitRate);
 	Apply();
+	Forget(DeltaSeconds);
+}
+
+/**
+ * When sun or moon leap, Lumen renews all of its probes at once, but the picture of the sky it lights them with takes some
+ * frames more. So they keep the old sky, and on Medium the fog of a night after noon stayed grey for a minute. Once the new
+ * sky is there, have them all made again, and let lens and fog forget what they saw.
+ */
+void AAusterityWeather::Forget(float DeltaSeconds)
+{
+	APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!Eye) return;
+	if (OldLight > 0)
+	{
+		const float Before = OldLight;
+		OldLight = FMath::Max(0, OldLight - FMath::Min(DeltaSeconds, .05f));
+		if (Before > .2f && OldLight <= .2f)
+		{
+			RenewProbes(true);
+			Eye->SetGameCameraCutThisFrame();
+		}
+		else if (OldLight <= 0) RenewProbes(false);
+	}
+	// A slow change they can follow.
+	if (Blend < 1 && BlendSeconds < 20) return;
+	const float Leap = FMath::Abs(FMath::Fmod(Now.Hour - SeenHour + 36, 24.f) - 12);
+	SeenHour = Now.Hour;
+	if (Leap < 1) return;
+	RenewProbes(false);
+	OldLight = 1.2f;
+	Eye->SetGameCameraCutThisFrame();
 }
 
 void AAusterityWeather::Apply()
@@ -267,9 +321,24 @@ void AAusterityWeather::Apply()
 	Here.Clouds = FMath::Lerp(Now.Clouds, FMath::Min(Now.Clouds, .3f), Summer);
 	Here.Haze = FMath::Lerp(Now.Haze, FMath::Min(Now.Haze, .01f), Summer);
 
-	const FVector ToSun = Heavens(Now.Hour, FMath::Lerp(Declination, AugustDeclination, Summer), FMath::Lerp(Noon, AugustNoon, Summer)), ToMoon = Heavens(Now.Hour - 9.5, 12);
-	const float Height = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z));
+	FVector ToSun = Heavens(Now.Hour, FMath::Lerp(Declination, AugustDeclination, Summer), FMath::Lerp(Noon, AugustNoon, Summer));
+	const FVector ToMoon = Heavens(Now.Hour - 9.5, 12);
+	float Height = FMath::RadiansToDegrees(FMath::Asin(ToSun.Z));
 	NightNow = 1 - FMath::SmoothStep(-7.f, 3.f, Height);
+	// The long sunset of the first act. Lamps, signs and windows are on in it.
+	const float Winter = Now.Hour > Noon ? 1 - Summer : 0;
+	const float Sunset = Winter * FMath::SmoothStep(-7.f, -3.f, Height) * (1 - FMath::SmoothStep(4.f, 11.f, Height));
+	float Weak = 0;
+	if (Winter > 0)
+	{
+		Weak = Winter * FMath::SmoothStep(-7.f, -1.f, ShownHeight(Height)) * (1 - FMath::SmoothStep(4.f, 11.f, Height));
+		const float Real = FMath::RadiansToDegrees(FMath::Atan2(ToSun.Y, ToSun.X));
+		// Both are west of north, and so below zero.
+		const float Bearing = FMath::Lerp(Real, SunsetBearing, Winter * (1 - FMath::SmoothStep(4.5f, 13.f, Height)));
+		Height = FMath::Lerp(Height, ShownHeight(Height), Winter);
+		ToSun = FRotator(Height, Bearing, 0).Vector();
+	}
+	NightNow = FMath::Max(NightNow, .95f * Sunset);
 	const float Overcast = FMath::SmoothStep(.3f, 1.f, Here.Clouds);
 	// A light that turns throws its whole shadow map away and the city is drawn into it again. So each waits for a step
 	// that can be seen, less than the sun's own width, and never do both turn in one frame.
@@ -283,7 +352,10 @@ void AAusterityWeather::Apply()
 	bMoonFirst = !bMoonFirst;
 	if (bMoonFirst ? !Turn(Moon, MoonStands) : !Turn(Sun, ToSun)) bMoonFirst ? Turn(Sun, ToSun) : Turn(Moon, MoonStands);
 	// The sky keeps its light for half an hour after the sun has gone. The atmosphere itself takes the sun away from the ground.
-	Sun->SetIntensity(FMath::Lerp(95000.f, 9000.f, Overcast) * FMath::SmoothStep(-12.f, -7.f, Height));
+	// The weak sun of the long sunset gets its strength back when it is under the horizon, for the twilight after it.
+	const float Strength = FMath::Lerp(95000.f, 9000.f, Overcast);
+	Sun->SetIntensity(Strength * FMath::Pow(SunsetSun / Strength, Weak) * FMath::SmoothStep(-12.f, -7.f, Height));
+	Sun->SetLightColor(FMath::Lerp(FLinearColor::White, SunsetColour, Sunset));
 	Sun->SetVisibility(Height > -12);
 	const float Dark = 1 - FMath::SmoothStep(-11.f, -4.f, Height);
 	Moon->SetIntensity(.5f * (1 - .85f * Overcast) * Dark);
@@ -292,9 +364,11 @@ void AAusterityWeather::Apply()
 	// shadows only cost time. Then the moon may have them, unless the cloud hides it.
 	const bool bSunShadows = Height > (Sun->CastShadows ? -1.7f : -1.5f);
 	Sun->SetCastShadows(bSunShadows);
-	if (bool(Sun->bCastCloudShadows) != bSunShadows)
+	// Nor may a cloud stand before the long sunset.
+	const bool bCloudShadows = bSunShadows && Sunset < .5f;
+	if (bool(Sun->bCastCloudShadows) != bCloudShadows)
 	{
-		Sun->bCastCloudShadows = bSunShadows;
+		Sun->bCastCloudShadows = bCloudShadows;
 		Sun->MarkRenderStateDirty();
 	}
 	Moon->SetCastShadows(!bSunShadows && Dark > .05f && Here.Clouds < (Moon->CastShadows ? .87f : .83f));
@@ -304,23 +378,29 @@ void AAusterityWeather::Apply()
 	Cloud->SetReflectionViewSampleCountScale(.15f);
 	Cloud->SetShadowReflectionViewSampleCountScale(.2f);
 	Cloud->SetShadowTracingDistance(10);
-	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * DuskCalm.GetValueOnGameThread();
+	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * (1 - Sunset) * .6f;
 	// Air and fog are built anew for every new number, so they hear only of a change that shows.
-	const float Ozone = .001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk), Dust = .003f + Here.Haze * .2f;
+	const float Ozone = .001881f * FMath::Lerp(FMath::Lerp(1.f, .3f, Dusk), .75f, Sunset), Dust = .003f + Here.Haze * .2f;
 	if (FMath::Abs(Ozone - Air->OtherAbsorptionScale) > .00001f) Air->SetOtherAbsorptionScale(Ozone);
 	if (FMath::Abs(Dust - Air->MieScatteringScale) > .00003f) Air->SetMieScatteringScale(Dust);
-	const FLinearColor Tint = FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm);
+	const FLinearColor Tint = FMath::Lerp(FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm), SunsetSky, Sunset);
 	if (!Tint.Equals(Air->SkyLuminanceFactor, .004f)) Air->SetSkyLuminanceFactor(Tint);
-	Ambient->SetIntensity(FMath::Lerp(SkyFill.GetValueOnGameThread(), .8f, NightNow));
+	Ambient->SetIntensity(FMath::Lerp(FMath::Lerp(SkyFill.GetValueOnGameThread(), .8f, NightNow), SunsetFill.GetValueOnGameThread(), Sunset));
 	// Blue skylight on grey concrete reads violet next to all the red. Take the edge off it.
-	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm));
+	Ambient->SetLightColor(FMath::Lerp(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm), SunsetShade, Sunset));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
 	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Here.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
 	if (FMath::Abs(Here.Haze - Fog->FogDensity) > .0001f) Fog->SetFogDensity(Here.Haze);
 	Fog->SetFogHeightFalloff(.11f);
 	Fog->SetStartDistance(300);
-	Fog->SetVolumetricFogScatteringDistribution(.3f);
+	// The haze glows around the low sun.
+	const float Forward = FMath::Lerp(.3f, .5f, Sunset);
+	if (FMath::Abs(Forward - Fog->VolumetricFogScatteringDistribution) > .01f) Fog->SetVolumetricFogScatteringDistribution(Forward);
+	const FLinearColor Halo = FLinearColor(1, .6f, .35f) * (SunsetGlow.GetValueOnGameThread() * Sunset);
+	if (!Halo.Equals(Fog->DirectionalInscatteringLuminance, .001f)) Fog->SetDirectionalInscatteringColor(Halo);
+	Fog->SetDirectionalInscatteringExponent(8);
+	Fog->SetDirectionalInscatteringStartDistance(2000);
 	Fog->SetVolumetricFogExtinctionScale(1);
 	Fog->SetVolumetricFogDistance(14000);
 	if (!(Glow * NightNow).Equals(Fog->FogInscatteringLuminance, .0001f))
@@ -334,11 +414,11 @@ void AAusterityWeather::Apply()
 	P.bOverride_AutoExposureMethod = true;
 	P.AutoExposureMethod = AEM_Histogram;
 	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = true;
-	P.AutoExposureMinBrightness = FMath::Lerp(5.f, -2.2f, NightNow);
+	P.AutoExposureMinBrightness = FMath::Lerp(FMath::Lerp(5.f, -2.2f, NightNow), 1.f, Sunset);
 	// Sand under an August sun asks for 16 EV. Holding the lens at 14 left it no brighter than a pavement.
-	P.AutoExposureMaxBrightness = FMath::Lerp(14.f - .25f * Summer, 6.f, NightNow);
+	P.AutoExposureMaxBrightness = FMath::Lerp(FMath::Lerp(14.f - .25f * Summer, 6.f, NightNow), 14.f, Sunset);
 	P.bOverride_AutoExposureBias = true;
-	P.AutoExposureBias = Now.Exposure + FMath::Lerp(-.3f + .65f * Summer, -1.1f, NightNow);
+	P.AutoExposureBias = Now.Exposure + FMath::Lerp(FMath::Lerp(-.3f + .65f * Summer, -1.1f, NightNow), SunsetLens.GetValueOnGameThread(), Sunset);
 	P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = true;
 	P.AutoExposureSpeedUp = 3;
 	P.AutoExposureSpeedDown = 1.5f;
