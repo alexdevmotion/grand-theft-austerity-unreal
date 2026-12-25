@@ -806,11 +806,12 @@ void FUiHud::PaintDials(FUi& Ui)
 	Ui.Text(Side, Y + 77, Gear, Head(42, UiInk::Cream).Centre());
 	// Below that the gauge is honest enough without a drawing.
 	if (Wear.Front + Wear.Rear + Wear.Left + Wear.Right > 0.05f) PaintBody(Ui, Side - 24 - 14 - 42, Y + 13);
-	float Row = Y + 14;
+	float Row = Y + 8;
 	const auto Warn = [&](const TCHAR* Icon, const FLinearColor& Tone)
 	{
+		Ui.Round(Side - 21, Row - 19, 42, 38, 7, Ink(0x10181a, 0.88f));
 		Ui.Image(Icon, Side - 14, Row - 14, 28, 28, Tone);
-		Row -= 38;
+		Row -= 44;
 	};
 	if (Vehicle.Fuel < 0.12f) Warn(TEXT("icon_fuel"), UiInk::Gold);
 	if (Vehicle.Condition < 35) Warn(TEXT("icon_wrench"), Vehicle.Condition < 15 ? UiInk::Red : UiInk::Gold);
@@ -1021,11 +1022,11 @@ void FUiHud::PaintToast(FUi& Ui)
 	Ui.PopFade();
 }
 
-void FUiHud::PaintSubtitle(FUi& Ui)
+void FUiHud::PaintSubtitle(FUi& Ui, float Lift)
 {
 	const FAusterityPreferences& Choices = UAusteritySettings::Read(Stage);
 	const float Size = FMath::Clamp(Choices.SubtitleSize, 0.6f, 2.f);
-	float Bottom = Ui.H - Edge;
+	float Bottom = Ui.H - FMath::Max(Edge, Ui.H * Lift);
 	const bool bLine = Choices.bSubtitles && LineAge < LineFor && !Line.Text.IsEmpty();
 	if (bLine)
 	{
