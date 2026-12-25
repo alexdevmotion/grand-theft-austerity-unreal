@@ -88,6 +88,8 @@ void UUiStage::Attach(APlayerController* Player)
 		Input = MakeShared<FUiInput>(this);
 		FSlateApplication::Get().RegisterInputPreProcessor(Input, 0);
 	}
+	// The camera of the photo mode and the garage moves while the city stands still. Without this the engine keeps the last history and every edge crawls.
+	if (Player) Player->GetWorld()->bIsCameraMoveableWhenPaused = true;
 	if (!Root) SAssignNew(Root, SUiRoot, this);
 	// A level change may have cleared the viewport.
 	Client->RemoveViewportWidgetContent(Root.ToSharedRef());

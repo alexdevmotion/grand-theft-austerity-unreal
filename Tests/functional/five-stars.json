@@ -1,0 +1,23 @@
+{
+ "about": "The garage's hardest mode: five cars wait on the grid, go when the player goes, and wait again after an arrest.",
+ "limit": 300,
+ "steps": [
+  {"start": "garage?Style=7?Mode=Pursuit"},
+  {"wait": 8},
+  {"expect": {"vehicle": true, "style": 7, "stars": 5, "actors": {"class": "AusterityCar", "min": 6, "radius": 60}}, "within": 25, "because": "five patrols stand behind the player"},
+  {"shot": "grid"},
+  {"wait": 14},
+  {"expect": {"stars": 5, "speed_max": 1}, "within": 1, "because": "nobody moves before the player does"},
+  {"press": ["W"]},
+  {"expect": {"speed_min": 25}, "within": 8, "because": "off they go"},
+  {"wait": 2},
+  {"release": ["W"]},
+  {"shot": "launch"},
+  {"press": ["SpaceBar"]},
+  {"expect": {"heard": {"name": "player.detained", "times": 1}}, "within": 60, "because": "stopping ends in an arrest"},
+  {"release": ["SpaceBar"]},
+  {"wait": 3},
+  {"expect": {"vehicle": true, "stars": 5}, "within": 5, "because": "the fine is paid and the five patrols are back"},
+  {"shot": "again"}
+ ]
+}
