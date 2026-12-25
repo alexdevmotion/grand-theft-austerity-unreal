@@ -36,9 +36,9 @@ void AAusterityCampaignSet::Build()
 	Stand = Prop(Under);
 	Stand->Part(EShape::Box, At(0, 0.32, 0), Size(0.66, 0.64, 1.28), Steel, FRotator::ZeroRotator, true);
 	Stand->Part(EShape::Box, At(0, 0.63, 0), Size(0.71, 0.07, 1.34), Brass);
-	Stand->Sign(TEXT("SERIA  2436"), At(-0.36, 0.34, 0), 180, 13, FColor(244, 223, 170));
+	Stand->Sign(TEXT("SERIA  2436"), At(-0.36, 0.34, 0), -90, 13, FColor(244, 223, 170));
 
-	Meter = Prop(Under + At(-0.1, 0.92, 0), 180);
+	Meter = Prop(Under + At(-0.1, 0.92, 0), -90);
 	Meter->Part(EShape::Cylinder, FVector::ZeroVector, FVector(30, 30, 24), Red);
 	Meter->Part(EShape::Cylinder, FVector(0, 0, 13), FVector(26, 26, 4), Brass);
 	Meter->Part(EShape::Cylinder, FVector(0, 0, 15), FVector(22, 22, 2), FLinearColor(0.85f, 0.85f, 0.8f));
@@ -54,7 +54,7 @@ void AAusterityCampaignSet::Build()
 	for (int32 I = 0; I < 16; I++)
 		Barrier->Part(EShape::Box, At(-0.42, 1, -1.875 + I * 0.25), Size(0.23, 0.46, 0.25), I % 2 ? FLinearColor(0.6f, 0.05f, 0.04f) : Cream, FRotator::ZeroRotator, true);
 	Barrier->Part(EShape::Box, At(0.3, 2.26, 0), Size(0.04, 1.17, 3.57), Red);
-	Barrier->Sign(TEXT("★  SIGILAT  ★"), At(0.27, 2.26, 0), 180, 52, FColor(255, 243, 193));
+	Barrier->Sign(TEXT("★  SIGILAT  ★"), At(0.27, 2.26, 0), -90, 52, FColor(255, 243, 193));
 
 	// The red console upstairs, between the two wheels.
 	const FStoryPose Desk = Places.Site(TEXT("desk"));
@@ -62,7 +62,7 @@ void AAusterityCampaignSet::Build()
 	Console = Prop(Floor + At(0.75, 0, 0));
 	Console->Part(EShape::Box, At(0, 0.5, 0), Size(0.7, 1, 2.6), Red, FRotator::ZeroRotator, true);
 	Console->Part(EShape::Box, At(0.05, 1.05, 0), Size(0.75, 0.12, 2.7), Dark);
-	Console->Sign(TEXT("CINE PRINDE APĂ?"), At(-0.37, 0.7, 0), 180, 16, FColor(255, 215, 150));
+	Console->Sign(TEXT("CINE PRINDE APĂ?"), At(-0.37, 0.7, 0), -90, 16, FColor(255, 215, 150));
 	for (int32 I = 0; I < 2; I++)
 	{
 		Wheels[I] = Prop(Floor + At(0.32, 1.35, I ? 0.75 : -0.75), 0);
@@ -139,7 +139,7 @@ void AAusterityCampaignSet::PlaceMeter(uint32 Stage, APawn* Player, AActor* Car)
 	if (Stage <= AUS_STAGE_METER)
 	{
 		Meter->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-		Meter->SetActorLocationAndRotation(At(-285.82, 0.92, 217), FRotator(0, 180, 0));
+		Meter->SetActorLocationAndRotation(At(-285.82, 0.92, 217), FRotator(0, -90, 0));
 	}
 	else if (Stage == AUS_STAGE_LOAD && Body) Body->Carry(Meter);
 	else if (Stage == AUS_STAGE_LOAD && Player)

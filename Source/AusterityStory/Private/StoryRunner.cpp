@@ -3,6 +3,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
+#include "AusterityLife.h"
 #include "AusterityStory.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
@@ -11,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "StoryActors.h"
+#include "StoryAfter.h"
 #include "StoryJson.h"
 #include "StoryPlaces.h"
 #include "StoryScript.h"
@@ -188,34 +190,37 @@ void FStoryRunner::AddReload(FName Stage)
 	});
 }
 
+void FStoryRunner::PressUse(const FString& Name)
+{
+	// Through the same interface the player's E goes through.
+	AActor* Best = nullptr;
+	int32 Highest = -1;
+	TArray<AActor*> Usable;
+	UGameplayStatics::GetAllActorsWithInterface(World.Get(), UAusterityInteractable::StaticClass(), Usable);
+	for (AActor* Actor : Usable)
+	{
+		const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Actor);
+		if (!Thing || Thing->InteractionPrompt(Player()).IsEmpty()) continue;
+		if (FVector::Dist(Thing->InteractionPoint(), Player()->GetActorLocation()) > Thing->InteractionRadius()) continue;
+		if (Thing->InteractionPriority() > Highest)
+		{
+			Highest = Thing->InteractionPriority();
+			Best = Actor;
+		}
+	}
+	Check(Best != nullptr, Name + TEXT(": something here answers E"));
+	if (!Best) return;
+	IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Best);
+	Record(TEXT("E: ") + Thing->InteractionPrompt(Player()).ToString());
+	Thing->Interact(Player());
+}
+
 void FStoryRunner::AddUse(const FString& Name, FName Panel)
 {
 	Add(Name + TEXT(": go"), [this] {
 		if (const TOptional<FVector> At = Story()->Target()) MoveOnFoot(*At + FVector(-60, -60, 0));
 	}, [this] { return Spent > 0.4f; });
-	Add(Name + TEXT(": use"), [this, Name] {
-		// Through the same interface the player's E goes through.
-		AActor* Best = nullptr;
-		int32 Highest = -1;
-		TArray<AActor*> Usable;
-		UGameplayStatics::GetAllActorsWithInterface(World.Get(), UAusterityInteractable::StaticClass(), Usable);
-		for (AActor* Actor : Usable)
-		{
-			const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Actor);
-			if (!Thing || Thing->InteractionPrompt(Player()).IsEmpty()) continue;
-			if (FVector::Dist(Thing->InteractionPoint(), Player()->GetActorLocation()) > Thing->InteractionRadius()) continue;
-			if (Thing->InteractionPriority() > Highest)
-			{
-				Highest = Thing->InteractionPriority();
-				Best = Actor;
-			}
-		}
-		Check(Best != nullptr, Name + TEXT(": something here answers E"));
-		if (!Best) return;
-		IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Best);
-		Record(TEXT("E: ") + Thing->InteractionPrompt(Player()).ToString());
-		Thing->Interact(Player());
-	});
+	Add(Name + TEXT(": use"), [this, Name] { PressUse(Name); });
 	if (!Panel.IsNone())
 		Add(Name + TEXT(": paper"), nullptr, [this, Panel] { return State()->Panel() == Panel; }, 5);
 }
@@ -352,6 +357,7 @@ void FStoryRunner::Script()
 	{
 		const TArray<FStoryPose> Kiosks = Places.List(TEXT("kiosks"));
 		Add(TEXT("free: down"), [this] { Story()->RideLift(); }, [this] { return Story()->Campaign().State.upstairs == 0; });
+		for (const TCHAR* Place : { TEXT("tap"), TEXT("laundry"), TEXT("argument"), TEXT("bank") }) AddVisit(Place);
 		for (int32 I = 0; I < 3; I++)
 		{
 			Add(FString::Printf(TEXT("relay %d: go"), I), [this, At = Kiosks[I].At] { MoveOnFoot(At + FVector(-120, 0, 0)); }, [this] { return Spent > 0.4f; });
@@ -369,6 +375,9 @@ void FStoryRunner::Script()
 		Check(Heard.Contains(TEXT("player.warm:None")), TEXT("the hot water warms him"));
 	});
 	AddHomecoming();
+	AddRiser();
+	for (const TCHAR* Place : { TEXT("bath"), TEXT("laundry"), TEXT("argument"), TEXT("bank") }) AddVisit(Place);
+	AddVisit(TEXT("tap"), false);
 	if (Options.bReload) AddReload(TEXT("free"));
 }
 
@@ -412,6 +421,47 @@ void FStoryRunner::AddHomecoming()
 	});
 }
 
+void FStoryRunner::AddVisit(FName Id, bool bExpected)
+{
+	const FStoryAfterPlace* Place = FStoryAfter::Get().Places.FindByPredicate([Id](const FStoryAfterPlace& Each) { return Each.Id == Id; });
+	if (!Place)
+	{
+		Failures.Add(TEXT("No place called ") + Id.ToString());
+		return;
+	}
+	const FString Name = TEXT("after: ") + Id.ToString();
+	Add(Name + TEXT(": go"), [this, Place] { MoveOnFoot(Place->View.At, Place->View.Yaw); }, [this] { return Spent > 3; });
+	if (!bExpected)
+		return Add(Name + TEXT(": gone"), [this, Id, Name] {
+			const int32 Said = Story()->Aftermath()->Heard(Id);
+			Story()->Aftermath()->Talk(Id);
+			Check(Story()->Aftermath()->Heard(Id) == Said, Name + TEXT(": nobody is left here"));
+		});
+	Add(Name + TEXT(": talk"), [this, Id, Name] {
+		Note = Story()->Aftermath()->Heard(Id);
+		PressUse(Name);
+		Check(Story()->Aftermath()->Heard(Id) == Note + 1, Name + TEXT(": somebody has something to say"));
+		if (Options.OnView) Options.OnView(FName(*(TEXT("after-") + Story()->Aftermath()->Now().ToString() + TEXT("-") + Id.ToString())));
+	}, [this] { return Spent > 1.5f; });
+}
+
+/** The repair of 1989, found on the way home. */
+void FStoryRunner::AddRiser()
+{
+	const FStoryPose Hatch = UAusterityLife::Station(TEXT("riser"));
+	Add(TEXT("riser: go"), [this, Hatch] { MoveOnFoot(Hatch.At + FVector(-60, 0, 0), 0); }, [this] { return Spent > 1; });
+	Add(TEXT("riser: open"), [this] { PressUse(TEXT("riser")); }, [this] { return State()->Panel() == TEXT("form") && Spent > 1; }, 5);
+	Add(TEXT("riser: read"), [this] {
+		Check(UAusterityLife::Get(World.Get())->Page() == TEXT("panel1989"), TEXT("a name in pencil and a postcard behind the cover"));
+		if (Options.OnView) Options.OnView(TEXT("riser-paper"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("riser: quarter turn"), [this] {
+		Check(UAusterityLife::Get(World.Get())->ChooseTitled(TEXT("Un sfert de tură")), TEXT("the elbow takes a quarter turn"));
+		if (Options.OnView) Options.OnView(TEXT("riser"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("riser: held"), [this] { Check(UAusterityLife::Get(World.Get())->Pocket.Book().Repair == 3 && !State()->HasPanel(), TEXT("and holds")); });
+}
+
 // ---- In the running game ----
 
 bool UAusterityPlaythrough::ShouldCreateSubsystem(UObject* Outer) const
@@ -442,6 +492,10 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 	Options.OnStage = [this](FName Stage) {
 		ShotName = Stage.ToString();
 		ShotDue = 1.2f;
+	};
+	Options.OnView = [this](FName View) {
+		ShotName = View.ToString();
+		ShotDue = 0.8f;
 	};
 	Runner = MakeShared<FStoryRunner>(&InWorld, Options);
 }

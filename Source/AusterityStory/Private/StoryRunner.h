@@ -25,6 +25,8 @@ public:
 		FName StopAt;
 		/** Called on entering each stage. */
 		TFunction<void(FName)> OnStage;
+		/** Called when something is worth a picture. */
+		TFunction<void(FName)> OnView;
 	};
 
 	FStoryRunner(UWorld* InWorld, const FOptions& InOptions);
@@ -71,6 +73,11 @@ private:
 	void AddArrive(FName Stage, int32 Stars, int32 Lei);
 	void AddReload(FName Stage);
 	void AddHomecoming();
+	/** Stand in front of what the ending has left behind and press E. */
+	void AddVisit(FName Place, bool bExpected = true);
+	void AddRiser();
+	/** The E a player would press here. */
+	void PressUse(const FString& Name);
 	void Check(bool bOk, const FString& What);
 	void Record(const FString& What);
 	void MoveOnFoot(const FVector& Ground, float Yaw = 0);
