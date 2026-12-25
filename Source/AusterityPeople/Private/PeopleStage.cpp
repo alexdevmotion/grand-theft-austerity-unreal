@@ -9,6 +9,7 @@
 #include "AusterityState.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -279,7 +280,15 @@ void UPeopleStage::Brawl()
 			Play();
 		}, 0.9f);
 		Then([this, Us] { if (Us()) Look(Us()->GetActorLocation() + FVector(150, 330, 40), Us()->GetActorLocation() + FVector(40, 0, 30), 50); }, 0.12f, FString(Each.Value) + TEXT("-side"));
-		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.09f, Each.Value);
+		Then([this] { Play(); }, 0.1f);
+		// The crosshair goes on his chest, or over his head with the flare.
+		for (int32 I = 0; I < 5; ++I)
+			Then([this, Us, Each] {
+				const APlayerController* First = GetWorld()->GetFirstPlayerController();
+				if (Us() && Us()->GetController() && Them.IsValid() && Each.Key != EAusterityWeapon::Signal)
+					Us()->GetController()->SetControlRotation((Them->GetActorLocation() + FVector(0, 0, 25) - First->PlayerCameraManager->GetCameraLocation()).Rotation());
+			});
+		Then([this, Us] { if (Us()) Us()->Trigger(true); }, 0.09f, Each.Value);
 		Then([Us] { if (Us()) { Us()->Trigger(false); Us()->Aim(false); } }, 0.5f);
 	}
 	Then([this, Us] { if (Us()) { Us()->Draw(EAusterityWeapon::Spanner); Look(FVector(120, 1130, 150), FVector(120, 1500, 105), 62); if (Them.IsValid()) Them->Destroy(); Them = Person(TEXT("militia"), FVector(180, 1500, 0), 180); } }, 0.6f);
