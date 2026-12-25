@@ -5,6 +5,7 @@
 #include "AusterityTransfer.h"
 #include "AusterityVehicleWorld.h"
 #include "Dom/JsonObject.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 
 namespace
@@ -14,6 +15,19 @@ namespace
 	constexpr float LeaveSpeed = 5.5f;
 	/** The player sits in the own car this long after first asking for it. Asking again within so many seconds is the same wish. */
 	constexpr double LongestWait = 2.95, AskAgain = 8;
+
+	/** The view goes from one to the other. Between the seat and the outside it cuts: on the way it would pass through the driver's head. */
+	void Hand(APlayerController& Player, AActor* From, AActor* To, float Seconds, EAusterityView View)
+	{
+		if (View == EAusterityView::Chase)
+		{
+			Player.SetViewTarget(From);
+			Player.SetViewTargetWithBlend(To, Seconds, VTBlend_Cubic);
+			return;
+		}
+		Player.SetViewTarget(To);
+		if (Player.PlayerCameraManager) Player.PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
 }
 
 void AAusterityCar::Notice(const TCHAR* Text) const
@@ -138,8 +152,7 @@ void AAusterityCar::TakeSeat(AActor* Person)
 	if (Player)
 	{
 		Player->Possess(this);
-		Player->SetViewTarget(Person);
-		Player->SetViewTargetWithBlend(this, 0.55f, VTBlend_Cubic);
+		Hand(*Player, Person, this, 0.55f, CurrentView);
 	}
 	Tell(Person, EAusterityBoardingEnd::Seated, SeatOrigin());
 	UAusterityEvents::Send(this, TEXT("vehicle.enter"), NAME_None, Style, GetActorLocation(), this, Person);
@@ -206,8 +219,7 @@ void AAusterityCar::MoveDoors(float Dt)
 					if (APawn* Body = Cast<APawn>(Person))
 					{
 						Player->Possess(Body);
-						Player->SetViewTarget(this);
-						Player->SetViewTargetWithBlend(Body, 0.6f, VTBlend_Cubic);
+						Hand(*Player, this, Body, 0.6f, CurrentView);
 					}
 			if (Transfer->bOccupied && bWasPulling && !Transfer->IsPulling()) ReleaseDriver();
 		}

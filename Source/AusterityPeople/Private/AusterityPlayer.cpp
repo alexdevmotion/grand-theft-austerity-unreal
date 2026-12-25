@@ -118,6 +118,12 @@ void AAusterityPlayer::BeginPlay()
 			}
 		});
 		Events->On(TEXT("player.view")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
+			if (Event.Id == TEXT("seat"))
+			{
+				bEyesLent = Event.Value > 0;
+				MindHead();
+				return;
+			}
 			if (Event.Value > 0 && !ViewBefore) ViewBefore = bFirstPerson;
 			else if (Event.Value > 0 || !ViewBefore) return;
 			SetFirstPerson(Event.Value > 0 || *ViewBefore);
@@ -675,10 +681,23 @@ void AAusterityPlayer::SetFirstPerson(bool bOn)
 {
 	bFirstPerson = bOn;
 	bArmReady = false;
-	Figure->SetFirstPerson(bOn);
-	Shade->SetCastShadow(bOn);
-	Figure->SetCastShadow(!bOn);
-	if (bOn) HideFor(false);
+	MindHead();
+}
+
+bool AAusterityPlayer::AtHisEyes() const
+{
+	return bEyesLent || (bFirstPerson && Ride.Step == FAusterityRide::EStep::None && !IsDown() && Vaulting == EVault::None);
+}
+
+void AAusterityPlayer::MindHead()
+{
+	const bool bOff = AtHisEyes();
+	if (bHeadless == bOff) return;
+	bHeadless = bOff;
+	if (bOff) HideFor(false);
+	Figure->SetFirstPerson(bOff);
+	Shade->SetCastShadow(bOff || bBodyHidden);
+	Figure->SetCastShadow(!bOff);
 }
 
 void AAusterityPlayer::DressShade()
@@ -700,13 +719,14 @@ void AAusterityPlayer::HideFor(bool bHidden)
 	bBodyHidden = bHidden;
 	Figure->SetVisibility(!bHidden);
 	InHand->SetVisibility(!bHidden && Held != EAusterityWeapon::Fists);
-	Shade->SetCastShadow(bHidden || bFirstPerson);
+	Shade->SetCastShadow(bHidden || bHeadless);
 }
 
 void AAusterityPlayer::CalcCamera(float Dt, FMinimalViewInfo& Out)
 {
 	const FAusterityPreferences& Choice = UAusteritySettings::Read(this);
-	if (bFirstPerson && Ride.Step == FAusterityRide::EStep::None && !IsDown() && Vaulting == EVault::None) Eye(Dt, Out);
+	MindHead();
+	if (AtHisEyes()) Eye(Dt, Out);
 	else Arm(Dt, Out);
 	Shake = FMath::Max(0.f, Shake - Dt * 1.9f);
 	Recoil = FMath::FInterpTo(Recoil, 0.f, Dt, 11);
@@ -828,6 +848,7 @@ void AAusterityPlayer::Tick(float Dt)
 	Seek(Dt);
 	Steps(Dt);
 	Attention(Dt);
+	MindHead();
 	for (int32 S = 0; S < 2; ++S)
 		if (const USceneComponent* Grip = Grips[S].Get()) Figure->Hold(S, Grip->GetComponentTransform(), Grip->IsVisible() ? 1 : 0, false);
 

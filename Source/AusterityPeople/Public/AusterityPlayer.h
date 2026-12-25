@@ -137,6 +137,14 @@ private:
 	float ArmLength = 341, ArmSide = 43, ArmField = 80, Indoors = 0, ArmPitch = 0, Shake = 0, Recoil = 0;
 	FVector EyeLocal = FVector(12, 0, 68);
 	bool bArmReady = false, bBodyHidden = false;
+	/** A car's cockpit camera sits where his eyes are. His own choice of view stays as it is. */
+	bool bEyesLent = false;
+	/** The body is without its head now. */
+	bool bHeadless = false;
+	/** The view is out of his own eyes, not merely chosen to be: doors, vaults and falls are seen from behind. */
+	bool AtHisEyes() const;
+	/** The head goes only while the camera is inside it. */
+	void MindHead();
 	void Eye(float Dt, FMinimalViewInfo& Out);
 	void Arm(float Dt, FMinimalViewInfo& Out);
 	void HideFor(bool bHidden);

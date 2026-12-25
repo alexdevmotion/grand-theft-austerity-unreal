@@ -302,7 +302,7 @@ void AAusterityCar::LendEyes(bool bOn)
 {
 	if (bEyes == bOn) return;
 	bEyes = bOn;
-	UAusterityEvents::Send(this, TEXT("player.view"), NAME_None, bOn, GetActorLocation(), this);
+	UAusterityEvents::Send(this, TEXT("player.view"), TEXT("seat"), bOn, GetActorLocation(), this);
 }
 
 /** Sounds other areas play: the horn, the siren, the relay and wheels crossing an edge. */

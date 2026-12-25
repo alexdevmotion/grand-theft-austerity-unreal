@@ -264,14 +264,26 @@ bool FPeopleOutfitTest::RunTest(const FString&)
 	TestEqual(TEXT("The courier's own clothes"), Put(TEXT("courier")), FString(TEXT("SK_ilie")));
 	Yard.Ilie->SetFirstPerson(true);
 	Yard.Tick(0.6f);
-	int32 Seen = 0;
 	UAusterityBody* Body = Yard.Ilie->Body();
-	for (int32 M = 0; M < Body->GetNumMaterials(); ++M)
-		if (Body->GetMaterial(M) && Body->GetMaterial(M)->GetName().EndsWith(TEXT("_Hair")))
-			for (int32 Detail = 0; Detail < Body->GetNumLODs(); ++Detail) Seen += Body->IsMaterialSectionShown(M, Detail);
-	TestEqual(TEXT("His own hair is out of his sight on every detail level"), Seen, 0);
+	const auto Seen = [Body]
+	{
+		int32 Shown = 0;
+		for (int32 M = 0; M < Body->GetNumMaterials(); ++M)
+			if (Body->GetMaterial(M) && Body->GetMaterial(M)->GetName().EndsWith(TEXT("_Hair")))
+				for (int32 Detail = 0; Detail < Body->GetNumLODs(); ++Detail) Shown += Body->IsMaterialSectionShown(M, Detail);
+		return Shown;
+	};
+	TestEqual(TEXT("His own hair is out of his sight on every detail level"), Seen(), 0);
 	Yard.Ilie->SetFirstPerson(false);
 	Yard.Tick(0.2f);
+	const int32 Whole = Seen();
+	TestTrue(TEXT("Seen from behind he has his hair"), Whole > 0);
+	// A car's cockpit borrows his eyes and gives them back.
+	UAusterityEvents::Send(Yard.World, TEXT("player.view"), TEXT("seat"), 1);
+	TestEqual(TEXT("No head in front of the cockpit camera"), Seen(), 0);
+	TestFalse(TEXT("The cockpit does not change his own choice of view"), Yard.Ilie->IsFirstPerson());
+	UAusterityEvents::Send(Yard.World, TEXT("player.view"), TEXT("seat"), 0);
+	TestEqual(TEXT("The head is back when the camera is outside"), Seen(), Whole);
 	TestEqual(TEXT("An unknown outfit changes nothing for the worse"), Put(TEXT("frac")), FString(TEXT("SK_ilie")));
 	return true;
 }
