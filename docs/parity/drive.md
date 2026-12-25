@@ -7,7 +7,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | One car class for all 32 vehicles, numbers from `fleet.json` | `src/fleet.ts` | verified | `Austerity.Drive.Fleet`, `Austerity.Drive.Rest` |
 | Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | `Austerity.Drive.Handling`, telemetry in [handling.md](../handling.md) |
 | Keyboard: rise, hold, release and countersteer. Pad: curve, dead zone and rumble. Automatic or manual gearbox, four aids | `src/controls.ts`, `src/controller` | playable | `Tests/sim/vehicles.c`, the course on keys |
-| Handling course: 15 sections, two cars, dry and wet, 30, 60 and 120 fps | new | playable | `Tests/drive/course.sh`, [handling.md](../handling.md) |
+| Handling course: 15 sections, two cars, dry and wet, 30, 60 and 120 fps | new | playable | `Tools/ue test Austerity.Measure -Measure=<folder>`, [handling.md](../handling.md) |
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | partial | `Austerity.Drive.Boarding` fails since the last merge: the move ends before the driver sits. Cause open |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |

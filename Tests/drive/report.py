@@ -62,11 +62,12 @@ def panel(x, y, w, h, title, xname, yname, series, marks=(), zero=False):
     o = [f'<text x="{x + 8}" y="{y + 18}" {FONT} font-size="14" font-weight="600" fill="{INK}">{title}</text>']
     # The legend sits under the title, with a sample of each line.
     at = x + 8
+    room = (w - 14) / sum(38 + 5.6 * len(s[0]) for s in series)
     for label, colour, dashed, _, _ in series:
         dash = ' stroke-dasharray="5 4"' if dashed else ''
         o.append(f'<line x1="{at}" x2="{at + 20}" y1="{y + 34}" y2="{y + 34}" stroke="{colour}" stroke-width="2"{dash}/>')
-        o.append(f'<text x="{at + 25}" y="{y + 38}" {FONT} font-size="11" fill="{SOFT}">{label}</text>')
-        at += 38 + 6.1 * len(label)
+        o.append(f'<text x="{at + 24:.1f}" y="{y + 38}" {FONT} font-size="{11 if room >= 1 else 10}" fill="{SOFT}">{label}</text>')
+        at += (38 + 5.6 * len(label)) * min(room, 1.08)
     for v in ticks(y0, y1):
         o.append(f'<line x1="{left}" x2="{right}" y1="{py(v):.1f}" y2="{py(v):.1f}" stroke="{GRID if v else SOFT}" stroke-width="1"/>')
         o.append(f'<text x="{left - 7}" y="{py(v) + 4:.1f}" {FONT} font-size="11" fill="{SOFT}" text-anchor="end">{text(v)}</text>')
@@ -218,10 +219,14 @@ def plots(c, out):
     rates = []
     for section, title in (('slalom', 'Slalom at three frame rates'), ('handbrake', 'Handbrake turn at three frame rates')):
         lines = []
+        # A replay runs on after its tape, so all three end with the shortest.
+        runs = [d for d in (c.get(section, 0, 'dry', rate) for rate in ('30', '60', '120')) if d]
+        end = min((d['t'][-1] for d in runs), default=0)
         for rate, colour in (('30', '#257de0'), ('60', '#f47230'), ('120', '#00b894')):
             d = c.get(section, 0, 'dry', rate)
             if d:
-                lines.append((f'{rate} fps', colour, False, list(d['t']), list(d['y'])))
+                n = sum(1 for t in d['t'] if t <= end)
+                lines.append((f'{rate} fps', colour, False, list(d['t'][:n]), list(d['y'][:n])))
         rates.append(P(title, 'Seconds', 'Place across the yard, m', lines))
     sheet(out / 'frame-rate.svg', rates)
 
@@ -292,6 +297,10 @@ def numbers(c, out):
         k = [i for i, t in enumerate(d['t']) if t > max(d['t']) - 9]
         return max(max(d[a][i] for i in k) - min(d[a][i] for i in k) for a in 'xy')
 
+    def spun(car, weather):
+        d = c.get('handbrake', car, weather)
+        return show(max(abs(v) for v in turned(d)), 0) if d else None
+
     both = lambda section, metric, car, d=1: pair(show(c.fact(section, metric, car), d), show(c.fact(section, metric, car, 'wet'), d))
     rows = [[name, make(0), make(7)] for name, make in (
         ('0 to 50 km/h, s', lambda car: show(first('launch', car, 50))),
@@ -305,7 +314,7 @@ def numbers(c, out):
         ('Dive in the stop from 90 km/h, degrees', lambda car: show(span('stop90', car, 'pitch'))),
         ('Turning circle at the middle of the car, m', lambda car: show(circle(car))),
         ('Kerb at 30 km/h, peak up, m/s²', lambda car: show(c.fact('kerb', 'peak_up_ms2', car))),
-        ('Handbrake turn, degrees, dry / wet', lambda car: both('handbrake', 'after_mark_turn_deg', car, 0)),
+        ('Handbrake turn, degrees, dry / wet', lambda car: pair(spun(car, 'dry'), spun(car, 'wet'))),
         ('Hill restart in first, km/h after 11 s', lambda car: show(c.fact('hill1', 'end_kmh', car))),
         ('Hill restart in third, km/h after 11 s', lambda car: show(c.fact('hill3', 'end_kmh', car))),
         ('Hairpin descent, s, dry / wet', lambda car: both('hairpin', 'time_s', car)),
