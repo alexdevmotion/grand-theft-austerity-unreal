@@ -406,7 +406,10 @@ bool UAusterityHarness::Tick(float)
 	if (Loading)
 	{
 		// The clocks stand still until the map has drawn a frame. Cold caches can hold that back for minutes.
-		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || !FApp::CanEverRender());
+		// The title covers the whole window, so there the map is never drawn.
+		const UGameViewportClient* Window = GetGameInstance()->GetGameViewportClient();
+		const bool bCovered = Window && Window->bDisableWorldRendering;
+		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || bCovered || !FApp::CanEverRender());
 		const double Taken = Now - LoadStart;
 		if (!bUp)
 		{

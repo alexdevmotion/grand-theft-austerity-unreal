@@ -52,6 +52,8 @@ public:
 
 	/** Hides the world completely, so it need not be drawn. */
 	virtual bool IsOpaque() const { return false; }
+	/** Covers the pages below, but the world behind is part of it. */
+	virtual bool ShowsWorld() const { return false; }
 	virtual bool Pauses() const { return false; }
 	virtual bool ShowsHud() const { return false; }
 	/** Without the rest of the HUD, for pages that play while somebody speaks. */

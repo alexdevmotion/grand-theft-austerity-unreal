@@ -1,5 +1,6 @@
 #include "UiHud.h"
 
+#include "AusterityData.h"
 #include "AusterityEvents.h"
 #include "AusteritySettings.h"
 #include "Camera/PlayerCameraManager.h"
@@ -101,6 +102,12 @@ void FUiHud::OnLine(const FAusterityLine& Next)
 {
 	if (LineAge < LineFor && Next.Priority < Line.Priority) return;
 	Line = Next;
+	if (Line.English.IsEmpty())
+	{
+		// A shout from a window comes as Romanian only. The table knows what it means.
+		static const UiJson::FObject Known = UiJson::Obj(AusterityData::Load(TEXT("story/english.json")), TEXT("lines"));
+		if (Known) Known->TryGetStringField(Line.Text, Line.English);
+	}
 	LineAge = 0;
 	LineFor = Next.Duration > 0 ? Next.Duration + 0.35f : FMath::Clamp(1.4f + Next.Text.Len() * 0.062f, 2.4f, 9.f);
 }

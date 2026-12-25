@@ -180,7 +180,8 @@ void UUiStage::Settle()
 		if (Each->bLeaving) continue;
 		bPause |= Each->Pauses();
 		bLock |= Each->Locks();
-		bOpaque |= Each->IsOpaque();
+		// The last one that covers the window decides.
+		if (Each->IsOpaque()) bOpaque = !Each->ShowsWorld() || IsTravelling();
 	}
 	if (Client) Client->bDisableWorldRendering = bOpaque;
 	UAusterityState* Shared = State();
