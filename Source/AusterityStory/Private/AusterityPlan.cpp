@@ -9,6 +9,8 @@
 #include "AusterityNight.h"
 #include "AusteritySave.h"
 #include "AusterityStory.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "EnhancedInputComponent.h"
@@ -132,6 +134,7 @@ void UAusterityPlan::Read()
 
 void UAusterityPlan::Open(bool bCity)
 {
+	EndReveal();
 	Cancel();
 	Track(NAME_None);
 	Quick = NAME_None;
@@ -478,7 +481,11 @@ void UAusterityPlan::Finish(FName Id, double Value)
 			{ TEXT("copy"), Text }, { TEXT("english"), FLifeData::Get().English(Text) }, { TEXT("stamp"), TEXT("RECUPERAT") } }), 14);
 	}
 	if (!bWhole && Archive.IsComplete()) Toast(TEXT("All five annexes recovered   /   Planul cincinal"), 7);
-	if (Id == TEXT("power") && !bKnown) UAusterityEvents::Send(this, TEXT("city.lights"), TEXT("obor"), 8, Done.Office.At);
+	if (Id == TEXT("power") && !bKnown)
+	{
+		UAusterityEvents::Send(this, TEXT("city.lights"), TEXT("obor"), 8, Done.Office.At);
+		Revealed = 0;
+	}
 	if (Story()->IsRunning()) Story()->SaveSoon();
 }
 
@@ -929,6 +936,49 @@ void UAusterityPlan::Stamp(int32 Window)
 	else if (bPinned) Track(TEXT("file"));
 }
 
+// ---- The lights of Obor ----
+
+void UAusterityPlan::TickReveal(float Seconds)
+{
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	const APawn* Pawn = StoryWorld::Player(this);
+	if (!Controller || !Pawn) return EndReveal();
+	// The box is still being put away.
+	if (State()->HasPanel() && !Eye.IsValid()) return;
+	if (!Eye.IsValid())
+	{
+		if (Revealed > 0) return EndReveal();
+		Eye = GetWorld()->SpawnActor<ACameraActor>();
+		if (!Eye.IsValid()) return EndReveal();
+		Eye->GetCameraComponent()->SetConstraintAspectRatio(false);
+		Glance = Controller->GetControlRotation();
+		bHandsOff = false;
+		Controller->SetViewTarget(Eye.Get());
+	}
+	Revealed += Seconds;
+	// Back at once for anybody who moves or looks around. The key that turned the last fuse does not count.
+	const bool bKey = Controller->IsInputKeyDown(EKeys::AnyKey);
+	bHandsOff |= !bKey;
+	if (Revealed >= 4.4 || (bKey && bHandsOff) || State()->HasPanel() || StoryWorld::IsDriving(this) || !Controller->GetControlRotation().Equals(Glance, 0.2)) return EndReveal();
+	const double F = FMath::SmoothStep(0.0, 1.0, Revealed / 3.64);
+	const FVector From = AusterityAxes::FromRef(203 + 5.2 * F, 3.54 + 0.16 * F, 59 - 3 * F), To = AusterityAxes::FromRef(187, 5.9 + 6.8 * F, 51.7 - 1.7 * F);
+	Eye->SetActorLocationAndRotation(From, (To - From).Rotation());
+	int32 Wide = 16, High = 9;
+	Controller->GetViewportSize(Wide, High);
+	// The original's angle is the vertical one.
+	Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(61 + 9 * F) / 2) * Wide / FMath::Max(High, 1))));
+}
+
+void UAusterityPlan::EndReveal()
+{
+	Revealed = -1;
+	if (!Eye.IsValid()) return;
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (Controller && Controller->GetViewTarget() == Eye.Get()) Controller->SetViewTarget(Controller->GetPawn());
+	Eye->Destroy();
+	Eye.Reset();
+}
+
 // ---- Every frame ----
 
 void UAusterityPlan::Tick(float Seconds)
@@ -939,6 +989,7 @@ void UAusterityPlan::Tick(float Seconds)
 	if (!bKeysBound) BindKeys();
 	if (Reel) TickReel(Seconds);
 	if (Run) TickRun(Seconds);
+	if (Revealed >= 0) TickReveal(Seconds);
 	if (Racing >= 0)
 	{
 		RaceTime += Seconds;
@@ -967,7 +1018,7 @@ void UAusterityPlan::Tick(float Seconds)
 	if (Fast >= 0.25 && Archive.Discover(TEXT("viteza")))
 	{
 		SaveProfile();
-		Toast(TEXT("198.9 km/h   /   The speedometer of the plan"), 5);
+		Toast(TEXT("198.9 km/h   /   {camcorder} to toggle VHS camera"), 5);
 		Cue(TEXT("ping"));
 	}
 	if (!Pinned.IsNone() && !IsBusy())
