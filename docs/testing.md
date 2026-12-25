@@ -35,6 +35,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"fight": {"people": ["doru"], "moves": [["J", 1.1], ["", 0.3], ["G", 0.7]], "radius": 12}, "seconds": 60, "until": {...}}` | Keeps the nearest one still standing in the middle of the view and repeats the keys, each for its seconds. An empty key is a rest. `until` takes the same words as `expect` and ends it early |
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
+| `{"quality": 0}` | Chooses a preset as the Picture page does: 0 Performance, 1 Mac 60, 2 Cinema |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
 | `{"profile": {"plan": {"archive": {"done": ["viteza"]}}}}` | Replaces sections of the Profile slot, for what an earlier evening unlocks |
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
