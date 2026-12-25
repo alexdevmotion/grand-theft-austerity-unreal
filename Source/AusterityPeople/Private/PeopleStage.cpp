@@ -23,6 +23,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "DynamicRHI.h"
+#include "RenderTimer.h"
 #include "UnrealClient.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(PeopleStage)
@@ -495,12 +497,27 @@ void UPeopleStage::Town()
 	const auto Us = [this] { return Player(); };
 	static FVector Home;
 	Then([this, Us] { Check(Us() != nullptr, TEXT("the player is in the world")); if (Us()) Home = Us()->GetActorLocation(); }, 6, TEXT("town-start"));
-	Then([this] { const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>(); UE_LOG(LogAusterity, Display, TEXT("[stage] %d in the crowd, %d people"), Crowd ? Crowd->Num() : 0, Crowd ? Crowd->Everybody().Num() : 0); Times.Reset(); bMeasure = true; }, 5);
-	Then([this] {
-		bMeasure = false;
-		Times.Sort();
-		if (Times.Num()) UE_LOG(LogAusterity, Display, TEXT("[stage] frames %d, median %.2f ms, 95%% %.2f ms, worst %.2f ms"), Times.Num(), Times[Times.Num() / 2], Times[Times.Num() * 95 / 100], Times.Last());
-	});
+	Then([this] { const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>(); UE_LOG(LogAusterity, Display, TEXT("[stage] %d in the crowd, %d people"), Crowd ? Crowd->Num() : 0, Crowd ? Crowd->Everybody().Num() : 0); });
+	// The same view with everybody, with nobody and with everybody again. Other work on the machine shows up as a difference between the first and the last.
+	const auto Measure = [this](const TCHAR* With) {
+		Then([this] { for (TArray<float>& T : Times) T.Reset(); bMeasure = true; }, 5);
+		Then([this, With] {
+			bMeasure = false;
+			for (TArray<float>& T : Times) T.Sort();
+			const auto Half = [this](int32 I) { return Times[I].Num() ? Times[I][Times[I].Num() / 2] : 0.f; };
+			if (Times[0].Num()) UE_LOG(LogAusterity, Display, TEXT("[stage] %s: %d frames, median %.2f ms, 95%% %.2f ms, worst %.2f ms, game %.2f, render %.2f, GPU %.2f"), With, Times[0].Num(), Half(0), Times[0][Times[0].Num() * 95 / 100], Times[0].Last(), Half(1), Half(2), Half(3));
+		});
+	};
+	const auto Size = [](int32 Many) { if (IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"))) Crowd->Set(Many); };
+	Measure(TEXT("crowd"));
+	Then([this, Size] {
+		Size(0);
+		if (const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>())
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) if (P.IsValid() && P->bPasserBy) P->Destroy();
+	}, 2);
+	Measure(TEXT("nobody"));
+	Then([Size] { Size(72); }, 14);
+	Measure(TEXT("crowd again"));
 	// Whoever is nearest and busy with this, seen from in front.
 	const auto Visit = [this](EAusterityDuty Duty, int32 Which, const TCHAR* Picture) {
 		Then([this, Duty, Which] {
@@ -549,7 +566,11 @@ void UPeopleStage::Town()
 void UPeopleStage::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (bMeasure) Times.Add(Dt * 1000);
+	if (bMeasure)
+	{
+		const float Now[] = {Dt * 1000, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())};
+		for (int32 I = 0; I < 4; ++I) Times[I].Add(Now[I]);
+	}
 	if (Steps.IsEmpty()) return;
 	if (Step < 0)
 	{

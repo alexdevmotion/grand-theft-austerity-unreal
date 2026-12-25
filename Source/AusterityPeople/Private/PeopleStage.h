@@ -62,6 +62,7 @@ private:
 	void Stairwell();
 	AActor* Car(int32 Style, const FVector& At, float Yaw);
 	/** Frame times while Measuring, in ms. */
-	TArray<float> Times;
+	/** The whole frame, the game thread, the render thread and the GPU, in milliseconds. */
+	TArray<float> Times[4];
 	bool bMeasure = false;
 };
