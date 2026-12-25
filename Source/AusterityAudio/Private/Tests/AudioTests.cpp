@@ -82,12 +82,14 @@ bool FAusterityAudioData::RunTest(const FString&)
 	TestTrue(TEXT("Ring dances at two and at eight"), Disco.IsOpen(14) && Disco.IsOpen(20));
 	TestFalse(TEXT("Ring is shut at half past five"), Disco.IsOpen(17.5f));
 	TestTrue(TEXT("The sea has no hours"), Rig.Triggers.Beds.FindChecked(TEXT("sea")).IsOpen(4));
+	Town.Run(0.1f);
+	const float Before = Town.Parts().Places.Music;
 	Town.Send(TEXT("life.dance"), TEXT("ring"), 1);
 	Town.Run(0.1f);
 	TestEqual(TEXT("The radio gives way to the dance"), Town.Parts().Places.Music, 1.f);
 	Town.Send(TEXT("life.dance"), TEXT("ring"), 0);
 	Town.Run(0.1f);
-	TestEqual(TEXT("And comes back after it"), Town.Parts().Places.Music, 0.f);
+	TestEqual(TEXT("And comes back after it"), Town.Parts().Places.Music, Before);
 	TestTrue(TEXT("Engine clips are there"), UAusterityEngineVoice::Bank() != nullptr);
 	return true;
 }
