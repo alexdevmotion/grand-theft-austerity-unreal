@@ -167,9 +167,20 @@ void UAusterityCrowd::Load()
 			const FVector Way = bAlongX ? FVector(To.X >= 0 ? 1 : -1, 0, 0) : FVector(0, To.Y >= 0 ? 1 : -1, 0);
 			Places.Add({EPlace::Bench, At + Way * 50, float(Way.Rotation().Yaw), 2});
 		}
-	// Here and there two neighbours stop for a chat.
+	if (const TSharedPtr<FJsonObject> Flats = AusterityData::Load(TEXT("people/balconies.json")))
+		for (const TSharedPtr<FJsonValue>& V : Flats->GetArrayField(TEXT("balconies")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>& B = V->AsArray();
+			const FRotator Way(0, FMath::RadiansToDegrees(-B[3]->AsNumber()), 0);
+			// Everybody has a corner of their own.
+			const double Free = FMath::Max(0.0, B[4]->AsNumber() * 50 - 70);
+			const double Aside = Free * (double(GetTypeHash(Places.Num() * 7919) % 200) / 100 - 1);
+			Places.Add({EPlace::Balcony, World3(B[0]->AsNumber(), B[1]->AsNumber(), B[2]->AsNumber()) + Way.RotateVector(FVector(0, Aside, 0)), float(Way.Yaw), 1});
+		}
+	// Here and there two neighbours stop for a chat, and somebody sweeps the pavement.
 	for (int32 I = 0; I < Spots.Num(); ++I)
-		if (GetTypeHash(I * 7919) % 9 == 0)
+		if (GetTypeHash(I * 6007) % 45 == 0) Places.Add({EPlace::Sweep, Spots[I].At, float(GetTypeHash(I * 31) % 360), 1});
+		else if (GetTypeHash(I * 7919) % 9 == 0)
 		{
 			const FVector Way = (Strips[Spots[I].Strip].Points[FMath::Min(Spots[I].Index + 1, Strips[Spots[I].Strip].Points.Num() - 1)] - Spots[I].At).GetSafeNormal2D();
 			Places.Add({EPlace::Chat, Spots[I].At + FVector(-Way.Y, Way.X, 0) * 110 * (GetTypeHash(I) & 1 ? 1 : -1), float(GetTypeHash(I * 31) % 360), 2});
@@ -234,6 +245,14 @@ FVector UAusterityCrowd::Along(const FWalker& W) const
 	return S.Points[I] + FVector(-Way.Y, Way.X, 0) * W.Aside;
 }
 
+void UAusterityCrowd::Leave(FWalker& W)
+{
+	if (W.Place == INDEX_NONE) return;
+	--Places[W.Place].Taken;
+	if (Places[W.Place].Kind == EPlace::Balcony) --Watching;
+	W.Place = INDEX_NONE;
+}
+
 bool UAusterityCrowd::Put(FWalker& W, const FVector& Eye, const FVector& View, bool bAnywhere)
 {
 	AAusterityPerson* Who = W.Who.Get();
@@ -245,8 +264,7 @@ bool UAusterityCrowd::Put(FWalker& W, const FVector& Eye, const FVector& View, b
 		if (bAnywhere) return true;
 		return Range > 5200 || (Range > 1600 && (To.GetSafeNormal() | View) < 0.35);
 	};
-	if (W.Place != INDEX_NONE) --Places[W.Place].Taken;
-	W.Place = INDEX_NONE;
+	Leave(W);
 	W.bCrossing = W.bWaiting = W.bSheltering = false;
 	W.Wait = 0;
 	W.Aside = FMath::FRandRange(-95.f, 95.f);
@@ -258,9 +276,11 @@ bool UAusterityCrowd::Put(FWalker& W, const FVector& Eye, const FVector& View, b
 	if (FMath::FRand() < 0.42f)
 	{
 		// Somewhere to be instead of somewhere to go.
+		const UAusterityState* State = UAusterityState::Get(GetWorld());
+		const bool bAbove = Watching < 9 && FMath::FRand() < 0.35f && !(State && State->Rain > 0.3f);
 		TArray<int32, TInlineAllocator<32>> Free;
 		for (int32 I = 0; I < Places.Num(); ++I)
-			if (Places[I].Taken < Places[I].Slots && Suits(Places[I].At)) Free.Add(I);
+			if (Places[I].Taken < Places[I].Slots && (Places[I].Kind == EPlace::Balcony) == bAbove && Suits(Places[I].At)) Free.Add(I);
 		if (Free.Num())
 		{
 			// A half-taken place first, so chats have two sides.
@@ -283,6 +303,15 @@ bool UAusterityCrowd::Put(FWalker& W, const FVector& Eye, const FVector& View, b
 			case EPlace::Bench:
 				Stand(P.At + Right * (Slot ? 44 : -44), P.Yaw);
 				Who->SetDuty(EAusterityDuty::Sit, P.Yaw, Long * 2);
+				break;
+			case EPlace::Sweep:
+				Stand(P.At, P.Yaw);
+				Who->SetDuty(EAusterityDuty::Sweep, P.Yaw, Long * 2);
+				break;
+			case EPlace::Balcony:
+				++Watching;
+				Who->SetDuty(EAusterityDuty::Watch, P.Yaw);
+				Stand(P.At, P.Yaw);
 				break;
 			case EPlace::Chat:
 			{
@@ -321,7 +350,8 @@ void UAusterityCrowd::Spread(const FVector& Eye, const FVector& View, bool bAnyw
 	const float Hour = State ? State->Clock : 12;
 	const float Awake = Hour < 5 ? 0.22f : Hour < 7 ? 0.6f : Hour > 22.5f ? 0.4f : 1;
 	const int32 Goal = FMath::Max(0, int32(CVarCrowd.GetValueOnGameThread() * Awake));
-	if (Spots.IsEmpty()) return;
+	// Test yards and galleries have no pavements, even where Romania would have one.
+	if (Spots.IsEmpty() || !GetWorld()->GetMapName().Contains(TEXT("Romania"))) return;
 	// Out in the country there is no pavement within reach and nobody on it.
 	const bool bTown = Spots.ContainsByPredicate([&](const FSpot& S) { return FVector::DistSquared2D(S.At, Eye) < FMath::Square(9000.0); });
 	TArray<FName> Faces;
@@ -336,6 +366,8 @@ void UAusterityCrowd::Spread(const FVector& Eye, const FVector& View, bool bAnyw
 		Who->Person = Faces[Pool.Num() % Faces.Num()];
 		Who->bPasserBy = true;
 		Who->FinishSpawning(At);
+		// Always a string bag along, in case something turns up in the shops.
+		if (Pool.Num() % 4 == 1) Who->Hold(TEXT("Bag"));
 		FWalker& W = Pool.AddDefaulted_GetRef();
 		W.Who = Who;
 		if (!Put(W, Eye, View, bAnywhere))
@@ -351,7 +383,7 @@ void UAusterityCrowd::Spread(const FVector& Eye, const FVector& View, bool bAnyw
 		AAusterityPerson* Who = Pool[I].Who.Get();
 		if (!Who)
 		{
-			if (Pool[I].Place != INDEX_NONE) --Places[Pool[I].Place].Taken;
+			Leave(Pool[I]);
 			Pool.RemoveAtSwap(I);
 			continue;
 		}
@@ -456,6 +488,12 @@ void UAusterityCrowd::Guide(FWalker& W, float Dt)
 {
 	AAusterityPerson* Who = W.Who.Get();
 	if (!Who || Who->IsDown()) return;
+	if (W.Place != INDEX_NONE && Places[W.Place].Kind == EPlace::Balcony)
+	{
+		// Back indoors. The pool sends somebody else.
+		if (Who->Duty != EAusterityDuty::Watch) Who->Destroy();
+		return;
+	}
 	const FVector Here = Who->GetActorLocation();
 	const UAusterityState* State = UAusterityState::Get(GetWorld());
 	const float Rain = State ? State->Rain : 0;
@@ -470,11 +508,7 @@ void UAusterityCrowd::Guide(FWalker& W, float Dt)
 		}
 		return;
 	}
-	if (W.Place != INDEX_NONE)
-	{
-		--Places[W.Place].Taken;
-		W.Place = INDEX_NONE;
-	}
+	Leave(W);
 	if (W.Strip == INDEX_NONE)
 	{
 		// Done sitting or waiting. Join the nearest pavement.

@@ -230,6 +230,12 @@ bool FLifePocket::Deliver()
 	return HasBasket() && Post(TEXT("Coș pentru vecini"), 42, Family(), [](FLifeBook& Next) { Next.Baskets++; });
 }
 
+bool FLifePocket::FinishSunday(int32 Route, int32 Net)
+{
+	if (Route < 0 || Route > 1 || Net < 0 || Net > 230) return false;
+	return Post(Route ? TEXT("Casa Scînteii · șpalturi") : TEXT("Satul Nou · pachet"), Net, {}, [Route](FLifeBook& Next) { Next.Sundays |= 1 << Route; });
+}
+
 bool FLifePocket::SaveAtCec(int32 Amount)
 {
 	if (!Amount || !Valid(int64(Data.Savings) + Amount)) return false;

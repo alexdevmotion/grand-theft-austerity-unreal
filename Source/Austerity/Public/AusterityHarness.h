@@ -78,6 +78,10 @@ private:
 	TArray<FVector> Path;
 	double Along = 0;
 	double StuckFor = 0;
+	/** Which key of a fight is down, and for how much longer. */
+	int32 Move = -1;
+	double MoveLeft = 0;
+	FKey MoveKey;
 	TWeakObjectPtr<ACameraActor> Camera;
 	FVector StepOrigin = FVector::ZeroVector;
 
@@ -94,6 +98,8 @@ private:
 	void WriteResults();
 	void Check();
 
+	/** The nearest one still standing with an id from "people". */
+	AActor* Opponent(const FJsonObject& Who) const;
 	void Press(const FKey& Key, bool bDown);
 	void Axis(const FKey& Key, float Value, double Dt);
 	void ReleaseAll();

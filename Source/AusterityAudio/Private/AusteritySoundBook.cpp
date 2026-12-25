@@ -65,7 +65,7 @@ void UAusteritySoundBook::Initialize(FSubsystemCollectionBase& Collection)
 USoundWave* UAusteritySoundBook::Wave(FName Id)
 {
 	if (const TObjectPtr<USoundWave>* Ready = Waves.Find(Id)) return *Ready;
-	const FAusterityCue* Cue = Cues.Find(Id);
+	FAusterityCue* Cue = Cues.Find(Id);
 	if (!Cue)
 	{
 		if (!Id.IsNone() && !Absent.Contains(Id))
@@ -84,5 +84,7 @@ USoundWave* UAusteritySoundBook::Wave(FName Id)
 	}
 	if (const UAusterityMix* Mix = GetGameInstance()->GetSubsystem<UAusterityMix>()) Wave->SoundSubmixObject = Mix->Bus(Cue->Bus);
 	Wave->bLooping = Cue->bLoop;
+	// A recording imported from Local/ can be a little longer or shorter than the one in the repository.
+	if (Wave->Duration > 0) Cue->Duration = Wave->Duration;
 	return Waves.Add(Id, Wave);
 }

@@ -28,6 +28,7 @@ const TArray<FLifeContact>& LifeContacts::All()
 		{ TEXT("cafe"), 4.2, TEXT("Order at the cofetărie") },
 		{ TEXT("parts"), 3.45, TEXT("Buy car supplies") },
 		{ TEXT("hire"), 3.45, TEXT("Hire a car") },
+		{ TEXT("peco"), 3.45, TEXT("PECO · Sunday deliveries") },
 		{ TEXT("bank"), 3.25, TEXT("CEC · Savings account") },
 		{ TEXT("host"), 4.65, TEXT("Talk to Veta") },
 		{ TEXT("pen"), 3.65, TEXT("Visit the pig pen") },

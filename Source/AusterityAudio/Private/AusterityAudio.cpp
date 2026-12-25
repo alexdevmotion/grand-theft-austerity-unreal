@@ -278,7 +278,8 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 			return;
 		}
 		// Taps on the riser carry through the wall, so they have a place. Paper and stings do not need one.
-		Shared.Fire(Name, Id, 1, At, Source, bPlaced);
+		// Pages send these too, with the game paused and a volume in Value.
+		Shared.Fire(Name, Id, 1, At, Source, bPlaced, GetWorld()->IsPaused(), Value > 0 && Value < 1 ? Value : 1);
 		P.Radio.React(Id);
 		if (Id == TEXT("ignat")) P.PartyUntil = Shared.Now() + 5.2;
 		if (Id == TEXT("start")) P.Speech.Silence();
@@ -321,7 +322,7 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 	else if (Name == TEXT("life.circus")) P.Places.Circus(Value > 0);
 	else if (Name == TEXT("thunder") || Name == TEXT("weather.lightning")) P.Street.Thunder(Event.Location);
 	else if (Name == TEXT("mix")) Shared.Mix->SetSlider(Id, Value);
-	else if (Name == TEXT("mover")) P.Street.Move(Event.Text.IsEmpty() ? Id : FName(Event.Text), Id, At, Value, Source);
+	else if (Name == TEXT("mover")) P.Street.Move(Id, Event.Text.IsEmpty() ? Id : FName(Event.Text), At, Value, Source);
 	else if (Name == TEXT("traffic"))
 	{
 		if (Id == TEXT("horn")) P.Street.Horn(Source, FMath::RoundToInt(Value), At, 0);
@@ -379,6 +380,8 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 		Shared.Stage = NAME_None;
 		P.Radio.Start();
 	}
+	// Anything else with a row in triggers.json.
+	else if (Shared.Triggers.Events.Contains(Name)) Shared.Fire(Name, Id, Value, At, Source, bPlaced);
 }
 
 FString UAusterityAudio::Describe() const

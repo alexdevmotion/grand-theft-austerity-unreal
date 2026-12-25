@@ -1,0 +1,25 @@
+{
+ "about": "Motorcade: take the Ministry van at Uzinele Roșii, get 650 m clear and lose four stars.",
+ "limit": 600,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "night:heist"}},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 40, "because": "the van is out"},
+  {"wait": 2},
+  {"shot": "1-steelworks"},
+  {"walk": {"path": [[-640.7, -150]], "radius": 1.2}},
+  {"shot": "2-van"},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": true, "style": 31}, "within": 12, "because": "Ilie drives the Ministry van"},
+  {"expect": {"stars_min": 4}, "within": 3, "because": "the whole Miliția is after it"},
+  {"wait": 1},
+  {"shot": "3-away"},
+  {"drive": {"via": [[-632, 60], [-632, 480], [-400, 632], [0, 632]], "speed": 80}, "seconds": 100},
+  {"shot": "4-clear"},
+  {"expect": {"heard": {"name": "cue", "id": "win", "times": 1}}, "within": 150, "because": "nobody follows and the van is safe"},
+  {"shot": "5-won"},
+  {"expect": {"money_min": 255}, "within": 3, "because": "the prize is 180 lei"},
+  {"expect": {"saved": {"slot": "profile", "section": "night", "field": "heist"}}, "within": 3, "because": "the time is in the profile"}
+ ]
+}

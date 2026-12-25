@@ -57,6 +57,17 @@ void AAusterityPlayer::Draw(EAusterityWeapon Next)
 	ShowHeld();
 }
 
+void AAusterityPlayer::Equip(FName Weapon, int32 Flares)
+{
+	static const FName Names[] = {TEXT("fists"), TEXT("pulse"), TEXT("scatter"), TEXT("arc"), TEXT("spanner"), TEXT("signal")};
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Names); ++I)
+	{
+		if (Names[I] != Weapon) continue;
+		if (EAusterityWeapon(I) == EAusterityWeapon::Signal) Charge[I] = FMath::Clamp(Flares, 0, AusterityDevice(EAusterityWeapon::Signal).Cells);
+		Draw(EAusterityWeapon(I));
+	}
+}
+
 void AAusterityPlayer::ShowHeld()
 {
 	static const TCHAR* const Names[6] = {nullptr, TEXT("SM_CuffPulse"), TEXT("SM_CuffScatter"), TEXT("SM_CuffArc"), TEXT("SM_Spanner"), TEXT("SM_Signal")};
@@ -374,6 +385,8 @@ void AAusterityPlayer::Battle(float Dt)
 
 	const bool bAble = IsFree() && Stun <= 0 && !Load.IsValid() && !GetCharacterMovement()->IsFalling();
 	Fight.Hold(bGuardDown && bAble, bAble && Fight.Punch <= 0, Clock);
+	// Held down, one blow follows the other.
+	if (bTrigger && bAble && !bGuardDown && !IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0) Fight.Press(false, Held == EAusterityWeapon::Spanner, Clock);
 	const uint8 Events = Fight.Step(Dt, bAble, Clock);
 	if (Events & FAusterityFight::Began) Begin();
 	if (Events & FAusterityFight::Contact) Contact();

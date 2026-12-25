@@ -42,8 +42,8 @@ struct FAusterityRoom
 };
 
 /**
- * The mixing desk: one submix per fader, a reverb return and a limiter on the way out. Built in code, so it needs no assets
- * and cooks with nothing to forget. It outlives the level.
+ * The mixing desk: one submix per fader, a reverb return and a limiter on the way out. Built in code from
+ * Data/audio/mix.json, so it needs no assets and cooks with nothing to forget. It outlives the level.
  */
 UCLASS()
 class UAusterityMix : public UGameInstanceSubsystem
@@ -63,7 +63,7 @@ public:
 	USoundSubmix* Output() const { return Out; }
 
 	/** Added to everything on the way out, dB. */
-	static constexpr float GainDb = 10.5f;
+	float GainDb = 0;
 
 	/** `master`, `voices`, `music`, `radio`, `effects`, `engines` or `ambience`, 0 to 1. The fader is the square. */
 	void SetSlider(FName Name, float Value);
@@ -90,6 +90,8 @@ private:
 	uint32 Device = MAX_uint32;
 
 	float Trim[Count] = {};
+	/** How far each bus follows a duck: 1 as the original, 2 twice as many decibels. */
+	float Depth[Count] = {};
 	float Slider[Count] = {};
 	float Dip[Count] = {};
 	float Sent[Count] = {};
