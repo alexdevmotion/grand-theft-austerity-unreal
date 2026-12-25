@@ -62,7 +62,8 @@ private:
 	int32 Index = -1;
 	double StepStart = 0, ScriptStart = 0, LastTime = 0, Limit = 600;
 	/** Loading has its own limit and does not count against the script. */
-	double LoadStart = 0, LoadLimit = 1800, LoadSeconds = 0;
+	double LoadStart = 0, LoadLimit = 1800, LoadSeconds = 0, UpAt = 0;
+	int32 Calm = 0;
 	bool Loading = false;
 	TWeakObjectPtr<const UWorld> LoadedWorld, Leaving;
 	bool StepBegun = false;
@@ -102,6 +103,7 @@ private:
 	AActor* Opponent(const FJsonObject& Who) const;
 	void Press(const FKey& Key, bool bDown);
 	void Axis(const FKey& Key, float Value, double Dt);
+	void Steer(class IAusterityVehicle& Car, const struct FAusterityDriveInput& Input, double Dt);
 	void ReleaseAll();
 	void Teleport(const FJsonObject& Where);
 	void MoveBeside(const FString& Driver, int32 Side);

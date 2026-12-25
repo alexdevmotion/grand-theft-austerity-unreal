@@ -56,6 +56,9 @@ private:
 	void Brawl();
 	void Wheels();
 	void Town();
+	void Nerves();
+	void Talk();
+	void Stairwell();
 	AActor* Car(int32 Style, const FVector& At, float Yaw);
 	/** Frame times while Measuring, in ms. */
 	TArray<float> Times;

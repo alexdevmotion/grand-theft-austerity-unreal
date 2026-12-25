@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run Unreal tools behind a machine-wide lock so parallel work does not exhaust memory."""
-import fcntl, os, subprocess, sys, time
+import fcntl, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -11,6 +11,7 @@ CMD = UE / 'Engine/Binaries/Mac/UnrealEditor-Cmd'
 UBT = UE / 'Engine/Build/BatchFiles/Mac/Build.sh'
 UAT = UE / 'Engine/Build/BatchFiles/RunUAT.sh'
 LOCKS = Path.home() / '.cache/austerity-locks'
+FORGE = LOCKS / 'forge'  # names the shared build folder, if this Mac has one
 # macOS puts an editor without a window in front to sleep: ten times slower. This argument is read by Cocoa, not by Unreal.
 AWAKE = ['-NSAppSleepDisabled', 'YES']
 QUIET = ['-unattended', '-nosplash', '-nop4', '-NoSound', '-stdout', '-FullStdOutLogOutput']
@@ -51,8 +52,53 @@ def slots(verb, heavy):
     if heavy:
         return take(['build'], 1) + take(['build-land'], 1) + take(EDITORS, len(EDITORS))
     if verb == 'build':
-        return take(['build-land' if os.environ.get('AUSTERITY_LANDING') else 'build'], 1)
+        return take(['build-land' if os.environ.get('AUSTERITY_LANDING') and not FORGE.exists() else 'build'], 1)
     return take(EDITORS, 1)
+
+
+def forge(run):
+    """Compile in one folder shared by all worktrees, then bring the binaries home.
+
+    Build products are tied to the path they were made in, so every worktree would otherwise compile everything after each merge.
+    Here only files that differ from the last build are compiled, whoever made it. Runs inside the build lane."""
+    shop = Path(FORGE.read_text().strip()).expanduser()
+    skip = {'Binaries', 'Intermediate', 'Saved', 'DerivedDataCache', 'Content', 'SourceArt', 'Data', 'Local', 'Packages', 'docs', '.git'}
+    # Libraries are built in the shop from their own sources.
+    made = ('Source/ThirdParty/AusteritySim/lib',)
+    def files(root):
+        found = {}
+        for top in root.iterdir():
+            if top.name in skip: continue
+            for f in ([top] if top.is_file() else top.rglob('*')):
+                name = f.relative_to(root).as_posix()
+                if f.is_file() and '__pycache__' not in name and not name.startswith(made): found[name] = f
+        return found
+    shop.mkdir(parents=True, exist_ok=True)
+    mine, theirs = files(ROOT), files(shop)
+    changed = 0
+    for name in theirs.keys() - mine.keys():
+        theirs[name].unlink(); changed += 1
+    for name, f in mine.items():
+        there = shop / name
+        if name in theirs and there.read_bytes() == f.read_bytes(): continue
+        there.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, there); shutil.copymode(f, there); changed += 1
+    print(f'[ue] {changed} files differ from the last build', file=sys.stderr, flush=True)
+    here, home = str(shop), str(ROOT)
+    job = subprocess.Popen([str(a).replace(home, here) for a in run], cwd=shop, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+    for line in job.stdout:
+        sys.stdout.write(line.replace(here, home)); sys.stdout.flush()
+    if job.wait(): return job.returncode
+    for part in ('Binaries/Mac', 'Intermediate/Build/Mac/UnrealEditor/Inc', 'Source/ThirdParty/AusteritySim/lib'):
+        if not (shop / part).exists(): continue
+        fresh, target, old = ROOT / (part + '.new'), ROOT / part, ROOT / (part + '.old')
+        for d in (fresh, old): shutil.rmtree(d, ignore_errors=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.check_call(['cp', '-cR', str(shop / part), str(fresh)])
+        # Renamed, not overwritten: a running editor keeps the files it has open.
+        if target.exists(): target.rename(old)
+        fresh.rename(target); shutil.rmtree(old, ignore_errors=True)
+    return 0
 
 
 def main():
@@ -93,7 +139,8 @@ def main():
         sys.exit(f'unknown command {verb}')
     held = slots(verb, heavy)
     try:
-        code = subprocess.call([str(a) for a in run], cwd=ROOT)
+        shared = verb == 'build' and target == 'AusterityEditor' and FORGE.exists()
+        code = forge(run) if shared else subprocess.call([str(a) for a in run], cwd=ROOT)
     finally:
         del held
     sys.exit(code)
