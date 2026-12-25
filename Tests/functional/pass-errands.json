@@ -5,6 +5,7 @@
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
   {"money": 60},
   {"wait": 3},
+  {"event": {"name": "sky.hour", "value": 11}},
   {"teleport": {"anchor": "mountain.stops.rescue"}},
   {"wait": 2},
   {"shot": "1-salvamont"},

@@ -15,9 +15,8 @@ HOME = '/Game/Away'
 MATERIALS = HOME + '/Materials'
 ART = 'SourceArt/Away/'
 THIS = 'Tools/unreal/build_away.py'
-# The exporter squeezes bright paint into a byte. This undoes it, and the importer's own curve.
-PAINT = ('float3 l = select(V.rgb <= .04045, V.rgb / 12.92, pow((V.rgb + .055) / 1.055, 2.4));'
-         'float3 paint = pow(max(l, 0), 2.2) * 2;')
+# The exporter squeezes bright paint into a byte: half the light, on a curve. This undoes it.
+PAINT = 'float3 paint = pow(max(V.rgb, 0), 2.2) * 2;'
 
 
 def painted(name, skinned=False, **more):
@@ -51,6 +50,17 @@ def glass():
     return g.done()
 
 
+def mist():
+    """Balls of spray without an edge: thin where the eye only grazes them, and where they meet the ground."""
+    g = Graph(MATERIALS + '/M_AwayMist', used_with_nanite=False, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT,
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    g.out(P.MP_BASE_COLOR, g.vector('Tint', (.62, .3, .12, 1)))
+    thin = g.hlsl('return Opacity * pow(saturate(dot(normalize(N), normalize(Parameters.CameraVector))), 2.4);',
+                  {'N': g.node(unreal.MaterialExpressionVertexNormalWS), 'Opacity': g.scalar('Opacity', .2)}, {'Thin': 1})
+    g.out(P.MP_OPACITY, thin['Thin'])
+    return g.done()
+
+
 def print_():
     g = Graph(MATERIALS + '/M_AwayPrint', blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True)
     white = asset('/Engine/EngineResources/WhiteSquareTexture')
@@ -80,6 +90,7 @@ def materials():
     body = painted('M_AwayPaint')
     painted('M_AwaySkin', skinned=True)
     lamp, pane, sheet, cloth = light(), glass(), print_(), silk()
+    mist()
     make = lambda name, parent, **k: instance(MATERIALS + '/MI_' + name, parent, **k)
     make('body', body)
     make('floor', body, vectors={'Tint': (.82, .8, .78, 1)})

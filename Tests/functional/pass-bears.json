@@ -4,6 +4,7 @@
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
   {"wait": 3},
+  {"event": {"name": "sky.hour", "value": 11}},
   {"teleport": {"x": -2356, "y": 104.1, "z": -850, "yaw": 0}},
   {"wait": 2},
   {"expect": {"actors": {"class": "AusterityBear", "min": 3, "radius": 172}}, "within": 15, "because": "bears live here"},
