@@ -33,6 +33,7 @@ Owner: `away` (`Source/AusterityAway`). Original sources are `src/metro/*`, `src
 | Cable car, 46 s each way, with the rope's sag and the pylons | partial | Not run yet |
 | Cheese to the chalet, road book stamps, postcards, the letter at home | partial | Not run yet. `life.goods` for bread and cake needs a listener |
 | The mechanic at the foot of the pass | partial | Not run yet |
+| Clerks behind the counters, two hikers on the lake path | partial | Not run yet |
 
 ## Costinești
 
@@ -46,5 +47,5 @@ Owner: `away` (`Source/AusterityAway`). Original sources are `src/metro/*`, `src
 | Disco Ring dance | partial | Not run yet. Its music does not go through the audio area's faders |
 | Swimming, buoys, the timed swim | partial | Not run yet. The swimmer is pitched into another move |
 | Rowing on the lake and on the sea | partial | Not run yet. The hands do not hold the oars |
-| Beach balls, sunbathers, dancers on the floor | missing | |
+| Guests on the sand with hints, beach balls to kick, dancers at Ring in its hours, clerks behind the counters | partial | Not run yet. The cast has no swimwear, so everybody lies there in street clothes |
 | The holiday car home | partial | Not run yet |
