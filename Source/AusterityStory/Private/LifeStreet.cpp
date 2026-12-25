@@ -69,6 +69,13 @@ void UAusterityLife::BuildPoints()
 		Carriers.Add(Carrier);
 	}
 
+	DressRiser();
+	Family.Hang();
+	AAusterityStoryPoint* Dad = AAusterityStoryPoint::Spawn(World, TEXT("father"), FLifeFamily::Gate().At + FVector(0, 0, 110),
+		[this] { return StoryWorld::IsDriving(this) ? FString() : Family.Prompt(); }, [this] { Family.Use(); });
+	Dad->Reach = 2500;
+	Dad->Priority = 15;
+	Points.Add(Dad);
 	for (const TSharedPtr<FJsonObject>& Row : Children(*FStoryPlaces::Get().Root, TEXT("residents")))
 	{
 		FResident Resident;
@@ -88,6 +95,9 @@ void UAusterityLife::ClearPoints()
 	for (AAusterityStoryPoint* Point : Points)
 		if (Point) Point->Destroy();
 	Points.Reset();
+	Family.TakeDown();
+	if (Riser) Riser->Destroy();
+	Riser = nullptr;
 	for (AActor* Carrier : Carriers)
 		if (Carrier) Carrier->Destroy();
 	Carriers.Reset();
@@ -148,6 +158,7 @@ bool UAusterityLife::Use(FName Id)
 		else Show(TEXT("metro"));
 	}
 	else if (Id == TEXT("well")) Draw();
+	else if (Id == TEXT("riser")) OpenRiser();
 	else
 	{
 		if (Id == TEXT("host") && Pocket.Visit(7) && Pocket.Post(FString(), 0, FLifeBasket::Of({ { ELifeItem::Bread, 1 } }))) Toast(TEXT("Veta gave you a loaf   /   I   Open bag"), 5);

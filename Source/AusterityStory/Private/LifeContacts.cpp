@@ -11,6 +11,7 @@ const TArray<FLifeContact>& LifeContacts::All()
 		{ TEXT("landing"), 3.45, TEXT("Scara B · Read your note") },
 		{ TEXT("stove"), 3.31, TEXT("Cook supper for two") },
 		{ TEXT("neighbour"), 3.32, TEXT("Knock at No. 17") },
+		{ TEXT("riser"), 1.95, TEXT("Riser cover · Look behind it") },
 		{ TEXT("phone"), 2.19, TEXT("Telephone · Libret CEC") },
 		{ TEXT("wireless"), 1.86, TEXT("Gloria 3 · Tune the radio") },
 		{ TEXT("television"), 3.65, TEXT("TV · Evening programme") },

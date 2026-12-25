@@ -44,7 +44,7 @@ void AAusterityLamp::Build(int32 InIndex)
 	Index = InIndex;
 	Part(EShape::Box, FVector(14, 0, 0), FVector(44, 78, 96), Dark, FRotator::ZeroRotator, true);
 	Part(EShape::Cylinder, FVector(-10, 0, -16), FVector(56, 56, 8), FLinearColor(0.15f, 0.15f, 0.17f), FRotator(90, 0, 0));
-	Part(EShape::Sphere, FVector(-14, 0, -16), FVector(20, 20, 20), Neon);
+	Shine(Part(EShape::Sphere, FVector(-14, 0, -16), FVector(20, 20, 20), Neon), Neon, 6);
 	Part(EShape::Cylinder, FVector(-10, 0, 30), FVector(26, 26, 8), FLinearColor(0.2f, 0.2f, 0.22f), FRotator(90, 0, 0));
 	Glow(FVector(-60, 0, 0), Neon, 700, 500);
 	// Generous, like the original: a shot within a metre counts.
@@ -59,7 +59,7 @@ void AAusterityLamp::Build(int32 InIndex)
 void AAusterityLamp::Light()
 {
 	bLit = true;
-	Part(EShape::Sphere, FVector(-14, 0, -16), FVector(34, 34, 34), FLinearColor(0.1f, 1.f, 0.9f));
+	Shine(Part(EShape::Sphere, FVector(-14, 0, -16), FVector(34, 34, 34), Neon), FLinearColor(0.1f, 1.f, 0.9f), 9);
 	Glow(FVector(-60, 0, 0), FLinearColor(0.1f, 1.f, 0.9f), 5000, 900);
 	SetActorEnableCollision(false);
 }
@@ -614,7 +614,7 @@ void UAusterityNight::ShowArches()
 		AAusterityStoryProp* Arch = GetWorld()->SpawnActor<AAusterityStoryProp>(Ground, FRotator(0, Lap[I].Yaw, 0));
 		for (const double Side : { -560.0, 560.0 })
 		{
-			Arch->Part(EShape::Cylinder, FVector(0, Side, 230), FVector(14, 14, 460), Green);
+			AAusterityStoryProp::Shine(Arch->Part(EShape::Cylinder, FVector(0, Side, 230), FVector(14, 14, 460), Green), Green, I == NextGate ? 5 : 1.5f);
 			Arch->Glow(FVector(-40, Side * 0.92, 320), Green, I == NextGate ? 3200 : 1100, 1500);
 		}
 		Arch->Part(EShape::Box, FVector(0, 0, 470), FVector(8, 1134, 70), Green * 0.3f);

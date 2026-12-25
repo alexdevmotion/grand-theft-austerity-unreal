@@ -1,6 +1,7 @@
 #include "StoryActors.h"
 
 #include "AusterityLog.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -79,8 +80,49 @@ UStaticMeshComponent* AAusterityStoryProp::Part(EShape Kind, const FVector& Cent
 	Mesh->SetCollisionProfileName(bSolid ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
 	Mesh->RegisterComponent();
 	AddInstanceComponent(Mesh);
-	if (UMaterialInstanceDynamic* Paint = Mesh->CreateDynamicMaterialInstance(0)) Paint->SetVectorParameterValue(TEXT("Color"), Colour);
+	Shine(Mesh, Colour, 0);
 	return Mesh;
+}
+
+UStaticMeshComponent* AAusterityStoryProp::Model(const TCHAR* Name, const FVector& At, const FRotator& Turn, bool bSolid)
+{
+	const FString Path = FString::Printf(TEXT("/Game/Story/SM_%s.SM_%s"), Name, Name);
+	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this);
+	Mesh->SetupAttachment(RootComponent);
+	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *Path));
+	if (!Mesh->GetStaticMesh()) UE_LOG(LogAusterity, Error, TEXT("%s is missing. Run Tools/build-content.sh story."), *Path);
+	Mesh->SetRelativeLocationAndRotation(At, Turn);
+	Mesh->SetCollisionProfileName(bSolid ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
+	Mesh->RegisterComponent();
+	AddInstanceComponent(Mesh);
+	return Mesh;
+}
+
+void AAusterityStoryProp::Block(const FVector& Centre, const FVector& Size)
+{
+	UBoxComponent* Box = NewObject<UBoxComponent>(this);
+	Box->SetupAttachment(RootComponent);
+	Box->SetRelativeLocation(Centre);
+	Box->SetBoxExtent(Size / 2);
+	Box->SetCollisionProfileName(TEXT("BlockAll"));
+	Box->RegisterComponent();
+	AddInstanceComponent(Box);
+}
+
+void AAusterityStoryProp::Shine(UStaticMeshComponent* Mesh, const FLinearColor& Colour, float Strength, FName Slot)
+{
+	const int32 Index = Slot.IsNone() ? 0 : Mesh->GetMaterialIndex(Slot);
+	if (Index < 0 || Index >= Mesh->GetNumMaterials()) return;
+	UMaterialInstanceDynamic* Paint = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Index));
+	if (!Paint)
+	{
+		// The engine's shapes come with a checked material that has no colour.
+		UMaterialInterface* Base = Slot.IsNone() ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Story/M_Story.M_Story")) : Mesh->GetMaterial(Index);
+		Paint = Mesh->CreateDynamicMaterialInstance(Index, Base);
+	}
+	if (!Paint) return;
+	Paint->SetVectorParameterValue(TEXT("Color"), Colour);
+	Paint->SetScalarParameterValue(TEXT("Glow"), Strength);
 }
 
 UTextRenderComponent* AAusterityStoryProp::Sign(const FString& Text, const FVector& At, float Yaw, float Height, const FColor& Colour)
