@@ -12,6 +12,8 @@ namespace
 	/** A driver sees somebody waving from this speed down, m/s. */
 	constexpr float HailSpeed = 13.9f;
 	constexpr float LeaveSpeed = 5.5f;
+	/** The player sits in the own car this long after first asking for it. Asking again within so many seconds is the same wish. */
+	constexpr double LongestWait = 2.95, AskAgain = 8;
 }
 
 void AAusterityCar::Notice(const TCHAR* Text) const
@@ -51,8 +53,8 @@ bool AAusterityCar::BeginBoarding(AActor* Person, int32 Side)
 	if (!Person || DriverRef.Get() == Person) return false;
 	if (Transfer)
 	{
-		if (Transfer->Person == Person) CancelBoarding(Person);
-		return false;
+		// Asking again on the way changes nothing. CancelBoarding is there for a change of mind.
+		return Transfer->Person == Person && Transfer->bEntering;
 	}
 	if (Driver == EAusterityDriver::Player) return false;
 	const float Speed = GetVelocity().Size() / 100;
@@ -63,6 +65,13 @@ bool AAusterityCar::BeginBoarding(AActor* Person, int32 Side)
 	}
 	const bool bOccupied = Driver != EAusterityDriver::Nobody;
 	const TSharedPtr<FAusterityTransfer> Next = MakeShared<FAusterityTransfer>(*this, Person, true, Side, DriverRef.Get(), bOccupied);
+	if (Next->bOwn)
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (Now - LastAsked > AskAgain) FirstAsked = Now;
+		LastAsked = Now;
+		Next->Deadline = FirstAsked + LongestWait;
+	}
 	if (Speed < 0.38f && !Next->Plan())
 	{
 		Notice(bOccupied ? TEXT("Driver's side blocked. Move to a clear door") : TEXT("Doors obstructed. Hold {call} to have it towed"));
@@ -121,6 +130,7 @@ void AAusterityCar::TakeSeat(AActor* Person)
 {
 	if (!Person) return;
 	Transfer.Reset();
+	FirstAsked = LastAsked = -100;
 	DoorGoal[0] = DoorGoal[1] = 0;
 	APawn* Body = Cast<APawn>(Person);
 	APlayerController* Player = Body ? Cast<APlayerController>(Body->GetController()) : nullptr;
