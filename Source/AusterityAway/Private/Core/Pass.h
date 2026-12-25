@@ -3,13 +3,10 @@
 #include "Metro.h"
 
 #include <cstdint>
-#include <functional>
 
-/** The mountain without the engine: the road as a chain of points, the ground beside it, and the bears that live there. */
+/** The mountain without the engine: the road as a chain of points, the ground beside it, where the bears sleep and how they move their joints. What they do is the simulation's. */
 namespace Away
 {
-	/** The original's -1 to 1 noise from two whole numbers. The same den always has the same bear. */
-	double Hash(int X, int Z);
 	double Turn(double Radians);
 
 	struct Terrace { std::string name; double x, z, yaw, y, w, d, s; };
@@ -46,90 +43,10 @@ namespace Away
 		double Sample(double X, double Z, int Layer) const;
 	};
 
-	enum class Mood { Roam, Warn, Charge, Flee };
-
-	struct Bear
-	{
-		int slot = 0;
-		bool active = false;
-		/** Index in Mountain::dens, or -1. */
-		int den = -1;
-		Point at, goal;
-		double yaw = 0, vx = 0, vz = 0;
-		double health = 100, punch = 0, stunned = 0, fall = 0, reaction = 0, nextAttack = 0;
-		Mood mood = Mood::Roam;
-		double since = 0, until = 0;
-		bool Dead() const { return health <= 0; }
-	};
-
-	/** Whom they are after. */
-	struct Prey
-	{
-		Point at;
-		bool driving = false;
-		/** m/s */
-		double speed = 0;
-		/** Of the car. */
-		double yaw = 0, width = 1.6, length = 4.3;
-		bool heavy = false;
-		/** Indoors, in a cable car, on a timed stage or just rescued. */
-		bool excused = false;
-		/** Feet above the ground. */
-		double lift = 0;
-	};
-
-	struct Growl
-	{
-		enum Kind { Roar, Snarl, Swipe, Maul, Bodywork, Warned } kind;
-		int bear;
-		/** Damage for Maul and Bodywork. */
-		double value = 0;
-		Point at;
-	};
-
-	class Pack
-	{
-	public:
-		static constexpr int Size = 36;
-		static constexpr double StunTime = 1.5;
-		explicit Pack(Mountain& Where);
-		void Step(double dt, const Prey& Who);
-		/** Back to the dens, and everybody forgets. */
-		void Reset();
-		/** He was knocked down. Give him room to get up. */
-		void Rescue();
-		/** A flare or a hard blow sends it home. */
-		void Scare(int Which, double Seconds = 11);
-		void Stun(int Which, double Seconds);
-		/** True when it goes down. Pain gives it away and it turns on whoever did it. */
-		bool Hurt(int Which, double Damage, double Vx, double Vz, double Seconds);
-		int Hunting() const;
-		int Awake() const;
-
-		std::array<Bear, Size> bears;
-		std::vector<Growl> sounds;
-		double time = 0;
-
-	private:
-		Mountain& where;
-		double nextStrike = 0, nextRoar = 0, nextSnarl = 0, nextDisplay = 0, nextProwl = 0, survey = 0;
-		bool settled = false, warned = false;
-		Point seen;
-		void Set(Bear& B, Mood Next, double Seconds = 0);
-		void Stream(const Prey& Who);
-		void Browse(Bear& B, double dt);
-		void Move(Bear& B, Point Goal, double Speed, double dt, bool bAway = false);
-		void Face(Bear& B, Point At, double dt);
-		void Seek(Bear& B, double Vx, double Vz, double Rate, double dt);
-		void Apart(double dt);
-		void Roar(const Bear& B);
-		bool Passable(Point A, double Yaw) const;
-	};
-
 	/** How far a spray reaches and how wide, and what an arrow does. */
 	struct Spray
 	{
-		static constexpr double Reach = 7.2, Spread = 0.46, Jet = 0.42;
+		static constexpr double Reach = 7.2, Spread = 0.46, Jet = 0.42, StunTime = 1.5;
 		/** Whether a bear of this half width is in the mist after `age` seconds. */
 		static bool Catches(Point Nozzle, double Yaw, double Age, Point Bear, double HalfWidth = 0.45);
 	};

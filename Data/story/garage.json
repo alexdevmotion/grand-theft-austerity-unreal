@@ -1,0 +1,107 @@
+{
+	"about": "The family garage. The yellow Dacia pulls left under braking after the escape, because the right front caliper has seized. Metres and radians in the original's axes, toe in radians at the rack (below 0 is left), wear in kilometres. Read by StoryGarage.cpp.",
+	"fane": { "x": 611.2, "z": -26.6, "yaw": -1.5708, "outfit": "factory", "seed": 57 },
+	"bay": { "x": 614.6, "z": -29.0, "yaw": 0 },
+	"board": { "x": 610.4, "z": -24.2, "yaw": -1.5708 },
+	"ramp": { "height": 0.2 },
+	"pull": { "toe": -0.024, "hard": -0.005, "speed": 5.5, "heat": 0.42 },
+	"wear": { "scrub": 2, "leak": 0.07, "careful": 3, "knock": 5, "knocks": 4 },
+	"prices": { "worn": 20, "litres": 0.12 },
+	"suspects": [
+		{ "id": "left", "title": "Etrierul din stânga e blocat", "detail": "The left caliper is stuck on. That wheel is the hot one", "part": "Etrier stânga, 1300 din ’78", "price": 60 },
+		{ "id": "right", "title": "Etrierul din dreapta nu mai strânge", "detail": "The right caliper no longer grips, so the left one does all the work", "part": "Etrier dreapta, 1300 din ’78", "price": 60 },
+		{ "id": "tracking", "title": "Direcția nu e dreaptă", "detail": "The tracking is out", "part": "Cap de bară, aproape nou", "price": 40 },
+		{ "id": "drum", "title": "Tamburii din spate", "detail": "The rear drums are out of round", "part": "Saboți, set de patru", "price": 40 }
+	],
+	"goods": [
+		{ "id": "spare", "title": "Roata de rezervă", "detail": "Your spare wheel, worth 25 to him. No spare in the boot after that", "worth": 25 },
+		{ "id": "petrol", "title": "Cinci litri de benzină", "detail": "Five litres through a hose, worth 20 to him", "worth": 20 }
+	],
+	"steps": [
+		{
+			"id": "nuts", "title": "Slăbește piulițele", "detail": "Loosen the wheel nuts",
+			"early": "Alea-s deja slăbite.", "earlyEnglish": "Those are loose already.",
+			"done": "Un sfert de tură. Cât e roata pe pământ, te ține ea.", "doneEnglish": "A quarter turn. While the wheel is on the ground, it holds for you."
+		},
+		{
+			"id": "lift", "title": "Urcă pe rampe", "detail": "Up on the ramps",
+			"early": "Dacă o ridici acum, piulița învârte roata, nu cheia. Întâi le slăbești.", "earlyEnglish": "Lift it now and you turn the wheel, not the nut. Loosen them first.",
+			"done": "Încet. Rampele sunt de la podul Grant. Nu întreba.", "doneEnglish": "Slowly. The ramps are from the Grant bridge. Don’t ask."
+		},
+		{
+			"id": "swap", "title": "Schimbă piesa", "detail": "Take the old part off, put the used one on",
+			"early": "Prin ce, prin capac? Sus cu ea.", "earlyEnglish": "Through what, the hubcap? Get it up first.",
+			"done": "Uite-l pe ăla vechi. A muncit la comun și l-a apucat rugina.", "doneEnglish": "Look at the old one. It worked for the common good and rust got it."
+		},
+		{
+			"id": "bleed", "title": "Scoate aerul din frâne", "detail": "Bleed the brakes. You pump, he watches the bubbles",
+			"early": "Aer scoți după ce ai deschis circuitul, nu înainte.", "earlyEnglish": "You bleed the line after you have opened it, not before.",
+			"done": "Apasă. Ține. Lasă. Gata, iese numai lichid.", "doneEnglish": "Press. Hold. Let go. That’s it, only fluid now."
+		},
+		{
+			"id": "torque", "title": "Strânge în cruce și coboară", "detail": "Down, and tighten the nuts crosswise",
+			"early": "Și cu frânele cum rămâne? Ai aer în ele cât pentru un acordeon.", "earlyEnglish": "And the brakes? There’s enough air in them for an accordion.",
+			"done": "În cruce. Ca la biserică, dar cu cheia de 19.", "doneEnglish": "Crosswise. As in church, but with a 19 spanner."
+		}
+	],
+	"tyres": [
+		{ "id": "hard", "name": "„Victoria” 1987, tare", "short": "hard one", "title": "„Victoria” din 1987", "detail": "All its tread and hard as a plate. Pulls a little, worse in the rain, until it has done 2 km" },
+		{ "id": "soft", "name": "Petic la cald, moale", "short": "patched one", "title": "Cea peticită", "detail": "Soft, holds the road from the first metre. The patch leaks, so pump it up now and then" }
+	],
+	"pages": {
+		"diagnosis": {
+			"title": "Trage la frână", "englishTitle": "It pulls when it brakes",
+			"text": "Nu-mi spune ce ai auzit la televizor. Pune mâna pe roți: care-i caldă a muncit, care-i rece a stat. Ei, ce-i?",
+			"english": "Don’t tell me what you heard on television. Put your hands on the wheels: the warm one worked, the cold one watched. Well, what is it?"
+		},
+		"barter": {
+			"title": "La schimb", "englishTitle": "In exchange",
+			"text": "Am piesa. E de pe o mașină care a murit de altceva. Bani, roată, benzină, mie-mi e totuna.",
+			"english": "I have the part. It’s off a car that died of something else. Money, a wheel, petrol, it’s all the same to me."
+		},
+		"wornPart": {
+			"title": "Iar etrierul", "englishTitle": "The caliper again",
+			"text": "L-ai dat de borduri până s-a înțepenit la loc. Îl curăț. De data asta doar munca.",
+			"english": "You hit kerbs until it stuck again. I’ll clean it. This time you only pay for the work."
+		},
+		"ramps": {
+			"title": "Rampele lui Fănică", "englishTitle": "Fănică’s ramps",
+			"text": "Rampele ți le împrumut. Mâinile nu. Eu zic, tu faci. În ce ordine?",
+			"english": "You can borrow the ramps. Not my hands. I talk, you do. In which order?"
+		},
+		"tyre": {
+			"title": "Două cauciucuri", "englishTitle": "Two tyres",
+			"text": "Cel din dreapta s-a tocit cât a stat etrierul. Mai am două. Unul e bun și prost, celălalt e prost și bun.",
+			"english": "The right one wore flat while the caliper slept. I have two left. One is good and bad, the other is bad and good."
+		},
+		"book": {
+			"title": "Carnetul Daciei", "englishTitle": "The Dacia’s service book",
+			"text": "Scriu tot. Mașina uită, omul uită, carnetul nu.",
+			"english": "I write everything down. The car forgets, the man forgets, the book doesn’t."
+		}
+	},
+	"lines": {
+		"pull": { "speaker": "Ilie", "text": "Trage stânga la frână. Și ea știe drumul spre Minister.", "english": "It pulls left when I brake. Even the car knows the way to the Ministry." },
+		"wornOut": { "speaker": "Ilie", "text": "Iar trage stânga. Am numărat bordurile. Le-a numărat și ea.", "english": "It pulls left again. I counted the kerbs. So did the car." },
+		"cold": { "speaker": "Ilie", "text": "Reci amândouă. Trebuie să frânez de câteva ori și pe urmă să pun mâna.", "english": "Both cold. I have to brake a few times first, and then feel them." },
+		"felt": { "speaker": "Ilie", "text": "Una frige, una e ca la noi în calorifer.", "english": "One is burning hot. The other is like our radiator." },
+		"early": { "speaker": "Nea Fănică", "text": "Merge? Atunci n-o strica. Când trage într-o parte, vii la mine.", "english": "Does it run? Then don’t fix it. When it pulls to one side, come to me." },
+		"wanted": { "speaker": "Nea Fănică", "text": "Cu Miliția după tine nu ridic nici capota. Scapă de ei și mai vorbim.", "english": "With the Militia after you I won’t even lift the bonnet. Lose them, then we’ll talk." },
+		"tryIt": { "speaker": "Nea Fănică", "text": "Întâi fă-i o frână zdravănă pe bulevard. Să știm despre ce vorbim.", "english": "First brake hard on the boulevard, so we know what we’re talking about." },
+		"again": { "speaker": "Nea Fănică", "text": "Te știu. Dacia galbenă cu capacul meu roșu. Pentru tine, preț de client vechi.", "english": "I know you. The yellow Dacia with my red hubcap. For you, the regular’s price." },
+		"bring": { "speaker": "Nea Fănică", "text": "Și mașina? O repar din povești? Adu-o lângă rampe.", "english": "And the car? Do I mend it from stories? Bring it next to the ramps." },
+		"farOff": { "speaker": "Nea Fănică", "text": "Cu atât îți dau cutia în care a venit.", "english": "For that you can have the box it came in." },
+		"nearly": { "speaker": "Nea Fănică", "text": "Aproape. Mai pune ceva, să am ce povesti acasă.", "english": "Nearly. Add something, so I have a story for home." },
+		"deal": { "speaker": "Nea Fănică", "text": "Bate palma. Rampele ți le împrumut. Mâinile nu. Ce faci întâi?", "english": "Shake on it. You can borrow the ramps. Not my hands. What do you do first?" },
+		"wrong": { "speaker": "Nea Fănică", "text": "Piesa e bună. Și cea veche era. Mai pune o dată mâna pe roți.", "english": "The part is good. So was the old one. Put your hands on those wheels again." },
+		"fitHard": { "speaker": "Nea Fănică", "text": "Doi kilometri o iei încet, până își amintește că e de cauciuc. Capacul roșu mi-l aduci înapoi.", "english": "Take it easy for two kilometres, until it remembers it’s rubber. And I want the red hubcap back." },
+		"fitSoft": { "speaker": "Nea Fănică", "text": "Ține ca lipiciul. Peticul, nu chiar. Treci pe la mine s-o umflăm. Și capacul roșu e împrumut.", "english": "It holds like glue. The patch, less so. Come by and we’ll pump it up. And the red hubcap is a loan." },
+		"swap": { "speaker": "Nea Fănică", "text": "Te-ai răzgândit. E dreptul tău. Cincisprezece lei e dreptul meu.", "english": "You changed your mind. That’s your right. Fifteen lei is mine." },
+		"spare": { "speaker": "Ilie", "text": "Rezerva e tot de la Victoria. Tare. Dar ține aerul.", "english": "The spare is a Victoria too. Hard. But it keeps its air." },
+		"careful": { "speaker": "Nea Fănică", "text": "Trei kilometri fără o zgârietură, în orașul ăsta. Tabla e din partea mea. Tata tot așa conducea.", "english": "Three kilometres without a scratch, in this city. The bodywork is on me. My father drove like that." },
+		"laterPulling": { "speaker": "Nea Fănică", "text": "Trei săptămâni și tot trage stânga? Te aud frânând de la etajul trei.", "english": "Three weeks and it still pulls left? I can hear you braking from the third floor." },
+		"laterHard": { "speaker": "Nea Fănică", "text": "Aia e! Capacul roșu! Trei săptămâni, și Victoria din ’87 încă țipă la colț. Dar ține.", "english": "That’s the one! The red hubcap! Three weeks, and the ’87 Victoria still screams in corners. But it holds." },
+		"laterSoft": { "speaker": "Nea Fănică", "text": "Capacul meu roșu! Trei săptămâni pe un petic. Oprește să-i dau aer, că-mi faci de râs meseria.", "english": "My red hubcap! Three weeks on one patch. Stop and let me give it some air, before you shame my trade." },
+		"laterCareful": { "speaker": "Nea Fănică", "text": "Uite-o! Trei săptămâni și nici o zgârietură. Lasă capacul. L-ai câștigat.", "english": "There it is! Three weeks and not a scratch. Keep the hubcap. You’ve earned it." }
+	}
+}

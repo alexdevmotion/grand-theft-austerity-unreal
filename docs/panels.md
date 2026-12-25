@@ -238,6 +238,9 @@ More prints: `savings` `{"branch": "24", "number": "184 297", "mark": "ÎNSCRIS"
 
 On `clothes` a row is chosen twice: the first `choose` is a free fitting and comes back with `selected` on that row, the second pays. Pages added since: `marquee`, `circus`, `concert`, `review`, `evening`, `wardrobe`, `statement`, `passbook`, `cec`, `draw`, `collection`, `article`, `guide`, `postcard`. The book behind the map uses `book-plan`, `book-night`, `book-tapes`, `book-city` and `book-protocol`. Its rows can be `selected` (the pin on the GPS) or have `enabled: false`.
 
+`valvebook` is the valve log at Primăverii 50, with `print.book`: rows of `year`, `text` and `english`. `garage` is nea Fănică’s yard at Scara B: a plain form for the diagnosis, the barter, the five steps on the ramps, the two tyres and the service book. A `badge` of `✓` marks what lies on the table or is done.
+
+On `clothes` a row is chosen twice: the first `choose` is a free fitting and comes back with `selected` on that row, the second pays. Pages added since: `marquee`, `circus`, `concert`, `review`, `evening`, `wardrobe`, `statement`, `passbook`, `cec`, `draw`, `collection`, `article`, `guide`, `postcard`.
 `panel1989` is the riser cover of Scara B. In 1989 it is a repair in four steps, a plain form. In 2039 it has `print` with `note` (the pencilled text), `card` (what the postcard says), `by` (`anica`, `ilie` or `block`) and `held` once the elbow has been tightened. `text` carries the note and the card together, so a plain form shows everything.
 
 ## `shift`

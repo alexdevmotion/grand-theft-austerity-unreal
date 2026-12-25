@@ -57,10 +57,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door`. Pages: `tick` `pin` `denied` | Volume, 0 to 1. 0 means 1. | Bind the UI and the rules to these. Heard while the game is paused. |
-| `job` | `press` `power` `video` `taxi` `rally` | | A Planul cincinal job was finished. |
-| `tape` | `vhs1` to `vhs9` | 1 play, 0 stop | |
-| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
+| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door`. Pages: `tick` `pin` `denied` `map.open` `map.close` | Volume, 0 to 1. 0 means 1. | Bind the UI and the rules to these. Heard while the game is paused. `python3 Tools/audio/check-events.py` finds a name in the code that has no sound. |
 | `job` | `press` `power` `video` `taxi` `rally` | Seconds, turns or lei | A Planul cincinal job was finished. |
 | `tape` | `vhs1` to `vhs9`, `hit` | 1 play, 0 stop. For `hit` the damage | `hit` is a bump that wears the cassette during the video job. |
 | `plan.open` | `plan`, `night`, `tapes`, `city`, `protocol` | | The map and the pause menu open the book of jobs, night events, tapes, rumours and Ministry cars. Story answers with a `form` panel. |
@@ -95,6 +92,9 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
 | `story.riser` | Who signed the repair: `anica`, `ilie`, `block` | 3 | In 1989 the riser of Scara B has been repaired, or in 2039 the old elbow got its quarter turn. |
 | `story.after` | `bath` `laundry` `tap` `bank` `argument` | Visits so far | The player looked at something the ending has left behind. |
+| `story.trail` | A manhole (`plant` `victoriei` `ministry` `magheru` `dorobanti` `pool` `obor` `scara-b`), `book`, `copied`, `eased` | Degrees at Scara B | The player read a gauge or the valve book of the heating network, or eased the valve. |
+| `story.city` | `asked` `seated` `home` `gone`, `through`, `cut` `power` `stairs` | Seconds the power stays off for `cut`, crossings so far for `through` | The neighbour with a lift to the TV tower, the staircase during the broadcast and the power cut after it. |
+| `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
@@ -102,11 +102,18 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.heal` | | Health to add | Food, supper and the village table. |
 | `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
 | `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
+| `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
+| `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
+| `metro.enter` | | Station, 0 to 3 | Takes Ilie down the stairs of a station, for tests and menus. He pays the leu. |
+| `metro.board` | `pipera`, `imgb` | Station, 0 to 3 | The doors have shut and he is on the train. |
+| `metro.arrive`, `metro.alight` | | Station, 0 to 3 | His train has stopped there, and he has stepped onto the platform. |
 | `life.start` | The outing | | A day in 1989 has begun. |
 | `life.open` | `bag`, `bus` | | A menu or the map opens the bag or the bus ticket. |
 | `life.travel` | A stop's `key` in `stops` in `Data/story/life.json` | | The map asks for the bus. Story says why when it cannot come. |
 | `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
-| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. The campaign sends `life.blackout` too, from the end of the broadcast until the console. |
 | `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
 | `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
 | `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |

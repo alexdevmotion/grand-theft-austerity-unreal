@@ -201,9 +201,14 @@ void UAusterityBody::SetFirstPerson(bool bOn)
 	static const TSet<FName> Hidden = {TEXT("Skin"), TEXT("Eyes"), TEXT("Fuzz"), TEXT("Teeth"), TEXT("Hair"), TEXT("Cornea"), TEXT("Headgear")};
 	const TArray<FSkeletalMaterial>& Materials = Mesh->GetMaterials();
 	for (int32 M = 0; M < Materials.Num(); ++M)
-		if (Hidden.Contains(Materials[M].ImportedMaterialSlotName))
+	{
+		// The imported slot name exists only in the editor. The material carries it too: MI_<person>_<slot>.
+		FString Slot;
+		if (Materials[M].MaterialInterface && Materials[M].MaterialInterface->GetName().Split(TEXT("_"), nullptr, &Slot, ESearchCase::CaseSensitive, ESearchDir::FromEnd)
+			&& Hidden.Contains(*Slot))
 			// No section number: with one, the engine takes it through the detail level's own material order.
 			for (int32 Detail = 0; Detail < GetNumLODs(); ++Detail) ShowMaterialSection(M, INDEX_NONE, !bOn, Detail);
+	}
 }
 
 void UAusterityBody::Advance(FPlaying& P, float Dt)
