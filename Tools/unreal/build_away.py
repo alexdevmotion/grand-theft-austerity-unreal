@@ -17,14 +17,32 @@ ART = 'SourceArt/Away/'
 THIS = 'Tools/unreal/build_away.py'
 # The exporter squeezes bright paint into a byte: half the light, on a curve. This undoes it.
 PAINT = 'float3 paint = pow(max(V.rgb, 0), 2.2) * 2;'
+# The importer puts one more curve on the paint of a skinned mesh, and leaves that of a static one alone.
+# Strokes of fur run from head to tail, everywhere but on his eyes, nose and claws.
+HIDE = '''struct FFur {
+    float Dot(float3 p) { return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float Soft(float3 p) {
+        float3 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); float2 o = float2(0, 1);
+        return lerp(lerp(lerp(Dot(i), Dot(i + o.yxx), f.x), lerp(Dot(i + o.xyx), Dot(i + o.yyx), f.x), f.y),
+            lerp(lerp(Dot(i + o.xxy), Dot(i + o.yxy), f.x), lerp(Dot(i + o.xyy), Dot(i + o.yyy), f.x), f.y), f.z);
+    }
+};
+FFur fur; float3 q = At * float3(.07, .62, .62) + 100;
+float3 paint = pow(max(V.rgb, 0), 4.84) * 2.4;
+paint *= lerp(1, lerp(.45, 1.6, fur.Soft(q) * .6 + fur.Soft(q * 2.3 + 7) * .4), 1 - smoothstep(.1, .25, Gloss));
+'''
 
 
 def painted(name, skinned=False, **more):
     g = Graph(MATERIALS + '/' + name, used_with_skeletal_mesh=skinned, used_with_nanite=not skinned, **more)
     colour = g.node(unreal.MaterialExpressionVertexColor)
-    out = g.hlsl(PAINT + 'Rough = lerp(.92, .24, saturate(Gloss * 1.15)); Metal = smoothstep(.62, .9, Gloss) * .85;'
+    where = {}
+    if skinned:
+        where['At'] = g.node(unreal.MaterialExpressionVertexInterpolator)
+        g.link(g.node(unreal.MaterialExpressionPreSkinnedPosition), where['At'], '')
+    out = g.hlsl((HIDE if skinned else PAINT) + 'Rough = lerp(.92, .24, saturate(Gloss * 1.15)); Metal = smoothstep(.62, .9, Gloss) * .85;'
                  'return saturate(paint * Tint.rgb) * Dim;',
-                 {'V': colour, 'Gloss': (colour, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dim': g.scalar('Dim', 1)},
+                 {'V': colour, 'Gloss': (colour, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dim': g.scalar('Dim', 1), **where},
                  {'Base': 3, 'Rough': 1, 'Metal': 1})
     g.out(P.MP_BASE_COLOR, out['Base'])
     g.out(P.MP_ROUGHNESS, out['Rough'])
@@ -120,13 +138,15 @@ def bring(name, folder, see_through=(), blocks=()):
     first = library.list_assets(folder, recursive=False) if library.does_directory_exist(folder) else []
     if first and not stale(str(first[0]).split('.')[0], path, THIS):
         return
-    made = import_glb(path, folder, nanite=True)
+    # Without Nanite: in a package its finer levels never arrived for what is made and moved at run time.
+    made = import_glb(path, folder, nanite=False)
     assign(made, lambda slot: MATERIALS + '/MI_' + slot)
     for key, mesh in made.items():
         if not isinstance(mesh, unreal.StaticMesh):
             continue
-        if any(k in key for k in see_through):
-            nanite = mesh.get_editor_property('nanite_settings')
+        nanite = mesh.get_editor_property('nanite_settings')
+        # An asset that is there already keeps its own setting.
+        if nanite.get_editor_property('enabled') or any(k in key for k in see_through):
             nanite.set_editor_property('enabled', False)
             mesh.set_editor_property('nanite_settings', nanite)
             library.save_loaded_asset(mesh, only_if_is_dirty=False)
