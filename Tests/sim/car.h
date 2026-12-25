@@ -65,4 +65,4 @@ __attribute__((unused)) static void rolling(Car *c, double kmh, int gear) {
   if (c->s.rpm < c->p.idle_rpm) c->s.rpm = c->p.idle_rpm;
 }
 
-static double kmh(const Car *c) { return c->r.velocity_x * 3.6; }
+__attribute__((unused)) static double kmh(const Car *c) { return c->r.velocity_x * 3.6; }

@@ -44,7 +44,7 @@ extern "C" {
 /* Bumped only when an existing struct changes. Every struct's `version` must equal it. */
 #define AUS_ABI_VERSION 1u
 /* Bumped when functions, structs or constants are added. */
-#define AUS_ABI_MINOR 1u
+#define AUS_ABI_MINOR 2u
 /* The call did its work. */
 #define AUS_OK 1
 /* Blood trapped (overflow, bounds, NULL or overlapping pointers). Nothing was written. */

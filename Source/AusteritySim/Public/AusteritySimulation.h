@@ -33,6 +33,9 @@ using FAusteritySimPistolInput = TAusteritySimValue<AusFireInput, aus_fire_input
 using FAusteritySimFightInput = TAusteritySimValue<AusFightInput, aus_fight_input_init>;
 using FAusteritySimFoeInput = TAusteritySimValue<AusFoeInput, aus_foe_input_init>;
 using FAusteritySimBoutInput = TAusteritySimValue<AusBoutInput, aus_bout_input_init>;
+using FAusteritySimRunInput = TAusteritySimValue<AusRunInput, aus_run_input_init>;
+using FAusteritySimSundayInput = TAusteritySimValue<AusSundayInput, aus_sunday_input_init>;
+using FAusteritySimNightInput = TAusteritySimValue<AusNightInput, aus_night_input_init>;
 
 /** What the rules answered. Loop over it, or look for one kind. */
 struct FAusteritySimEvents : AusEvents
@@ -337,6 +340,182 @@ struct FAusteritySimShift
 	{
 		AusShiftView Out = {};
 		AUS_CHECKED(aus_shift_view(&State, &Out));
+		return Out;
+	}
+};
+
+/** The typewriter at Casa Scinteii: three censored words. */
+struct FAusteritySimPress
+{
+	AusPressState State;
+
+	FAusteritySimPress() { aus_press_init(&State); }
+	FAusteritySimEvents Type(TCHAR Letter)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_press_type(&State, FChar::ToUpper(Letter), &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_press_step(&State, &Out, Dt));
+		return Out;
+	}
+};
+
+/** The switchboard on the stairs: twelve tiles, three sockets. */
+struct FAusteritySimBoard
+{
+	AusBoardState State;
+
+	explicit FAusteritySimBoard(bool bReplay = false) { AUS_CHECKED(aus_board_init(bReplay, &State)); }
+	/** Turns a tile, or the selected one. */
+	FAusteritySimEvents Turn(int32 Tile = -1)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_board_turn(&State, Tile, &Out));
+		return Out;
+	}
+	void Move(int32 Columns, int32 Rows) { AUS_CHECKED(aus_board_move(&State, Columns, Rows)); }
+};
+
+/** The video, taxi or rally job. */
+struct FAusteritySimRun
+{
+	AusRunState State;
+
+	explicit FAusteritySimRun(uint32 Job = AUS_JOB_TAXI) { AUS_CHECKED(aus_run_begin(Job, &State)); }
+	FAusteritySimEvents Step(const AusRunInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_run_step(&State, &Input, &Out, Dt));
+		return Out;
+	}
+	void Damage(double Loss) { AUS_CHECKED(aus_run_damage(&State, Loss)); }
+	/** The state's car, in centimetres, for the ghost of the rally. */
+	static FTransform Pace(double Seconds)
+	{
+		AusPace Out = {};
+		AUS_CHECKED(aus_job_pace(Seconds, &Out));
+		return FTransform(FRotator(0, FMath::RadiansToDegrees(Out.yaw), 0), FVector(Out.x, Out.y, 0) * 100);
+	}
+};
+
+/** The plan's file: jobs done, best results, tapes and secrets. */
+struct FAusteritySimJobs
+{
+	AusJobsState State;
+
+	FAusteritySimJobs() { aus_jobs_init(&State); }
+	/** Answer to AUS_EV_JOB. */
+	FAusteritySimEvents File(uint32 Job, double Score)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_jobs_file(&State, Job, Score, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Find(uint32 What)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_jobs_find(&State, What, &Out));
+		return Out;
+	}
+	bool Restore() { return AUS_CHECKED(aus_jobs_restore(&State)); }
+};
+
+/** The petrol queue and the Sunday delivery. Idle until Begin. */
+struct FAusteritySimSunday
+{
+	AusSundayState State = {};
+
+	FAusteritySimEvents Begin(uint32 Route, bool bOddPlate, double CarHealth)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_sunday_begin(Route, bOddPlate, CarHealth, &State, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Act(const AusSundayInput& Input)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_sunday_act(&State, &Input, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(const AusSundayInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_sunday_step(&State, &Input, &Out, Dt));
+		return Out;
+	}
+	AusSundayBill Bill(bool bFamilyCar) const
+	{
+		AusSundayBill Out = {};
+		AUS_CHECKED(aus_sunday_bill(&State, bFamilyCar, &Out));
+		return Out;
+	}
+	bool Restore() { return AUS_CHECKED(aus_sunday_restore(&State)); }
+};
+
+/** The motorcade, the sound check or the outer circuit. */
+struct FAusteritySimNight
+{
+	AusNightState State;
+
+	explicit FAusteritySimNight(uint32 Event = AUS_EVENT_MOTORCADE) { AUS_CHECKED(aus_night_begin(Event, &State)); }
+	FAusteritySimEvents Step(const AusNightInput& Input, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_night_step(&State, &Input, &Out, Dt));
+		return Out;
+	}
+	/** Speaker of the bank on show, in centimetres ahead, right and up of the stand. */
+	FVector Lamp(uint32 Index) const
+	{
+		AusLamp Out = {};
+		AUS_CHECKED(aus_night_lamp(State.stage, Index, State.time, &Out));
+		return FVector(Out.ahead, Out.right, Out.up) * 100;
+	}
+};
+
+/** One course of the mountain rally. */
+struct FAusteritySimPass
+{
+	AusPassState State;
+
+	explicit FAusteritySimPass(uint32 Course = AUS_COURSE_DAM) { AUS_CHECKED(aus_pass_begin(Course, &State)); }
+	/** `Along` and `Off` the road's centreline, m. */
+	FAusteritySimEvents Step(double Along, double Off, double Dt = 1.0 / AUS_RULES_HZ)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_pass_step(&State, Along, Off, &Out, Dt));
+		return Out;
+	}
+	void BackToRoad() { AUS_CHECKED(aus_pass_reset(&State)); }
+	bool IsBetter() const { return aus_pass_better(&State) == 1; }
+	AusPaceNote Note(double Speed) const
+	{
+		AusPaceNote Out = {};
+		AUS_CHECKED(aus_pass_note(&State, Speed, &Out));
+		return Out;
+	}
+};
+
+/** The tune on the tambal. `Time` is the position in the music. */
+struct FAusteritySimConcert
+{
+	AusConcertState State;
+
+	FAusteritySimConcert() { aus_concert_init(&State); }
+	FAusteritySimEvents Tap(uint32 Lane, double Time)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_concert_tap(&State, Lane, Time, &Out));
+		return Out;
+	}
+	FAusteritySimEvents Step(double Time)
+	{
+		FAusteritySimEvents Out;
+		AUS_CHECKED(aus_concert_step(&State, Time, &Out));
 		return Out;
 	}
 };

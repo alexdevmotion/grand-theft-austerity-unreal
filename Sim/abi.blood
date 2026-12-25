@@ -9,7 +9,7 @@ namespace austerity_sim
 /// Bumped only when an existing struct changes. Every struct's `version` must equal it.
 pub const AUS_ABI_VERSION: u32 = 1
 /// Bumped when functions, structs or constants are added.
-pub const AUS_ABI_MINOR: u32 = 1
+pub const AUS_ABI_MINOR: u32 = 2
 
 /// The call did its work.
 pub const AUS_OK: i32 = 1

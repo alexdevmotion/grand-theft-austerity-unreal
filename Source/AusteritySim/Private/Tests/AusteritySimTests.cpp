@@ -163,6 +163,31 @@ bool FAusteritySimRulesTest::RunTest(const FString&)
 	Story.Act(World, AUS_ACT_TAKE_BILL);
 	TestEqual(TEXT("Stage"), Story.State.stage, AUS_STAGE_METER);
 	TestTrue(TEXT("Restores"), Story.Restore());
+
+	FAusteritySimPress Press;
+	bool bPrinted = false;
+	for (const TCHAR Letter : FString(TEXT("painecurentlibertate"))) bPrinted = Press.Type(Letter).Find(AUS_EV_JOB) != nullptr;
+	TestTrue(TEXT("The front page is ready"), bPrinted);
+	FAusteritySimJobs Jobs;
+	TestEqual(TEXT("Paid for the front page"), Jobs.File(AUS_JOB_PRESS, FMath::Max(1.0, Press.State.elapsed)).Find(AUS_EV_JOB_FILED)->a, 55);
+
+	FAusteritySimSunday Sunday;
+	FAusteritySimSundayInput Road;
+	Road.driving = 1;
+	Road.car_health = 100;
+	Road.goal = 1000;
+	Sunday.Begin(AUS_ROUTE_VILLAGE, false, 100);
+	for (int32 Step = 0; Step < 16 * AUS_RULES_HZ; ++Step) Sunday.Step(Road);
+	TestEqual(TEXT("At the pump"), Sunday.State.phase, AUS_SUNDAY_PUMP);
+
+	FAusteritySimPass Pass(AUS_COURSE_DAM);
+	while (Pass.State.countdown > 0) Pass.Step(Pass.State.start, 0);
+	TestTrue(TEXT("The co-driver speaks"), Pass.Note(30).present == 1);
+	FAusteritySimConcert Concert;
+	TestTrue(TEXT("A wrong key"), Concert.Tap(0, 0).Find(AUS_EV_NOTE) != nullptr);
+	TestTrue(TEXT("A speaker ahead of the stand"), FAusteritySimNight(AUS_EVENT_SOUND_CHECK).Lamp(0).X > 1100);
+	TestTrue(TEXT("The ghost moves"), !FAusteritySimRun::Pace(20).Equals(FAusteritySimRun::Pace(10)));
+	TestTrue(TEXT("Current at the first tile"), FAusteritySimBoard().State.live != 0);
 	return true;
 }
 
