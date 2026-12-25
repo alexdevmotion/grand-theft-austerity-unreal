@@ -19,8 +19,16 @@ struct FAwayBoard
 	bool operator==(const FAwayBoard&) const = default;
 };
 
+/** Something is coming. Degrees to the right of the view, 0 to 1 for how near, and whether it runs. */
+struct FAwayThreat
+{
+	float Angle = 0, Near = 0;
+	bool bCharging = false;
+};
+
 namespace AwayBoard
 {
+	void Threats(const UObject* Context, const TArray<FAwayThreat>& Next);
 	/** Each owner has its own strip. The last one with a title is seen. */
 	void Show(const UObject* Owner, const FAwayBoard& Board);
 	void Hide(const UObject* Owner);

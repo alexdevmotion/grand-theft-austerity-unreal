@@ -182,6 +182,18 @@ namespace AwayKit
 		});
 	}
 
+	void Hold(UObject* Owner, const TCHAR* Action, TFunction<void(bool)> Do)
+	{
+		Bind(Owner, Action, [Do] { Do(true); });
+		const UWorld* World = Owner->GetWorld();
+		APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+		UAusterityControls* Controls = UAusterityControls::Get(Owner);
+		UEnhancedInputComponent* Input = Player ? Cast<UEnhancedInputComponent>(Player->InputComponent) : nullptr;
+		if (!Controls || !Input) return;
+		for (const ETriggerEvent End : { ETriggerEvent::Completed, ETriggerEvent::Canceled })
+			Input->BindActionValueLambda(Controls->Action(Action), End, [Weak = TWeakObjectPtr<UObject>(Owner), Do](const FInputActionValue&) { if (Weak.IsValid()) Do(false); });
+	}
+
 	namespace
 	{
 		/** A day out and the campaign keep separate books. */

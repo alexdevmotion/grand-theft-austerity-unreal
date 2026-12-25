@@ -2,6 +2,7 @@
 
 #include "AwayBoard.h"
 #include "AwayMetro.h"
+#include "AwayMountain.h"
 #include "Engine/World.h"
 
 bool UAusterityAwayWorld::ShouldCreateSubsystem(UObject* Outer) const
@@ -15,6 +16,7 @@ void UAusterityAwayWorld::OnWorldBeginPlay(UWorld& World)
 	Super::OnWorldBeginPlay(World);
 	if (!World.GetMapName().Contains(TEXT("Romania"))) return;
 	Metro = World.SpawnActor<AAusterityMetro>();
+	Mountain = World.SpawnActor<AAusterityMountain>();
 }
 
 void UAusterityAwayWorld::Deinitialize()

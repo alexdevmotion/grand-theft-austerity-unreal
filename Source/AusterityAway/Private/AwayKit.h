@@ -67,6 +67,8 @@ namespace AwayKit
 	AActor* Person(UWorld* World, FName Id, const TCHAR* Duty, const FVector& Ground, float Yaw);
 	/** The player's own presses, whoever else listens to the same key. */
 	void Bind(UObject* Owner, const TCHAR* Action, TFunction<void()> Do);
+	/** True on the press and false on the release. */
+	void Hold(UObject* Owner, const TCHAR* Action, TFunction<void(bool)> Do);
 
 	TSharedRef<FJsonObject> Book(const UObject* Context, const TCHAR* Section);
 	void Keep(const UObject* Context, const TCHAR* Section, const TSharedRef<FJsonObject>& Book);

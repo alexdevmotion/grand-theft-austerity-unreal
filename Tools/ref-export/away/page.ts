@@ -8,6 +8,10 @@ import { runningLines } from '/src/city/metro/tunnels.ts'
 import { property } from '/src/metro/property.ts'
 import { bear } from '/src/models/farm/bear.ts'
 import { lift } from '/src/render/carpati/cabins/cars.ts'
+import { crossing, gauge, grip, lineAt, rope } from '/src/render/carpati/cabins/line.ts'
+import { lakeDepth, seaDepth } from '/src/litoral.ts'
+import { hullDistance } from '/src/city/litoral/hulls.ts'
+import { shoreGuests, balls } from '/src/litoral/pitches.ts'
 import { specials } from '/src/render/carpati/special.ts'
 import { arrowGeometry, makeBow, makeSpray } from '/src/models/hunting.ts'
 import { parcelGeometry } from '/src/models/munte/delivery.ts'
@@ -235,6 +239,15 @@ async function data() {
     }
   await send('Data/away/mountain-heights.bin', ground)
   await log('dens', dens().length)
+  await send('Data/away/cable.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'The rope of the cable car from the waterfall (first) to the lake, with its two tracks gauge metres left and right. The floor of a cabin hangs grip metres below. crossing: how far a cabin is along the rope after each hundredth of the ride.', gauge, grip, seconds: 46, rope: Array.from({ length: 201 }, (_, i) => { const p = lineAt(i / 200); return [+p.x.toFixed(3), +rope(i / 200).toFixed(3), +p.z.toFixed(3)] }), crossing: Array.from({ length: 101 }, (_, i) => +crossing(i / 100).toFixed(5)) }) + '\n')
+  const bay = { x: 836, z: 626, step: 2, w: 224, d: 266 }, sound = new Int16Array(bay.w * bay.d * 4), cm = (v: number) => Math.round(100 * Math.max(-300, Math.min(300, v)))
+  for (let j = 0; j < bay.d; j++)
+    for (let i = 0; i < bay.w; i++) {
+      const x = bay.x + i * bay.step, z = bay.z + j * bay.step
+      sound.set([cm(seaDepth(x, z)), cm(lakeDepth(x, z)), cm(hullDistance(x, z, true)), cm(hullDistance(x, z, false))], (j * bay.w + i) * 4)
+    }
+  await send('Data/away/coast-water.bin', sound)
+  await send('Data/away/coast.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'Water at Costinești. water: four int16 for each point in centimetres: depth of the sea and of the lake, and the room to the nearest hull in each.', water: { file: 'away/coast-water.bin', ...bay }, guests: round(shoreGuests), balls: round(balls) }) + '\n')
 }
 
 try {

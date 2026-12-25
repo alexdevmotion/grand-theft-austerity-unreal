@@ -16,4 +16,5 @@ public:
 	virtual void Deinitialize() override;
 
 	UPROPERTY() TObjectPtr<class AAusterityMetro> Metro;
+	UPROPERTY() TObjectPtr<class AAusterityMountain> Mountain;
 };

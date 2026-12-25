@@ -37,6 +37,30 @@ namespace
 		void Construct(const FArguments&) { SetVisibility(EVisibility::HitTestInvisible); }
 
 		TArray<TPair<TWeakObjectPtr<const UObject>, FAwayBoard>> Boards;
+		TArray<FAwayThreat> Coming;
+
+		/** Red wedges on a ring round the middle of the screen, longer and brighter as they close in. */
+		int32 Warn(const FGeometry& Space, FSlateWindowElementList& Out, int32 Layer) const
+		{
+			const FVector2D Screen = Space.GetLocalSize(), Middle = Screen / 2;
+			const float K = FMath::Clamp(Screen.Y / 1080, 0.55, 2.0);
+			for (const FAwayThreat& One : Coming)
+			{
+				const FLinearColor Colour = One.bCharging ? FLinearColor(0.95f, 0.1f, 0.03f, 0.45f + 0.5f * One.Near) : FLinearColor(0.95f, 0.62f, 0.13f, 0.35f + 0.4f * One.Near);
+				const float Half = 5 + 9 * One.Near;
+				for (int32 Ring = 0; Ring < (One.bCharging ? 3 : 2); Ring++)
+				{
+					TArray<FVector2f> Arc;
+					for (int32 I = -6; I <= 6; I++)
+					{
+						const double Turn = FMath::DegreesToRadians(One.Angle + Half * I / 6.0), Far = (205 + Ring * 9 + (6 - FMath::Abs(I)) * 1.6) * K;
+						Arc.Add(FVector2f(Middle + FVector2D(FMath::Sin(Turn), -FMath::Cos(Turn)) * Far));
+					}
+					FSlateDrawElement::MakeLines(Out, Layer, Space.ToPaintGeometry(), Arc, ESlateDrawEffect::None, Colour * FLinearColor(1, 1, 1, 1 - Ring * 0.25f), true, 5 * K);
+				}
+			}
+			return Layer + 1;
+		}
 
 		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(100, 100); }
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Space, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
@@ -44,6 +68,7 @@ namespace
 			const FAwayBoard* Board = nullptr;
 			for (const auto& Entry : Boards)
 				if (Entry.Key.IsValid() && !Entry.Value.Title.IsEmpty()) Board = &Entry.Value;
+			if (Coming.Num()) Layer = Warn(Space, Out, Layer);
 			if (!Board) return Layer;
 			const FVector2D Screen = Space.GetLocalSize();
 			const float K = FMath::Clamp(Screen.Y / 1080, 0.55, 2.0);
@@ -114,6 +139,19 @@ namespace AwayBoard
 		if (!Mine) Mine = &Widget->Boards.Emplace_GetRef(Owner, FAwayBoard());
 		if (Mine->Value == Board) return;
 		Mine->Value = Board;
+		Widget->Invalidate(EInvalidateWidgetReason::Paint);
+	}
+
+	void Threats(const UObject* Context, const TArray<FAwayThreat>& Next)
+	{
+		if (!Open.Contains(Context->GetWorld()))
+		{
+			if (Next.IsEmpty()) return;
+			Show(Context, FAwayBoard());
+		}
+		const TSharedPtr<SAwayBoard> Widget = Open.FindRef(Context->GetWorld());
+		if (!Widget || (Next.IsEmpty() && Widget->Coming.IsEmpty())) return;
+		Widget->Coming = Next;
 		Widget->Invalidate(EInvalidateWidgetReason::Paint);
 	}
 
