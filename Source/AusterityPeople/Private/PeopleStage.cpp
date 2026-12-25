@@ -540,7 +540,18 @@ void UPeopleStage::Town()
 			const AAusterityPerson* One = Some[Which % Some.Num()];
 			const FVector There = One->GetActorLocation(), Ahead = One->GetActorForwardVector(), Right = One->GetActorRightVector();
 			const bool bHigh = Duty == EAusterityDuty::Watch;
-			Look(There + Ahead * (bHigh ? 560 : 420) + Right * 190 + FVector(0, 0, bHigh ? -40 : 80), There, 55);
+			// From in front if nothing is in the way, else from the first side that sees them.
+			FVector From = There + Ahead * (bHigh ? 560 : 420) + Right * 190 + FVector(0, 0, bHigh ? -40 : 80);
+			FCollisionQueryParams Past(SCENE_QUERY_STAT(StageView), false, One);
+			for (const float Turn : {0.f, -50.f, 40.f, -90.f, 90.f, 140.f, -140.f, 180.f})
+			{
+				const FVector Side = There + FRotator(0, Turn, 0).RotateVector(From - There);
+				FHitResult Wall;
+				if (GetWorld()->SweepSingleByChannel(Wall, There + FVector(0, 0, 40), Side, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(25), Past)) continue;
+				From = Side;
+				break;
+			}
+			Look(From, There, 55);
 		}, 1.6f, FString::Printf(TEXT("town-%s"), Picture));
 	};
 	Visit(EAusterityDuty::Stroll, 0, TEXT("stroll"));
@@ -559,10 +570,17 @@ void UPeopleStage::Town()
 		}, 1);
 	Then([] {}, 4, TEXT("town-flats"));
 	Then([this] {
-		int32 Above = 0;
+		int32 Above = 0, Built = 0;
 		if (const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>())
-			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) Above += P.IsValid() && P->Duty == EAusterityDuty::Watch;
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody())
+			{
+				if (!P.IsValid() || P->Duty != EAusterityDuty::Watch) continue;
+				++Above;
+				FHitResult Wall;
+				Built += GetWorld()->LineTraceSingleByChannel(Wall, P->GetActorLocation(), P->GetActorLocation() - P->GetActorForwardVector() * 600, ECC_Visibility, FCollisionQueryParams(SCENE_QUERY_STAT(StageWall), false, P.Get()));
+			}
 		Check(Above > 0, TEXT("somebody leans out of a balcony"));
+		Check(Built == Above, *FString::Printf(TEXT("%d of %d balconies have a building behind them"), Built, Above));
 		Look(Home + FVector(300, 600, 170), Home + FVector(0, -2900, 1500), 50);
 	}, 0.6f, TEXT("town-block"));
 	Visit(EAusterityDuty::Watch, 0, TEXT("balcony"));
