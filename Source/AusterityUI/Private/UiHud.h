@@ -84,6 +84,8 @@ public:
 	float Chase = 0;
 
 	FUiClash Clash;
+	/** The camcorder is on. */
+	bool bRecording = false;
 
 	/** A Miliția filter across the road, and which side of it is open. */
 	struct FFilter
@@ -125,6 +127,8 @@ public:
 
 private:
 	float NextLook = 0;
+	/** Since a job of Planul cincinal was finished. Its notice becomes the stamp. */
+	float JobAge = 100;
 	/** Seconds spent on foot and at a wheel. The first few come with the basics. */
 	float Walked = 0, Driven = 0;
 	/** The slip steps aside while something is aimed. */

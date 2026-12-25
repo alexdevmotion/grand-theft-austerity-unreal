@@ -4,6 +4,7 @@
 #include "InputCoreTypes.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UiPainter.h"
+#include "UiTape.h"
 #include "UiStage.generated.h"
 
 class APlayerController;
@@ -122,6 +123,8 @@ public:
 	/** Session name from the game mode: story, continue, outing, garage, course, free or title. */
 	FName Session;
 	bool bHudHidden = false;
+	/** The camcorder and what it does to the picture. */
+	FUiTape Tape;
 	/** Frames drawn without a page, for proofs. */
 	TSharedPtr<FUiScreen> Hud;
 

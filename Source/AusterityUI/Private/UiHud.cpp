@@ -70,7 +70,7 @@ void FUiHud::Open()
 	Clash.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -125,7 +125,20 @@ void FUiHud::OnLine(const FAusterityLine& Next)
 
 void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 {
-	if (Name == TEXT("toast"))
+	if (Name == TEXT("toast") && JobAge < 0.5f)
+	{
+		// The job's own notice says what it was, how it went and whether that is a record.
+		FString Title, Detail;
+		if (!Event.Text.Split(TEXT("   /   "), &Title, &Detail)) Title = Event.Text;
+		Verdict = FVerdict{true, TEXT("Planul cincinal   /   Plan depășit"), Title, Detail, 0, Event.Value > 0 ? float(Event.Value) : 5.f};
+		JobAge = 100;
+	}
+	else if (Name == TEXT("job")) JobAge = 0;
+	else if (Name == TEXT("tape"))
+	{
+		if (Event.Id == TEXT("hit")) Stage->Tape.Hit();
+	}
+	else if (Name == TEXT("toast"))
 	{
 		Toast = Event.Text;
 		ToastAge = 0;
@@ -255,7 +268,7 @@ void FUiHud::Survey()
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge, &JobAge}) *Each += Seconds;
 	if (Stars) Chase += Seconds;
 	Clash.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
@@ -296,6 +309,7 @@ void FUiHud::Tick(float Seconds)
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
 	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
+	bRecording = Stage->Tape.IsOn();
 	if (!State->bPlayerLocked && !State->HasPanel()) (bDriving ? Driven : Walked) += Seconds;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
@@ -395,6 +409,15 @@ void FUiHud::Paint(FUi& Ui)
 		else PaintToast(Ui);
 		PaintMedal(Ui);
 		PaintReceipt(Ui);
+	}
+	if (bRecording)
+	{
+		// Printed into the picture by the camcorder, so it stays when the HUD is hidden.
+		const FUiText Style = FUiText(EUiFace::Typed, 30, Ink(0xfff9dd)).Haloed(0.5f);
+		const float X = Ui.W - Edge - Ui.Measure(TEXT("REC  SP  21.12.89"), Style), Y = Ui.H * 0.29f;
+		if (Ui.bReducedMotion || FMath::Fmod(Ui.Time, 1.5) < 0.9) Ui.Disc(X - 22, Y - 9, 8, Ink(0xff5346));
+		Ui.Text(X - 1.5f, Y, TEXT("REC  SP  21.12.89"), Style.In(Ink(0x007dad, 0.8f)));
+		Ui.Text(X, Y, TEXT("REC  SP  21.12.89"), Style);
 	}
 	PaintSubtitle(Ui);
 }

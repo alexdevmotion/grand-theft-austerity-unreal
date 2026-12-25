@@ -175,6 +175,7 @@ namespace
 				if (Which == 7) Clash.WordAge = 9;
 				Clash.Foe = FUiClash::FFoe{FVector2f(1180, 390), 0.55f, Which == 6, Which == 7, 160};
 			}
+			Hud->bRecording = Which == 6;
 			if (Which == 7) Hud->Filter = FUiHud::FFilter{FVector::ZeroVector, true, 2, 142, 142};
 		}
 		if (Which == 2)

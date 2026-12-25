@@ -282,6 +282,7 @@ void UUiStage::Tick(float Seconds)
 	}
 	else if (CardFade > 0) CardFade = FMath::Max(0.f, CardFade - Seconds / 0.45f);
 	if (Hud) { Hud->Age += Seconds; Hud->Tick(Seconds); }
+	Tape.Tick(*this, Seconds);
 	for (const TSharedRef<FUiScreen>& Each : TArray<TSharedRef<FUiScreen>>(Screens))
 	{
 		// Canal 0 does not go on the air behind the card.
@@ -580,6 +581,11 @@ bool UUiStage::Hotkey(const FKey& Key)
 	};
 	if (Key.IsGamepadKey()) bViewUsed = true;
 	if (Is(TEXT("hud"))) { bHudHidden = !bHudHidden; return true; }
+	if (Is(TEXT("camcorder")) && Tape.Toggle(*this))
+	{
+		UAusterityEvents::Send(this, TEXT("cue"), TEXT("shutter"));
+		return true;
+	}
 	if (Is(TEXT("pause"))) { Show(UiPages::Pause()); return true; }
 	// Story or a cinematic has the stick.
 	if (State() && State()->bPlayerLocked) return false;
