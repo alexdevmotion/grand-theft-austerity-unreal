@@ -35,7 +35,8 @@ def play(run, first, skipped, seed):
         stage = dict(marks).get(first - 1)
         if stage in ('alex', 'petition'):
             before = max(d for d in drives if d < first); p = steps[before]['drive']['path']
-            for s in jump(p[-2], p[-1]): add(s, first)
+            n = math.dist(p[-2], p[-1]); q = [p[-1][k] - (p[-1][k] - p[-2][k]) / n * 2.5 for k in (0, 1)]
+            for s in jump(q, p[-1]): add(s, first)
             say(f'  {run}: the car is brought to the end of the drive before "{stage}"')
     for i in range(first, len(steps)):
         for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
