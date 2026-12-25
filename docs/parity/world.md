@@ -17,3 +17,13 @@ The map is `/Game/Maps/Romania`, made by `Tools/build-world.sh` from what `Tools
 | Street furniture that gives way by its weight | `src/streets/fall.ts`, `src/render/break-effects.ts` | partial | `Tests/functional/ram-street.json` is written, not passed yet |
 | Weather: dry day, wet dusk, night rain, blackout, mountain after rain, snow | `src/render/weather.ts`, `sky.ts` | partial | All six seen: the first four and snow in AFI, mountain after rain and snow at Bâlea |
 | Fires, smoke and litter | `src/render/`, `Data/world/scene.json` | partial | Seen in AFI |
+
+## What it costs
+
+QA measured the packaged game at AFI at dusk (3024x1964 at 55 %, "Mac 60") at about 35 ms a frame. What the world changed after that, in `AusterityWeather.cpp` and `AusterityStreet.cpp`:
+
+- Clouds took 10.8 ms. They now take 38 steps with 3 towards the light in place of 96 with 10, and 14 with 2 in place of 80 with 10 in the sky's own reflection. No cloud shadows once the sun is down.
+- Shadow maps took 5.6 ms, most of it for a sun two degrees under the horizon. It has no shadows below 1.7 degrees under it, and only one of sun and moon ever has any.
+- Three street lamps cast shadows (four while one hands over to the next), not five to seven. The others are cheap: 38 of them took 0.8 ms.
+
+The gain is not measured yet.
