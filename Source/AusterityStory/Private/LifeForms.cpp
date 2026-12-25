@@ -13,7 +13,7 @@ using StoryJson::String;
 namespace
 {
 	FString Lei(int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("leu") : TEXT("lei")); }
-	int32 Bits(int32 Set) { return FMath::CountBits(uint64(uint32(Set))); }
+	int32 Bits(int32 Set) { return FMath::CountBits64(uint64(uint32(Set))); }
 
 	struct FBookResult { const TCHAR* Branch; const TCHAR* Serial; };
 	const FBookResult Results[] = { { TEXT("14"), TEXT("184 297") }, { TEXT("24"), TEXT("184 279") }, { TEXT("24"), TEXT("148 297") },
@@ -67,6 +67,7 @@ FLifeForm UAusterityLife::Write(FName For)
 	if (For == TEXT("bus")) return WriteBus();
 	if (For == TEXT("metro")) return WriteMetro();
 	if (For == TEXT("returns") || For == TEXT("bottles")) return WriteBottles(For == TEXT("returns"));
+	if (For == TEXT("peco") || For == TEXT("coupon") || For == TEXT("waybill")) return WritePeco(For);
 	if (For == TEXT("passbook") || For == TEXT("cec") || For == TEXT("draw")) return WriteBook(For);
 	for (const TCHAR* Room : { TEXT("landing"), TEXT("neighbour"), TEXT("stove"), TEXT("television"), TEXT("broadcast"), TEXT("wireless"), TEXT("phone") })
 		if (For == Room) return WriteHome(For);
@@ -489,6 +490,55 @@ FLifeForm UAusterityLife::WriteBook(FName For)
 }
 
 // ---- Bottles, bus and metro ----
+
+FLifeForm UAusterityLife::WritePeco(FName For)
+{
+	const FLifeBook& Book = Pocket.Book();
+	FLifeForm Out;
+	if (For == TEXT("waybill") && Sunday.Bill())
+	{
+		const FLifeSunday::FBill& Bill = *Sunday.Bill();
+		Out = { TEXT("Foaie de parcurs  /  ") + Bill.Plate, Bill.Route ? TEXT("Bun de tipar") : TEXT("Pachetul bunicii"), FLifeSunday::Run(Bill.Route).Recipient,
+			Bill.Route ? TEXT("Tocmai la timp, tovarășe. În zece minute intrăm la tipar.") : TEXT("Să nu uitați plasa în portbagaj! V-am pus și niște mere în ea.") };
+		Out.Stamp = FString::Printf(TEXT("%d%s%s − %d lei fuel = %d lei   ·   %.1f km, %.1f L left"), Bill.Base, Bill.Clean ? TEXT(" + 25 clean") : TEXT(""), Bill.Family ? TEXT(" + 24 family") : TEXT(""),
+			Bill.Fuel, Bill.Net, Bill.Kilometres, Bill.Left);
+		Out.Add(Leave(TEXT("Drum bun!"), TEXT("Back to free roam")));
+		Out.Add(Guide(TEXT("peco"), TEXT("Altă duminică"), TEXT("Return to PECO by the factory")));
+		return Out;
+	}
+	if (For == TEXT("coupon"))
+	{
+		Out = { TEXT("PECO   /   Auto particular  ·  ") + Sunday.Plate(), TEXT("Duminică pe șosea"), FString(),
+			TEXT("Only cars with the right last digit can travel each Sunday. Match your plate to a day. Wait for fuel and pay for what you take out of the fee.") };
+		for (int32 I = 0; I < 2; I++)
+		{
+			const FLifeSunday::FRun& Run = FLifeSunday::Run(I);
+			Out.Row(FString(TEXT("Numere ")) + Run.Word + (Book.Sundays >> I & 1 ? TEXT("   ✓") : TEXT("")), FString(Run.English) + TEXT(" plates · ") + Run.Title, Lei(Run.Pay),
+				[this, I] { if (const FString Why = Sunday.Start(I); !Why.IsEmpty()) Error(Why); });
+		}
+		Out.Add(Leave(TEXT("Altă dată"), TEXT("Drive away")));
+		return Out;
+	}
+	Out = { TEXT("PECO   /   23 August"), TEXT("La benzinărie"), TEXT("Cora"), TEXT("Un drum duminică? Pick a car for the parcel run. Take the wheel and press E at the tail of the petrol queue.") };
+	const auto Bring = [&](const TCHAR* Title, int32 Style, const TCHAR* Trim, int32 Fee) {
+		const FString Number = FLifeSunday::Plate(Style, Trim, Running == EMode::Outing);
+		const FLifeSunday::FRun& Run = FLifeSunday::Run(FLifeSunday::Parity(Number));
+		Out.Row(Title, Number + TEXT("  /  ") + Run.English + TEXT(" · ") + Run.Title, Fee ? Lei(Fee) : FString(TEXT("Chei")), [this, Style, Trim = FString(Trim), Fee, Number] {
+			if (Pocket.Lei() < Fee) return Error(FString::Printf(TEXT("You need %d more lei."), Fee - Pocket.Lei()));
+			if (!BringToPeco(Style, Trim, Fee)) return Error(TEXT("The pick-up bay is busy. Move your parked car first."));
+			Toast(TEXT("Find ") + Number + TEXT("   /   F to drive · E to join the line"), 6);
+		});
+	};
+	int32 Old = 0;
+	for (const TSharedPtr<FJsonObject>& Rental : Children(*FLifeData::Get().Root, TEXT("rentals")))
+		if (int32(Number(*Rental, TEXT("style"))) == 22 && Book.Savings < 200) Old = Number(*Rental, TEXT("price"));
+	if (Book.Passbook == 4) Bring(TEXT("Dacia tatei"), 8, TEXT("prize"), 0);
+	Bring(TEXT("Dacia mea"), 0, TEXT(""), 0);
+	Bring(TEXT("Dacia Papuc"), 6, TEXT(""), 26);
+	Bring(TEXT("Dacia 1100"), 22, TEXT(""), Old);
+	Out.Add(Leave(TEXT("Pe cont propriu"), TEXT("Bring your own car to the queue")));
+	return Out;
+}
 
 FLifeForm UAusterityLife::WriteBottles(bool bCounter)
 {

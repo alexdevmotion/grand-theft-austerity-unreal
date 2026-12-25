@@ -561,6 +561,19 @@ AActor* UAusterityLife::Deliver(int32 Style, const FString& Trim)
 	return Vehicle;
 }
 
+/** The pick-up bay is the tail of the petrol queue. */
+bool UAusterityLife::BringToPeco(int32 Style, const FString& Trim, int32 Fee)
+{
+	if (StoryWorld::IsDriving(this) || Metres(Station(TEXT("peco")).At) > 3.81 || !Sunday.IsLaneClear()) return false;
+	if (Fee && !Pocket.Post(TEXT("PECO · mașină de drum"), -Fee)) return false;
+	AActor* Vehicle = StoryWorld::SpawnCar(this, Style, FLifeSunday::Lane(-18).Transform(), true, Trim);
+	if (!Vehicle) return false;
+	Hired = Vehicle;
+	Close();
+	TrackPlace(TEXT("car"), Vehicle->GetActorLocation());
+	return true;
+}
+
 void UAusterityLife::Rent(int32 Style, int32 Fee)
 {
 	if (!Paid(Fee)) return;
@@ -575,7 +588,7 @@ void UAusterityLife::Rent(int32 Style, int32 Fee)
 
 bool UAusterityLife::CollectDacia()
 {
-	if (!Deliver(0, TEXT("prize"))) return false;
+	if (!Deliver(8, TEXT("prize"))) return false;
 	if (Pocket.Book().Passbook == 3) Pocket.StampPassbook(4);
 	Send(TEXT("feat"), TEXT("libret"));
 	return true;

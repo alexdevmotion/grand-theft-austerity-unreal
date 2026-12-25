@@ -7,6 +7,7 @@
 #include "LifePocket.h"
 #include "LifeQueue.h"
 #include "LifeShift.h"
+#include "LifeSunday.h"
 #include "StoryPlaces.h"
 #include "StoryWorld.h"
 #include "Subsystems/WorldSubsystem.h"
@@ -79,6 +80,8 @@ public:
 	TOptional<FVector> Pin() const { return PinAt; }
 	/** What the HUD should say instead of the campaign's objective. A mission under way only makes room for what the player has started. */
 	TOptional<FAusterityObjective> Status(bool bMission = false) const;
+	/** The same with the night events and Planul cincinal in front. */
+	TOptional<FAusterityObjective> Errand(bool bMission = false) const;
 	void OpenBag();
 	void OpenBus();
 	void Cancel();
@@ -96,6 +99,7 @@ public:
 	FLifeQueue Milk{ false };
 	FLifeQueue Fruit{ true };
 	TUniquePtr<FLifeShift> Shift;
+	FLifeSunday Sunday{ *this };
 	TUniquePtr<FLifeGame> Game;
 	/** Who asked for the table game. */
 	FName GameFor;
@@ -127,6 +131,8 @@ private:
 	FName PinId;
 	int32 SavedRevision = -1;
 	float SaveWait = 0;
+	/** The errand of a save, until its car is there. */
+	TSharedPtr<FJsonObject> KeptSunday;
 	float DrinkWait = 0;
 	int32 ClockedIn = 0;
 	int32 Plate = -1;
@@ -206,6 +212,7 @@ private:
 	void OnBusKey();
 	void OnCancelKey();
 	void OnRadioKey();
+	void OnUseKey();
 	void BindKeys();
 	bool bKeysBound = false;
 
@@ -235,6 +242,7 @@ private:
 	FLifeForm WriteHome(FName For);
 	FLifeForm WriteBook(FName For);
 	FLifeForm WriteBus();
+	FLifeForm WritePeco(FName For);
 	FLifeForm WriteMetro();
 	FLifeForm WriteBottles(bool bCounter);
 	FLifeChoice To(FName Next, const TCHAR* Title, const FString& Detail, const FString& Badge = FString());
@@ -278,6 +286,7 @@ private:
 	void CollectBottles(int32 Site);
 	void TakeMetro(int32 From, int32 To);
 	bool CollectDacia();
+	bool BringToPeco(int32 Style, const FString& Trim, int32 Fee);
 	AActor* Deliver(int32 Style, const FString& Edition);
 	int32 NextPaper() const;
 	int32 Minute() const;

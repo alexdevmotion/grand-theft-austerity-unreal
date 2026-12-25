@@ -1,5 +1,8 @@
 #include "AusterityLife.h"
 
+#include "AusterityNight.h"
+#include "AusterityPlan.h"
+
 #include "AusterityAxes.h"
 #include "AusterityControls.h"
 #include "AusterityEvents.h"
@@ -89,6 +92,8 @@ void UAusterityLife::LoadLife(const TSharedPtr<FJsonObject>& Saved)
 		const int32 Guest = Number(*Saved, TEXT("plate"), -1);
 		if (Now.Ignat && Guest >= 0 && Guest < 3 && !(Now.Portions >> Guest & 1)) Plate = Guest;
 	}
+	Sunday.Clear();
+	KeptSunday = Saved ? Child(*Saved, TEXT("sunday")) : nullptr;
 	Tv.Dial = Now.Tuned ? 7 : 2;
 	ClockedIn = Now.Shifts;
 	SavedRevision = Pocket.Revision;
@@ -184,6 +189,8 @@ void UAusterityLife::Stop()
 {
 	if (Running == EMode::Off) return;
 	Arrival.Cancel();
+	Sunday.Clear();
+	KeptSunday.Reset();
 	Shift.Reset();
 	Game.Reset();
 	Approach.Reset();
@@ -210,6 +217,7 @@ TSharedRef<FJsonObject> UAusterityLife::Capture() const
 	Out->SetNumberField(TEXT("hour"), Clock);
 	if (const TSharedPtr<FJsonObject> Ticket = Milk.Save()) Out->SetObjectField(TEXT("milk"), Ticket);
 	if (const TSharedPtr<FJsonObject> Ticket = Fruit.Save()) Out->SetObjectField(TEXT("fruit"), Ticket);
+	if (const TSharedPtr<FJsonObject> Errand = Sunday.Save()) Out->SetObjectField(TEXT("sunday"), Errand);
 	Out->SetNumberField(TEXT("plate"), Plate);
 	Out->SetBoolField(TEXT("fed"), bFed);
 	Out->SetBoolField(TEXT("seated"), bSeated);
@@ -259,6 +267,12 @@ void UAusterityLife::Tick(float Seconds)
 		else if (Before == 110 && Minute() == 111) Send(TEXT("life.blackout"), NAME_None, 0);
 	}
 	DrinkWait = FMath::Max(0.f, DrinkWait - Seconds);
+	if (KeptSunday)
+	{
+		Sunday.Load(*KeptSunday);
+		KeptSunday.Reset();
+	}
+	Sunday.Tick(Seconds);
 	TickLines(Seconds);
 	MovePeople(Seconds);
 
@@ -305,10 +319,11 @@ void UAusterityLife::Tick(float Seconds)
 
 	SaveWait -= Seconds;
 	const bool bCalm = State()->Stars() == 0 && !State()->HasPanel();
-	if (Running == EMode::Outing)
+	if (Running == EMode::Outing && bCalm && (SavedRevision != Pocket.Revision || SaveWait <= 0)) SaveOuting();
+	// Without a campaign the card on the HUD is this one, after a quick job too.
+	if (Running == EMode::Outing || !Story()->IsRunning())
 	{
-		if (bCalm && (SavedRevision != Pocket.Revision || SaveWait <= 0)) SaveOuting();
-		TOptional<FAusterityObjective> Next = Status();
+		TOptional<FAusterityObjective> Next = Errand();
 		if (!Next) Next.Emplace();
 		const FAusterityObjective& Shown = State()->Objective();
 		if (Shown.Id != Next->Id || Shown.Title != Next->Title || Shown.Hint != Next->Hint || Shown.Act != Next->Act || !Shown.Marker.Equals(Next->Marker, 50)) State()->SetObjective(*Next);
@@ -331,6 +346,7 @@ void UAusterityLife::BindKeys()
 	Input->BindAction(Controls->Action(TEXT("bag")), ETriggerEvent::Started, this, &UAusterityLife::OnBagKey);
 	Input->BindAction(Controls->Action(TEXT("bus")), ETriggerEvent::Started, this, &UAusterityLife::OnBusKey);
 	Input->BindAction(Controls->Action(TEXT("cancel")), ETriggerEvent::Started, this, &UAusterityLife::OnCancelKey);
+	Input->BindAction(Controls->Action(TEXT("interact")), ETriggerEvent::Started, this, &UAusterityLife::OnUseKey);
 	Input->BindAction(Controls->Action(TEXT("portable_radio")), ETriggerEvent::Started, this, &UAusterityLife::OnRadioKey);
 }
 
@@ -338,6 +354,8 @@ void UAusterityLife::OnBagKey() { if (Running != EMode::Off && !State()->HasPane
 // On the road the same key looks back.
 void UAusterityLife::OnBusKey() { if (Running != EMode::Off && !State()->HasPanel() && !StoryWorld::IsDriving(this)) OpenBus(); }
 void UAusterityLife::OnCancelKey() { if (Running != EMode::Off && !State()->HasPanel()) Cancel(); }
+/** From the driver's seat. On foot the points answer E. */
+void UAusterityLife::OnUseKey() { if (Running != EMode::Off && !State()->HasPanel() && StoryWorld::IsDriving(this)) Sunday.Use(); }
 void UAusterityLife::OnRadioKey() { if (Running != EMode::Off && !StoryWorld::IsDriving(this)) ToggleRadio(); }
 
 void UAusterityLife::OnRequest(const FAusterityEvent& Event)
@@ -587,6 +605,8 @@ FName UAusterityLife::Outfit() const
 
 void UAusterityLife::TrackPlace(FName Id, const FVector& At)
 {
+	UAusterityPlan::Get(this)->Track(NAME_None);
+	UAusterityNight::Get(this)->Track(NAME_None);
 	PinId = Id;
 	PinAt = At;
 	UAusterityEvents::Send(this, TEXT("map.pin"), Id, 1, At);
@@ -688,6 +708,7 @@ void UAusterityLife::OpenBus()
 /** X: put away whatever is going on, from the shift to the place in line. */
 void UAusterityLife::Cancel()
 {
+	if (Sunday.Phase() != FLifeSunday::EPhase::None) return Sunday.Stop();
 	Approach.Reset();
 	if (Shift)
 	{
