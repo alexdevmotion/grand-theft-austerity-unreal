@@ -9,7 +9,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | 18 people on one 53-bone skeleton with clothes, hair and hats, four levels of detail | `src/models/people` | playable | Stage `lineup` and `faces` |
 | 105 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
 | Walk, run, sprint, steps, vault, climb, jump, wade | `src/locomotion.ts` | playable | Test `Austerity.People.Walk`, stage `player` |
-| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. His lashes showed as dark quills when he ran in first person. The fix has no picture yet |
+| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. His own lashes stood in his view when he ran. Hiding the body that throws his shadow did not help, a picture showed them again. That body has no lashes since, which no picture has confirmed yet |
 | Combinations, heavy blows, guard, parry, counter, dodge | `src/action.ts` | playable | Tests `Austerity.People.Fight` and `Blows`, stage `fight` |
 | Pulse, Scatter, Arc, spanner, signal pistol | `src/combat/arsenal.ts`, `signal.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
 | Health, recovery, going down and getting up | `src/action.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
@@ -38,8 +38,13 @@ Night of 25 December 2026, 1600×900, editor build in game mode, other work runn
 | `fight` | 11 of 11: three blows hurt, the officer stays down, a timely guard parries, a held one blocks most, Ilie goes down and gets up, the medals hear all five feats | The arm points where he aims, tracers and the arc meet the target, nobody bleeds |
 | `clothes` | 8 of 8: seven outfits and back to the courier | Every outfit sits well. The pictures cut off head and feet, the framing is wider since |
 | `car` | 4 of 4: in at the left door, out on foot again, stands on the ground, takes an occupied car | Boarding, the right door and pulling the driver out are readable |
-| `lineup` and `faces` | No checks, pictures only | 18 people of one kind, natural eyes and hairlines. Brown slits under the chins of Anton, Nicu, Tata, the commuter and the worker, from the neck piece pulling the lip edge along |
+| `lineup` and `faces` | No checks, pictures only | 18 people of one kind, natural eyes and hairlines. Brown slits under the chins of Anton, Nicu, Tata, the commuter and the worker, from the neck piece pulling the lip edge along. Closed since: the portraits of 06:55 show Nicu, Tata, the commuter and the worker without them, Anton only in Blender |
 | `town` | 2 of 2, 72 passers-by and 85 people in all | Pavements, stops and stalls are alive. The people on balconies stand in the air: that run had an older copy of the map without those blocks. Two cameras stood behind a sign and a desk |
+
+Changed after these runs and seen only in Blender or in a portrait:
+
+- The eleven light copies for the crowd have new sheets: hair without black patches, solid beards, brows that blend into the skin, no lining of the mouth outside the chin.
+- Alex's photo camera hangs on the chest. It had a joint of its own beside the skeleton, which made the engine complain at every start. Alex has been seen standing, not walking.
 
 What the crowd costs, from the same view with everybody, with nobody and with everybody again:
 
