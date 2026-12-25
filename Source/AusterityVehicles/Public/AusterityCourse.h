@@ -78,6 +78,8 @@ public:
 	 */
 	static void StartFromCommandLine(UWorld& World);
 	FTransform StartOf(const FString& Section) const;
+	/** The yard lies where the city has pavements. A measured run must not meet a passer-by. */
+	static void KeepPeopleOut();
 
 private:
 	struct FTapeKey { double Time; FAusterityDriveInput Input; };

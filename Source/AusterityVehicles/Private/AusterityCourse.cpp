@@ -4,6 +4,7 @@
 #include "AusterityData.h"
 #include "AusterityEvents.h"
 #include "AusterityLog.h"
+#include "AusterityState.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -13,6 +14,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
@@ -290,6 +292,7 @@ void AAusterityCourse::StartFromCommandLine(UWorld& World)
 	for (const FString& Style : List(TEXT("CourseCars="), TEXT("0"))) Styles.Add(FCString::Atoi(*Style));
 	const TArray<FString> Weather = List(TEXT("CourseWeather="), TEXT("dry")), Only = List(TEXT("CourseOnly="), TEXT(""));
 	AAusterityCourse* Course = World.SpawnActor<AAusterityCourse>();
+	KeepPeopleOut();
 	FParse::Value(Line, TEXT("CourseShots="), Course->ShotEvery);
 	// Subsystems wake before actors. Wait for the yard to be built.
 	World.GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(Course, [=]
@@ -326,12 +329,23 @@ void AAusterityCourse::Run(const TArray<int32>& Styles, const TArray<FString>& W
 	}
 }
 
+void AAusterityCourse::KeepPeopleOut()
+{
+	if (IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"))) Crowd->Set(0, ECVF_SetByCode);
+}
+
 void AAusterityCourse::Begin(const FRun& Run)
 {
 	const FObject& Section = Run.Section;
 	UAusterityVehicleWorld* World = UAusterityVehicleWorld::Get(this);
 	const bool bWet = Run.Weather == TEXT("wet");
 	World->FilmOverride = FMath::Max(Number(Section, TEXT("film")), bWet ? 0.0011 : 0.0);
+	if (UAusterityState* State = UAusterityState::Get(this))
+	{
+		// Noon under this yard's own sun. In the wet the wipers run.
+		State->Clock = 12;
+		State->Rain = bWet ? 0.4f : 0;
+	}
 	if (Car) Car->Destroy();
 	const FTransform Start = StartOf(Section->GetStringField(TEXT("id")));
 	Car = World->SpawnCar(Run.Style, Start);
@@ -502,7 +516,8 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 	else if (Kind == TEXT("hill"))
 	{
 		const int32 Gear = int32(Number(Run.Section, TEXT("gear"), 1));
-		if (Frame.Gear < Gear && Phase < Gear + 1) { Out.Shift = Phase++ % 2 == 0 || Frame.Gear < Gear ? 1 : 0; }
+		// One gear at a time. The lever ignores a second push while it is still moving.
+		if (Frame.Gear < Gear && Clock >= Settle) Out.Shift = 1, Settle = Clock + 0.7;
 		if (Clock < 3) Out.Brake = 1;
 		else
 		{

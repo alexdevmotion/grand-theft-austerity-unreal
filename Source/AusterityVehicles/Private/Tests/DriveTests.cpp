@@ -84,6 +84,12 @@ namespace
 				if (Until && Until()) return;
 			}
 		}
+		/** The last notice on the screen. */
+		FString Told() const
+		{
+			const int32 Last = Heard.FindLastByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("toast"); });
+			return Last == INDEX_NONE ? FString() : Heard[Last].Text;
+		}
 		int32 Count(FName Name) const
 		{
 			return Heard.FilterByPredicate([Name](const FAusterityEvent& Event) { return Event.Name == Name; }).Num();
@@ -158,7 +164,7 @@ bool FDriveBoardTest::RunTest(const FString&)
 	const float Took = Yard.Follow(Car, Ilie, 8, &Phases);
 	TestTrue(FString::Printf(TEXT("At the wheel after %.1f s"), Took), Took > 1 && Took < 6);
 	TestEqual(TEXT("Walked, then entered"), Phases, TArray<EAusterityBoarding>{EAusterityBoarding::Walking, EAusterityBoarding::Entering});
-	TestTrue(TEXT("Ilie is the driver"), Car->DriverActor() == Ilie);
+	TestTrue(FString::Printf(TEXT("Ilie is the driver. Told: \"%s\""), *Yard.Told()), Car->DriverActor() == Ilie);
 	TestEqual(TEXT("The door opened once"), Yard.Heard.FilterByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("vehicle.door") && Event.Value > 0; }).Num(), 1);
 	Yard.Tick(1);
 	TestTrue(TEXT("and shut"), Car->DoorOpen(-1) == 0 && Car->DoorOpen(1) == 0);

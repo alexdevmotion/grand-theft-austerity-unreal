@@ -112,6 +112,7 @@ void AAusterityStockTrial::StartFromCommandLine(UWorld& World)
 	AAusterityStockTrial* Trial = World.SpawnActor<AAusterityStockTrial>();
 	Trial->Folder = Folder;
 	Trial->Yard = World.SpawnActor<AAusterityCourse>();
+	AAusterityCourse::KeepPeopleOut();
 	World.GetTimerManager().SetTimerForNextTick(Trial, &AAusterityStockTrial::Begin);
 }
 
@@ -122,7 +123,12 @@ void AAusterityStockTrial::Begin()
 	Ours = nullptr;
 	Stock = nullptr;
 	const FTransform Place = Yard->StartOf(Places[Test]);
-	if (bStock) Stock = GetWorld()->SpawnActor<AAusterityStockCar>(Place.GetLocation() + FVector(0, 0, 6), Place.Rotator());
+	if (bStock)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Stock = GetWorld()->SpawnActor<AAusterityStockCar>(Place.GetLocation() + FVector(0, 0, 6), Place.Rotator(), Params);
+	}
 	else
 	{
 		Ours = UAusterityVehicleWorld::Get(this)->SpawnCar(0, Place);
@@ -151,7 +157,7 @@ void AAusterityStockTrial::Tick(float Dt)
 	if (T > 0)
 	{
 		const double Pace = Test == 0 || Test == 3 ? 50 : Test == 1 ? 60 : 30;
-		Throttle = FMath::Clamp((Pace + 1 - Kmh) * 0.25, 0.0, 1.0);
+		Throttle = FMath::Clamp((Pace + (Mark < 0 ? 4 : 1) - Kmh) * 0.25, 0.0, 1.0);
 		if (Test == 0 || Test == 3)
 		{
 			const bool bThere = Test == 0 ? Kmh >= Pace : FVector::Dist2D(Pose.GetLocation(), Yard->StartOf(Places[Test]).GetLocation()) > 24000;

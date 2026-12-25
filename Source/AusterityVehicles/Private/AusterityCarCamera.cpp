@@ -129,7 +129,7 @@ void UAusterityCarCamera::Chase(const AAusterityCar& Car, float Dt, FMinimalView
 
 	Out.Location = Pivot + Back * Reach + Shake.Value;
 	const double Side = FMath::Abs(FMath::UnwindDegrees(Turned)) < 60 ? 1 : 0;
-	Out.Rotation = FRotator(Arm.Pitch + 3.5 - (Want - Reach) * 0.02, Arm.Yaw + Lead * Side, FMath::Clamp(-Lead * 0.05, -1.0, 1.0) * Movement);
+	Out.Rotation = FRotator(Arm.Pitch + 2.2 - (Want - Reach) * 0.02, Arm.Yaw + Lead * Side, FMath::Clamp(-Lead * 0.05, -1.0, 1.0) * Movement);
 	Out.FOV = FieldOfView + 9 * Fast;
 }
 

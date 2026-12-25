@@ -49,7 +49,7 @@ void UAusterityCarMirrors::Make(AAusterityCar& Car)
 		Pane->SetCastShadow(false);
 		Pane->RegisterComponent();
 		// Left and right swap: that is what makes it a mirror and not a window.
-		Pane->CreateMeshSection(0, {-W + H, W + H, W - H, -W - H}, {0, 1, 2, 0, 2, 3}, {Out, Out, Out, Out},
+		Pane->CreateMeshSection(0, {-W + H, W + H, W - H, -W - H}, {0, 2, 1, 0, 3, 2}, {Out, Out, Out, Out},
 			{FVector2D(1, 0), FVector2D(0, 0), FVector2D(0, 1), FVector2D(1, 1)}, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
 
 		const float Shape = Mirror.Width / Mirror.Height;
