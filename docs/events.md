@@ -89,6 +89,9 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
 | `story.riser` | Who signed the repair: `anica`, `ilie`, `block` | 3 | In 1989 the riser of Scara B has been repaired, or in 2039 the old elbow got its quarter turn. |
 | `story.after` | `bath` `laundry` `tap` `bank` `argument` | Visits so far | The player looked at something the ending has left behind. |
+| `story.trail` | A manhole (`plant` `victoriei` `ministry` `magheru` `dorobanti` `pool` `obor` `scara-b`), `book`, `copied`, `eased` | Degrees at Scara B | The player read a gauge or the valve book of the heating network, or eased the valve. |
+| `story.city` | `asked` `seated` `home` `gone`, `through`, `cut` `power` `stairs` | Seconds the power stays off for `cut`, crossings so far for `through` | The neighbour with a lift to the TV tower, the staircase during the broadcast and the power cut after it. |
+| `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
@@ -100,7 +103,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `life.open` | `bag`, `bus` | | A menu or the map opens the bag or the bus ticket. |
 | `life.travel` | A stop's `key` in `stops` in `Data/story/life.json` | | The map asks for the bus. Story says why when it cannot come. |
 | `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
-| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. The campaign sends `life.blackout` too, from the end of the broadcast until the console. |
 | `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
 | `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
 | `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |

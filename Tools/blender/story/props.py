@@ -764,9 +764,75 @@ def candles():
     return p.bake()
 
 
+def garage():
+    """Nea Fănică's yard. The ramp has its origin on the ground under the wheel and slopes towards +z, behind the car. The cap looks towards +z."""
+    p = Prop('SM_CarRamp')
+    slope = math.degrees(math.atan2(.2, .8))
+    p.box((0, .191, 0), (.32, .018, .46), 'Rust', .003)
+    p.box((0, .232, -.235), (.32, .1, .02), 'Rust', .004)
+    p.box((0, .092, .62), (.32, .016, .826), 'Rust', .003, (slope, 0, 0))
+    for side in (-1, 1):
+        p.box((side * .17, .19, 0), (.022, .05, .48), 'Red', .004)
+        p.box((side * .17, .1, .62), (.022, .05, .826), 'Red', .004, (slope, 0, 0))
+        for z in (-.2, .2):
+            p.box((side * .15, .09, z), (.04, .18, .04), 'Red', .004)
+        p.box((side * .15, .02, 0), (.03, .03, .42), 'Red', .003)
+        p.rod((side * .15, .03, -.18), (side * .15, .17, .18), .01, 'Red', 10)
+    p.box((0, .02, -.2), (.3, .03, .03), 'Red', .003)
+    p.box((0, .02, .2), (.3, .03, .03), 'Red', .003)
+    for i in range(9):
+        z = .28 + i * .085
+        p.box((0, .2 - (z - .22) * .25 + .008, z), (.29, .012, .014), 'Steel', .002, (slope, 0, 0))
+    for i in range(4):
+        p.box((0, .204, -.13 + i * .09), (.29, .01, .014), 'Steel', .002)
+    p.bake()
+
+    p = Prop('SM_RedCap')
+    p.turned((0, 0, 0), (0, 0, .042), [(0, .178), (.25, .182), (.45, .168), (.62, .12), (.8, .112), (1, .062)], 'Red', 48)
+    p.ring((0, 0, .013), .166, .004, 'Cream', 'z', steps=48, sides=8)
+    for i in range(8):
+        t = i * math.tau / 8
+        p.box((math.cos(t) * .143, math.sin(t) * .143, .0235), (.036, .015, .006), 'Black', .002, (0, 0, math.degrees(t)))
+    p.text('F', (0, 0, .042), .07, 'Cream', '+z', .0015)
+    p.bake()
+
+    def tyre(p, at, axis, rim):
+        p.ring(at, .235, .068, 'Black', axis, steps=44, sides=14)
+        p.ring(at, .262, .058, 'Black', axis, steps=44, sides=10)
+        out = {'y': (0, 1, 0), 'z': (0, 0, 1)}[axis]
+        a, b = (tuple(at[i] + out[i] * d for i in range(3)) for d in (-.05, .05))
+        if rim:
+            p.turned(a, b, [(0, .172), (.1, .178), (.25, .16), (.75, .16), (.9, .178), (1, .172)], 'Steel', 32)
+
+    p = Prop('SM_TyreStand')
+    # A board on two legs, painted by hand.
+    p.box((-.42, .52, .1), (.7, .92, .022), 'Navy', .004, (-9, 0, 0))
+    p.box((-.42, .52, -.14), (.7, .92, .022), 'Wood', .004, (9, 0, 0))
+    for y in (.08, .96):
+        p.box((-.42, y, .1 - (y - .52) * .158 + .004), (.72, .035, .03), 'Wood', .004, (-9, 0, 0))
+    face = lambda y: .1 - (y - .52) * .158 + .0135
+    for words, y, tall, paint in (('VULCANIZARE', .84, .078, 'White'), ('la nea Fănică', .7, .06, 'Cream'), ('PETIC LA CALD', .52, .05, 'White'), ('FRÂNE · RAMPE', .41, .05, 'White'), ('claxonați', .25, .045, 'Cream')):
+        p.text(words, (-.42, y, face(y)), tall, paint, '+z', .001)
+    p.box((-.42, .615, face(.615)), (.5, .006, .002), 'White', 0, (-9, 0, 0))
+    # Three tyres that have seen the country, and one that leans.
+    for i, (dx, dz) in enumerate(((0, 0), (.02, -.015), (-.015, .02))):
+        tyre(p, (.38 + dx, .07 + i * .125, -.02 + dz), 'y', i == 2)
+    tyre(p, (.79, .3, .06), 'z', True)
+    # The toolbox, open, with a cross spanner over the edge.
+    p.box((.28, .06, .5), (.44, .02, .22), 'Red', .003)
+    for side in (-1, 1):
+        p.box((.28, .11, .5 + side * .105), (.44, .12, .012), 'Red', .003)
+        p.box((.28 + side * .215, .11, .5), (.012, .12, .22), 'Red', .003)
+    p.rod((.12, .19, .5), (.46, .21, .47), .011, 'Steel', 12)
+    p.rod((.29, .2, .36), (.29, .2, .64), .011, 'Steel', 12)
+    for i in range(5):
+        p.rod((.13 + i * .06, .085, .43), (.15 + i * .06, .1 + i % 2 * .02, .57), .008 + i % 3 * .003, 'Steel', 10)
+    return p.bake()
+
+
 for item in list(bpy.data.objects):
     bpy.data.objects.remove(item)
-rack(), meter(), shutter(), wheels(), hatch(), signs(), relay(), bath(), pail(), standpipe(), heating(), candles()
+rack(), meter(), shutter(), wheels(), hatch(), signs(), relay(), bath(), pail(), standpipe(), heating(), candles(), garage()
 made = [o for o in bpy.data.objects if o.name.startswith('SM_')]
 os.makedirs(OUT, exist_ok=True)
 for o in bpy.data.objects:
@@ -794,7 +860,7 @@ if PREVIEW:
     scene.collection.objects.link(eye)
     scene.camera = eye
     eye.data.lens = 50
-    front = lambda name: (-.35, .25, 1) if name.startswith(('SM_Riser', 'SM_Post')) else (1, .3, .5) if name.startswith(('SM_Laundry', 'SM_Notice')) else (-.35, .85, -1) if name == 'SM_WaterMeter' else (.2, .9, .6) if name.startswith(('SM_Man', 'SM_Wet', 'SM_Frost', 'SM_Street')) else (-.3, .35, 1) if name.startswith(('SM_Gauge', 'SM_Valve', 'SM_Candle', 'SM_Stair', 'SM_Fuse')) else (-1, .45, -.55)
+    front = lambda name: (-.35, .25, 1) if name.startswith(('SM_Riser', 'SM_Post')) else (1, .3, .5) if name.startswith(('SM_Laundry', 'SM_Notice')) else (-.35, .85, -1) if name == 'SM_WaterMeter' else (.2, .9, .6) if name.startswith(('SM_CarRamp', 'SM_Man', 'SM_Wet', 'SM_Frost', 'SM_Street')) else (-.3, .35, 1) if name.startswith(('SM_Red', 'SM_Tyre', 'SM_Gauge', 'SM_Valve', 'SM_Candle', 'SM_Stair', 'SM_Fuse')) else (-1, .45, -.55)
     for o in made:
         for other in made:
             other.hide_render = other is not o
