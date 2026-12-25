@@ -338,6 +338,27 @@ bool FDriveInterruptTest::RunTest(const FString&)
 	TestTrue(TEXT("and Ilie stands outside"), Ilie->GetActorLocation().Y < -90 && Ilie->GetActorEnableCollision());
 	Yard.Tick(1);
 	TestEqual(TEXT("with the door shut"), Car->DoorOpen(-1), 0.f);
+
+	// The Miliția waits at the driver's door, or gets there while it opens. One leaves by the other.
+	for (const bool bLate : {false, true})
+	{
+		const FVector Spot(3000, bLate ? 3000 : 0, 0);
+		AAusterityCar* Held = Yard.Car(0, Spot);
+		ADefaultPawn* Vera = Yard.Walker(Spot + FVector(0, -900, 0));
+		Held->TakeSeat(Vera);
+		ADefaultPawn* Officer = Yard.Walker(Spot + FVector(30, bLate ? -700 : -150, 0));
+		Yard.Tick(1);
+		TestTrue(TEXT("Leaving begins"), Held->BeginLeaving(Vera));
+		if (bLate)
+		{
+			Yard.Follow(Held, Vera, 0.2f);
+			TestEqual(TEXT("by the driver's door"), Held->BoardingPose(Vera, Pose) ? Pose.Side : 0, -1);
+			Officer->SetActorLocation(Spot + FVector(30, -150, 40));
+		}
+		TestTrue(TEXT("Out of the car"), Yard.Follow(Held, Vera, 5) > 0.5f);
+		TestTrue(FString::Printf(TEXT("on the side without the officer, late %d, told \"%s\", at %s"), bLate, *Yard.Told(), *(Vera->GetActorLocation() - Spot).ToCompactString()),
+			Held->DriverActor() == nullptr && Vera->GetActorLocation().Y > Spot.Y + 90);
+	}
 	return true;
 }
 
