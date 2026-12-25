@@ -8,7 +8,10 @@
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "austerity_sim.h"
 
 namespace
@@ -31,14 +34,13 @@ void UAusterityCarBody::Clear()
 	Parts.Reset();
 	Paints.Reset();
 	Beams.Reset();
-	BlinkL.Reset();
-	BlinkR.Reset();
+	Hanging = Bumpers[0] = Bumpers[1] = NAME_None;
 	Fragile.Reset();
 	HeadBits[0] = HeadBits[1] = 0;
 	Shown.Reset();
 }
 
-UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At, int32 Blinks)
+UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At)
 {
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(&Car, MakeUniqueObjectName(&Car, UStaticMeshComponent::StaticClass(), Name), RF_Transient);
 	Part->SetMobility(EComponentMobility::Movable);
@@ -54,13 +56,6 @@ UStaticMeshComponent* UAusterityCarBody::AddPart(AAusterityCar& Car, FName Name,
 	{
 		UMaterialInterface* Source = Part->GetMaterial(Slot);
 		if (!Source) continue;
-		if (Blinks)
-		{
-			UMaterialInstanceDynamic* Lens = UMaterialInstanceDynamic::Create(Source, &Car);
-			Part->SetMaterial(Slot, Lens);
-			(Blinks < 0 ? BlinkL : BlinkR).Add(Lens);
-			continue;
-		}
 		TObjectPtr<UMaterialInstanceDynamic>& Paint = Paints.FindOrAdd(Source);
 		if (!Paint) Paint = UMaterialInstanceDynamic::Create(Source, &Car);
 		Part->SetMaterial(Slot, Paint);
@@ -104,14 +99,21 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 				for (const FAusterityCarMeshes::FPart& Other : Meshes->Parts)
 					if (Other.Name == Part->Parent) At -= Other.Pivot;
 			}
-			AddPart(Car, Part->Name, Mesh, Parent, At, Part->Name.ToString().Contains(TEXT("Indicator")) ? (Part->Pivot.Y < 0 ? -1 : 1) : 0);
+			AddPart(Car, Part->Name, Mesh, Parent, At);
+			if (Part->bSwing || Part->Name == TEXT("Pendant")) Hanging = Part->Name;
+			if (Part->bDetach || Part->Group == TEXT("bumper"))
+			{
+				const int32 End = Part->Pivot.X + Part->Bounds.GetCenter().X > 0 ? 0 : 1;
+				Bumpers[End] = Part->Name;
+				BumperBox[End] = Part->Bounds.ShiftBy(Part->Pivot);
+			}
 		}
 		int32 Lamp = 0, Pane = 0;
 		for (const FAusterityCarMeshes::FPart& Piece : Meshes->Parts)
 		{
 			const bool bLamp = Piece.Group == TEXT("lamp"), bGlass = Piece.Group == TEXT("glass");
 			if (!bLamp && !bGlass) continue;
-			const int32 Bit = 1 << FMath::Min(bLamp ? Lamp++ : Pane++, 30);
+			const int32 Bit = 1 << FMath::Min(bLamp ? Lamp++ : Pane++, 28);
 			if (!Piece.bBreakable) continue;
 			const FVector Centre = Piece.Pivot + (Piece.Bounds.IsValid ? Piece.Bounds.GetCenter() : FVector::ZeroVector);
 			Fragile.Add({Piece.Name, Centre, Bit, bLamp});
@@ -186,6 +188,11 @@ void UAusterityCarBody::Tell(FName Parameter, float Value)
 		if (Paint.Value) Paint.Value->SetScalarParameterValue(Parameter, Value);
 }
 
+FName UAusterityCarBody::WheelName(int32 Index) const
+{
+	return Meshes && !bStandIn && Meshes->Wheels.IsValidIndex(Index) ? Meshes->Wheels[Index].Part : WheelNames[Index];
+}
+
 void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 {
 	const FAusterityCarFrame& Frame = Car.Frame();
@@ -194,8 +201,7 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 
 	for (int32 Index = 0; Index < Frame.WheelCount; ++Index)
 	{
-		const FName Name = Meshes && !bStandIn && Meshes->Wheels.IsValidIndex(Index) ? Meshes->Wheels[Index].Part : WheelNames[Index];
-		UStaticMeshComponent* Wheel = Part(Name);
+		UStaticMeshComponent* Wheel = Part(WheelName(Index));
 		if (!Wheel) continue;
 		const FAusterityWheelFrame& At = Frame.Wheels[Index];
 		const float Rise = (At.Compression - RestCompression[Index]) * 100;
@@ -222,6 +228,42 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 			const float Lock = Frame.Steer * P.steer_lock * FMath::Min(P.steer_ratio, 13.0);
 			Rim->SetRelativeRotation(FQuat(Meshes->Steering.Axis, Lock));
 		}
+		const auto Press = [this](const FAusterityCarMeshes::FTurn& Pedal, float Amount)
+		{
+			if (UStaticMeshComponent* Seen = Part(Pedal.Part)) Seen->SetRelativeRotation(FQuat(Pedal.Axis, Pedal.Sweep * Amount));
+		};
+		const bool bDrives = Car.VehicleStatus().Driver != EAusterityDriver::Nobody;
+		ClutchFoot = FMath::FInterpTo(ClutchFoot, bDrives && (Frame.bShifting || Frame.Clutch < 0.35f) ? 1 : 0, Dt, 16);
+		Press(Meshes->Clutch, ClutchFoot);
+		Press(Meshes->Brake, FMath::Pow(Frame.Brake, 0.7f));
+		Press(Meshes->Throttle, Frame.Throttle);
+		Press(Meshes->Handbrake, Car.IsHandbrakeOn() ? 1 : 0);
+		if (UStaticMeshComponent* Lever = Part(Meshes->Lever))
+		{
+			// The usual gate: odd gears forward, even gears back, reverse in a plane of its own on the far left.
+			FVector2D To = FVector2D::ZeroVector;
+			const int32 Planes = (Meshes->LeverGears + 1) / 2;
+			if (Frame.Gear > 0) To = FVector2D(Frame.Gear % 2 ? -1 : 1, Planes > 1 ? -1.0 + 2.0 * ((Frame.Gear - 1) / 2) / (Planes - 1) : 0.0);
+			else if (Frame.Gear < 0) To = FVector2D(1, -1.7);
+			// Out of one gear, across, into the next.
+			const double Move = 9.0 * Dt;
+			if (FMath::Abs(Stick.Y - To.Y) > 0.12 && FMath::Abs(Stick.X) > 0.12) Stick.X = FMath::FInterpConstantTo(Stick.X, 0, Move, 1);
+			else if (FMath::Abs(Stick.Y - To.Y) > 0.01) Stick.Y = FMath::FInterpConstantTo(Stick.Y, To.Y, Move, 1);
+			else Stick.X = FMath::FInterpConstantTo(Stick.X, To.X, Move, 1);
+			const float Rattle = 0.012f * FMath::Sin(Frame.Time * 83) * FMath::Clamp(Frame.EngineLoad + 0.3f, 0.f, 1.f) * (Frame.bEngineOn ? 1 : 0);
+			Lever->SetRelativeRotation(FQuat(FVector::ForwardVector, -Stick.Y * Meshes->LeverAcross * 0.5f)
+				* FQuat(FVector::RightVector, -(Stick.X * Meshes->LeverAlong * 0.5f + Rattle)));
+		}
+		if (UStaticMeshComponent* Pendant = Part(Hanging))
+		{
+			const float Down = FMath::Max(4.f, Frame.Felt.Z);
+			Dangle.Follow(FVector(FMath::Clamp(FMath::Atan2(Frame.Felt.X, Down), -0.9f, 0.9f), FMath::Clamp(FMath::Atan2(Frame.Felt.Y, Down), -0.9f, 0.9f), 0), 1.7, 0.09, Dt);
+			Pendant->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dangle.Value.Y) * FQuat(FVector::RightVector, Dangle.Value.X));
+		}
+		// What is tied to the roof leans after the car does.
+		if (UStaticMeshComponent* Load = Part(TEXT("RoofLoad")))
+			Load->SetRelativeRotation(FQuat(FVector::ForwardVector, FMath::Clamp(Frame.CargoY, -9.f, 9.f) * 0.0055f)
+				* FQuat(FVector::RightVector, FMath::Clamp(-Frame.CargoX, -9.f, 9.f) * 0.0045f));
 		// Cheap clocks: a hand on a hair spring that lags and trembles a little.
 		auto Hand = [Dt](float& Value, float& Rate, float Goal)
 		{
@@ -266,15 +308,10 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 	}
 	else BlinkPhase = 0;
 	const float Blink = Car.Indicator != EAusterityIndicator::Off && BlinkPhase < 0.5f ? 1 : 0;
-	const auto Signal = [this](const TArray<TObjectPtr<UMaterialInstanceDynamic>>& Lenses, const TCHAR* Key, float Value)
-	{
-		float& Last = Shown.FindOrAdd(Key, -1000);
-		if (Last == Value) return;
-		Last = Value;
-		for (UMaterialInstanceDynamic* Lens : Lenses) Lens->SetScalarParameterValue(TEXT("Indicator"), Value);
-	};
-	Signal(BlinkL, TEXT("BlinkL"), Car.Indicator != EAusterityIndicator::Right ? Blink : 0);
-	Signal(BlinkR, TEXT("BlinkR"), Car.Indicator != EAusterityIndicator::Left ? Blink : 0);
+	Tell(TEXT("IndicatorLeft"), Car.Indicator != EAusterityIndicator::Right ? Blink : 0);
+	Tell(TEXT("IndicatorRight"), Car.Indicator != EAusterityIndicator::Left ? Blink : 0);
+	if (Car.bSiren) BeaconPhase = FMath::Fmod(BeaconPhase + Dt * 2.1f, 1.f);
+	Tell(TEXT("Beacon"), Car.bSiren ? 0.15f + 0.85f * FMath::Pow(FMath::Max(0.f, FMath::Cos(2 * PI * BeaconPhase)), 6) : 0);
 	Tell(TEXT("Mist"), Car.Mist);
 	const bool bLit = Glow > 0.05f;
 	for (int32 Side = 0; Side < Beams.Num(); ++Side)
@@ -301,7 +338,53 @@ void UAusterityCarBody::Crumple(AAusterityCar& Car, const FVector& Where, const 
 		Gone |= Piece.Bit;
 		UAusterityEvents::Send(&Car, TEXT("break"), TEXT("glass"), 2 + Amount * 10, Car.GetActorTransform().TransformPosition(Piece.Centre), &Car);
 	}
+	for (int32 End = 0; End < 2; ++End)
+	{
+		// The far end of a hard blow takes the bumper with it.
+		const int32 Bit = 1 << (30 - End);
+		if (Bumpers[End].IsNone() || (Car.Damage.LampsOut & Bit) || Amount < 0.42f || (End == 0) != (Where.X > 0)) continue;
+		if (FMath::Abs(Where.X) < BumperBox[End].GetCenter().GetAbs().X - 70) continue;
+		Car.Damage.LampsOut |= Bit;
+		Drop(Car, Bumpers[End], BumperBox[End], Push);
+	}
 	ShowDamage(Car);
+}
+
+/** Leave a part behind on the road. */
+void UAusterityCarBody::Drop(AAusterityCar& Car, FName Name, const FBox& Box, const FVector& Push)
+{
+	UStaticMeshComponent* Seen = Part(Name);
+	if (!Seen || !Seen->IsVisible()) return;
+	AStaticMeshActor* Loose = Car.GetWorld()->SpawnActor<AStaticMeshActor>(Seen->GetComponentLocation(), Seen->GetComponentRotation());
+	if (!Loose) return;
+	Loose->SetLifeSpan(45);
+	Loose->SetActorEnableCollision(false);
+	UStaticMeshComponent* Mesh = Loose->GetStaticMeshComponent();
+	Mesh->SetMobility(EComponentMobility::Movable);
+	Mesh->SetStaticMesh(Seen->GetStaticMesh());
+	for (int32 Slot = 0; Slot < Seen->GetNumMaterials(); ++Slot) Mesh->SetMaterial(Slot, Seen->GetMaterial(Slot));
+	if (Mesh->GetBodySetup() && Mesh->GetBodySetup()->AggGeom.GetElementCount() > 0)
+	{
+		Loose->SetActorEnableCollision(true);
+		Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
+		Mesh->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+		Mesh->SetSimulatePhysics(true);
+		Mesh->SetMassOverrideInKg(NAME_None, 9);
+		Mesh->SetPhysicsLinearVelocity(Car.GetVelocity() + Car.GetActorTransform().TransformVectorNoScale(-Push * 220 + FVector(0, 0, 160)));
+		Mesh->SetPhysicsAngularVelocityInDegrees(FVector(40, 160, 90));
+	}
+	else Loose->Destroy();
+}
+
+void UAusterityCarBody::OpenPanel(FName Name, float Open)
+{
+	if (!Meshes) return;
+	for (const FAusterityCarMeshes::FDoor& Door : Meshes->RearDoors)
+		if (Door.Part == Name)
+			if (UStaticMeshComponent* Panel = Part(Name)) Panel->SetRelativeRotation(FQuat(Door.Axis, Door.Open * Open));
+	for (const FAusterityCarMeshes::FPart& Piece : Meshes->Parts)
+		if (Piece.Name == Name && Piece.Group == TEXT("panel"))
+			if (UStaticMeshComponent* Panel = Part(Name)) Panel->SetRelativeRotation(FQuat(Piece.Axis, Piece.Open * Open));
 }
 
 void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
@@ -315,4 +398,8 @@ void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
 	Tell(TEXT("Damage"), D.Worst());
 	for (const FFragile& Piece : Fragile)
 		if (UStaticMeshComponent* Seen = Part(Piece.Part)) Seen->SetVisibility(!((Piece.bLamp ? D.LampsOut : D.GlassOut) & Piece.Bit));
+	for (int32 End = 0; End < 2; ++End)
+		if (UStaticMeshComponent* Seen = Part(Bumpers[End])) Seen->SetVisibility(!(D.LampsOut & (1 << (30 - End))), true);
+	for (int32 Index = 0; Index < FAusterityCarFrame::MaxWheels; ++Index)
+		if (UStaticMeshComponent* Seen = Part(WheelName(Index))) Seen->SetVisibility(!(D.LostWheels & (1 << Index)), true);
 }
