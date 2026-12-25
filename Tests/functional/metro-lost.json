@@ -6,7 +6,7 @@
   {"money": 20},
   {"event": {"name": "metro.enter", "value": 0}},
   {"expect": {"heard": {"name": "acoustics", "id": "hall"}}, "within": 6, "because": "he stands at Piața Unirii"},
-  {"wait": 1.5},
+  {"wait": 2.5},
   {"walk": {"path": [[-42.7, 1027.7], [-42.7, 1019.2], [-43.9, 1017.9]], "radius": 1.0}, "seconds": 15},
   {"wait": 0.6},
   {"shot": "bench"},

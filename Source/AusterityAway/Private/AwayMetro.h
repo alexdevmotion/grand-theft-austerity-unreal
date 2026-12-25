@@ -77,6 +77,10 @@ private:
 	void Rise(ACharacter& Body);
 	void Out();
 	void End();
+	/** Nobody stays under the world: after a second without a floor he stands where he last stood. */
+	void Catch(float Dt);
+	FVector Safe = FVector::ZeroVector;
+	float Under = 0;
 	void ShowBoard();
 	void ShowLost(ACharacter* Body);
 	void Speak(FName Cue, int32 Priority);

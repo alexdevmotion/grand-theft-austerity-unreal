@@ -71,6 +71,10 @@ if [ -z "$verify" ]; then
     -AdditionalCookerOptions="-ini:Engine:[DevOptions.Shaders]:ShaderCompilerCoreCountThreshold=999,[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=$idle" \
     "${iterate[@]}" > "$logs/uat.log" 2>&1 || {
       errors "$logs/uat.log" 'Error:|error:|BUILD FAILED|ERROR:'; fail "BuildCookRun, see $logs/uat.log"; }
+  # Staging makes the build tool rewrite the include lists of the shared headers in another way, and the next compile would start from nothing. Put them back.
+  find Intermediate/Build/Mac -name '*.gch.rsp' -newer "$logs/game.log" | while read -r list; do
+    if [ -f "$list.old" ] && [ -f "${list%.rsp}" ]; then cp "$list.old" "$list"; touch -r "${list%.rsp}" "$list"; fi
+  done
   # A cook can succeed while saying that something is missing.
   grep -E 'LogCook: (Error|Warning)|LogMaterial: .*(Failed to compile|error)|LogLinker: Warning.*(Failed|Can.t find)|LogInit: Error' "$logs/uat.log" | sort -u > "$logs/cook-problems.txt" || true
   [ -s "$logs/cook-problems.txt" ] && { echo "[package] cook warnings ($(wc -l < "$logs/cook-problems.txt" | tr -d ' ')), first 10:"; head -10 "$logs/cook-problems.txt"; }
@@ -98,7 +102,7 @@ stage=$app/Contents/UE
 paks=$(find "$stage" -name '*.pak' -o -name '*.utoc' | wc -l | tr -d ' ')
 [ "$paks" -gt 0 ] || fail "no pak or IoStore container"
 : > "$logs/pak-list.txt"
-find "$stage" -name '*.pak' | while read -r pak; do
+find "$stage" -name '*.pak' -o -name '*.utoc' | while read -r pak; do
   "$UE_ROOT/Engine/Binaries/Mac/UnrealPak" "$pak" -List >> "$logs/pak-list.txt" 2>&1 || true
 done
 missing=0
@@ -106,6 +110,7 @@ while read -r file; do
   grep -qF "$file\"" "$logs/pak-list.txt" || [ -e "$stage/Austerity/$file" ] || { echo "[package] not staged: $file"; missing=$((missing + 1)); }
 done < <(find Data -type f ! -name '.*')
 [ $missing = 0 ] || fail "$missing files from Data/ are missing from the package"
+absent=$(python3 Tools/named-assets.py "$logs/pak-list.txt") || fail "the code names assets that the cook left out: $absent"
 step "contents are complete: arm64, signed, $(find Data -type f ! -name '.*' | wc -l | tr -d ' ') data files, $(du -sh "$app" | cut -f1)"
 
 if [ $launch = 1 ]; then Tools/perf/launch-check.sh "$app" || fail "launch"; fi

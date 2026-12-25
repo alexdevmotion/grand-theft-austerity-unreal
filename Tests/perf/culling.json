@@ -1,0 +1,22 @@
+{
+ "about": "What it costs to update the culling grid in step with the frame (0, the setting of the game) instead of in the background (1, the engine's default, which crashed once). Same view as lamps.json.",
+ "limit": 200,
+ "steps": [
+  {"wait": 8},
+  {"console": "Austerity.Weather wet_dusk"},
+  {"teleport": {"anchor": "story.dacia", "dx": 5, "yaw": 0}},
+  {"wait": 4},
+  {"console": "r.SceneCulling.Async.Update 0"},
+  {"segment": "background_off_1", "warmup": 2.5, "seconds": 10.5},
+  {"console": "r.SceneCulling.Async.Update 1"},
+  {"segment": "background_on_1", "warmup": 2.5, "seconds": 10.5},
+  {"console": "r.SceneCulling.Async.Update 0"},
+  {"segment": "background_off_2", "warmup": 2.5, "seconds": 10.5},
+  {"console": "r.SceneCulling.Async.Update 1"},
+  {"segment": "background_on_2", "warmup": 2.5, "seconds": 10.5},
+  {"console": "r.SceneCulling.Async.Update 0"},
+  {"segment": "background_off_3", "warmup": 2.5, "seconds": 10.5},
+  {"console": "r.SceneCulling.Async.Update 1"},
+  {"segment": "background_on_3", "warmup": 2.5, "seconds": 10.5}
+ ]
+}

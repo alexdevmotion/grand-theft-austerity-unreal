@@ -6,6 +6,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -17,10 +18,14 @@ namespace
 	}
 	/** A little less than the player's own 32, or somebody who leans on a wall has no way out. */
 	constexpr double Body = 31;
+	/** The highest step on the way to a door, centimetres. */
+	constexpr double Climb = 45;
 	/** Less than this in so many seconds is no headway, centimetres. */
 	constexpr double Headway = 40, Patience = 1.5;
 	/** After so long on foot there is time for one more way at most. */
 	constexpr double LastTry = 4.4;
+	/** The least time to get through the door, seconds. */
+	constexpr double Hurry = 0.35;
 	const FCollisionObjectQueryParams Solid(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
 		| ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Destructible));
 	const FCollisionObjectQueryParams SolidAndPeople(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
@@ -38,7 +43,7 @@ FAusterityTransfer::FAusterityTransfer(AAusterityCar& InCar, AActor* InPerson, b
 {
 	const UAusterityState* State = UAusterityState::Get(&Car);
 	const APawn* Walker = Cast<APawn>(InPerson);
-	bOwn = bEntering && !bOccupied && State && State->StoryVehicle.Get() == &Car && Walker && Walker->IsPlayerControlled();
+	bOwn = bEntering && !bOccupied && State && State->StoryVehicle.Get() == &Car && Walker && Cast<APlayerController>(Walker->GetController());
 }
 
 FTransform FAusterityTransfer::World(double X, double Y, double Z, double Yaw) const
@@ -94,11 +99,14 @@ bool FAusterityTransfer::DoorClear(int32 At, bool bCountPeople, double Slack) co
 bool FAusterityTransfer::PathFree(const FVector& From, const FVector& To) const
 {
 	const FTransform Pose = Car.GetActorTransform();
-	const auto Foot = [&](const FVector& Local) { return Pose.TransformPositionNoScale(FVector(Local.X, Local.Y, GroundUnder(Local) + 98)); };
+	const double Low = GroundUnder(From), High = GroundUnder(To);
+	// The top of a concrete barrier is no ground to walk on.
+	if (High - Low > Climb) return false;
+	const auto Foot = [&](const FVector& Local, double Ground) { return Pose.TransformPositionNoScale(FVector(Local.X, Local.Y, Ground + 98)); };
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(AusterityDoorPath), false, Person.Get());
 	Query.AddIgnoredActor(Driver.Get());
 	TArray<FHitResult> Hits;
-	Car.GetWorld()->SweepMultiByObjectType(Hits, Foot(From), Foot(To), FQuat::Identity, Solid, FCollisionShape::MakeCapsule(Body, 62), Query);
+	Car.GetWorld()->SweepMultiByObjectType(Hits, Foot(From, Low), Foot(To, High), FQuat::Identity, Solid, FCollisionShape::MakeCapsule(Body, 62), Query);
 	return !Hits.ContainsByPredicate([](const FHitResult& Hit) { return Blocks(Hit.GetComponent()); });
 }
 
@@ -212,6 +220,8 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 {
 	const double Speed = Car.GetVelocity().Size() / 100;
 	if (!Person.IsValid()) return EStep::Cancelled;
+	const double Left = Deadline - Car.GetWorld()->GetTimeSeconds();
+	if (bOwn && IsApproaching() && Left < Hurry && Speed < 1.8) return EStep::Seated;
 	const auto Give = [this](const TCHAR* Why) { Trouble = Why; return EStep::Cancelled; };
 	if (bStopping)
 	{
@@ -233,7 +243,7 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 			SinceProgress = 0;
 		}
 		else SinceProgress += Dt;
-		if (SinceProgress > Patience || (bOwn && Walked > LastTry + 2 * Patience)) return Otherwise(TEXT("Approach the door again"));
+		if (SinceProgress > Patience) return Otherwise(TEXT("Approach the door again"));
 		if (Away > (Path.Num() > 1 ? 45 : 22)) return EStep::Going;
 		if (Path.Num() == 1)
 		{
@@ -262,6 +272,7 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 	// Somebody standing in the swing stops the door. Never push them aside with it.
 	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11))
 	{
+		if (bOwn) return EStep::Seated;
 		if (bEntering) return Give(TEXT("Door blocked"));
 		// There is another door, as long as the legs are not through this one.
 		if (bTurned || T() < 0.6 || !DoorClear(-Side, true, 0)) return Give(TEXT("Exit blocked"));
@@ -270,7 +281,10 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 		Elapsed = 0;
 		return EStep::Going;
 	}
-	Elapsed += Dt / (bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16);
+	double Length = bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16;
+	// Late at the door of the own car means quick through it.
+	if (bOwn) Length = FMath::Min(Length, FMath::Max(Left, 0.05) / FMath::Max(1 - Elapsed, 0.05));
+	Elapsed += Dt / Length;
 	if (bOccupied && Pull < 1 && Elapsed >= 0.31)
 	{
 		Elapsed = 0.31;

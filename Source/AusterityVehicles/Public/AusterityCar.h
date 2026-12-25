@@ -144,6 +144,8 @@ private:
 
 	TSharedPtr<FAusterityCarSim, ESPMode::ThreadSafe> Sim;
 	TSharedPtr<class FAusterityTransfer> Transfer;
+	/** World time when the player first asked for the own car, and when last. Asking again does not start the wait again. */
+	double FirstAsked = -100, LastAsked = -100;
 	FAusterityCarFrame Shown;
 	FAusterityDriveInput Drive;
 	FAusterityDriveInput Keys;

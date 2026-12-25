@@ -1,5 +1,6 @@
 {
  "about": "A second special edition that is no faster earns the desk fee of 8 lei.",
+ "start": "free",
  "limit": 300,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

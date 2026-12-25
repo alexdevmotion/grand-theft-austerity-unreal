@@ -1,6 +1,6 @@
 # Story
 
-Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`. All 27 passed on 25 December at 06:30.
+Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`. All 27 passed on 25 December at 08:21 on the build of 5cc41f8.
 
 How much each kind of proof is worth:
 
@@ -12,12 +12,12 @@ How much each kind of proof is worth:
 | --- | --- | --- |
 | 14 stages from the bill to free play, exact lines, stars, 45 + 90 + 240 lei | headless, stage actions, in part keys | `Austerity.Story.Campaign.City`, `.Block`, `.Script`. City run at 06:18 and block run at 07:20 in Romania. Stages by keys: see below |
 | Bill, register with two wrong serials, pipes per floor, tuner, valves, final notice as panel models | headless, stage actions, keys | same, contract in `docs/panels.md`. All five panels and the notice were opened and worked with keys in the packaged game, see below |
-| 180 m escape, signal over 25 s with decay outside 55 m, three cuts on air, gate by hand or at 25 km/h, lift, both endings, relays and sharing | headless, stage actions, in part keys | same. In the city run 170 m were not enough and 181 m were, the signal fell when Ilie walked away, and the shutter held against a slow car. By keys only the 455 m of the escape and 12 s on air have been seen |
+| 180 m escape, signal over 25 s with decay outside 55 m, three cuts on air, gate by hand or at 25 km/h, lift, both endings, relays and sharing | headless, stage actions, in part keys | same. In the city run 170 m were not enough and 181 m were, the signal fell when Ilie walked away, and the shutter held against a slow car. By keys the escape, the 25 s on air, the gate both ways, the lift and the last shouts of both endings have passed |
 | A checkpoint after every stage: place, car and its damage, stars, lei, supply | headless, stage actions | `Austerity.Story.Checkpoints.Every` loads each of the 13 from disk in both endings and compares. The city run loaded every checkpoint again in Romania and compared it. The keyed runs go on from the same files after a restart |
 | Interrupted write, interrupted rename, damaged file, unreadable file, impossible values | headless only | `Austerity.Story.Checkpoints.Damaged` |
-| Detention: fine paid by the neighbours, 10 s of signal, stars the stage keeps | headless, seen by keys | `Austerity.Story.Detained`. Parked with stars after Nicu’s invoice, Ilie was arrested again and again, released on the spot and saved there. `Tests/functional/arrest.json` and `escape.json` are QA’s |
+| Detention: fine paid by the neighbours, 10 s of signal, stars the stage keeps | headless, seen by keys | `Austerity.Story.Detained`. Parked or stuck in a queue with stars, Ilie is arrested after about ten seconds, released near the spot and saved there. `Tests/functional/arrest.json` and `escape.json` are QA’s |
 | Same campaign in the real city, city ending | stage actions whole, keys in part | `-AusterityPlaythrough=city -AusterityReload -AusterityShots` passed in Romania at 06:18 on 25 December: 14 stages to free play, every checkpoint loaded again and compared, then the consequences. Listed shortcuts: teleports between the places, stars cleared when no patrol gives up within 45 s, the car brought to the neighbour and to the gate. By keys (`Tests/story/campaign-city.json`, planned by `Tests/story/campaign.py`) it has not passed in one piece |
-| Same campaign in the real city, block ending | stage actions whole, keys not yet | `-AusterityPlaythrough=block -AusterityReload -AusterityShots` passed in the packaged game (1e2c8f0) at 07:20 on 25 December: every checkpoint loaded again, the gate opened by hand, the ending for the block, the queue at the standpipe, the closed laundry, then the relays shared and all four places visited again as the city. Same shortcuts as above. `Tests/story/campaign-block.json` has not been played |
+| Same campaign in the real city, block ending | stage actions whole, keys from the gate on | `-AusterityPlaythrough=block -AusterityReload -AusterityShots` passed in the packaged game (1e2c8f0) at 07:20 on 25 December: every checkpoint loaded again, the gate opened by hand, the ending for the block, the queue at the standpipe, the closed laundry, then the relays shared and all four places visited again as the city. Same shortcuts as above. By keys (`Tests/story/campaign-block.json`) it has been played from the gate to the last shout, not from the bill |
 | Mission props: rack and meter, shutter with the SIGILAT sign, trestles and seals, two valve wheels, radio relays, noticeboards, laundry line | seen in the city, except the radio relays | `Tools/blender/story/props.py` makes `SourceArt/Story/props.glb`, `Tools/build-content.sh story` imports it. The dispatch console is the room’s own |
 | Noticeboard on the landing, fountains | headless, the noticeboard also by keys | same campaign runs, `Austerity.Story.Life.Home`. E at the board of Scara B opens Ilie’s note in the packaged game |
 | București ’89: its own save, 75 lei, card and bottles, six starts, each with its car, clock and place | headless, one start in the city | `Austerity.Story.Life.Starts` starts, saves and resumes all six and survives a damaged file. `-AusterityPlaythrough=1989` begins with the queue start in Romania. The other five starts have not been loaded there by this area |
@@ -44,20 +44,30 @@ How much each kind of proof is worth:
 
 ## The campaign by keys, stage by stage
 
-Packaged game of 06:39 on 25 December (1e2c8f0), city ending. "Whole" means from the checkpoint before it to the next stage with nothing but keys.
+City ending in package 4 (2acb9e5) between 07:38 and 07:48 on 25 December, unless stated. "Whole" means from the checkpoint before it to the next stage with nothing but keys.
 
 | Stage | By keys | What was skipped |
 | --- | --- | --- |
 | The bill, the meter, loading it, getting into the yellow Dacia | whole | |
-| Escape | 455 m of the drive, past the 180 m that end the stage | the rest of the way to Alex except its last 45 m: the driver gave up behind standing traffic |
+| Escape | whole, all 455 m to Victoriei in one go | |
 | Alex and the register, the wrong serial first | whole | |
-| Nicu’s invoice | the last 45 m, parking, walking, the talk | the long drive |
-| Losing the Milicia | not passed | the stars were cleared. A parked car is searched, he has to keep driving |
-| Pipes at Anica’s door | whole | started in the street, with the stars cleared |
-| TV tower, the tuner | all three feeds locked and on air, after one arrest on the way | started at the tower from a save set to this stage |
-| Keeping the signal for 25 s | 12 s seen | not finished |
-| The gate | not yet | |
-| Lift, valves, 38 °C, the news and the notice | whole | started at the lift from a save set to this stage |
-| Drive home and the two windows | not yet | |
+| Nicu’s invoice | the last 45 m, parking, walking, the talk | the rest of the drive. A patrol stopped him behind a queue after 340 m and arrested him |
+| Losing the Milicia | not passed | he could not get back into the car: the traffic queue stood against its doors, and he was arrested twice beside it |
+| Pipes at Anica’s door | whole, in package 3 (1e2c8f0) | started in the street, with the stars cleared |
+| TV tower, the tuner | getting into the car, the last 45 m, the walk, all three feeds | the long drive. The save was given an undamaged Dacia parked at Luna Park |
+| Keeping the signal for 25 s | whole, arrested twice meanwhile | |
+| The gate, rammed | the last 45 m and the shutter at 27 km/h, 08:10 | the rest of the drive, with the stars cleared. Two lines before this one failed: too fast it slid past on the wet road, too slow the shutter held |
+| Lift, valves for the city, 38 °C, the news and the notice | whole, 08:10 | |
+| Drive home and the two windows | back out of the lobby, the last 45 m, both shouts, the end on disk, 08:11 | the rest of the drive |
 
-The two runs that start from a save set to the stage are the interface area’s (tuner and valves, both passed), checked here by log and picture.
+The last three rows are one run that started from the checkpoint at the gate.
+
+The block ending ran the same way between 08:05 and 08:07: from the checkpoint at the gate to the last shout in one run, with the stars cleared. By keys: opening the gate by hand, lift, valves for Scara B, 60 °C, the notice, back into the car, the last 45 m home, both shouts, the end on disk. Skipped: the two long drives but for their last 45 m. The stages before the gate are the same as in the city ending and were not played again.
+
+Neither ending has been played by keys from the bill to the last shout in one piece.
+
+## Known gaps
+
+- On the way home the card at the top left changed to the milk queue next door, so the last shout was heard under “Alimentara”. Since then the ending keeps its own card within 150 m of Scara B until ten seconds after the second window. The scripted run checks it. It has not been seen in the packaged game yet.
+- At the coast the paper at the top left keeps saying “Visit the B.T.T. counter for a summer pass” after the pass is bought. The original (`src/life/life.ts`, `atSea`) shows that line only without a pass and within 35 m of the camp, then “Bilet la mare · games, radio & hotel”, or Cătălin at the Obelisk when he has the hotel key. The port shows the start’s fixed line from `Data/story/life.json`. The place to change is the `Route` branch in `Source/AusterityStory/Private/LifeStatus.cpp`.
+- When a saved game is loaded with the car standing in a lane, new traffic can queue against its doors before Ilie reaches it.
