@@ -51,6 +51,7 @@ void StoryWorld::PutOnFoot(const UObject* Context, const FVector& Ground, float 
 		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Vehicle)) Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
 	State->PlayerVehicle = nullptr;
 	Pawn->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	Pawn->SetActorEnableCollision(true);
 	Pawn->SetActorLocationAndRotation(Ground + FVector(0, 0, Pawn->GetSimpleCollisionHalfHeight()), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
 	if (AController* Controller = Pawn->GetController()) Controller->SetControlRotation(FRotator(0, Yaw, 0));
 }
@@ -67,6 +68,8 @@ void StoryWorld::PutInCar(const UObject* Context, AActor* Vehicle)
 	}
 	Wheel->SetDriver(EAusterityDriver::Player, Pawn);
 	UAusterityState::Get(Context)->PlayerVehicle = Vehicle;
+	// A solid body inside a solid car throws the car across the street.
+	Pawn->SetActorEnableCollision(false);
 	Pawn->AttachToActor(Vehicle, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 }
 
@@ -90,13 +93,13 @@ FVector StoryWorld::Footing(const UObject* Context, const FVector& Ground)
 	return Ground;
 }
 
-AActor* StoryWorld::SpawnCar(const UObject* Context, int32 Style, const FTransform& At, bool bSettle)
+AActor* StoryWorld::SpawnCar(const UObject* Context, int32 Style, const FTransform& At, bool bSettle, const FString& Edition)
 {
 	FTransform Stand = At;
 	if (bSettle)
 		if (const TOptional<double> Floor = StoryActors::Ground(Context->GetWorld(), At.GetLocation()))
 			Stand.SetTranslation(FVector(At.GetLocation().X, At.GetLocation().Y, *Floor + 2));
-	return StoryActors::SpawnCar(Context->GetWorld(), Style, Stand);
+	return StoryActors::SpawnCar(Context->GetWorld(), Style, Stand, Edition);
 }
 
 void StoryWorld::Fade(const UObject* Context, float Seconds)
