@@ -23,11 +23,11 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Raliul R.S.R. against the state car, 175 lei | `activity.ts`, `pace.ts` | partial | `job-rally` in the packaged game: the clock and the state ghost run and two gates count, the second one 34 s behind the ghost because the automatic driver waits in traffic. On the last leg the game crashed on 25 December (a check in the engine's scene culling, seen once, see below). No finish yet |
 | Own best as the second rally's ghost | `src/plan/archive.ts` | partial | `job-rally-ghost` |
 | Archive slips, best times, profile apart from the campaign | `archive.ts` | partial | the jobs' scripts read them from the profile |
-| Eight lost tapes and Radio 89,9 | `src/plan/cinema.ts` | partial | `tapes` |
+| Eight lost tapes and Radio 89,9 | `src/plan/cinema.ts` | partial | `tapes` in the packaged game on 25 December: the first four tapes are found, play with their picture and text, and are put away again. The run was closed from outside before the fifth. Tapes five to eight and the radio are not shown yet |
 | Book of jobs: pages, pins, clues, from the map and the pause menu | `src/plan/book.ts`, `src/night/menu.ts` | partial | `book` |
 | Protocol garage: all five annexes, any car at the kerb, three lent at most | `book.ts` | playable | `protocol` passed in the packaged game on 25 December: 31 cars in the book, Five orders the Dacia Nova, it stands at the kerb and Ilie sits in it. Pictures `3-delivered` and `4-behind-the-wheel` looked at. The script orders one car; the limit of three is not in it |
 | Quick starts bring their own 75 lei and car, the campaign waits | `src/main.ts` | partial | `campaign-apart` |
-| PECO: Cora's cars, the queue, the pump, a parcel and the waybill | `src/life/sunday.ts`, `peco-strip.ts` | partial | `peco` |
+| PECO: Cora's cars, the queue, the pump, a parcel and the waybill | `src/life/sunday.ts`, `peco-strip.ts` | partial | `peco` failed in the packaged game on 25 December before it began: the title menu was still open when the script went to Cora's window. Nothing of PECO itself has been shown yet |
 | Garage drives and the best escape of each car | `src/garage.ts` | partial | `garage-drives`, owner drive |
 
 ## A crash seen once
