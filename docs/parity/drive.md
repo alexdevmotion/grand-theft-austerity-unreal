@@ -11,7 +11,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding`, `Tests/functional/garage-drives.json` |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
-| With somebody at the driver's door one gets out on the other side | new | partial | `Austerity.Drive.Interrupted`, first run due |
+| With somebody at the driver's door one gets out on the other side | new | verified | `Austerity.Drive.Interrupted`: an officer who waits there, and one who arrives while the door opens |
 | Chase, cockpit and bonnet cameras, look around and back | `src/render/camera-arm.ts`, `src/render/driver.ts` | playable | Pictures from `-CourseView=all` and `garage-drives` |
 | Cockpit: needles, steering wheel, pedals, lever, handbrake, wipers, demister, pendant | new | playable | Pictures from `-CourseView=all` and `garage-drives` |
 | Mirrors that show the road behind. One small capture per frame, only in the cockpit | `src/render/rearview.ts` | playable | Picture `sunset-cockpit` from `garage-drives`: the car behind is in the mirror |
