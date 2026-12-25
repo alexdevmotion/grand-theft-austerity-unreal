@@ -1,0 +1,146 @@
+{
+ "about": "Magistrala II. Places and stations are in Data/world/transit.json, the train in train.json. `to` is the station that keeps an item’s owner.",
+ "fare": 1,
+ "reward": 23,
+ "leftBehind": {
+  "x": 0.42,
+  "z": 20
+ },
+ "counter": {
+  "x": 0,
+  "z": 30
+ },
+ "parcels": [
+  {
+   "name": "Cutia de prânz",
+   "short": "Lunch pail",
+   "to": 1,
+   "english": "A shift worker’s lunch pail. A tram ticket is tucked beneath the handle."
+  },
+  {
+   "name": "Radioul de buzunar",
+   "short": "Pocket radio",
+   "to": 2,
+   "english": "A biro on the back reads “For Dad. Take me to the match.”"
+  },
+  {
+   "name": "Sacoșa de rafie",
+   "short": "Shopping bag",
+   "to": 3,
+   "english": "A string bag with two empty bottles. Someone has been up since four."
+  },
+  {
+   "name": "Valiza de carton",
+   "short": "Fibreboard case",
+   "to": 0,
+   "english": "A paper tag tied with red wool. Someone is waiting at the other end of the line."
+  }
+ ],
+ "lines": {
+  "m2Close": {
+   "text": "Atenție, se închid ușile!",
+   "english": "Attention, the doors are closing!",
+   "seconds": 1.93
+  },
+  "m2CloseB": {
+   "text": "Atenție, se închid ușile!",
+   "english": "Attention, the doors are closing!",
+   "seconds": 2.06
+  },
+  "m2Pipera": {
+   "text": "Trenul circulă în direcția Pipera.",
+   "english": "This train is for Pipera.",
+   "seconds": 2.34
+  },
+  "m2Imgb": {
+   "text": "Trenul circulă în direcția Depoul I.M.G.B.",
+   "english": "This train is for Depoul I.M.G.B.",
+   "seconds": 2.98
+  },
+  "m2Line": {
+   "text": "Tovarăși călători, vă rugăm să nu depășiți linia continuă.",
+   "english": "Comrade passengers, please stay behind the solid line.",
+   "seconds": 3.99
+  },
+  "m2Next0": {
+   "text": "Urmează stația Piața Unirii II.",
+   "english": "The next stop is Piața Unirii II.",
+   "seconds": 2.15
+  },
+  "m2Next1": {
+   "text": "Urmează stația Universitate.",
+   "english": "The next stop is Universitate.",
+   "seconds": 2.18
+  },
+  "m2Next2": {
+   "text": "Urmează stația Piața Romană.",
+   "english": "The next stop is Piața Romană.",
+   "seconds": 2.12
+  },
+  "m2Next3": {
+   "text": "Urmează stația Piața Victoriei.",
+   "english": "The next stop is Piața Victoriei.",
+   "seconds": 2.29
+  },
+  "m2At0": {
+   "text": "Stația Piața Unirii II.",
+   "english": "This is Piața Unirii II.",
+   "seconds": 1.99
+  },
+  "m2At1": {
+   "text": "Stația Universitate.",
+   "english": "This is Universitate.",
+   "seconds": 1.86
+  },
+  "m2At2": {
+   "text": "Stația Piața Romană.",
+   "english": "This is Piața Romană.",
+   "seconds": 1.84
+  },
+  "m2At3": {
+   "text": "Stația Piața Victoriei.",
+   "english": "This is Piața Victoriei.",
+   "seconds": 2.05
+  },
+  "m2Owner0A": {
+   "text": "Iar am plecat fără sufertaș.",
+   "english": "I left without my lunch tin again.",
+   "seconds": 2.0
+  },
+  "m2Owner0B": {
+   "text": "Noroc că ai venit înainte de pauza de masă!",
+   "english": "Lucky you came before the lunch break!",
+   "seconds": 2.37
+  },
+  "m2Owner1A": {
+   "text": "Merge! Ține-l cu antena spre geam.",
+   "english": "It works! Hold it with the aerial towards the window.",
+   "seconds": 3.34
+  },
+  "m2Owner1B": {
+   "text": "Ai să auzi cum se umple stadionul.",
+   "english": "You’ll hear the stadium filling up.",
+   "seconds": 2.58
+  },
+  "m2Owner2A": {
+   "text": "Am crezut că am pierdut și laptele, și sticlele.",
+   "english": "I thought I’d lost the milk and the bottles.",
+   "seconds": 3.9
+  },
+  "m2Owner2B": {
+   "text": "Te-aș fi pus să stai cu mine la coadă!",
+   "english": "I’d have made you queue with me!",
+   "seconds": 1.84
+  },
+  "m2Owner3A": {
+   "text": "La noi pe peron, toate geamantanele sunt la fel.",
+   "english": "On our platform, every suitcase looks the same.",
+   "seconds": 2.7
+  },
+  "m2Owner3B": {
+   "text": "Pe ăsta l-am legat cu lână de-acasă.",
+   "english": "I tied this one with wool from home.",
+   "seconds": 2.09
+  }
+ }
+}
