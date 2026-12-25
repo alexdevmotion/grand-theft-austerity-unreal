@@ -53,6 +53,8 @@ void FUiHud::Open()
 	Handles[2] = State->OnStars.AddSPLambda(&Self.Get(), [this](int32 Next, bool bNext)
 	{
 		if (Next != Stars) StarsAge = 0;
+		if (!Next && Stars && Chase > 6 && !Verdict) Verdict = FVerdict{true, TEXT("Escaped   /   Miliția"), TEXT("Dosar clasat"), FString::Printf(TEXT("%.2f s"), Chase)};
+		if (!Next || !Stars) Chase = 0;
 		Stars = Next;
 		bSearching = bNext;
 	});
@@ -66,7 +68,7 @@ void FUiHud::Open()
 	});
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -124,6 +126,17 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		Medals.AddUnique(Event.Id);
 	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
+	else if (Name == TEXT("player.detained")) Verdict = FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), Chase > 0 ? FString::Printf(TEXT("%.2f s"), Chase) : FString()};
+	else if (Name == TEXT("verdict"))
+	{
+		const UiJson::FObject Slip = UiJson::Parse(Event.Text);
+		Verdict = FVerdict{Event.Id == TEXT("won"), UiJson::Str(Slip, TEXT("case")), UiJson::Str(Slip, TEXT("title")), UiJson::Str(Slip, TEXT("detail")), 0, Event.Value > 0 ? float(Event.Value) : 5.f};
+	}
+	else if (Name == TEXT("radio.station"))
+	{
+		Station = Event.Text;
+		StationAge = 0;
+	}
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
 	{
@@ -205,7 +218,9 @@ void FUiHud::Survey()
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge}) *Each += Seconds;
+	if (Stars) Chase += Seconds;
+	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
 	{
 		Medals.RemoveAt(0);
@@ -281,15 +296,18 @@ void FUiHud::Paint(FUi& Ui)
 	if (!bPosed) Aim(Ui);
 	if (!Stage->bHudHidden)
 	{
+		PaintWound(Ui);
 		PaintMark(Ui);
 		PaintObjective(Ui);
 		PaintStars(Ui);
 		PaintMoney(Ui);
 		PaintMap(Ui);
 		if (bDriving && !bInCockpit) PaintDials(Ui);
+		if (bDriving) PaintStation(Ui);
 		if (!bDriving) PaintHands(Ui);
 		PaintPrompt(Ui);
-		PaintToast(Ui);
+		if (Verdict) PaintVerdict(Ui);
+		else PaintToast(Ui);
 		PaintMedal(Ui);
 		PaintReceipt(Ui);
 	}
@@ -731,6 +749,60 @@ void FUiHud::PaintSubtitle(FUi& Ui)
 		Ui.Text(Ui.W / 2, Bottom - 12 * Size, Sound, Style.Centre());
 		Ui.PopFade();
 	}
+}
+
+/** Red at the edges after a blow, and for as long as there is little left. */
+void FUiHud::PaintWound(FUi& Ui)
+{
+	const float Blow = HealthAge < 4 ? FMath::Exp(-HealthAge * 1.7f) * 0.62f : 0;
+	const float Low = FMath::Clamp((0.34f - Health) / 0.34f, 0.f, 1.f) * 0.55f;
+	const float Beat = Ui.bReducedMotion ? 1 : 0.86f + 0.14f * FMath::Sin(Ui.Time * 5.2f);
+	const float Alpha = FMath::Min(0.8f, Blow + Low * Beat);
+	if (Alpha < 0.01f) return;
+	const FLinearColor Blood = Ink(0x9c1a12, Alpha), None = Ink(0x9c1a12, 0);
+	const float Side = Ui.H * 0.34f, Lip = Ui.H * 0.24f;
+	Ui.WashAcross(0, 0, Side, Ui.H, Blood, None);
+	Ui.WashAcross(Ui.W - Side, 0, Side, Ui.H, None, Blood);
+	Ui.WashDown(0, 0, Ui.W, Lip, Fade(Blood, 0.7f), None);
+	Ui.WashDown(0, Ui.H - Lip, Ui.W, Lip, None, Fade(Blood, 0.7f));
+}
+
+/** The case file, closed one way or the other. */
+void FUiHud::PaintVerdict(FUi& Ui)
+{
+	const FVerdict& Now = *Verdict;
+	const FLinearColor Tone = Now.bWon ? UiInk::Cyan : UiInk::Red;
+	const FString Outcome = Upper(Now.Outcome);
+	const FUiText Style = Head(84, Tone);
+	const FUiText Under = FUiText(EUiFace::Heavy, 21, Fade(UiInk::Cream, 0.85f)).Centre();
+	const float Width = FMath::Clamp(FMath::Max(Ui.Measure(Outcome, Style) + 110, Ui.Measure(Now.Detail, Under) + 70), 420.f, 980.f);
+	const float Tall = Now.Detail.IsEmpty() ? 146 : 182;
+	const float In = Ui.bReducedMotion ? 1 : UiMath::EaseOut(FMath::Min(1.f, Now.Age / 0.28f));
+	Ui.PushFade(FMath::Min(UiMath::Ramp(Now.Age, 0, 0.12f), 1 - UiMath::Ramp(Now.Age, Now.For - 0.4f, Now.For)));
+	Ui.Push(Ui.W / 2, Ui.H * 0.13f + Tall / 2, FMath::Lerp(-11.f, -3.2f, In), FMath::Lerp(1.62f, 1.f, In));
+	Ui.Shadow(-Width / 2, -Tall / 2 + 8, Width, Tall, 26, 0.6f);
+	Ui.Box(-Width / 2, -Tall / 2, Width, Tall, Ink(0x101a20, 0.94f));
+	Ui.Box(-Width / 2, -Tall / 2, Width, 6, Tone);
+	Ui.Text(0, -Tall / 2 + 42, Upper(Now.Case), Caps(17, UiInk::Cream).Centre());
+	Ui.Fit(0, -Tall / 2 + 118, Width - 60, Outcome, Style.Centre());
+	if (!Now.Detail.IsEmpty()) Ui.Block(-Width / 2 + 20, Tall / 2 - 48, Width - 40, Now.Detail, Under);
+	Ui.Pop();
+	Ui.PopFade();
+}
+
+/** The dial of the radio, for as long as it takes to read. */
+void FUiHud::PaintStation(FUi& Ui)
+{
+	if (Station.IsEmpty() || StationAge > 4) return;
+	const FUiText Style(EUiFace::Heavy, 20, UiInk::Cream);
+	const float Width = FMath::Max(200.f, Ui.Measure(Station, Style) + 74);
+	const float X = Ui.W - Edge - Width, Y = Ui.H - Edge - (bInCockpit ? 60 : 262);
+	Ui.PushFade(FMath::Min(UiMath::Ramp(StationAge, 0, 0.15f), 1 - UiMath::Ramp(StationAge, 3.5f, 4)));
+	Ui.Round(X, Y, Width, 46, 6, Ink(0x10181a, 0.9f));
+	Ui.RoundFrame(X, Y, Width, 46, 6, 1.5f, Ink(0xc9b27a, 0.6f));
+	Ui.Image(TEXT("icon_mark_music"), X + 13, Y + 11, 24, 24, UiInk::Gold);
+	Ui.Text(X + 50, Y + 30, Station, Style);
+	Ui.PopFade();
 }
 
 /** A slip in Ilie's hand: the fine, or the back of the register. */

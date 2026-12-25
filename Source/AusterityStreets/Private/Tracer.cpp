@@ -20,7 +20,7 @@ void AAusterityTracer::Draw(UWorld* World, const FVector& From, const FVector& T
 	if (!Glow) Glow = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	UMaterialInstanceDynamic* Paint = UMaterialInstanceDynamic::Create(Glow, Shot);
 	Paint->SetVectorParameterValue(TEXT("Color"), Colour);
-	Paint->SetScalarParameterValue(TEXT("Glow"), 60);
+	Paint->SetScalarParameterValue(TEXT("Glow"), 12);
 	Streak->SetMaterial(0, Paint);
 	Streak->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Way.GetSafeNormal()).ToQuat(), From + Way * 0.5, FVector(0.018, 0.018, Way.Size() / 100)));
 	Streak->RegisterComponent();

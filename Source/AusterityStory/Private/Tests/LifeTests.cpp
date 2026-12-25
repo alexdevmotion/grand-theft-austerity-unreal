@@ -3,9 +3,12 @@
 #include "AusterityEvents.h"
 #include "AusterityInterfaces.h"
 #include "AusterityLife.h"
+#include "Components/TextRenderComponent.h"
 #include "EngineUtils.h"
 #include "LifeData.h"
 #include "Misc/FileHelper.h"
+#include "StoryActors.h"
+#include "StoryAfter.h"
 #include "StoryJson.h"
 #include "StoryTestCity.h"
 
@@ -547,6 +550,275 @@ bool FLifeSundayTest::RunTest(const FString&)
 	Saved->SetNumberField(TEXT("remaining"), 12);
 	Later.Life.Sunday.Load(*Saved);
 	TestTrue(TEXT("A forged coupon is worthless"), Later.Life.Sunday.Phase() == EPhase::None);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLifeFamilyTest, "Austerity.Story.Life.Family", Flags)
+bool FLifeFamilyTest::RunTest(const FString&)
+{
+	FDay Day(*this, Scratch(TEXT("family")));
+	Day.Start(TEXT("ignat"));
+	FLifeFamily& Family = Day.Life.Family;
+	const FStoryPose Gate = FLifeFamily::Gate();
+	const auto Park = [&](const FString& Edition) {
+		AActor* Car = StoryActors::SpawnCar(Day.World, 8, FTransform(FRotator(0, Gate.Yaw, 0), Gate.At + FVector(0, 0, 10)), Edition);
+		StoryWorld::PutInCar(Day.World, Car);
+		Day.Run(0.5f);
+		return Car;
+	};
+	for (int32 Step = 1; Step <= 4; Step++) Day.Life.Pocket.StampPassbook(Step);
+	TestEqual(TEXT("The prize has been collected"), Day.Book().Passbook, 4);
+	AActor* Other = Park(FString());
+	TestFalse(TEXT("Any other car is just a car"), Family.IsNearby());
+	Other->Destroy();
+	AActor* Car = Park(TEXT("prize"));
+	if (StoryActors::Read(Car, TEXT("Edition")) != TEXT("prize")) return AddInfo(TEXT("The stand-in car has no edition")), true;
+	TestTrue(TEXT("The red one brings Dad to the gate"), Family.IsNearby() && !Family.Prompt().IsEmpty());
+	const FVector Parked = Car->GetActorLocation();
+	TestTrue(TEXT("E"), Family.Use() && Family.IsActive() && Day.State()->bPlayerLocked && !Day.State()->PlayerVehicle.IsValid());
+	Family.Replay();
+	int32 Lines = 0;
+	const FDelegateHandle Ear = Day.State()->OnLine.AddLambda([&](const FAusterityLine& Line) { Lines += Line.Speaker == TEXT("Tata"); });
+	Day.Run(FLifeFamily::Duration + 0.5f);
+	Day.State()->OnLine.Remove(Ear);
+	TestTrue(TEXT("Dad says his three lines and hands over the camera"), Lines == 3 && Family.IsReady());
+	Family.Turn(1);
+	Family.Load();
+	Day.Tick();
+	TestTrue(TEXT("Another angle, another film"), Family.Angle() == 1 && Family.Stock() == 1);
+	Day.Life.Cancel();
+	Day.Tick();
+	TestTrue(TEXT("X leaves"), !Family.IsActive() && !Day.State()->bPlayerLocked);
+	TestTrue(TEXT("The car is where it was parked"), FVector::Dist2D(Car->GetActorLocation(), Parked) < 60);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLifeUnireaTest, "Austerity.Story.Life.Unirea", Flags)
+bool FLifeUnireaTest::RunTest(const FString&)
+{
+	FDay Day(*this, Scratch(TEXT("unirea")));
+	UAusterityLife& Life = Day.Life;
+	const FLifeData& Data = FLifeData::Get();
+	Day.Start(TEXT("line"));
+	Day.State()->SetMoney(2000);
+	int32 Before = 2000;
+	const auto Spent = [&] { const int32 Lei = Before - Day.State()->Money(); Before = Day.State()->Money(); return Lei; };
+
+	// A free fitting, then the till, and the coat is in the wardrobe.
+	const FName Came = Life.Outfit();
+	Day.Press(TEXT("clothes"));
+	Day.Pick(Data.Rack[1].Name);
+	TestTrue(TEXT("Trying it on is free"), Spent() == 0 && !Life.Pocket.Owns(1) && Life.Page() == TEXT("clothes"));
+	Day.Pick(Data.Rack[1].Name);
+	TestTrue(TEXT("The second time he pays"), Spent() == Data.Rack[1].Price && Life.Pocket.Owns(1) && Life.Outfit() == Data.Rack[1].Id);
+	Life.Show(TEXT("wardrobe"));
+	Day.Pick(Data.Rack[FMath::Max(0, Data.OutfitIndex(Came))].Name);
+	TestTrue(TEXT("His own coat is still there"), Life.Outfit() == Came && Spent() == 0);
+
+	Day.Press(TEXT("electro"));
+	Day.Pick(TEXT("Radio cu tranzistori"));
+	TestTrue(TEXT("The radio plays at once"), Day.Book().Radio && Spent() == Data.Price(TEXT("radio")));
+	Day.Press(TEXT("pots"));
+	Day.Pick(TEXT("Cratiță emailată"));
+	TestTrue(TEXT("A pot for the peas"), Day.Book().Pot && Spent() == Data.Price(TEXT("pot")));
+	Day.Press(TEXT("pots"));
+	Day.Pick(TEXT("Am deja una"));
+
+	Day.Press(TEXT("cafe"));
+	for (const ELifeItem Item : { ELifeItem::Cake, ELifeItem::Coffee })
+	{
+		if (Life.Page() != TEXT("cafe")) Day.Press(TEXT("cafe"));
+		Day.Pick(Data.Good(Item).Name);
+		TestTrue(Data.Good(Item).Name, Day.Has(Item) == 1 && Spent() == Data.Good(Item).Price);
+	}
+	Life.Show(TEXT("bag"));
+	Day.Pick(Data.Good(ELifeItem::Coffee).Name);
+	TestTrue(TEXT("Coffee is for running"), Day.Has(ELifeItem::Coffee) == 0 && Life.Page().IsNone());
+
+	Day.Press(TEXT("parts"));
+	Day.Pick(Data.Good(ELifeItem::Kit).Name);
+	TestTrue(TEXT("A repair kit"), Day.Has(ELifeItem::Kit) == 1 && Spent() == Data.Good(ELifeItem::Kit).Price);
+	if (Life.Page() != TEXT("parts")) Day.Press(TEXT("parts"));
+	Day.Pick(TEXT("Cheie franceză"));
+	TestTrue(TEXT("A spanner"), Life.Pocket.HasSpanner() && Spent() == Data.Price(TEXT("spanner")));
+	Day.Press(TEXT("parts"));
+	Day.Pick(TEXT("Pistol de semnalizare"));
+	TestTrue(TEXT("Four flares"), Day.Book().Signal && Day.Book().Flares == 4 && Spent() == Data.Price(TEXT("signalKit")));
+
+	// The first hire costs money. With 200 lei at CEC the next one does not.
+	const TSharedPtr<FJsonObject> Rental = StoryJson::Children(*Data.Root, TEXT("rentals"))[0];
+	Day.Press(TEXT("hire"));
+	Day.Pick(StoryJson::String(*Rental, TEXT("name")));
+	TestEqual(TEXT("Hired"), Spent(), int32(StoryJson::Number(*Rental, TEXT("price"))));
+	TestTrue(TEXT("and marked on the map"), Life.Tracked() == TEXT("car") && Life.Pin().IsSet());
+	Day.Press(TEXT("bank"));
+	const TArray<FLifeChoice>& Sums = Life.Paper().Choices;
+	const int32 Deposit = Sums.IndexOfByPredicate([](const FLifeChoice& Choice) { return Choice.Title == TEXT("Depunere") && Choice.Badge.StartsWith(TEXT("200")); });
+	TestTrue(TEXT("A deposit of 200 lei"), Sums.IsValidIndex(Deposit));
+	if (Sums.IsValidIndex(Deposit)) Life.Choose(Deposit);
+	TestTrue(TEXT("In the savings book"), Day.Book().Savings == 200 && Spent() == 200);
+	Life.Close();
+	Day.Press(TEXT("hire"));
+	Day.Pick(StoryJson::String(*Rental, TEXT("name")));
+	TestEqual(TEXT("Free for a saver"), Spent(), 0);
+
+	for (int32 I = 0; I < Data.Sights.Num(); I++)
+	{
+		Day.Press(FName(TEXT("sight"), I + 1), Data.Sights[I].At.At);
+		TestTrue(Data.Sights[I].Name, Life.Page() == TEXT("postcard") && Life.Paper().Title == Data.Sights[I].Name && Day.Book().Visits >> I & 1);
+		Life.Close();
+	}
+	TestEqual(TEXT("Eight postcards"), Day.Book().Visits, 255);
+
+	// Two lei, a seat, and out again after the curtain call.
+	Day.Press(TEXT("circus"));
+	Day.Pick(TEXT("Ia loc"));
+	TestTrue(TEXT("On his way to the seat"), Day.State()->bPlayerLocked);
+	Day.Run(6);
+	TestEqual(TEXT("A ticket to the circus"), Spent(), 2);
+	TestTrue(TEXT("The curtain falls"), Day.Until([&] { return !Day.State()->bPlayerLocked; }, 40));
+
+	// Every note of the hora.
+	Day.Press(TEXT("concert"));
+	Day.Pick(TEXT("Urcă pe scenă"));
+	TestTrue(TEXT("The orchestra waits for him"), Day.Until([&] { return Life.Game.IsValid(); }, 8) && Day.State()->Panel() == TEXT("rhythm"));
+	int32 Next = 0;
+	Day.Until([&] {
+		if (!Life.Game.IsValid()) return true;
+		const FLifeRhythm& Song = *static_cast<const FLifeRhythm*>(Life.Game.Get());
+		while (Song.Notes.IsValidIndex(Next) && Song.Notes[Next].At <= Song.Time + 0.02)
+			Day.Act(*FString::Printf(TEXT("{\"act\":\"hit\",\"lane\":%d}"), Song.Notes[Next++].Lane));
+		return false;
+	}, 70);
+	TestTrue(TEXT("The jury"), Life.Page() == TEXT("review") && Day.Book().BestConcert >= 90);
+	TestTrue(TEXT("A prize"), Spent() < 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryRiserTest, "Austerity.Story.Riser", Flags)
+bool FStoryRiserTest::RunTest(const FString&)
+{
+	const auto Campaign = [](FDay& Day) {
+		Day.Story()->Begin();
+		Day.Until([&] { return Day.Story()->IsRunning(); });
+		Day.Run(0.2f);
+	};
+	const FString Folder = Scratch(TEXT("riser"));
+	{
+		// Somebody who never opens the outing finds Anica's repair.
+		FDay Day(*this, Folder);
+		Campaign(Day);
+		TestEqual(TEXT("Still closed"), Day.Book().Repair, 0);
+		Day.Press(TEXT("riser"));
+		TestTrue(TEXT("Her name in pencil and a postcard"), Day.Life.Page() == TEXT("panel1989") && Day.Life.Paper().Text.Contains(TEXT("A., ap. 17")) && Day.Life.Paper().Text.Contains(TEXT("Costinești")));
+		TestFalse(TEXT("With a subtitle"), Day.Life.Paper().English.IsEmpty());
+		Day.Pick(TEXT("Un sfert de tură"));
+		TestTrue(TEXT("It holds"), Day.Book().Repair == 3 && Day.Life.Page().IsNone());
+		Day.Press(TEXT("neighbour"));
+		TestTrue(TEXT("Anica knows about the elbow"), Day.Life.Paper().Text.StartsWith(TEXT("Cotul?")));
+		Day.Life.Close();
+		TestEqual(TEXT("The story did not move"), Day.Story()->Stage(), FName(TEXT("brief")));
+	}
+	{
+		// The repair itself, in 1989.
+		FDay Day(*this, Folder);
+		Day.Start(TEXT("line"));
+		Day.Press(TEXT("riser"));
+		Day.Pick(TEXT("Vedem noi"));
+		Day.Pick(TEXT("Apucă-te de treabă"));
+		TestTrue(TEXT("Not without an elbow"), Day.Book().Repair == 1 && Day.Life.Reply().Contains(TEXT("elbow")));
+		Day.Life.Close();
+		Day.Shift(TEXT("inspection"));
+		Day.Life.Close();
+		Day.Press(TEXT("riser"));
+		Day.Pick(TEXT("Apucă-te de treabă"));
+		TestEqual(TEXT("A perfect shift brings both"), Day.Book().Repair, 2);
+		Day.Pick(TEXT("Pune cotul"));
+		TestFalse(TEXT("A cold bath for the wrong order"), Day.Life.Reply().IsEmpty());
+		for (const TCHAR* Step : { TEXT("Închide turul"), TEXT("Pune cotul"), TEXT("Dă drumul pe retur") }) Day.Pick(Step);
+		const int32 Lei = Day.State()->Money();
+		Day.Pick(TEXT("Ilie, ap. 16"));
+		TestTrue(TEXT("Signed, and nobody pays for it"), Day.Book().Repair == 3 && Day.State()->Money() == Lei);
+		TestEqual(TEXT("The profile keeps the name"), FStoryAfter::Signature(Day.World), FString(TEXT("ilie")));
+	}
+	{
+		FDay Day(*this, Folder);
+		Day.Start(TEXT("line"));
+		TestEqual(TEXT("A new outing starts with a cut riser"), Day.Book().Repair, 0);
+	}
+	// Fifty years later in another save.
+	FDay Day(*this, Folder);
+	Campaign(Day);
+	Day.Press(TEXT("riser"));
+	TestTrue(TEXT("The player's own name behind the cover"), Day.Life.Paper().Text.Contains(TEXT("I., ap. 16")));
+	Day.Pick(TEXT("Un sfert de tură"));
+	Day.Press(TEXT("neighbour"));
+	TestTrue(TEXT("Anica held the torch"), Day.Life.Paper().Text.Contains(TEXT("lanterna")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryAfterTest, "Austerity.Story.Aftermath", Flags)
+bool FStoryAfterTest::RunTest(const FString&)
+{
+	for (const FStoryAfterPlace& Place : FStoryAfter::Get().Places)
+		for (const TPair<FName, TArray<FAusterityLine>>& Ending : Place.Lines)
+			for (const FAusterityLine& Line : Ending.Value)
+			{
+				TestFalse(Place.Id.ToString() + TEXT(" has text and a subtitle"), Line.Text.IsEmpty() || Line.English.IsEmpty());
+				const bool bHeard = Line.Speaker == TEXT("Ilie") || Line.Speaker == TEXT("Canal 0")
+					|| Place.People.ContainsByPredicate([&](const FStoryAfterPlace::FNeighbour& Person) { return Person.Speaker == Line.Speaker && Person.In.Contains(Ending.Key); });
+				TestTrue(Line.Speaker + TEXT(" stands at the ") + Place.Id.ToString(), bHeard);
+			}
+	const FString Folder = Scratch(TEXT("after"));
+	const auto Load = [&](FDay& Day, const TCHAR* Supply, int32 Relays) {
+		UAusteritySave::Get(Day.World)->SetSection(EAusteritySlot::Campaign, TEXT("campaign"), StoryJson::Make({
+			{ TEXT("rules"), StoryJson::Make({ { TEXT("stage"), TEXT("free") }, { TEXT("supply"), Supply }, { TEXT("relays"), Relays } }) }, { TEXT("lei"), 300 }, { TEXT("coda"), true } }));
+		TestTrue(TEXT("Loads"), Day.Story()->Continue());
+		Day.Until([&] { return Day.Story()->IsRunning(); });
+		Day.Run(1);
+	};
+	const auto Stands = [](const FDay& Day, const TCHAR* Text) {
+		for (TActorIterator<AAusterityStoryProp> It(Day.World); It; ++It)
+			if (TInlineComponentArray<UTextRenderComponent*> Signs(*It); Signs.ContainsByPredicate([Text](const UTextRenderComponent* Sign) { return Sign->Text.ToString().Contains(Text); })) return true;
+		return false;
+	};
+	const auto Visit = [&](FDay& Day, const TCHAR* Id) {
+		const FStoryAfterPlace* Place = FStoryAfter::Get().Places.FindByPredicate([Id](const FStoryAfterPlace& Each) { return Each.Id == Id; });
+		Day.Stand(Place->At.At);
+		Day.Run(1);
+		Day.Story()->Aftermath()->Talk(Id);
+	};
+	{
+		FDay Day(*this, Folder);
+		Load(Day, TEXT("city"), 0);
+		AAusterityAftermath* After = Day.Story()->Aftermath();
+		TestEqual(TEXT("The city has water"), After->Now(), FName(TEXT("city")));
+		Visit(Day, TEXT("laundry"));
+		TestTrue(TEXT("The laundry has opened"), Stands(Day, TEXT("DESCHIS")) && After->Heard(TEXT("laundry")) == 1);
+		Visit(Day, TEXT("tap"));
+		TestTrue(TEXT("Nobody queues at Scara B"), !Stands(Day, TEXT("GĂLEȚI")) && After->Heard(TEXT("tap")) == 0);
+		Visit(Day, TEXT("bath"));
+		const float Before = After->Bath();
+		Day.Run(3);
+		TestTrue(TEXT("The bath fills"), After->Bath() > Before && Before > 0);
+		Day.Story()->Checkpoint();
+	}
+	{
+		FDay Day(*this, Folder);
+		Day.Story()->Continue();
+		Day.Until([&] { return Day.Story()->IsRunning(); });
+		TestTrue(TEXT("Remembered with the checkpoint"), Day.Story()->Aftermath()->Heard(TEXT("laundry")) == 1 && Day.Story()->Aftermath()->Bath() > 0);
+	}
+	FDay Day(*this, Folder);
+	Load(Day, TEXT("block"), 7);
+	AAusterityAftermath* After = Day.Story()->Aftermath();
+	Visit(Day, TEXT("tap"));
+	TestTrue(TEXT("The only warm tap"), Stands(Day, TEXT("GĂLEȚI")) && After->Heard(TEXT("tap")) == 1);
+	Visit(Day, TEXT("laundry"));
+	TestTrue(TEXT("The laundry is shut"), Stands(Day, TEXT("ÎNCHIS")));
+	Day.Story()->Share();
+	Day.Run(1.5f);
+	TestTrue(TEXT("Sharing opens it"), After->Now() == TEXT("city") && Stands(Day, TEXT("DESCHIS")) && !Stands(Day, TEXT("ÎNCHIS")));
 	return true;
 }
 

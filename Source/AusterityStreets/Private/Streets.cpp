@@ -150,6 +150,12 @@ void FStreets::Fetch()
 			if (!Mesh.IsEmpty() && FPackageName::DoesPackageExist(Folder / Mesh)) Wanted.AddUnique(FSoftObjectPath(Folder / Mesh + TEXT(".") + Mesh));
 		}
 	}
+	// An officer is needed at once when one is needed at all.
+	for (const TCHAR* Name : { TEXT("SK_militian"), TEXT("SK_militian_crowd"), TEXT("SM_Pistol") })
+	{
+		const FString Folder = TEXT("/Game/People/Meshes/");
+		if (FPackageName::DoesPackageExist(Folder + Name)) Wanted.Add(FSoftObjectPath(Folder + Name + TEXT(".") + Name));
+	}
 	// The old mix may go once the new one is here.
 	if (Wanted.Num()) Showroom = Loader.RequestAsyncLoad(MoveTemp(Wanted));
 }
@@ -458,7 +464,13 @@ void FStreets::OnTakeover(const FAusterityEvent& Event)
 void FStreets::OnDriverOut(const FAusterityEvent& Event)
 {
 	const bool bOfficer = Event.Id == TEXT("militia");
-	const FTransform Door(FRotator(0, Event.Value, 0), Event.Location);
+	FTransform Door(FRotator(0, Event.Value, 0), Event.Location);
+	if (const AActor* Car = Event.Source.Get(); Car && !Event.Target)
+	{
+		// Nobody was seen at the wheel, so somebody new appears. Not in the swing of the door, which would stop at them.
+		const FVector Right = Car->GetActorRightVector().GetSafeNormal2D();
+		Door.AddToTranslation(Right * (((Event.Location - Car->GetActorLocation()) | Right) < 0 ? -135 : 135));
+	}
 	for (const auto& Entry : Bodies)
 	{
 		if (Entry.Value.Car.Actor.Get() != Event.Source.Get()) continue;
