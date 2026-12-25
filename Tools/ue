@@ -21,9 +21,10 @@ def take(names, count):
     """Hold `count` of the named locks until the process exits."""
     LOCKS.mkdir(parents=True, exist_ok=True)
     files = [open(LOCKS / name, 'w') for name in names]
-    # Everyone queues on a gate, so a stream of light jobs cannot starve a heavy one.
+    # Everyone queues on a gate, so a stream of light jobs cannot starve a heavy one. AUSTERITY_FIRST=1 is for the one job others wait for.
+    first = bool(os.environ.get('AUSTERITY_FIRST'))
     gate = open(LOCKS / ('gate-' + names[0]), 'w')
-    fcntl.flock(gate, fcntl.LOCK_EX)
+    if not first: fcntl.flock(gate, fcntl.LOCK_EX)
     held, said = [], False
     while True:
         for f in files:
@@ -38,7 +39,7 @@ def take(names, count):
         if not said:
             print('[ue] waiting for a slot', file=sys.stderr, flush=True)
             said = True
-        time.sleep(1)
+        time.sleep(0.05 if first else 1)
     fcntl.flock(gate, fcntl.LOCK_UN)
     return held
 
