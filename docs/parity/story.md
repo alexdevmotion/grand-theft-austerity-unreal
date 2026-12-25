@@ -1,6 +1,6 @@
 # Story
 
-Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`. All 27 passed on 25 December at 06:30.
+Original sources are `src/story.ts`, `src/simulation.ts`, `src/checkpoint.ts`, `src/life/{allocation,risers,home}.ts` unless stated. Tests are in `Source/AusterityStory/Private/Tests` and run with `Tools/ue test Austerity.Story`. All 27 passed on 25 December at 08:19, with the red Dacia fix (d8cdf3d).
 
 How much each kind of proof is worth:
 
