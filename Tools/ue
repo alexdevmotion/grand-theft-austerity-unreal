@@ -141,7 +141,8 @@ def main():
         sys.exit(f'unknown command {verb}')
     held = slots(verb, heavy)
     try:
-        shared = verb == 'build' and target == 'AusterityEditor' and FORGE.exists()
+        # AUSTERITY_OWN_BUILD=1 compiles in this checkout, to prove that it can.
+        shared = verb == 'build' and target == 'AusterityEditor' and FORGE.exists() and not os.environ.get('AUSTERITY_OWN_BUILD')
         code = forge(run) if shared else subprocess.call([str(a) for a in run], cwd=ROOT)
     finally:
         del held

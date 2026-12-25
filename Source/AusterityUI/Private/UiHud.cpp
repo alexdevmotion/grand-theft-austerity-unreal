@@ -97,6 +97,7 @@ void FUiHud::Open()
 		LeiAge = Delta ? 0 : LeiAge;
 	});
 	Clash.Attach(Self, Stage);
+	Strip.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
 		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape"), TEXT("vehicle.repair")})
@@ -133,9 +134,8 @@ void FUiHud::OnObjective(const FAusterityObjective& Next)
 		ObjectiveAge = SolvedAge < 1 ? -1.1f : 0;
 	}
 	Objective = Next;
-	// The campaign's hints were written for a keyboard.
-	Objective.Hint.ReplaceInline(TEXT("Press E "), TEXT("Press {interact} "));
-	Objective.Hint.ReplaceInline(TEXT("press E "), TEXT("press {interact} "));
+	// The hints were written for a keyboard.
+	Objective.Hint = Keyed(Objective.Hint, false);
 }
 
 void FUiHud::OnLine(const FAusterityLine& Next)
@@ -169,7 +169,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 	else if (Name == TEXT("toast"))
 	{
-		Toast = Event.Text;
+		Toast = Keyed(Event.Text, bDriving);
 		ToastAge = 0;
 		ToastFor = Event.Value > 0 ? Event.Value : 4;
 	}
@@ -311,6 +311,7 @@ void FUiHud::Tick(float Seconds)
 	if (bSpoken) KeysAge -= Seconds;
 	if (Stars) Chase += Seconds;
 	Clash.Tick(Seconds);
+	Strip.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
 	{
@@ -338,6 +339,14 @@ void FUiHud::Tick(float Seconds)
 		Here = UiAtlas::FromWorld(Body->GetActorLocation());
 		// Compass degrees: 0 is north, which is +X here.
 		Facing = Body->GetActorRotation().Yaw;
+		// Past the first bridges, as on the original's mountain sheet.
+		bOnPass = Here.X < -480 && Here.Y < -480 && (Here.X < -785 || Here.Y < -785 || (Here.X < -607 && Here.Y < -607 && Here.X + Here.Y < -1368));
+		if (bOnPass && bDriving)
+		{
+			const FVector Nose = Ride->GetActorForwardVector();
+			Slope = FMath::FInterpTo(Slope, float(Nose.Z / FMath::Max(0.1, Nose.Size2D()) * 100), FApp::GetDeltaTime(), 3);
+			Climbed = Body->GetActorLocation().Z / 100;
+		}
 		if (const IAusterityPerson* Person = Cast<IAusterityPerson>(State->PlayerOnFoot.IsValid() ? Cast<AActor>(State->PlayerOnFoot.Get()) : Body))
 		{
 			const float Next = FMath::Clamp(Person->Health() > 1.001f ? Person->Health() / 100 : Person->Health(), 0.f, 1.f);
@@ -463,6 +472,7 @@ void FUiHud::Paint(FUi& Ui)
 			PaintObjective(Ui);
 			Ui.PopFade();
 		}
+		Strip.Paint(Ui, Edge, SlipBox);
 		PaintStars(Ui);
 		PaintMoney(Ui);
 		PaintMap(Ui);
@@ -815,6 +825,14 @@ void FUiHud::PaintDials(FUi& Ui)
 	};
 	if (Vehicle.Fuel < 0.12f) Warn(TEXT("icon_fuel"), UiInk::Gold);
 	if (Vehicle.Condition < 35) Warn(TEXT("icon_wrench"), Vehicle.Condition < 15 ? UiInk::Red : UiInk::Gold);
+	// Where the name of the car stood.
+	if (bOnPass && RideAge > 5 && (Station.IsEmpty() || StationAge > 4))
+	{
+		const FString Climb = FString::Printf(TEXT("%+d%%   /   %d m"), FMath::RoundToInt32(Slope), FMath::RoundToInt32(Climbed));
+		const FUiText Small(EUiFace::Heavy, 20, UiInk::Cream);
+		Ui.Round(X - 82, Y - Radius - 48, 164, 36, 18, Ink(0x10181a, 0.88f));
+		Ui.Text(X, Y - Radius - 23, Climb, Small.Centre());
+	}
 }
 
 /** The car from above, 42 by 79, nose up. Each side reddens with what it has taken. */
@@ -988,7 +1006,7 @@ void FUiHud::PaintMedal(FUi& Ui)
 	const FUiText Style = Head(34, UiInk::Cream);
 	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
 	constexpr float Tall = 108;
-	const float Under = !Toast.IsEmpty() && ToastAge < ToastFor ? 96 : 26;
+	const float Under = FMath::Max(26.f, Strip.Bottom() + 14) + (!Toast.IsEmpty() && ToastAge < ToastFor ? 70 : 0);
 	Ui.PushFade(In * Out);
 	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
 	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
@@ -1014,7 +1032,7 @@ void FUiHud::PaintToast(FUi& Ui)
 	const float Inner = FMath::Min(Natural + 4, 620.f);
 	const float Height = Ui.Block(0, 0, Inner, Toast, Style, false) + 26;
 	Ui.PushFade(Alpha);
-	Ui.Push(Ui.W / 2, Edge + (Ui.bReducedMotion ? 0 : (1 - UiMath::EaseOut(ToastAge / 0.35f)) * -24));
+	Ui.Push(Ui.W / 2, FMath::Max(Edge, Strip.Bottom() + 14) + (Ui.bReducedMotion ? 0 : (1 - UiMath::EaseOut(ToastAge / 0.35f)) * -24));
 	Sheet(Ui, -Inner / 2 - 26, 0, Inner + 52, Height, 14, 0.97f, Ink(0xf5ecd8));
 	Ui.Box(-Inner / 2 - 26, 0, 5, Height, UiInk::PrintRed);
 	Ui.Block(-Inner / 2, 12, Inner, Toast, Style.Centre());

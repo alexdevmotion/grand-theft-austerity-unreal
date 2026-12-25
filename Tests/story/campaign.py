@@ -1,0 +1,107 @@
+"""Plans both endings of the campaign on the keyboard: every walk is walked, every road is driven.
+
+  python3 Tests/story/campaign.py     writes campaign-city.json and campaign-block.json next to this file
+
+Play one with `Tools/ue game "/Game/Maps/Romania?Start=story" -AusterityPlay=Tests/story/campaign-city.json`. Run it again when the world's
+anchors, roads or collision boxes change.
+"""
+import sys, json, math, os
+OUT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(OUT))
+sys.path.insert(0, OUT)
+from routes import World
+w = World(ROOT); A = w.anchors
+site = {k: (v['x'], v['z']) for k, v in A['sites'].items()}
+pt = lambda p: [round(p[0], 1), round(p[1], 1)]
+LOT, LANDING = (618, 17), (A['stations']['landing']['x'], A['stations']['landing']['z'])
+
+class Play:
+    def __init__(self, about, limit):
+        self.head, self.steps, self.at, self.facing, self.car, self.miss = {'about': about, 'limit': limit}, [], (A['story']['hero']['x'], A['story']['hero']['z']), (0, -1), (A['story']['dacia']['x'], A['story']['dacia']['z']), []
+    def do(self, **step): self.steps.append(step); return self
+    def keys(self, *k, hold=None, wait=0.8):
+        # A person lets go of W and sees the prompt before pressing anything.
+        if self.steps and 'walk' in self.steps[-1] or len(self.steps) > 1 and 'shot' in self.steps[-1] and 'walk' in self.steps[-2]: self.do(wait=0.7)
+        self.do(keys=list(k), **({'hold': hold} if hold else {})); return self.do(wait=wait)
+    def shot(self, name): return self.do(shot=name)
+    def expect(self, within, because, **what): return self.do(expect=what, within=within, because=because)
+    def walk(self, goal, radius=1.6, run=False, floor=0.0, near=None, margin=30):
+        way = w.walk(self.at, goal, floor, near=near or radius * 0.8, margin=margin)
+        if way is None: self.miss.append(('walk', self.at, goal)); way = [goal]
+        way = way[:-1] + [goal]
+        self.at = goal
+        base = site['brief']; stops = [pt(p) for p in way[:-1]]
+        return self.do(walk={**({'path': stops} if stops else {}), 'to': 'sites.brief', 'dx': round(goal[0] - base[0], 1), 'dz': round(goal[1] - base[1], 1), 'radius': radius}, seconds=round(20 + sum(math.dist(p, q) for p, q in zip([self.at] + way, way)) / 1.2), **({'run': True} if run else {}))
+    def drive(self, goals, speed=50, tail=(), seconds=None):
+        way, a, heading = [], self.car, self.facing
+        for g in goals:
+            leg = w.drive(a, g, heading)
+            if leg is None: self.miss.append(('drive', a, g)); continue
+            way += leg if not way else leg[1:]
+            a, heading = way[-1], (way[-1][0] - way[-2][0], way[-1][1] - way[-2][1])
+        way += list(tail)
+        out = [way[0]]
+        for i, p in enumerate(way[1:-1], 1):           # straight runs need no points in between
+            q, n = out[-1], way[i + 1]
+            bend = abs(math.remainder(math.atan2(p[1] - q[1], p[0] - q[0]) - math.atan2(n[1] - p[1], n[0] - p[0]), 2 * math.pi))
+            if bend > 0.02 or math.dist(p, q) > 60: out.append(p)
+        out.append(way[-1])
+        self.car = self.at = way[-1]
+        n = math.hypot(way[-1][0] - way[-2][0], way[-1][1] - way[-2][1]); self.facing = ((way[-1][0] - way[-2][0]) / n, (way[-1][1] - way[-2][1]) / n)
+        return self.do(drive={'path': [pt(p) for p in out], 'speed': speed}, **({'seconds': seconds} if seconds else {}))
+    def enter(self): 
+        self.walk(self.car, 3.4, near=3.0)
+        self.keys('F'); return self.expect(12, 'Ilie gets in', vehicle=True).do(wait=1)
+    def leave(self): 
+        self.do(wait=1.5).keys('F'); return self.expect(10, 'Ilie gets out', vehicle=False).do(wait=0.6)
+
+def campaign(block):
+    p = Play('The whole campaign on the keyboard, ' + ('Scara B gets the water' if block else 'all of Bucharest gets the water') + ': every walk is walked and every road is driven.', 1800)
+    p.expect(30, 'the story starts at the bill', objective='brief').do(wait=1).shot('01-start')
+    p.walk(site['brief'], 2.2).keys('E').expect(4, 'Mara hands over the bill', panel='bill').do(wait=1).shot('02-bill')
+    p.keys('One').expect(4, 'the bill sends Ilie to the meter', objective='meter')
+    p.at = (-287.6, 227.2); p.walk(site['meter'], 2.0).shot('03-meter').keys('E', hold=1.5)
+    p.expect(6, 'the seal breaks and the meter comes loose', objective='load').shot('04-load')
+    p.at = (-287.4, 218); p.walk(p.car, 2.6).keys('E').expect(14, 'the meter is in the car', objective='escape')
+    p.expect(12, 'Ilie is at the wheel', vehicle=True).do(wait=1.5).shot('05-wheel')
+    p.drive([site['alex']], 50).expect(5, '180 m from the Ministry the escape is over', objective='alex').shot('06-victoriei')
+    p.leave().walk(site['alex'], 1.8).shot('07-alex').keys('E').expect(4, 'the register opens', panel='meter_register').do(wait=1).shot('08-register')
+    p.keys('One').expect(2, 'the kitchen is the wrong serial', panel='meter_register', objective='alex').do(wait=1).keys('Two')
+    p.expect(5, 'the pool is on the register', objective='nicu').enter()
+    p.drive([site['nicu']], 55).leave().walk(site['nicu'], 1.8).shot('09-nicu').keys('E')
+    p.expect(6, 'Nicu has the invoice', objective='evade').shot('10-evade').enter()
+    p.drive([(200, 100), (200, 300), LOT], 75).shot('11-away')
+    p.expect(90, 'the Milicia loses the car', objective='petition')
+    p.leave().walk(LANDING, 1.8).shot('12-pipe').keys('E').expect(4, 'the pipe console opens', panel='pipes').do(wait=1).shot('13-pipes')
+    for k in 'AD' 'DDA' 'AADA': p.keys(k, wait=0.7)
+    p.expect(6, 'three floors have signed', objective='tower').shot('14-signed').enter()
+    p.drive([site['tower']], 60).leave().walk(site['tower'], 1.8).shot('15-tower').keys('E').expect(4, 'the monitor opens', panel='tuner').do(wait=1).shot('16-tuner')
+    for i in range(70): p.do(keys=['SpaceBar']).do(wait=0.31)
+    p.expect(5, 'all three feeds are locked', objective='hold').shot('17-on-air')
+    # Nobody stands still at four stars. The signal holds within 55 m.
+    for k in (3, 4, 5, 6, 7, 6, 5, 4, 3): p.walk((site['tower'][0] + 24 * math.cos(k * math.pi / 4), site['tower'][1] + 24 * math.sin(k * math.pi / 4)), 2.5, run=True)
+    p.expect(60, 'twenty-five seconds on air', objective='gate').shot('18-gate')
+    # Off the southbound lane, a quarter turn, and straight at the shutter.
+    p.enter()
+    turn = [(-295.6 - 10 * math.cos(a), 216 + 10 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
+    p.drive([(-305.6, 214)], 60, turn + [(-290, 226), (-284, 226), (-277, 226)]) if not block else p.drive([(-294.4, 232)], 55)
+    if block: p.leave().walk((-286.6, 226), 1.8).shot('19-seal').keys('E', hold=1.5)
+    p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
+    if not block: p.at = p.car = (-284, 226); p.leave(); p.at = (-287, 224)
+    p.walk(site['lift'], 1.8).shot('21-lift').keys('E').expect(14, 'he is upstairs', objective='desk').do(wait=1.5).shot('22-dispatch')
+    p.at = site['down']; p.walk(site['desk'], 1.6, floor=5.1).keys('E').expect(4, 'the valves', panel='valves').do(wait=1).shot('23-valves')
+    p.keys('Two' if block else 'One').expect(6, 'the water is on', objective='free').expect(30, 'the annual accounts arrive', panel='accounting').do(wait=1).shot('24-accounts')
+    p.keys('One').expect(4, 'the notice is put away', panel='')
+    p.walk(site['down'], 1.6, floor=5.1).keys('E').do(wait=2).shot('25-street')
+    p.at = site['lift']; p.walk((-287.5, 226), 1.6)
+    p.walk(p.car, 3.4, near=3).keys('F').expect(12, 'home by car', vehicle=True).do(wait=1)
+    p.drive([LOT], 60).do(wait=2).shot('26-home').leave().do(wait=2.5)
+    p.walk((LANDING[0] + 2.2, LANDING[1]), 1.2).do(wait=3).shot('27-stairwell')
+    p.expect(3, 'the campaign ended on disk', saved={'slot': 'campaign', 'section': 'campaign', 'field': 'rules'})
+    return p
+
+for block in (False, True):
+    p = campaign(block); name = 'campaign-block' if block else 'campaign-city'
+    print(name, len(p.steps), 'steps', p.miss)
+    lines = ',\n  '.join(json.dumps(s, ensure_ascii=False) for s in p.steps)
+    open(os.path.join(OUT, name + '.json'), 'w').write('{\n "about": %s,\n "limit": %d,\n "strict": true,\n "steps": [\n  %s\n ]\n}\n' % (json.dumps(p.head['about'], ensure_ascii=False), p.head['limit'], lines))

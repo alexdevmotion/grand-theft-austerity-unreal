@@ -1,7 +1,9 @@
 #include "UiPrint.h"
 
 #include "AusterityControls.h"
+#include "AusterityData.h"
 #include "Dom/JsonObject.h"
+#include "Internationalization/Regex.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -107,6 +109,94 @@ float UiPrint::Hints(FUi& Ui, float X, float Y, TConstArrayView<FHint> Row, cons
 	const float Width = Run(0, false);
 	Run(Align == EUiAlign::Left ? X : Align == EUiAlign::Centre ? X - Width / 2 : X - Width, true);
 	return Width;
+}
+
+namespace
+{
+	/** The control that has this letter by default. The steering keys stay letters, a pad has a stick for them. */
+	FName Whose(const FString& Letter, bool bDriving)
+	{
+		struct FLetter { FString Key; FName Id; FString Group; };
+		static const TArray<FLetter> Letters = []
+		{
+			TArray<FLetter> Out;
+			for (const UiJson::FObject& Each : UiJson::List(AusterityData::Load(TEXT("ui/controls.json")), TEXT("bindings")))
+				for (const TCHAR* Field : {TEXT("key"), TEXT("spare")})
+					if (const FString Name = UiJson::Str(Each, Field); !Name.IsEmpty() && UiJson::Str(Each, TEXT("axis")).IsEmpty())
+						Out.Add({UAusterityControls::KeyName(FKey(*Name)), FName(UiJson::Str(Each, TEXT("id"))), UiJson::Str(Each, TEXT("group"))});
+			return Out;
+		}();
+		const FLetter* Best = nullptr;
+		int32 Rank = 9;
+		for (const FLetter& Each : Letters)
+		{
+			if (Each.Key != Letter) continue;
+			const bool bWheel = Each.Group == TEXT("Driving");
+			const int32 Next = bWheel == bDriving && Each.Group != TEXT("Anywhere") ? 0 : Each.Group == TEXT("Anywhere") ? 1 : 2;
+			if (Next < Rank) { Rank = Next; Best = &Each; }
+		}
+		return Best ? Best->Id : NAME_None;
+	}
+
+	/** Takes the letter off the front and says whose it is. */
+	FName Owner(FString& Words, bool bDriving)
+	{
+		FString Letter, Rest;
+		if (!Words.Split(TEXT("  "), &Letter, &Rest) || Letter.Len() > 5) return NAME_None;
+		const FName Id = Whose(Letter, bDriving);
+		if (!Id.IsNone()) Words = Rest.TrimStart();
+		return Id;
+	}
+
+	/** "Get out with F and press E." The map has keys of its own, and so has the țambal. */
+	FString Inside(const FString& Words)
+	{
+		static const FRegexPattern Letters(TEXT("(?:(?<=[Pp]ress |[Hh]old |with |[Tt]ap | or )([A-Z]|[1-8]|Space)(?=[ ,.]|$)(?! to [0-9])|(?:(?<=^)|(?<=\\. )|(?<=   ))([A-Z])(?= (?:to|for|opens|leaves|calls|clears|toggles)\\b))"));
+		if (Words.Contains(TEXT("map and press")) || Words.Contains(TEXT("S, D"))) return Words;
+		FString Out;
+		int32 From = 0;
+		FRegexMatcher Each(Letters, Words);
+		while (Each.FindNext())
+		{
+			const int32 At = Each.GetMatchBeginning(), End = Each.GetMatchEnding();
+			const FName Id = Whose(Words.Mid(At, End - At), false);
+			if (Id.IsNone()) continue;
+			Out += Words.Mid(From, At - From) + TEXT("{") + Id.ToString() + TEXT("}");
+			From = End;
+		}
+		return Out + Words.Mid(From);
+	}
+}
+
+TArray<UiPrint::FHint> UiPrint::Spoken(const FString& Words, bool bDriving)
+{
+	TArray<FString> Parts;
+	Words.ParseIntoArray(Parts, TEXT("   ·   "));
+	TArray<FHint> Out;
+	for (FString& Each : Parts)
+	{
+		const FName Id = Owner(Each, bDriving);
+		Out.Add({Id.IsNone() ? TEXT("=") : Id.ToString(), Each});
+	}
+	return Out;
+}
+
+FString UiPrint::Keyed(const FString& Words, bool bDriving)
+{
+	FString Out, Left = Words;
+	while (!Left.IsEmpty())
+	{
+		// Up to the next slash or dot between two thoughts.
+		int32 End = Left.Len();
+		for (const TCHAR* Mark : {TEXT("   /   "), TEXT("   ·   ")})
+			if (const int32 At = Left.Find(Mark, ESearchCase::CaseSensitive); At != INDEX_NONE) End = FMath::Min(End, At);
+		FString Part = Left.Left(End);
+		const FName Id = Owner(Part, bDriving);
+		if (!Id.IsNone()) Out += TEXT("{") + Id.ToString() + TEXT("} ");
+		Out += Inside(Part) + Left.Mid(End, 7);
+		Left.RightChopInline(FMath::Min(Left.Len(), End + 7));
+	}
+	return Out;
 }
 
 UiPrint::FHint UiPrint::Accept(const FString& Label) { return {TEXT("=E|A"), Label}; }

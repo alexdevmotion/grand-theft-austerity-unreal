@@ -5,7 +5,7 @@
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
   {"wait": 3},
   {"money": 10},
-  {"teleport": {"x": 664, "z": 146, "yaw": 0}},
+  {"teleport": {"x": 650, "z": 132, "yaw": -1.57}},
   {"wait": 3},
   {"walk": {"path": [[664, 134]], "radius": 2}, "seconds": 25},
   {"expect": {"objective": "night"}, "within": 3, "because": "the HUD names the event"},

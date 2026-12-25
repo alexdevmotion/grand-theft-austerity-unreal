@@ -190,6 +190,21 @@ namespace
 				Hud->PatientName = TEXT("Dacia 1300");
 			}
 		}
+		if (Which >= 9)
+		{
+			// Away from the streets: the metro, a stage of the pass with the next bend, its start, and the sand with bears in the reeds.
+			Hud->Clash = FUiClash();
+			Hud->Stars = 0;
+			Hud->bDriving = Which == 10 || Which == 11;
+			const TArray<UiJson::FObject> Strips = UiJson::List(Samples, TEXT("strips"));
+			if (Strips.IsValidIndex(Which - 9)) Hud->Strip.Boards = {FUiStrip::Read(UiJson::Write(Strips[Which - 9].ToSharedRef()))};
+			for (FUiStrip::FBoard& Each : Hud->Strip.Boards) Each.Age = Each.BendAge = Each.CountAge = 0.5f;
+			if (Which == 10) { Hud->Toast = UiPrint::Keyed(TEXT("Sector 3   /   −0.42 s   ·   T  Back on the road"), true); Hud->ToastAge = 1; Hud->ToastFor = 4; }
+			Hud->bOnPass = Which == 10;
+			Hud->Slope = 7;
+			Hud->Climbed = 214;
+			if (Which == 12) Hud->Strip.Threats = {{-70, 0.4f, false}, {130, 0.9f, true}};
+		}
 		if (Which == 2)
 		{
 			Hud->Stars = 2;
@@ -247,7 +262,7 @@ bool UiGallery::Run(UUiStage& Stage)
 		}
 
 	TArray<FProof> Proofs;
-	for (int32 Which = 0; Which < 9; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	for (int32 Which = 0; Which < 13; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
 	for (const auto& Each : Panels->Values)
 	{

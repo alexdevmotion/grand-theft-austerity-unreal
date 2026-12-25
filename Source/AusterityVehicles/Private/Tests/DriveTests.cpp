@@ -78,6 +78,8 @@ namespace
 			ADefaultPawn* Pawn = World->SpawnActor<ADefaultPawn>(Feet + FVector(0, 0, 40), FRotator::ZeroRotator);
 			// Like the bodies in the game: cars see it and it does not shove them.
 			Pawn->GetCollisionComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+			// The ball this pawn is drawn with is solid too.
+			Pawn->GetMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			return Pawn;
 		}
 		APlayerController* Player(APawn* Body)
