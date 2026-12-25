@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AusterityState.h"
+#include "LifeFamily.h"
 #include "LifeForm.h"
 #include "LifeGames.h"
 #include "LifePocket.h"
@@ -14,6 +15,7 @@
 #include "AusterityLife.generated.h"
 
 class AAusterityStoryPoint;
+class AAusterityStoryProp;
 class UAusterityStory;
 struct FAusterityEvent;
 
@@ -48,6 +50,10 @@ public:
 	void Stop();
 	EMode Mode() const { return Running; }
 	bool IsArriving() const { return Arrival.IsActive(); }
+	/** In 1989, not beside the campaign. */
+	bool IsThen() const { return Running == EMode::Outing; }
+	/** Whose name is behind the riser cover: ilie, anica or block. */
+	FString RiserHand() const;
 	FName Outing() const { return Quick; }
 
 	TSharedRef<FJsonObject> Capture() const;
@@ -100,6 +106,7 @@ public:
 	FLifeQueue Fruit{ true };
 	TUniquePtr<FLifeShift> Shift;
 	FLifeSunday Sunday{ *this };
+	FLifeFamily Family{ *this };
 	TUniquePtr<FLifeGame> Game;
 	/** Who asked for the table game. */
 	FName GameFor;
@@ -173,6 +180,9 @@ private:
 
 	UPROPERTY() TArray<TObjectPtr<AAusterityStoryPoint>> Points;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Carriers;
+	UPROPERTY() TObjectPtr<AAusterityStoryProp> Riser;
+	/** Steps done of the three that fit the elbow. */
+	int32 RiserStep = 0;
 	UPROPERTY() TObjectPtr<AAusterityStoryPoint> Places[2];
 	struct FResident
 	{
@@ -207,6 +217,8 @@ private:
 
 	void OnRequest(const FAusterityEvent& Event);
 	void OnDetained(const FAusterityEvent& Event);
+	void OnPrint(const FAusterityEvent& Event);
+	void OnRails(const FAusterityEvent& Event);
 	void OnPanelAction(FName Panel, const FString& ActionJson);
 	void OnBagKey();
 	void OnBusKey();
@@ -244,6 +256,7 @@ private:
 	FLifeForm WriteBus();
 	FLifeForm WritePeco(FName For);
 	FLifeForm WriteMetro();
+	FLifeForm WriteRiser();
 	FLifeForm WriteBottles(bool bCounter);
 	FLifeChoice To(FName Next, const TCHAR* Title, const FString& Detail, const FString& Badge = FString());
 	FLifeChoice Leave(const TCHAR* Title, const TCHAR* Detail);
@@ -282,6 +295,12 @@ private:
 	void TuneTelevision(int32 Step);
 	void Listen(int32 Station);
 	void ToggleRadio();
+	// The repair behind the riser cover, see LifeRiser.cpp
+	FAusterityLine AskAboutRiser() const;
+	void OpenRiser();
+	void DressRiser();
+	void WorkRiser(int32 Step);
+	void SignRiser(const FString& By);
 	void Redeem(bool bBread);
 	void CollectBottles(int32 Site);
 	void TakeMetro(int32 From, int32 To);

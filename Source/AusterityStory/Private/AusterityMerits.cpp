@@ -135,7 +135,17 @@ void UAusterityMerits::Earn(FName Feat)
 
 void UAusterityMerits::OnFeat(const FAusterityEvent& Event)
 {
-	if (bOpen) Earn(Event.Id);
+	if (!bOpen) return;
+	// What the coast, the pass, the metro and the water keep in their own books arrives as a count.
+	static const TMap<FName, FName> Away = [] {
+		TMap<FName, FName> Names{ { TEXT("metro"), TEXT("subway") } };
+		for (const TCHAR* Id : { TEXT("subway"), TEXT("property"), TEXT("forumKey"), TEXT("doubles"), TEXT("checkmate"), TEXT("ringDance"), TEXT("swimTime"), TEXT("lakeTime"), TEXT("seaTime"),
+			TEXT("tripleGold"), TEXT("cable"), TEXT("circuitBoard"), TEXT("saved"), TEXT("mountainBook"), TEXT("cheese"), TEXT("stageDriver"), TEXT("passDriver"), TEXT("raceGold") })
+			Names.Add(Id, Id);
+		return Names;
+	}();
+	if (const FName* Id = Away.Find(Event.Id)) Mark(*Id, Event.Value > 0 ? FMath::RoundToInt32(Event.Value) : Medal(*Id) ? Medal(*Id)->Total : 1);
+	else Earn(Event.Id);
 }
 
 void UAusterityMerits::OnDetained(const FAusterityEvent&) { bHunted = false; }

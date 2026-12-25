@@ -27,7 +27,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"walk": {"to": "contacts.mara", "radius": 2}, "run": true}` | Faces the place and holds W until it is there. `path` takes points to pass on the way |
 | `{"start": "continue"}` | Loads the level again with that session, as the menu does |
 | `{"take": 0}` | Sits in the nearest car of that registration number. `-1` takes any |
-| `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road |
+| `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road. Against a wall or another car it backs out and tries again. `until` ends it early |
 | `{"fight": {"people": ["doru"], "moves": [["J", 1.1], ["", 0.3], ["G", 0.7]], "radius": 12}, "seconds": 60, "until": {...}}` | Keeps the nearest one still standing in the middle of the view and repeats the keys, each for its seconds. An empty key is a rest. `until` takes the same words as `expect` and ends it early |
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
@@ -41,6 +41,6 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 
 Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames for [performance.md](performance.md).
 
-Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
+Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `money_max`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
 
 `take`, `teleport`, `impact` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
