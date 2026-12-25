@@ -59,7 +59,7 @@ Use Nanite for opaque static meshes, instancing for repeats, one master material
 
 36 GB of memory is the tightest resource.
 
-- `Tools/ue <command>` is the only way to run Unreal, UnrealBuildTool or the cooker. It queues on machine-wide locks: one lane for compiles, two slots for editors and games. `Tools/ue build`, `Tools/ue py <script.py>`, `Tools/ue run [args]`, `Tools/ue test <filter>`, `Tools/ue cook`. Add `--heavy` for a full cook or package, which takes everything.
+- `Tools/ue <command>` is the only way to run Unreal, UnrealBuildTool or the cooker. It queues on machine-wide locks: one lane for compiles, one for landings, three slots for editors and games. `Tools/ue build`, `Tools/ue py <script.py>`, `Tools/ue run [args]`, `Tools/ue test <filter>`, `Tools/ue cook`. Add `--heavy` for a full cook or package, which takes everything.
 - Close every editor, browser and server you open. Run browsers headless, one per agent, on your own port.
 - Work in your own worktree and branch. Warm it with `Tools/warm.sh`, which clones the built binaries and generated content from the main checkout without using extra disk space.
 - Land small and often with `Tools/land.sh "<commit subject>"`. It takes the merge lock, rebases on `main`, compiles, runs the smoke test and fast-forwards `main`. If it fails, fix it on your branch and run it again. Never push to `main` another way. Never force-push. Never leave `main` broken.
