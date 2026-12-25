@@ -1,5 +1,6 @@
 {
  "about": "Somebody who has all five annexes opens the Protocol garage, which stands a car of the player's choice at the kerb. The annexes come from the profile step, the jobs themselves have their own scripts.",
+ "start": "free",
  "limit": 300,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

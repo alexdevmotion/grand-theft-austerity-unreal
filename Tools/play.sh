@@ -45,7 +45,9 @@ for name in "${names[@]}"; do
     story:*) args=("/Game/Maps/Romania?Start=story" "${common[@]}" "-AusterityPlaythrough=${name#story:}" -AusterityReload "-abslog=$dir/unreal.log"); seconds=3600 ;;
     *) script=$PWD/Tests/functional/$name.json
        [ -f "$script" ] || { echo "no script $script"; failed=1; continue; }
-       args=("${common[@]}" "-AusterityPlay=$script" "-AusterityOut=$dir" "-abslog=$dir/unreal.log")
+       # Without a start the packaged game opens on its title screen, and the first E there begins a new story.
+       begin=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("start", "story"))' "$script")
+       args=("/Game/Maps/Romania?Start=$begin" "${common[@]}" "-AusterityPlay=$script" "-AusterityOut=$dir" "-abslog=$dir/unreal.log")
        # The opening is off in unattended runs unless it is asked for.
        [ "$name" = opening ] && args+=(-UiOpening -UiCard)
        seconds=$(python3 -c 'import json,sys; print(int(json.load(open(sys.argv[1])).get("limit", 900)) + 420)' "$script") ;;

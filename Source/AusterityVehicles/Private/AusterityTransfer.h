@@ -37,6 +37,10 @@ public:
 	const bool bOccupied;
 	int32 Side;
 	bool bStopping = true;
+	/** The player's own empty car. Nobody is left standing beside it. */
+	bool bOwn = false;
+	/** World time by which the player sits in the own car, whatever is in the way. */
+	double Deadline = 0;
 	/** Why it ended badly. */
 	const TCHAR* Trouble = nullptr;
 
@@ -61,8 +65,6 @@ private:
 	uint32 Tried = 0;
 	/** Seconds on foot so far. */
 	double Walked = 0;
-	/** The player's own empty car. Nobody is left standing beside it. */
-	bool bOwn = false;
 
 	double T() const { return bStopping ? (bEntering ? 0 : 1) : bEntering ? Elapsed : 1 - Elapsed; }
 	bool DoorClear(int32 At, bool bCountPeople, double Slack) const;

@@ -7,10 +7,12 @@
 `Tests/functional/*.json` and `Tests/perf/*.json` are played by `UAusterityHarness` with the same key events a keyboard sends. The scripts work in three places:
 
     Tools/ue test Austerity.Functional.<name>                       in the editor
-    Tools/ue game /Game/Maps/Romania -AusterityPlay=<name>          in a game window
-    <app>/Contents/MacOS/Austerity -AusterityPlay=/full/path.json   in the packaged game
+    Tools/ue game /Game/Maps/Romania?Start=story -AusterityPlay=<name>                         in a game window
+    <app>/Contents/MacOS/Austerity /Game/Maps/Romania?Start=story -AusterityPlay=/full/path.json   in the packaged game
 
 `Tools/play.sh` plays all of them in the packaged game, one after the other, and writes a table to `Saved/Play/results.txt`. Give it names to play only those. `story:city` and `story:block` play the whole campaign to that ending. `--again` leaves out what has already passed with this build of the app.
+
+Without `?Start=` the game opens on its title screen, and the first E starts a new story and undoes what the script has done so far. `Tools/play.sh` uses `story`, or the `"start"` a script names at its top level (`free`, `title`).
 
 Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
 

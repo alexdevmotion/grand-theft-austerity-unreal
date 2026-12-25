@@ -1,5 +1,6 @@
 {
  "about": "A Sunday delivery: Cora lends the Dacia at the window, the queue, the pump, a parcel for Grandma and the waybill.",
+ "start": "free",
  "limit": 700,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
