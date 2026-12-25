@@ -108,6 +108,8 @@ namespace StoryActors
 	AActor* SpawnPerson(UWorld* World, FName Person, const FTransform& At, const FString& Outfit = FString(), int32 Seed = 0, const FString& Task = FString());
 	/** The people and vehicles areas are not linked here, so their actors are prepared by property name. */
 	void Fill(AActor* Actor, const TCHAR* Name, const FString& Value);
+	/** The other way round. Empty when there is no such property. */
+	FString Read(const AActor* Actor, const TCHAR* Name);
 	/** Whether a person fits here without standing inside a car or a loose thing. */
 	bool HasRoom(const UWorld* World, const FVector& Ground);
 	/** Height of the ground here, or no value while the level is still loading around it. */

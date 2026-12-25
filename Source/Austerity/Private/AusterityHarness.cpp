@@ -8,6 +8,7 @@
 #include "AusterityState.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "DynamicRHI.h"
 #include "DynamicResolutionState.h"
 #include "Engine/Engine.h"
@@ -519,6 +520,10 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 
 	const double Seconds = Number(S, TEXT("seconds"), Number(S, TEXT("wait"), Number(S, TEXT("hold"), 0)));
 
+	// Keeps the car whole for the length of a step, to measure a run through street furniture.
+	if (S.HasField(TEXT("repair")))
+		if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) Car->Repair(float(Number(S, TEXT("repair"), 100)));
+
 	// Keys: "keys": ["W", "LeftShift"], held for "hold" seconds. "press" and "release" span steps.
 	const TArray<TSharedPtr<FJsonValue>>* Keys = nullptr;
 	if (bFirst && S.TryGetArrayField(TEXT("press"), Keys)) for (const auto& Key : *Keys) Press(FKey(*Key->AsString()), true);
@@ -593,6 +598,39 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (!bThere)
 		{
 			Fail(FString::Printf(TEXT("%s %.1f m short at %s"), bLate ? TEXT("walked too long,") : TEXT("blocked"), Gap, *AusterityAxes::ToRef(Here).ToCompactString()));
+			Shot(FString::Printf(TEXT("failed-%d"), Index));
+		}
+		return true;
+	}
+	if (S.TryGetObjectField(TEXT("fight"), Inner))
+	{
+		// Keeps the nearest one still standing in the middle of the view, as a player would with the mouse, and repeats the keys.
+		if (bFirst) { Move = -1; MoveLeft = 0; }
+		const TSharedPtr<FJsonObject>* Until = nullptr;
+		FString Why;
+		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
+		const TArray<TSharedPtr<FJsonValue>>* Moves = nullptr;
+		if (!(*Inner)->TryGetArrayField(TEXT("moves"), Moves) || Moves->IsEmpty()) { Fail(TEXT("no moves")); return true; }
+		const AActor* Foe = bDone || Elapsed >= Seconds ? nullptr : Opponent(**Inner);
+		if (Foe && Player->PlayerCameraManager) Player->SetControlRotation((Foe->GetActorLocation() - Player->PlayerCameraManager->GetCameraLocation()).Rotation());
+		MoveLeft -= Dt;
+		if (MoveLeft <= 0 || !Foe)
+		{
+			if (MoveKey.IsValid()) Press(MoveKey, false);
+			MoveKey = FKey();
+			if (Foe)
+			{
+				Move = (Move + 1) % Moves->Num();
+				const TArray<TSharedPtr<FJsonValue>>& Next = (*Moves)[Move]->AsArray();
+				MoveLeft = Next[1]->AsNumber();
+				if (!Next[0]->AsString().IsEmpty()) Press(MoveKey = FKey(*Next[0]->AsString()), true);
+			}
+		}
+		if (!bDone && Elapsed < Seconds) return false;
+		if (bDone) Note(FString::Printf(TEXT("ok: %s after %.1f s"), *Text(S, TEXT("because")), Elapsed));
+		else if (Until)
+		{
+			Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 			Shot(FString::Printf(TEXT("failed-%d"), Index));
 		}
 		return true;
@@ -736,6 +774,25 @@ void UAusterityHarness::Axis(const FKey& Key, float Value, double Dt)
 		FSlateApplication::Get().ProcessAnalogInputEvent(FAnalogInputEvent(Key, FModifierKeysState(), 0, false, 0, 0, Value));
 	else if (APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController())
 		Player->InputKey(FInputKeyEventArgs(nullptr, FInputDeviceId::CreateFromInternalId(0), Key, float(Value * Dt), float(Dt), 1, FPlatformTime::Cycles64()));
+}
+
+AActor* UAusterityHarness::Opponent(const FJsonObject& Who) const
+{
+	const AActor* Player = PlayerActor();
+	if (!Player) return nullptr;
+	TArray<FString> People;
+	Who.TryGetStringArrayField(TEXT("people"), People);
+	const double Reach = Number(Who, TEXT("radius"), 12) * 100;
+	AActor* Best = nullptr;
+	double Closest = Reach * Reach;
+	for (TActorIterator<AActor> It(Player->GetWorld()); It; ++It)
+	{
+		const IAusterityPerson* Person = Cast<IAusterityPerson>(*It);
+		if (!Person || *It == Player || Person->IsDown() || It->IsHidden() || !People.Contains(Person->PersonId().ToString())) continue;
+		const double Gap = FVector::DistSquared(It->GetActorLocation(), Player->GetActorLocation());
+		if (Gap < Closest) { Closest = Gap; Best = *It; }
+	}
+	return Best;
 }
 
 void UAusterityHarness::ReleaseAll()

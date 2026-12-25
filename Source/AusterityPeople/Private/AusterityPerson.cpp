@@ -138,6 +138,7 @@ void AAusterityPerson::GetActorEyesViewPoint(FVector& Location, FRotator& Rotati
 bool AAusterityPerson::IsHostile() const
 {
 	if (IsDown()) return false;
+	if (bSparring) return true;
 	if (Attacker.IsValid() && bOfficer) return true;
 	const UAusterityState* State = bOfficer ? UAusterityState::Get(this) : nullptr;
 	return State && State->Stars() > 0;
@@ -243,7 +244,7 @@ void AAusterityPerson::Struck(float Damage, const FVector& Way, bool bPowerful, 
 	}
 	Attacker = By;
 	Grudge = 300;
-	Life = FMath::Max(bHero && !bOfficer ? 1.f : 0.f, Life - Damage);
+	if (!bSparring) Life = FMath::Max(bHero && !bOfficer ? 1.f : 0.f, Life - Damage);
 	Dizzy = FMath::Max(Dizzy, 0.48f);
 	Shove(Way);
 	Aiming = 0;
@@ -327,7 +328,7 @@ void AAusterityPerson::Sidestep(const FVector& Way)
 
 void AAusterityPerson::Alarm(const FVector& At, float Strength)
 {
-	if (bOfficer || IsDown()) return;
+	if (bSparring || bOfficer || IsDown()) return;
 	Danger = At;
 	if (Duty == EAusterityDuty::Watch)
 	{
@@ -364,7 +365,7 @@ FVector AAusterityPerson::Want(float Dt)
 		{
 			// Officers get a new errand every frame, a little ahead of where they should be.
 			const float Top = bErrandRun ? (bOfficer ? 4.9f : 4.1f) : 1.6f;
-			return To.GetSafeNormal2D() * FMath::Min(Top, Range * (bOfficer ? 1.7f : 2.2f) + 0.15f);
+			return To.GetSafeNormal2D() * FMath::Min(Top, Range * (bOfficer || bSparring ? 1.7f : 2.2f) + 0.15f);
 		}
 	}
 	if (Fear > 0)
@@ -491,9 +492,9 @@ void AAusterityPerson::Attention(float Dt)
 	if (Velocity.Size2D() > 0.25f) Yaw = Velocity.Rotation().Yaw;
 	else if (At && (Aiming > 0 || (bOfficer && IsHostile()) || Gaze.IsValid() || Grudge > 0 || Figure->IsSpeaking()) && Figure->Base().IsNone()) Yaw = (At->GetActorLocation() - GetActorLocation()).Rotation().Yaw;
 	else if (Duty != EAusterityDuty::Stroll) Yaw = DutyYaw;
-	if (Aiming > 0 && At) Yaw = (At->GetActorLocation() - GetActorLocation()).Rotation().Yaw;
+	if ((Aiming > 0 || bSparring) && At) Yaw = (At->GetActorLocation() - GetActorLocation()).Rotation().Yaw;
 	const float Off = FMath::FindDeltaAngleDegrees(Facing, Yaw);
-	const float Limit = (bOfficer || Fear > 0 ? 520 : 230) * Dt;
+	const float Limit = (bOfficer || bSparring || Fear > 0 ? 520 : 230) * Dt;
 	Facing = FRotator::NormalizeAxis(Facing + FMath::Clamp(Off * (1 - FMath::Exp(-8 * Dt)), -Limit, Limit));
 	SetActorRotation(FRotator(0, Facing, 0));
 }
@@ -582,7 +583,7 @@ void AAusterityPerson::Tick(float Dt)
 	if (Stay > 0 && (Stay -= Dt) <= 0 && Duty != EAusterityDuty::Stand) SetDuty(EAusterityDuty::Stroll, Facing);
 
 	// Somebody who was hit keeps the player at arm's length afterwards.
-	if (Grudge > 0 && Fear <= 0 && !bOfficer && !IsDown() && !Errand)
+	if (Grudge > 0 && Fear <= 0 && !bOfficer && !bSparring && !IsDown() && !Errand)
 		if (const AActor* By = Attacker.Get(); By && FVector::DistSquared2D(By->GetActorLocation(), GetActorLocation()) < FMath::Square(bHero ? 170.0 : 480.0))
 		{
 			if (bHero) Avoid += (GetActorLocation() - By->GetActorLocation()).GetSafeNormal2D() * 1.1;
@@ -601,7 +602,7 @@ void AAusterityPerson::Tick(float Dt)
 	Motion.Velocity = IsDown() ? FVector::ZeroVector : (Velocity + Avoid) * 100;
 	Motion.bAirborne = false;
 	Motion.Aim = FMath::FInterpTo(Motion.Aim, Aiming > 0 ? 1.f : 0.f, Dt, 9);
-	const bool bBrawl = bOfficer && IsHostile() && Aiming <= 0;
+	const bool bBrawl = (bOfficer || bSparring) && IsHostile() && Aiming <= 0;
 	float Near = 0;
 	if (bBrawl)
 		if (const APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->GetPawn())

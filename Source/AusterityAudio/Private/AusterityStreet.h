@@ -40,6 +40,8 @@ struct FAusterityStreet
 	int32 Engines() const;
 	int32 Sirens() const { return (Cruiser.Voice != 0) + (Van.Voice != 0); }
 	bool HasRotor() const { return Rotor != 0; }
+	/** Trams, trains and buses to be heard now. */
+	int32 Rolling() const;
 	float Speed = 0;
 	/** What the player's car stands on. */
 	VehicleSynth::Ground Under = VehicleSynth::Ground::Asphalt;

@@ -1,0 +1,23 @@
+{
+ "about": "Sound check at Portul Liber: fifteen loudspeakers in three banks.",
+ "limit": 300,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "night:gallery"}},
+  {"expect": {"objective": "night"}, "within": 40, "because": "Ilie stands on the quay"},
+  {"wait": 2},
+  {"shot": "1-quay"},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 5, "because": "the check begins"},
+  {"wait": 1.2},
+  {"shot": "2-first-bank"},
+  {"fight": {"people": ["speaker"], "moves": [["J", 0.2], ["", 0.3]], "radius": 40}, "seconds": 1.6},
+  {"shot": "3-singing"},
+  {"fight": {"people": ["speaker"], "moves": [["J", 0.2], ["", 0.3]], "radius": 40}, "seconds": 90, "until": {"heard": {"name": "cue", "id": "win", "times": 1}}, "because": "all fifteen are lit"},
+  {"wait": 0.3},
+  {"shot": "4-done"},
+  {"expect": {"money_min": 147}, "within": 3, "because": "the prize is 72 lei"},
+  {"expect": {"saved": {"slot": "profile", "section": "night", "field": "gallery"}}, "within": 3, "because": "the time is in the profile"}
+ ]
+}

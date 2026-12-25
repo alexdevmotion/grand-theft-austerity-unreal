@@ -108,6 +108,8 @@ public:
 	bool BuySignal();
 	bool Work(const FString& Label, int32 Net, bool bPerfect, int32 Sequence);
 	bool Deliver();
+	/** The parcel fee without the petrol. */
+	bool FinishSunday(int32 Route, int32 Net);
 	bool SaveAtCec(int32 Amount);
 	bool StampPassbook(int32 Step);
 	bool ReadPaper(int32 Index);

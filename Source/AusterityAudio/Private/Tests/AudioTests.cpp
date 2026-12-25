@@ -193,6 +193,20 @@ bool FAusterityAudioTraffic::RunTest(const FString&)
 	Town.Run(2);
 	TestTrue(TEXT("Only the nearest cars have an engine of their own"), Town.Parts().Street.Engines() <= FAusterityStreet::MostEngines);
 	TestTrue(TEXT("but they do have one"), Town.Parts().Street.Engines() > 0);
+	for (const auto& [Key, Kind] : { MakeTuple(TEXT("line1"), TEXT("tram")), MakeTuple(TEXT("line2"), TEXT("tram")), MakeTuple(TEXT("line3"), TEXT("bus")) })
+	{
+		FAusterityEvent Event;
+		Event.Name = TEXT("mover");
+		Event.Id = Key;
+		Event.Text = Kind;
+		Event.Value = 8;
+		Event.Location = FVector(900, 900, 0);
+		UAusterityEvents::Send(Town.World, Event);
+	}
+	Town.Run(0.5f);
+	TestEqual(TEXT("Two trams and a bus have three voices"), Town.Parts().Street.Rolling(), 3);
+	Town.Run(3);
+	TestEqual(TEXT("and fall silent when nobody moves them"), Town.Parts().Street.Rolling(), 0);
 	for (int32 I = 0; I < 400; I++) Town.Send(TEXT("impact"), TEXT("metal"), 3 + I * 0.1, FVector(100, 0, 0));
 	Town.Run(0.02f);
 	for (int32 I = 0; I < 400; I++) Town.Send(TEXT("action"), TEXT("punch"), 1, FVector(100, 0, 0));
