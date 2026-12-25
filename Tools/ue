@@ -103,6 +103,20 @@ def forge(run):
     return 0
 
 
+def pointers():
+    """Large files that Git LFS has not put in place. After a pull a changed one is only a few lines of text."""
+    return [f for d in ('Data', 'SourceArt') if (ROOT / d).is_dir() for f in (ROOT / d).rglob('*')
+            if f.is_file() and f.stat().st_size < 200 and f.read_bytes().startswith(b'version https://git-lfs')]
+
+
+def art():
+    away = pointers()
+    if not away: return
+    subprocess.call(['git', 'lfs', 'checkout', '--', *[str(f.relative_to(ROOT)) for f in away]], cwd=ROOT, stdout=subprocess.DEVNULL)
+    left = pointers()
+    if left: sys.exit(f'[ue] {len(left)} large files are missing, for example {left[0].relative_to(ROOT)}. Run Tools/get-art.sh')
+
+
 def main():
     args = sys.argv[1:]
     heavy = '--heavy' in args
@@ -117,7 +131,7 @@ def main():
         if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
             config, extra = extra[0], extra[1:]
         run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload',
-               '-MaxParallelActions=6', *extra]
+               '-MaxParallelActions=6', '-UBADisableWaitOnMem', *extra]
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])
@@ -139,6 +153,7 @@ def main():
         run = rest
     else:
         sys.exit(f'unknown command {verb}')
+    if verb != 'build': art()
     held = slots(verb, heavy)
     try:
         # AUSTERITY_OWN_BUILD=1 compiles in this checkout, to prove that it can.
