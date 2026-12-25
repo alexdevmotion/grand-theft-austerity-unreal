@@ -9,7 +9,7 @@ An Unreal Engine 5.9 remake of [Grand Theft Austerity](https://github.com/alexde
 | | |
 | --- | --- |
 | ![The driver's seat of the yellow Dacia, with traffic in the mirror](docs/pictures/dacia.jpg) | ![The cable car on its way to Bâlea Lac](docs/pictures/cable-car.jpg) |
-| ![A row of cars in front of AFI Park 1](docs/pictures/cars.jpg) | ![The big wheel of Luna Park at dusk](docs/pictures/luna-park.jpg) |
+| ![Nine of the cars, lined up for the picture in front of AFI Park 1](docs/pictures/cars.jpg) | ![The big wheel of Luna Park at dusk](docs/pictures/luna-park.jpg) |
 
 All pictures come from the running game. [More, next to the original](docs/comparison.md).
 
