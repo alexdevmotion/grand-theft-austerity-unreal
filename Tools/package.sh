@@ -41,6 +41,10 @@ errors() { sed $'s/\x1b\\[[0-9;]*m//g' "$1" | grep -E "$2" | sort -u | head -30 
 step() { echo "[package] $(date +%H:%M:%S) $*"; }
 
 if [ -z "$verify" ]; then
+  # A pointer is a small text file in place of the real one. The game would start and, for example, nobody would move.
+  git lfs checkout Data > /dev/null 2>&1 || true
+  pointers=$(git lfs ls-files 2>/dev/null | awk '$2 == "-" && $3 ~ /^Data\// {print $3}')
+  [ -z "$pointers" ] || fail "still Git LFS pointers, run Tools/get-art.sh: $pointers"
   if [ -x Tools/build-sim.sh ]; then step "Blood library"; Tools/build-sim.sh > "$logs/sim.log" 2>&1 || { tail -30 "$logs/sim.log"; fail "Tools/build-sim.sh"; }; fi
   if [ $editor = 1 ]; then
     # The editor cooks, so its modules must match the source.
