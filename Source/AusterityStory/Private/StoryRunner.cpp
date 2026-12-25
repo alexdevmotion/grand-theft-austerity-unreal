@@ -197,7 +197,7 @@ void FStoryRunner::AddArrive(FName Stage, int32 Stars, int32 Lei)
 	Add(TEXT("reach ") + Stage.ToString(), nullptr, [this, Stage] { return Story()->Stage() == Stage; }, 60);
 	Add(TEXT("check ") + Stage.ToString(), [this, Stage, Stars, Lei] {
 		const FStoryBeat& Beat = FStoryScript::Get().Beat(FStoryScript::StageOf(Stage), Story()->Campaign().State.supply);
-		Check(State()->Objective().Id == Stage && State()->Objective().Title == Beat.Title, Stage.ToString() + TEXT(": the objective card is up"));
+		Check(State()->Objective().Id == Stage && State()->Objective().Title == Beat.Title, FString::Printf(TEXT("%s: the objective card is up (%s, \"%s\")"), *Stage.ToString(), *State()->Objective().Id.ToString(), *State()->Objective().Title));
 		if (Stars >= 0) Check(State()->Stars() == Stars, FString::Printf(TEXT("%s: %d stars, expected %d"), *Stage.ToString(), State()->Stars(), Stars));
 		if (Lei >= 0) Check(State()->Money() == Lei, FString::Printf(TEXT("%s: %d lei, expected %d"), *Stage.ToString(), State()->Money(), Lei));
 		if (Stage != TEXT("free")) Check(Lines.Contains(Beat.Line.CueId), Stage.ToString() + TEXT(": its line was said"));

@@ -32,7 +32,7 @@ if [ $editor = 0 ]; then
   [ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1 || true)
   [ -d "$app" ] || { echo "no packaged game, run Tools/package.sh first"; exit 1; }
   app=$(cd "$app" && pwd)
-  run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=story")
+  run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=story" "-userdir=$PWD/Saved/Perf/user/")
 else
   run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" "/Game/Maps/Romania?Start=story" -game)
 fi

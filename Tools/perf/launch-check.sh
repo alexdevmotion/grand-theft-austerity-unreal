@@ -13,7 +13,7 @@ limit='import subprocess, sys
 try: sys.exit(subprocess.run(sys.argv[1:], timeout=600).returncode)
 except subprocess.TimeoutExpired: print("[launch] still running after 10 minutes"); sys.exit(124)'
 slot=(Tools/ue exec); [ -z "${AUSTERITY_HELD:-}" ] || slot=(env)
-"${slot[@]}" python3 -c "$limit" "$binary" "/Game/Maps/Romania?Start=title" -NSAppSleepDisabled YES -AusterityCheck -AusterityOut="$out" -RenderOffscreen \
+"${slot[@]}" python3 -c "$limit" "$binary" "/Game/Maps/Romania?Start=title" -NSAppSleepDisabled YES "-userdir=$out/user/" -AusterityCheck -AusterityOut="$out" -RenderOffscreen \
   -ResX=1920 -ResY=1080 -windowed -ForceRes -unattended -nosplash -NoSound -stdout -FullStdOutLogOutput -ForceLogFlush > "$log" 2>&1
 code=$?
 

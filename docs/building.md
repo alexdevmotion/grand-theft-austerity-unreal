@@ -39,7 +39,7 @@ Your times will differ. Two things made this run slower: up to two games at a ti
 
 That run built streets, story and interface before the world and the vehicles, and so left parts of them out without an error. `Tools/build-content.sh` now starts with the world. In the right order streets takes about 3 minutes, most of it for the distant cars. If your clone is older than this change, delete `Content/Streets`, `Content/Story`, `Content/UI` and the files `streets`, `story` and `ui` in `Saved/ContentStamps`, then run `Tools/bootstrap.sh` again.
 
-`Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app.
+`Tools/bootstrap.sh --check` only looks for the tools. `--package` ends with a standalone app and opens it.
 
 After `git pull`, run `Tools/bootstrap.sh` again or at least `Tools/get-art.sh`. A pull changes the text that stands for a large file, not the file. `Tools/ue` puts files in place that are already on the disk and stops if one is missing.
 

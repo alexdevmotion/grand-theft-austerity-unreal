@@ -40,7 +40,8 @@ for name in "${names[@]}"; do
   dir=$out/${name/:/-}
   if [ $again = 1 ] && [ "$(cat "$dir/passed" 2>/dev/null)" = "$build" ]; then continue; fi
   mkdir -p "$dir"; rm -f "$dir"/{passed,result.json,log.txt,frames.csv,trace.jsonl,*.png}
-  common=(-NSAppSleepDisabled YES -unattended -nosplash -NoSound -RenderOffscreen -windowed -ForceRes "-ResX=${size%x*}" "-ResY=${size#*x}" -stdout -FullStdOutLogOutput -ForceLogFlush)
+  # Settings, photos and saves go beside the results. The player's own are in ~/Library/Application Support/Epic/Austerity.
+  common=(-NSAppSleepDisabled YES "-userdir=$dir/user/" -unattended -nosplash -NoSound -RenderOffscreen -windowed -ForceRes "-ResX=${size%x*}" "-ResY=${size#*x}" -stdout -FullStdOutLogOutput -ForceLogFlush)
   case $name in
     story:*) args=("/Game/Maps/Romania?Start=story" "${common[@]}" "-AusterityPlaythrough=${name#story:}" -AusterityReload "-abslog=$dir/unreal.log"); seconds=3600 ;;
     *) script=$PWD/Tests/functional/$name.json

@@ -562,6 +562,7 @@ void UAusterityStory::EnterStage(uint32 Old, uint32 Next)
 	Set->Show(Rules);
 	Set->PlaceMeter(Next, StoryWorld::Player(this), Car.Get());
 	PlaceMarker();
+	UpdateObjective();
 	if (Favours) Favours->Enter(Next, true);
 	if (Yard) Yard->Enter(Next, true);
 	if (Script.Beat(Next, Supply).Act != Script.Beat(Old, 0).Act && Next != AUS_STAGE_FREE)
