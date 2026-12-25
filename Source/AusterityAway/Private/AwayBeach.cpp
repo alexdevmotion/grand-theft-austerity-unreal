@@ -103,7 +103,7 @@ void AAusterityCoast::Mingle(float Dt)
 	const FVector Eye = Who->GetActorLocation();
 	Folk->Tick(Eye, Clock);
 	// Dana, Mircea and Ana wait at the net for a fourth, across and along the court as the original placed them.
-	static const double Places[][3] = { {}, { 2.52, -4.15, 0.16 }, { -2.18, 4.54, PI + 0.14 }, { 1.75, 3.96, PI - 0.24 } };
+	static const double Places[][3] = { {}, { 2.52, 4.15, 0.16 }, { -2.18, -4.54, PI + 0.14 }, { 1.75, -3.96, PI - 0.24 } };
 	if (!Match && FVector::Dist2D(Court, Eye) < 5500)
 		for (int32 I = 1; I < 4; I++)
 			if (!Team[I])
