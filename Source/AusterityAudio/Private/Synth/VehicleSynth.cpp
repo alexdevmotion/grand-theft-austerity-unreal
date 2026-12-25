@@ -576,7 +576,7 @@ struct Voice::State
 		Rain.Target = Clamp01(C.Rain);
 		Rain.Step(std::min(1.f, Block * 4));
 		const float Moving = Clamp01(V / 22);
-		Roof.Aim(Clips->Find("rain"), (0.2f + Moving * 0.126f) * Rain.Now * Indoors.Now, 0.79f + 0.1f * Moving, 0, D);
+		Roof.Aim(Clips->Find("rain"), (0.075f + Moving * 0.05f) * Rain.Now * Indoors.Now, 0.79f + 0.1f * Moving, 0, D);
 		DropRate = Rain.Now * (90 + 160 * Moving) * (Indoors.Now > 0.01f ? 1 : 0);
 
 		// Wipers: the same half-cosine sweep as the meshes, on game time.
@@ -789,7 +789,7 @@ struct Voice::State
 			const float Noise = D.Noise();
 			// Rain: each drop is one small blow on the roof, scuttle or glass.
 			float Hit = 0;
-			if (DropChance > 0 && D.Unit() < DropChance) { const float S = D.Unit(); Hit = (0.12f + 0.88f * S * S * S) * 0.34f; }
+			if (DropChance > 0 && D.Unit() < DropChance) { const float S = D.Unit(); Hit = (0.12f + 0.88f * S * S * S) * 0.13f; }
 			float Tin = 0;
 			for (int M = 0; M < 5; M++) Tin += Panels[M](Hit * (M < 2 ? 1.f : 0.8f));
 			// Trim shakes when the road does. Sparse kicks, so it rattles instead of hissing.
@@ -889,6 +889,8 @@ void Voice::Trigger(Event Kind, float Value)
 		Self->Strike(1.4f * Clamp01(0.3f + std::fabs(Value)), Value);
 		Self->Play("clang", 0.09f * std::fabs(Value), 0.3f * Value, 0.7f, RoadBus, 0.02f, 0.4f);
 		break;
+	case Event::Hot: Self->Warm = std::max(Self->Warm, 0.95f); break;
+	case Event::Relay: Self->Relay.Hit(Value > 0 ? 0.13f : 0.09f); break;
 	case Event::Bump: Self->Strike(std::fabs(Value), 0); break;
 	case Event::Backfire: Self->Play("bang", 0.2f * Value, 0.2f, 1.2f, EngineBus); break;
 	case Event::Shift: Self->Play("fxShift", 0.2f * Value, -0.1f, P.bTruck ? 0.59f : 0.8f, EngineBus); break;
@@ -912,6 +914,14 @@ void Voice::Render(float* Out, int Frames)
 
 float Voice::Heat() const { return Self->Warm; }
 void Voice::SetHeat(float Heat) { Self->Warm = Clamp01(Heat); }
+
+void Voice::Join(bool bRunning, float Heat)
+{
+	Self->Warm = Clamp01(Heat);
+	Self->bWasRunning = bRunning;
+	Self->bEver = true;
+	Self->IgnitionAt = Self->Clock - 2;
+}
 
 Levels Voice::TakeLevels()
 {

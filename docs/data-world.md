@@ -36,7 +36,7 @@ Poses are `{x, y, z, yaw}`. `y` is the ground.
 
 ## transit.json, landmarks.json, lamps.json
 
-Bus stops with their boarding point and bay, metro landings, the platform layout shared by the four stations (local metres, stairs at +Z), the river's centreline, landmarks with parking poses, and the 864 street lamps in the original's order.
+Bus stops with their boarding point and bay, metro landings, the platform layout shared by the four stations (metres from each station's `origin`, 40 m below its entrance, stairs at +Z), the river's centreline, landmarks with parking poses, and the 864 street lamps in the original's order.
 
 ## collision.json, props.json, scene.json
 

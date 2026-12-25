@@ -1,0 +1,19 @@
+{
+ "about": "Blows cost the car its condition, and a wreck still lets people out.",
+ "limit": 160,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"take": 0},
+  {"expect": {"vehicle": true, "condition_min": 90}, "within": 5, "because": "a sound car"},
+  {"wait": 1},
+  {"impact": 35},
+  {"expect": {"condition_max": 80, "condition_min": 20}, "within": 2, "because": "the blow counts"},
+  {"shot": "bumped"},
+  {"impact": 100},
+  {"expect": {"condition_max": 5}, "within": 2, "because": "a wreck"},
+  {"wait": 2},
+  {"shot": "wreck"},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": false}, "within": 10, "because": "the door still opens"}
+ ]
+}

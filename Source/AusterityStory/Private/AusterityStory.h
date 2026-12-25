@@ -37,6 +37,8 @@ public:
 	bool Continue();
 	bool HasCheckpoint() const;
 	void Checkpoint();
+	/** Write a checkpoint as soon as the frame is done. */
+	void SaveSoon() { bSaveDue = bRunning; }
 
 	/** Put away the campaign, for an outing or the title. */
 	void Stop();
@@ -46,6 +48,8 @@ public:
 	const FStoryRules& Campaign() const { return Rules; }
 	const FStoryCoda& Ending() const { return Coda; }
 	FName Stage() const;
+	/** The mission needs both hands: no shopping, no bus. */
+	bool IsRestricted() const;
 
 	/** E at the marker of this stage. */
 	void Use();
@@ -116,5 +120,6 @@ private:
 	void ClearSet();
 
 	UAusterityState* State() const { return UAusterityState::Get(this); }
+	class UAusterityLife* Life() const;
 	double Metres(const TCHAR* Site) const;
 };

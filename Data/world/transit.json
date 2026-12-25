@@ -17,10 +17,10 @@
   {"key":"afi","name":"Cotroceni","board":"COTROCENI","line":105,"stand":false,"x":-286,"y":0,"z":252.7,"yaw":-1.5708,"boarding":{"x":-287.58,"y":0,"z":252.7,"yaw":-1.5708},"bay":{"x":-289.54,"y":0,"z":257.29,"yaw":0}}
  ],
  "metro": [
-  {"key":"unirii","name":"Piața Unirii II","landing":{"x":-45,"y":0,"z":997.7,"yaw":3.1416}},
-  {"key":"universitate","name":"Universitate","landing":{"x":997.7,"y":0,"z":-125,"yaw":-1.5708}},
-  {"key":"romana","name":"Piața Romană","landing":{"x":-997.7,"y":0,"z":229,"yaw":1.5708}},
-  {"key":"victoriei","name":"Piața Victoriei","landing":{"x":-250,"y":0,"z":-13.5,"yaw":0}}
+  {"key":"unirii","name":"Piața Unirii II","landing":{"x":-45,"y":0,"z":997.7,"yaw":3.1416},"origin":{"x":-45,"y":-40,"z":997.7,"yaw":0}},
+  {"key":"universitate","name":"Universitate","landing":{"x":997.7,"y":0,"z":-125,"yaw":-1.5708},"origin":{"x":997.7,"y":-40,"z":-125,"yaw":0}},
+  {"key":"romana","name":"Piața Romană","landing":{"x":-997.7,"y":0,"z":229,"yaw":1.5708},"origin":{"x":-997.7,"y":-40,"z":229,"yaw":0}},
+  {"key":"victoriei","name":"Piața Victoriei","landing":{"x":-250,"y":0,"z":-13.5,"yaw":0},"origin":{"x":-250,"y":-40,"z":-13.5,"yaw":0}}
  ],
  "platform": {
   "halfWidth": 4,

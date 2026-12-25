@@ -1,0 +1,335 @@
+// The relay desk at Vidraru and the giant chess board. Rules from src/carpati/panou.ts and
+// src/litoral/chess.ts.
+namespace austerity_sim
+
+const LAMP_BEAT: f64 = 0.68
+
+@overflow(wrap)
+fn deal_seed(series: u32) -> u32 { (series + 37) * 275604541 }
+@overflow(wrap)
+fn deal_next(x: u32) -> u32 { x * 1664525 + 1013904223 }
+/// `series`: shifts done before. The same number gives the same pattern.
+fn desk_new(series: u32) -> AusDeskState {
+    let s = AusDeskState { length: 3, calling: 1, lamp: -1, pressed: -1, pay: 48, ..AusDeskState.zero() }
+    let x = deal_seed(series)
+    let seen: u32 = 0
+    for i in 0u64..5u64 {
+        x = deal_next(x)
+        s.pattern[i] = x >> 30
+        seen = seen | (1u32 << (x >> 30))
+    }
+    if bits(seen) < 3 {
+        s.pattern[1] = (s.pattern[0] + 1) % 4
+        s.pattern[3] = (s.pattern[0] + 2) % 4
+    }
+    s
+}
+fn AusDeskState.show(mut s: AusDeskState) {
+    let calls = s.length.to_f64() * LAMP_BEAT
+    s.calling = if s.time < calls + 0.77 { 1 } else { 0 }
+    s.lamp = -1
+    if s.error > 0.0 || s.done == 1 { return }
+    if s.calling == 0 {
+        if s.flash > 0.0 { s.lamp = s.pressed }
+        return
+    }
+    let t = s.time - 0.55
+    if t < 0.0 || t >= calls { return }
+    let beat = std.f64.floor(t / LAMP_BEAT)
+    if t - beat * LAMP_BEAT < 0.47 && beat < 5.0 { s.lamp = s.pattern[beat.to_u64()].to_i32() }
+}
+fn desk_replay(mut s: AusDeskState) {
+    s.pointer = 0
+    s.time = 0.0
+    s.flash = 0.0
+    s.error = 0.0
+    s.show()
+}
+fn desk_step(mut s: AusDeskState, dt: f64) {
+    if s.done == 1 { return }
+    s.flash = std.f64.max(0.0, s.flash - dt)
+    s.error = std.f64.max(0.0, s.error - dt)
+    if s.error == 0.0 { s.time += dt }
+    s.show()
+}
+fn desk_press(mut s: AusDeskState, lamp: u32, mut e: AusEvents) {
+    if s.done == 1 || s.calling == 1 || s.error > 0.0 { return }
+    if s.pattern[s.pointer.to_u64()] != lamp {
+        s.strikes += 1
+        s.pay = 30 + (if s.strikes < 3 { 3 - s.strikes.to_i32() } else { 0 }) * 6
+        desk_replay(mut s)
+        s.error = 0.61
+        s.show()
+        e.add(AUS_EV_RELAY_DESK, AUS_DESK_MISS.to_i32(), lamp.to_i32(), 0.0)
+        return
+    }
+    s.pressed = lamp.to_i32()
+    s.flash = 0.21
+    s.hits += 1
+    s.pointer += 1
+    if s.pointer < s.length {
+        s.show()
+        e.add(AUS_EV_RELAY_DESK, AUS_DESK_HIT.to_i32(), lamp.to_i32(), 0.0)
+        return
+    }
+    s.round += 1
+    s.length += 1
+    if s.round == 3 { s.done = 1 }
+    desk_replay(mut s)
+    if s.done == 1 { e.add(AUS_EV_RELAY_DESK, AUS_DESK_DONE.to_i32(), s.pay, 0.0) }
+    else { e.add(AUS_EV_RELAY_DESK, AUS_DESK_ROUND.to_i32(), lamp.to_i32(), 0.0) }
+}
+
+// Giant chess. The three studies have no castling, promotion or en passant.
+
+/// Kind, colour and square of each man.
+const STUDIES: [[(u32, u32, i32); 8]; 3] = [
+    // Ke1 Ra1 kg8 pf7 pg7 ph7
+    [(6, 1, 4), (4, 1, 0), (6, 0, 62), (1, 0, 53), (1, 0, 54), (1, 0, 55), (0, 0, 0), (0, 0, 0)],
+    // Ke1 Nf6 Rd7 kh8
+    [(6, 1, 4), (2, 1, 45), (4, 1, 51), (6, 0, 63), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)],
+    // Kf6 Qa1 kh7
+    [(6, 1, 45), (5, 1, 0), (6, 0, 55), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)]
+]
+const STUDY_MOVES: [u32; 3] = [1, 1, 2]
+const STUDY_CURSOR: [i32; 3] = [0, 51, 0]
+const MEN: u64 = 8
+
+@derive(Copy)
+struct Board { man: [u32; 8], white: [u32; 8], at: [i32; 8] }
+@derive(Copy)
+struct Step { from: i32, to: i32 }
+const NOWHERE: Step = Step { from: -1, to: -1 }
+
+fn AusChessState.board(s: AusChessState) -> Board { Board { man: s.man, white: s.white, at: s.at } }
+fn sign(x: i32) -> i32 { if x > 0 { 1 } else if x < 0 { -1 } else { 0 } }
+fn size_of_i32(x: i32) -> i32 { if x < 0 { -x } else { x } }
+fn Board.who(b: Board, at: i32) -> u64 {
+    for i in 0u64..MEN { if b.man[i] != AUS_MAN_NONE && b.at[i] == at { return i } }
+    MEN
+}
+/// Whether man `i` attacks a square.
+fn Board.threatens(b: Board, i: u64, at: i32) -> bool {
+    let from = b.at[i]
+    let dx = (at & 7) - (from & 7)
+    let dy = (at >> 3) - (from >> 3)
+    let x = size_of_i32(dx)
+    let y = size_of_i32(dy)
+    if x == 0 && y == 0 { return false }
+    match b.man[i] {
+        AUS_MAN_PAWN => { return x == 1 && dy == (if b.white[i] == 1 { 1 } else { -1 }) }
+        AUS_MAN_KNIGHT => { return x * y == 2 }
+        AUS_MAN_KING => { return x <= 1 && y <= 1 }
+        _ => {}
+    }
+    if x != y && x != 0 && y != 0 { return false }
+    if (b.man[i] == AUS_MAN_BISHOP && x != y) || (b.man[i] == AUS_MAN_ROOK && x == y) { return false }
+    let stride = sign(dx) + 8 * sign(dy)
+    let on = from + stride
+    while on != at {
+        if b.who(on) < MEN { return false }
+        on += stride
+    }
+    true
+}
+fn Board.in_check(b: Board, white: u32) -> bool {
+    let king: i32 = -1
+    for i in 0u64..MEN { if b.man[i] == AUS_MAN_KING && b.white[i] == white { king = b.at[i] } }
+    for i in 0u64..MEN { if b.man[i] != AUS_MAN_NONE && b.white[i] != white && b.threatens(i, king) { return true } }
+    false
+}
+fn Board.after(b: Board, m: Step) -> Board {
+    let next = b
+    let taken = b.who(m.to)
+    if taken < MEN { next.man[taken] = AUS_MAN_NONE }
+    let mover = b.who(m.from)
+    if mover < MEN { next.at[mover] = m.to }
+    next
+}
+fn Board.may(b: Board, i: u64, to: i32) -> bool {
+    let victim = b.who(to)
+    if victim < MEN && (b.white[victim] == b.white[i] || b.man[victim] == AUS_MAN_KING) { return false }
+    if b.man[i] == AUS_MAN_PAWN && victim == MEN {
+        let ahead: i32 = if b.white[i] == 1 { 8 } else { -8 }
+        let first: i32 = if b.white[i] == 1 { 1 } else { 6 }
+        let from = b.at[i]
+        if to != from + ahead && !(to == from + ahead * 2 && (from >> 3) == first && b.who(from + ahead) == MEN) { return false }
+    } else if !b.threatens(i, to) { return false }
+    !b.after(Step { from: b.at[i], to }).in_check(b.white[i])
+}
+/// The next legal move of a colour, from man `i` and square `to`. Counts them all up in order.
+fn Board.next_move(b: Board, white: u32, start: i32) -> i32 {
+    let k = start
+    while k < 512 {
+        let i = (k >> 6).to_u64()
+        if b.man[i] != AUS_MAN_NONE && b.white[i] == white && b.may(i, k & 63) { return k }
+        k += 1
+    }
+    512
+}
+fn Board.step_of(b: Board, k: i32) -> Step { Step { from: b.at[(k >> 6).to_u64()], to: k & 63 } }
+/// Mate on the spot.
+fn Board.mates(b: Board, m: Step) -> bool {
+    let next = b.after(m)
+    next.in_check(0) && next.next_move(0, 0) == 512
+}
+/// The move forces mate within `limit`, one or two, whatever black answers. Stalemate does not count.
+fn Board.forces(b: Board, m: Step, limit: u32) -> bool {
+    let next = b.after(m)
+    let reply = next.next_move(0, 0)
+    if reply == 512 { return next.in_check(0) }
+    if limit < 2 { return false }
+    while reply < 512 {
+        let then = next.after(next.step_of(reply))
+        let mate = false
+        let k = then.next_move(1, 0)
+        while k < 512 && !mate {
+            mate = then.mates(then.step_of(k))
+            k = then.next_move(1, k + 1)
+        }
+        if !mate { return false }
+        reply = next.next_move(0, reply + 1)
+    }
+    true
+}
+
+fn chess_new(study: u32) -> AusChessState {
+    let i = study.to_u64()
+    let s = AusChessState {
+        study, left: STUDY_MOVES[i], cursor: STUDY_CURSOR[i], selected: -1, slide_from: -1, slide_to: -1,
+        reply_from: -1, reply_to: -1, hint_from: -1, hint_to: -1, ..AusChessState.zero()
+    }
+    for k in 0u64..MEN {
+        let man = STUDIES[i][k]
+        s.man[k] = man.0
+        s.white[k] = man.1
+        s.at[k] = man.2
+    }
+    s
+}
+fn AusChessState.waiting(s: AusChessState) -> bool { s.slide_from >= 0 || s.reply_from >= 0 || s.retry == 1 }
+fn AusChessState.play(mut s: AusChessState, m: Step, white: u32, mut e: AusEvents) {
+    let next = s.board().after(m)
+    s.man = next.man
+    s.at = next.at
+    s.slide_from = m.from
+    s.slide_to = m.to
+    s.slide_white = white
+    s.slide_time = s.time
+    s.check = if next.in_check(1 - white) { 1 } else { 0 }
+    e.add(AUS_EV_CHESS, AUS_CHESS_MOVE.to_i32(), m.from + 64 * m.to, white.to_f64())
+}
+fn chess_step(mut s: AusChessState, mut e: AusEvents, dt: f64) {
+    s.time += dt
+    if s.retry == 1 && s.time > s.retry_time {
+        s = chess_new(s.study)
+        return
+    }
+    if s.slide_from < 0 || s.time < s.slide_time + 0.41 { return }
+    if s.reply_from < 0 {
+        s.slide_from = -1
+        s.slide_to = -1
+        return
+    }
+    if s.time < s.slide_time + 0.79 { return }
+    s.play(Step { from: s.reply_from, to: s.reply_to }, 0, mut e)
+    s.reply_from = -1
+    s.reply_to = -1
+}
+fn chess_walk(mut s: AusChessState, files: i32, ranks: i32) {
+    if s.waiting() || s.won == 1 { return }
+    s.cursor = ((s.cursor + files) & 7) + 8 * (((s.cursor >> 3) + ranks) & 7)
+}
+fn chess_assist(mut s: AusChessState) {
+    if s.waiting() || s.won == 1 { return }
+    let b = s.board()
+    let k = b.next_move(1, 0)
+    while k < 512 && !b.forces(b.step_of(k), s.left) { k = b.next_move(1, k + 1) }
+    if k == 512 { return }
+    let m = b.step_of(k)
+    s.hint_from = m.from
+    s.hint_to = m.to
+    s.selected = m.from
+    s.cursor = m.to
+}
+fn AusChessState.refused(s: AusChessState, mut e: AusEvents) { e.add(AUS_EV_CHESS, AUS_CHESS_REFUSED.to_i32(), s.cursor, 0.0) }
+fn chess_select(mut s: AusChessState, square: i32, mut e: AusEvents) {
+    let to = if square < 0 { s.cursor } else { square }
+    if s.waiting() || s.won == 1 || to > 63 { return }
+    s.cursor = to
+    let b = s.board()
+    let there = b.who(to)
+    if there < MEN && b.white[there] == 1 {
+        s.hint_from = -1
+        s.hint_to = -1
+        s.selected = if s.selected == to { -1 } else { to }
+        return
+    }
+    let mover = if s.selected < 0 { MEN } else { b.who(s.selected) }
+    if mover == MEN || !b.may(mover, to) {
+        s.refused(mut e)
+        return
+    }
+    let m = Step { from: s.selected, to }
+    let good = b.forces(m, s.left)
+    s.play(m, 1, mut e)
+    s.hint_from = -1
+    s.hint_to = -1
+    s.selected = -1
+    s.left -= 1
+    let next = s.board()
+    let reply = next.next_move(0, 0)
+    if good && reply == 512 {
+        s.won = 1
+        e.add(AUS_EV_CHESS, AUS_CHESS_WON.to_i32(), s.study.to_i32(), 0.0)
+        return
+    }
+    if good {
+        let answer = next.step_of(reply)
+        s.reply_from = answer.from
+        s.reply_to = answer.to
+        return
+    }
+    s.retry = 1
+    s.retry_time = s.time + 1.6
+    // Say why: stalemate, no check, a flight square, or another answer.
+    let why: i32 = 0
+    let answer = NOWHERE
+    if reply < 512 {
+        why = 1
+        if s.check == 1 {
+            why = 3
+            answer = next.step_of(reply)
+            let k = reply
+            while k < 512 {
+                if next.man[(k >> 6).to_u64()] == AUS_MAN_KING {
+                    why = 2
+                    answer = next.step_of(k)
+                    break
+                }
+                k = next.next_move(0, k + 1)
+            }
+        }
+    }
+    e.add(AUS_EV_CHESS, AUS_CHESS_FAILED.to_i32(), why, if answer.from < 0 { -1.0 } else { (answer.from + 64 * answer.to).to_f64() })
+}
+/// Squares the piece in hand can go to: bit 0 is a1.
+fn chess_moves(s: AusChessState) -> u64 {
+    let mask: u64 = 0
+    if s.selected < 0 { return mask }
+    let b = s.board()
+    let i = b.who(s.selected)
+    if i == MEN { return mask }
+    for to in 0i32..64i32 { if b.may(i, to) { mask = mask | (1u64 << to.to_u32()) } }
+    mask
+}
+/// Squares and moves that a damaged state could have wrong.
+fn chess_ok(s: AusChessState) -> bool {
+    if s.study >= AUS_CHESS_STUDIES || s.cursor < 0 || s.cursor > 63 || s.selected < -1 || s.selected > 63 { return false }
+    let kings: u32 = 0
+    for i in 0u64..MEN {
+        if s.at[i] < 0 || s.at[i] > 63 || s.man[i] > AUS_MAN_KING || s.white[i] > 1 { return false }
+        if s.man[i] == AUS_MAN_KING { kings += 1 + s.white[i] * 15 }
+    }
+    kings == 17
+}

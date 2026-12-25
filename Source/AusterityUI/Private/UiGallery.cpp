@@ -11,9 +11,12 @@
 #include "Misc/Paths.h"
 #include "RenderingThread.h"
 #include "Slate/WidgetRenderer.h"
+#include "TextureCompiler.h"
 #include "UiHud.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiPrint.h"
+#include "UiRoute.h"
 #include "UiStage.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -60,7 +63,13 @@ namespace
 		FString Name;
 		TSharedRef<FUiScreen> Screen;
 		FName Back;
-		FName Focus;
+		/** A second model that arrives this long before the picture, to catch something moving. */
+		FString Then;
+		float Pose = 0;
+		/** When to press the shutter, for pages that play on their own. */
+		float Second = 3;
+		/** What Story would keep in PanelDial. */
+		float Dial = -1;
 	};
 
 	TSharedRef<FUiHud> Posed(const UiJson::FObject& Samples, int32 Which)
@@ -121,6 +130,8 @@ namespace
 			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
 			Hud->ReceiptFor = 9;
 			Hud->ReceiptAge = 3;
+			Hud->Medals = {TEXT("shift")};
+			Hud->MedalAge = 2;
 			Hud->Solved = TEXT("The bill for Scara B");
 			Hud->SolvedAge = 0.8f;
 			Hud->Sound = TEXT("[siren]");
@@ -152,20 +163,42 @@ bool UiGallery::Run(UUiStage& Stage)
 	{
 		const UiJson::FObject Model = Each.Value->AsObject();
 		Proofs.Add({FString(Each.Key), UiPages::Panel(FName(UiJson::Str(Model, TEXT("panel"))), UiJson::Write(Model.ToSharedRef())), Back});
+		Proofs.Last().Dial = UiJson::Num(Model, TEXT("dial"), -1);
+		if (const UiJson::FObject Then = UiJson::Obj(Model, TEXT("then")))
+		{
+			Proofs.Last().Then = UiJson::Write(Then.ToSharedRef());
+			Proofs.Last().Pose = UiJson::Num(Model, TEXT("pose"), 0.2);
+		}
 	}
 	Proofs.Append({
 		{TEXT("title"), UiPages::Title(), Back},
+		{TEXT("outings"), UiPages::Chooser(TEXT("lifeMenu")), Back},
+		{TEXT("night"), UiPages::Chooser(TEXT("nightMenu")), Back},
+		{TEXT("jobs"), UiPages::Chooser(TEXT("streetJobs")), Back},
+		{TEXT("garage"), UiPages::Chooser(TEXT("garage")), Back},
+		{TEXT("medals"), UiMenu::Medals(), Back},
+		{TEXT("credits"), UiMenu::Credits(), Back},
+		{TEXT("ask"), UiMenu::Ask(TEXT("Start over?"), TEXT("Your story is at “Break the cordon”. The next checkpoint of a new one takes its place."), TEXT("Start a new story"), nullptr), Back},
 		{TEXT("pause"), UiPages::Pause(), Back},
 		{TEXT("settings"), UiPages::Settings(), Back},
+		{TEXT("settings_sound"), UiPages::Settings(TEXT("sound")), Back},
+		{TEXT("settings_subtitles"), UiPages::Settings(TEXT("subtitles")), Back},
+		{TEXT("settings_comfort"), UiPages::Settings(TEXT("comfort")), Back},
+		{TEXT("settings_driving"), UiPages::Settings(TEXT("driving")), Back},
 		{TEXT("settings_controls"), UiPages::Settings(TEXT("controls")), Back},
 		{TEXT("map"), UiPages::Map(), Back},
 		{TEXT("buses"), UiPages::Buses(), Back},
-		{TEXT("bag"), UiPages::Bag(), Back},
 		{TEXT("photo"), UiPages::Photo(), Back},
 		{TEXT("album"), UiPages::Album(), Back},
 	});
 
 	TArray<FString> Wanted, Windows;
+	for (const float Second : {0.9f, 2.2f, 3.6f, 7.f})
+	{
+		FProof& Shot = Proofs.Add_GetRef({FString::Printf(TEXT("opening%d"), FMath::FloorToInt(Second)), UiMenu::Opening(), Back});
+		Shot.Second = Second;
+	}
+	Proofs.Add_GetRef({TEXT("news"), UiMenu::News(TEXT("city"), 5), Back}).Second = 2.2f;
 	Only.ParseIntoArray(Wanted, TEXT(","));
 	Sizes.ParseIntoArray(Windows, TEXT(","));
 	IFileManager::Get().MakeDirectory(*Folder, true);
@@ -175,12 +208,20 @@ bool UiGallery::Run(UUiStage& Stage)
 		if (Wanted.Num() && !Wanted.ContainsByPredicate([&](const FString& Each) { return Proof.Name.StartsWith(Each); })) continue;
 		const TSharedRef<FUiScreen> Screen = Proof.Screen;
 		Screen->Stage = &Stage;
+		if (UAusterityState* State = Stage.State()) State->PanelDial = Proof.Dial >= 0 ? Proof.Dial : UiJson::Num(Samples, TEXT("dial"));
+		// Somewhere to go, for the route.
+		if (Proof.Name == TEXT("map")) UiRoute::SetPin(FVector2f(602, -4));
 		Screen->Open();
-		// Long enough for every entrance to finish.
-		for (int32 Beat = 0; Screen->Name() != TEXT("hud") && Beat < 30; ++Beat)
+		// Normally long enough for every entrance to finish.
+		for (int32 Beat = 0; Screen->Name() != TEXT("hud") && Beat < FMath::RoundToInt(Proof.Second * 10); ++Beat)
 		{
 			Screen->Age += 0.1f;
 			Screen->Tick(0.1f);
+		}
+		if (!Proof.Then.IsEmpty())
+		{
+			Stage.State()->OnPanelUpdated.Broadcast(FName(UiJson::Str(UiJson::Parse(Proof.Then), TEXT("panel"))), Proof.Then);
+			Screen->Tick(Proof.Pose);
 		}
 		for (const FString& Window : Windows)
 		{
@@ -194,6 +235,9 @@ bool UiGallery::Run(UUiStage& Stage)
 			for (int32 Pass = 0; Pass < 3; ++Pass)
 			{
 				Renderer->DrawWidget(Target, Widget, Size, 0.f);
+#if WITH_EDITOR
+				FTextureCompilingManager::Get().FinishAllCompilation();
+#endif
 				FlushRenderingCommands();
 			}
 			TArray<FColor> Pixels;

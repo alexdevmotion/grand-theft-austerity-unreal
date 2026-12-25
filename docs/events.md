@@ -20,7 +20,11 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `vehicle.enter`, `vehicle.exit` | | | `Source` is the vehicle, `Target` the person. |
-| `vehicle.door` | | 1 opens, 0 shuts | |
+| `vehicle.door` | | 1 opens, 0 shuts | The car itself sends `vehicle.door_open` and `vehicle.door_shut` with the side, -1 or 1. |
+| `vehicle.starter`, `vehicle.engine_off`, `vehicle.stall`, `vehicle.gear` | | | Audio hears these through `VehicleStatus` and does not need them. |
+| `vehicle.relay` | | 1 click, 0 clack | The indicator relay behind the dashboard. |
+| `vehicle.impact` | | Change of speed, m/s | The bodywork took a blow at `Location`. `Target` is what it hit. |
+| `vehicle.glass` | The pane | Damage | A window gave way. |
 | `vehicle.horn` | | 1 pressed, 0 released | |
 | `vehicle.indicator` | `left`, `right`, `hazard`, `off` | | |
 | `vehicle.siren` | `cruiser`, `van` | 1 on, 0 off | |
@@ -39,7 +43,13 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |
 | `prop_broken` | The prop's id in `Data/world/props.json`, such as `street:30`, or `lamp:12` | Energy it took, kJ | For rules and saves. Sent with `break`, once per mesh. `Source` is the loose piece. |
 
-Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAusterityVehicle::VehicleStatus`. Do not send events for them.
+Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAusterityVehicle::VehicleStatus`. Every actor with that interface has an engine to hear, up to eight of them at once besides the player's. The booleans `bHorn` and `bSiren` are read by name if the actor has them.
+
+Trams, trains and helicopters are not vehicles. An actor carries the tag `Audio:tram`, `Audio:metro`, `Audio:cablecar` or `Audio:helicopter`. Without an actor, send `mover` a few times a second.
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `mover` | Any stable key | Speed, m/s | `Text` is the kind: `tram`, `metro`, `cablecar`, `helicopter`. `Location` is where it is now. It falls silent a second after the last one. |
 
 ## Story, street and household
 
@@ -53,25 +63,41 @@ Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAu
 | `roadblock` | `left`, `right` | | The side that is **open**. |
 | `pipes.floor` | `1`, `2`, `3` | 1 enter, 0 leave | Selects the acoustic character of the landing. |
 | `pipes.tap` | `left`, `right` | Floor, 1 to 3 | A knock with that floor's character. Use this in the puzzle, not `cue`. |
-| `water.rise` | | Seconds to climb four floors. 0 means 9. | The water climbs the riser. `Location` is the bottom of the riser. |
-| `radio` | `next`, `skip`, `off`, `portable`, `pirate` | | `next` is R, `skip` is Shift+R, `portable` toggles the pocket set, `pirate` unlocks Radio 89,9. |
-| `acoustics` | `outdoor` `street` `stairwell` `room` `hall` `metro` `tunnel` `car` | 1 enter, 0 leave | For interiors without an audio volume. |
+| `water.rise` | | Seconds to climb four floors. 0 means 9. | The water climbs the riser. `Location` is the bottom of the riser. The voices at the windows are the story's. |
+| `radio` | `next`, `skip`, `off`, `portable`, `pirate` | `portable`: 1 on, 0 off | `next` turns the knob, `skip` changes the song, `portable` is the pocket set, `pirate` unlocks Radio 89,9 and tunes in (after the eighth hidden tape). Audio binds the player's radio keys itself, so send `next` and `skip` only from a menu or a script. Whoever sells the pocket set sends `portable`. |
+| `ui.sound` | `move` `choose` `back` `paper` `stamp` `knob` `switch` `ping` `denied` | | Menus. Heard while the game is paused. |
+| `mix` | `master` `voices` `music` `radio` `effects` `engines` `ambience` | 0 to 1 | A fader, for tests. Players use `UAusteritySettings`. |
+| `thunder` | | | Lightning struck at `Location`. The sound follows at 343 m/s. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set, the fridge and the crowd follow. |
+| `life.radio` | A music cue, or `off` | | The old radio at home. |
+| `acoustics` | `outdoor` `street` `stairwell` `room` `hall` `metro` `tunnel` `car` | 1 enter, 0 leave | For interiors that the probes misread. `metro` is also the ride: doors, rails, and the name of the station nearest the player on leaving. |
 
 ## Sessions, checkpoints and requests
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `session.start` | `story`, `continue`, `outing`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun. Story starts on `story` and `continue`, and stays away on the rest. |
-| `session.request` | `new`, `continue`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. |
+| `session.start` | `story`, `continue`, `outing`, `outing:<id>`, `garage`, `course`, `free`, `title` | | The game mode sends it once the level has begun, from `?Start=`. Story starts on `story`, `continue` and the outings, and stays away on the rest. |
+| `session.request` | `new`, `continue`, `outing`, `outing:<id>`, `title` | | A menu asks for another session in the running level. `new` keeps the old checkpoint until the first new one. `outing` goes on with the last day of 1989, `outing:line` `works` `promenade` `ignat` `sea` `pass` starts that one with 75 lei. |
 | `story.checkpoint` | The stage | | The campaign file was written. |
 | `story.act` | `1` to `4` | | A new act began. |
 | `story.news` | `city`, `block` | Seconds | The water is running and Canal 0 cuts in. |
 | `story.relay` | `0` to `5` | Relays so far | A radio relay was pirated. |
 | `story.lead` | `jobs`, `tapes`, `walk` | | Chosen on the final notice. |
-| `map.pin` | What it is: `home`, `relay` | 1 | Put the player's own pin at `Location`. |
+| `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
 | `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
+| `player.heal` | | Health to add | Food, supper and the village table. |
+| `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
+| `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
+| `life.start` | The outing | | A day in 1989 has begun. |
+| `life.open` | `bag`, `bus` | | A menu or the map opens the bag or the bus ticket. |
+| `life.travel` | A stop's `key` in `stops` in `Data/story/life.json` | | The map asks for the bus. Story says why when it cannot come. |
+| `life.track` | A counter such as `returns`, `works` or a stop, `None` clears it | | The map or the phone puts an errand on the GPS. |
+| `life.television`, `life.blackout`, `life.circus` | | 1 on, 0 off | The set in No. 16, the block without power from 20:39 to 20:51, the act in the tent. |
+| `life.radio` | The station's `music` in `dial`, `off` | Which one | The Gloria in No. 16. |
+| `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret` | | Something worth a medal was done. |
 | `toast` | | Seconds | Short English notice in `Text`. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
@@ -88,10 +114,26 @@ The garage page sends these. `UAusterityState::GaragePicture` is the picture of 
 | `garage.close` | | The page has closed. Frees the car and the picture. |
 | `garage.escaped` | Seconds | Vehicles sends it when a Pursuit drive has lost its five stars. The best time per car is in the Profile slot. |
 
+## Sent by audio
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `radio.station` | `plan` `recorder` `nocturna` `off` `pirate` | | For the dial on the HUD. `Text` is the name to print. |
+| `water.floor` | `0` to `4` | | The water has just reached this landing, at `Location`. Shake a pipe there. |
+
 ## Places
 
-An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the bed is a row in `beds` in `Data/audio/triggers.json` (`Audio:chatter`, `Audio:mill`, `Audio:gulls`, `Audio:fire`). Audio finds it and plays the bed while the listener is in range.
+An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the bed is a row in `beds` in `Data/audio/triggers.json` (`Audio:chatter`, `Audio:mill`, `Audio:gulls`, `Audio:fire`). Audio finds it and plays the bed while the listener is in range. The places the original had are already in `Data/audio/places.json`, exported by `Tools/ref-export/audio-places.mjs`.
 
 ## Vehicle surfaces
 
 Audio reads the road from the physical material's name: `asphalt` `concrete` `cobble` `gravel` `dirt` `grass` `mud` `sand` `snow` `water` `metal` `wood`. Anything else is asphalt.
+
+## From the interface
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
+| `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
+
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing`, `outing:<id>`, `night:<id>` (`fight` `heist` `gallery` `circuit`), `job:<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

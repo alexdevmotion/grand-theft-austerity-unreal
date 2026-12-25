@@ -1,6 +1,10 @@
 """Import every cue in Data/audio/cues.json as a SoundWave under /Game/Audio. Safe to run again.
 
-    Tools/ue py Tools/unreal/build_audio.py [--force]
+    Tools/ue py Tools/unreal/build_audio.py [--force] [--public]
+
+Some recordings of the original may be used in a game but not published as files. When they are in Local/Audio, they
+are imported. Otherwise, or with --public, the replacements in SourceArt/Audio take the same asset names. See
+docs/provenance.md.
 
 Speech and music are streamed Bink. Short effects stay in memory so they start on the frame they are asked for.
 Volume groups, reverbs and attenuation are made in C++ (Source/AusterityAudio/Private/AusterityMix.cpp), not here.
@@ -13,10 +17,20 @@ import sys
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-FORCE = '--force' in sys.argv or '--force' in unreal.SystemLibrary.get_command_line()
+OPTIONS = ' '.join(sys.argv) + ' ' + unreal.SystemLibrary.get_command_line()
+FORCE = '--force' in OPTIONS
+PUBLIC = '--public' in OPTIONS
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 RECIPE = '3'  # Raise it when the settings below change.
+
+
+def choose(cue):
+    """The local original if it is there, or else the file in the repository."""
+    original = cue.get('original')
+    if original and not PUBLIC and os.path.exists(os.path.join(ROOT, original['file'])):
+        return {**cue, **original}
+    return cue
 
 
 def settings(wave, cue):
@@ -34,7 +48,9 @@ def settings(wave, cue):
 
 def main():
     with open(os.path.join(ROOT, 'Data/audio/cues.json'), encoding='utf8') as f:
-        cues = json.load(f)['cues']
+        cues = {name: choose(cue) for name, cue in json.load(f)['cues'].items()}
+    replaced = [cue for cue in cues.values() if 'original' in cue]
+    originals = sum(cue['origin'] == 'elevenlabs' for cue in replaced)
     done = kept = 0
     missing, pending = [], []
     for cue in cues.values():
@@ -84,6 +100,8 @@ def main():
     local = [c for c in missing if c.get('local')]
     if len(local) != len(missing):
         raise RuntimeError('Missing recordings: ' + ', '.join(c['id'] for c in missing if not c.get('local')))
+    unreal.log(f'[audio] recordings that stay out of the repository: {originals} of {len(replaced)} from Local/Audio/original, '
+               f'{len(replaced) - originals} replacements from SourceArt/Audio')
     unreal.log(f'[audio] imported {done}, unchanged {kept}' + (f', {len(local)} recorder extracts not present' if local else ''))
 
 
