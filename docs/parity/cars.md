@@ -7,15 +7,16 @@ the vehicle area. Part names, pivots and material parameters are described in [d
 
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
-| Scara B Dacia 1300: body with shut lines, separate doors, bonnet, boot, glass, lamps, wheels, controls | `src/models/vehicles/saloon.ts`, `bodyPanels.ts`, `coachwork.ts`, `cockpit.ts` | playable | `Tools/unreal/showroom.py`, `SourceArt/Vehicles/dacia1300-scarab` |
-| 28 more cars built on a body of their own from the original's hard points | `saloon.ts`, `classics.ts`, `profiles.ts`, `sport-panels.ts` | playable | `SourceArt/Vehicles/*`, `Data/vehicles/meshes.json` |
-| ARO 244, ROMAN 8.135 F, DAC 26.280, Dacia D6 Estafette, Ministry van: the original's panels, with new glass, bumpers, cabins and running gear | `aro-body.ts`, `truck-cab.ts`, `estafette.ts`, `service.ts` | playable | same |
-| Cockpits: dashboard with printed faces, needles, wheel, stalks, heater, radio, seats, door cards, headlining, belts, pedals, levers | `cockpit.ts`, `*-dashboard.ts`, `truck-cockpit.ts`, `aro-cab.ts`, `van-cab.ts`, `runningGear.ts` | playable | same |
+| Scara B Dacia 1300: body with shut lines, separate doors, bonnet, boot, glass, lamps, wheels, controls | `src/models/vehicles/saloon.ts`, `bodyPanels.ts`, `coachwork.ts`, `cockpit.ts` | playable | `Tools/blender/vehicles/look.sh - "dacia1300-scarab:dry"`, garage pictures of the interface test |
+| 28 more cars built on a body of their own from the original's hard points | `saloon.ts`, `classics.ts`, `profiles.ts`, `sport-panels.ts` | playable | `look.sh`, `SourceArt/Vehicles/*`, `Data/vehicles/meshes.json` |
+| ARO 244, ROMAN 8.135 F, DAC 26.280, Dacia D6 Estafette, Ministry van (also the Miliția's patrol van): the original's panels, with new glass, bumpers, cabins and running gear | `aro-body.ts`, `truck-cab.ts`, `estafette.ts`, `service.ts` | playable | same |
+| Cockpits: dashboard with printed faces, needles, wheel, stalks, heater, radio, seats, door cards, headlining, belts, pedals, levers | `cockpit.ts`, `*-dashboard.ts`, `truck-cockpit.ts`, `aro-cab.ts`, `van-cab.ts`, `runningGear.ts` | playable | same, view `cockpit` |
+| Rally seats with harness, stopwatch and pace notes in the 1310 A.C.R. | `rally.ts`, `rally-dashboard.ts` | playable | same |
 | Belongings: the meter on the passenger seat, bottle, papers, cassettes, cigarettes, flask, loaf, helmet, parcel, cardboard tree | `keepsake.ts`, `holiday.ts`, `prize.ts`, new | playable | same |
 | Number plates of 1989 and after 1992, as separate parts with two pictures each | `markings.ts`, `period-plates.ts` | playable | `SourceArt/Vehicles/*/plate.png`, `plate1989.png` |
-| Paint, chrome, trim, glass, lenses, prints and dials as seven Unreal masters with wetness, dirt, damage and lamp inputs | `enamel.ts`, `rain.ts` | playable | `Tools/unreal/vehicle_materials.py` |
-| Dents, cracked glass, lamps and panes that break, bumpers that come off | `damage.ts` | playable | same |
-| Engine bay under the bonnet | not in the original | missing | |
+| Paint, chrome, trim, glass, lenses, prints and dials as seven Unreal masters with wetness, dirt, damage and lamp inputs | `enamel.ts`, `rain.ts` | playable | `Tools/unreal/vehicle_materials.py`, looks `wet`, `dirty`, `night` |
+| Dents, cracked glass, lamps and panes that break, bumpers that come off | `damage.ts` | playable | look `crash` |
+| Inside of the bonnet and the boot lid, engine bay | not in the original | missing | the lids have no underside, so the garage keeps them shut |
 | Fuel, temperature and pressure needles that move | painted on the face in the original too | missing | |
 
 ## Sizes against the real cars

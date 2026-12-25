@@ -36,7 +36,7 @@
   {"wait": 1},
   {"shot": "08-aiming"},
   {"release": ["RightMouseButton"]},
-  {"event": {"name": "medal", "id": "shift"}},
+  {"event": {"name": "medal", "id": "shift", "value": 7}},
   {"money": 45},
   {"wait": 1},
   {"shot": "09-medal-money"},

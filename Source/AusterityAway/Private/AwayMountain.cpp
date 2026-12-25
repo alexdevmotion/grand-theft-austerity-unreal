@@ -123,7 +123,8 @@ void AAusterityMountain::Tick(float Dt)
 	{
 		const int32 Lit = Panou->State.lamp;
 		const uint32 Calling = Panou->State.calling;
-		Panou->Step(Dt);
+		// The rules refuse steps over 50 ms. Dt is at most 0.1 s here.
+		for (int32 I = 0; I < 3; I++) Panou->Step(Dt / 3);
 		if (Lit != Panou->State.lamp || Calling != Panou->State.calling) OpenLamps();
 	}
 }

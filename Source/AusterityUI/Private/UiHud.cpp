@@ -189,6 +189,8 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
 	else if (Name == TEXT("player.detained")) Verdict = FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), Chase > 0 ? FString::Printf(TEXT("%.2f s"), Chase) : FString()};
+	// An empty one takes the last card down when the next attempt begins.
+	else if (Name == TEXT("verdict") && Event.Text.IsEmpty()) Verdict.Reset();
 	else if (Name == TEXT("verdict"))
 	{
 		const UiJson::FObject Slip = UiJson::Parse(Event.Text);
@@ -1013,8 +1015,9 @@ void FUiHud::PaintMedal(FUi& Ui)
 	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
 	constexpr float Tall = 108;
 	const float Under = FMath::Max(26.f, Strip.Bottom() + 14) + (!Toast.IsEmpty() && ToastAge < ToastFor ? 70 : 0);
+	const float Down = Verdict ? Ui.H * 0.13f + 226 : Under;
 	Ui.PushFade(In * Out);
-	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
+	Ui.Push(Ui.W / 2 - Width / 2, Down + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
 	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
 	Ui.PushClip(0, 0, Width, Tall);
 	Ui.Cover(TEXT("wood"), 0, 0, Width, Tall, Ink(0x8f7a6a));
@@ -1035,7 +1038,7 @@ void FUiHud::PaintToast(FUi& Ui)
 	if (Toast.IsEmpty() || ToastAge > ToastFor) return;
 	const float Alpha = FMath::Min(UiMath::Ramp(ToastAge, 0, 0.2f), 1 - UiMath::Ramp(ToastAge, ToastFor - 0.4f, ToastFor));
 	const FUiText Style = Copy(22);
-	const float Natural = Ui.Measure(Toast, Style);
+	const float Natural = Ui.Span(Toast, Style);
 	const float Inner = FMath::Min(Natural + 4, 620.f);
 	const float Height = Ui.Block(0, 0, Inner, Toast, Style, false) + 26;
 	Ui.PushFade(Alpha);

@@ -6,13 +6,14 @@
 #     --app APP     the packaged game (default: newest in Packages/)
 #     --out DIR     default Saved/Play
 #     --size WxH    default 1280x720
+#     --held        the caller already holds a lock for it, do not wait for a slot
 #     --again       only the ones that have not passed with this build of the app
 set -uo pipefail
 cd "$(dirname "$0")/.."
-app=; out=$PWD/Saved/Play; size=1280x720; again=0; names=()
+app=; out=$PWD/Saved/Play; size=1280x720; again=0; slot=(Tools/ue exec); names=()
 while [ $# -gt 0 ]; do
   case $1 in
-    --app) app=$2; shift ;; --out) out=$2; shift ;; --size) size=$2; shift ;; --again) again=1 ;;
+    --app) app=$2; shift ;; --out) out=$2; shift ;; --size) size=$2; shift ;; --again) again=1 ;; --held) slot=(env) ;;
     -*) echo "unknown option $1"; exit 2 ;;
     *) names+=("$1") ;;
   esac
@@ -50,7 +51,7 @@ for name in "${names[@]}"; do
        seconds=$(python3 -c 'import json,sys; print(int(json.load(open(sys.argv[1])).get("limit", 900)) + 420)' "$script") ;;
   esac
   start=$SECONDS; code=0
-  Tools/ue exec python3 -c "$guard" "$seconds" "$binary" "${args[@]}" > "$dir/game.log" 2>&1 || code=$?
+  "${slot[@]}" python3 -c "$guard" "$seconds" "$binary" "${args[@]}" > "$dir/game.log" 2>&1 || code=$?
   # A packaged game always exits with 0, so ask the result.
   case $name in
     story:*) grep -q 'Playthrough PASSED' "$dir/unreal.log" 2>/dev/null || code=1 ;;
