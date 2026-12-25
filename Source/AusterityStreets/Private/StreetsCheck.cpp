@@ -13,6 +13,7 @@
 #include "Misc/Paths.h"
 #include "Patrols.h"
 #include "Streets.h"
+#include "Trouble.h"
 #include "UnrealClient.h"
 
 namespace
@@ -235,14 +236,18 @@ void FStreetsCheck::Tick(FStreets& Streets, double Dt, double StreetsMs)
 	if (Time >= Report)
 	{
 		const Streets::TrafficStats& S = Streets.Traffic.stats;
-		int32 Near = 0, All = 0;
+		int32 Near = 0, All = 0, Stuck = 0;
 		for (const Streets::Agent& A : Streets.Traffic.agents)
 		{
 			All += A.active;
+			Stuck += A.active && A.standing > 90;
 			Near += A.active && Streets::dist(A.pose.at, Streets.Traffic.focus) < 180;
 		}
 		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.0f s, streets %.3f ms mean (patrols %.3f), %.3f ms worst, frame %.1f ms, %d vehicles, %d within 180 m, %d real, %.1f km, %d red lights, %d collisions, longest wait %.0f s"),
 			Time, Sum / Frames, PatrolSum / Frames, Worst, FrameSum / Frames, All, Near, Streets.Bodies.Num(), S.metres / 1000, S.redLights, S.collisions, S.longestWait);
+		Soak += FString::Printf(TEXT("%.0f,%.3f,%.3f,%.3f,%.1f,%d,%d,%d,%d,%.1f,%d,%d,%d,%.0f,%d,%d\n"), Time, Sum / Frames, Worst, PatrolSum / Frames, FrameSum / Frames, All, Near, Streets.Bodies.Num(), Streets.Kerb.RealCars(), S.metres / 1000,
+			S.redLights, S.collisions, Stuck, S.longestWait, static_cast<int32>(Streets.Trouble->City.active.size()), Streets.Traffic.blackout);
+		if (Report >= 30) FFileHelper::SaveStringToFile(Soak, *(FPaths::ProjectSavedDir() / TEXT("Streets/soak.csv")));
 		Sum = Worst = FrameSum = PatrolSum = 0;
 		Frames = 0;
 		Report += 5;

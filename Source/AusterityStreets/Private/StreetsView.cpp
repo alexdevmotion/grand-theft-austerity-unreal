@@ -9,6 +9,8 @@ using namespace Streets;
 
 namespace
 {
+	/** Key of the patrol car's own mesh among the styles. */
+	constexpr int32 Cruiser = 100;
 	const FLinearColor Palette[] = {
 		FLinearColor(0.62f, 0.58f, 0.47f), FLinearColor(0.42f, 0.03f, 0.03f), FLinearColor(0.10f, 0.17f, 0.30f), FLinearColor(0.72f, 0.72f, 0.70f),
 		FLinearColor(0.16f, 0.24f, 0.13f), FLinearColor(0.55f, 0.30f, 0.05f), FLinearColor(0.05f, 0.05f, 0.06f), FLinearColor(0.35f, 0.42f, 0.48f)
@@ -51,9 +53,12 @@ void AAusterityStreetsView::SetupFleet(FFleet& Fleet)
 {
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	for (int32 Style = -2; Style <= 31; ++Style)
+	TArray<int32> Wanted;
+	for (int32 Style = -2; Style <= 31; ++Style) Wanted.Add(Style);
+	Wanted.Add(Cruiser);
+	for (const int32 Style : Wanted)
 	{
-		const FString Name = Style == -1 ? FString(TEXT("SM_Tram")) : Style == -2 ? FString(TEXT("SM_Bus")) : FString::Printf(TEXT("SM_Far_%d"), Style);
+		const FString Name = Style == Cruiser ? FString(TEXT("SM_Far_Cruiser")) : Style == -1 ? FString(TEXT("SM_Tram")) : Style == -2 ? FString(TEXT("SM_Bus")) : FString::Printf(TEXT("SM_Far_%d"), Style);
 		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Streets/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (Mesh) Fleet.Styles.Add(Style).Component = AddComponent(Mesh, nullptr, 90000);
 	}
@@ -214,7 +219,9 @@ void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip
 		const Shape& S = A.shape;
 		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(A.front.z - A.rear.z, S.base));
 		const FTransform Car(FRotator(Pitch, FMath::RadiansToDegrees(A.pose.yaw), 0), StreetUnits::To(A.pose.at));
-		Add(Moving, S, A.paint, A.wheel, Car);
+		Shape Drawn = S;
+		if (A.patrol && Moving.Styles.Contains(Cruiser)) Drawn.style = Cruiser;
+		Add(Moving, Drawn, A.paint, A.wheel, Car);
 		const double Height = S.kind == Kind::Tram ? 0.98 : S.kind == Kind::Bus ? 0.9 : 0.62;
 		for (int32 Side = -1; Side <= 1; Side += 2)
 		{

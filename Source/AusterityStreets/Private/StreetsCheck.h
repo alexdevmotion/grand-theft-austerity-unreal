@@ -43,7 +43,7 @@ private:
 	TArray<double> Chase, At;
 	FStreetCar Car;
 	Streets::Getaway Driver;
-	FString Trace;
+	FString Trace, Soak = TEXT("time,streets_ms,worst_ms,patrols_ms,frame_ms,vehicles,near,real,parked_real,km,red_lights,collisions,stuck,longest_wait,trouble,blackout\n");
 	TArray<TArray<double>> Queue;
 	TPimplPtr<FTakeCheck> Take;
 	bool bLitShot = false, bBlockShot = false;
