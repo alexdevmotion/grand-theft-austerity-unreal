@@ -4,20 +4,28 @@
   {
    "id": "performance",
    "label": "Performance",
-   "note": "For a hot day or a battery. Shorter shadows, less grass.",
+   "note": "For a hot day or a battery. Simpler reflections, less grass, no mist.",
    "scale": 45,
    "vars": {
     "sg.ViewDistanceQuality": "1",
-    "sg.AntiAliasingQuality": "2",
+    "sg.AntiAliasingQuality": "1",
     "sg.ShadowQuality": "1",
-    "sg.GlobalIlluminationQuality": "2",
+    "sg.GlobalIlluminationQuality": "1",
     "sg.ReflectionQuality": "1",
     "sg.PostProcessQuality": "1",
     "sg.TextureQuality": "2",
     "sg.EffectsQuality": "1",
     "sg.FoliageQuality": "1",
     "sg.ShadingQuality": "2",
-    "t.MaxFPS": "0"
+    "t.MaxFPS": "0",
+    "r.VolumetricFog": "0",
+    "r.VolumetricFog.GridPixelSize": "16",
+    "r.VolumetricFog.GridSizeZ": "64",
+    "r.LightMaxDrawDistanceScale": "0.5",
+    "r.VolumetricCloud.ShadowMap": "0",
+    "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "4",
+    "r.AllowOcclusionQueries": "0",
+    "r.Nanite.MinPixelsPerEdgeHW": "64"
    }
   },
   {
@@ -27,16 +35,24 @@
    "scale": 55,
    "vars": {
     "sg.ViewDistanceQuality": "2",
-    "sg.AntiAliasingQuality": "2",
-    "sg.ShadowQuality": "2",
-    "sg.GlobalIlluminationQuality": "2",
+    "sg.AntiAliasingQuality": "1",
+    "sg.ShadowQuality": "1",
+    "sg.GlobalIlluminationQuality": "1",
     "sg.ReflectionQuality": "2",
-    "sg.PostProcessQuality": "2",
+    "sg.PostProcessQuality": "1",
     "sg.TextureQuality": "3",
-    "sg.EffectsQuality": "2",
+    "sg.EffectsQuality": "1",
     "sg.FoliageQuality": "2",
     "sg.ShadingQuality": "3",
-    "t.MaxFPS": "0"
+    "t.MaxFPS": "0",
+    "r.VolumetricFog": "1",
+    "r.VolumetricFog.GridPixelSize": "16",
+    "r.VolumetricFog.GridSizeZ": "64",
+    "r.LightMaxDrawDistanceScale": "1",
+    "r.VolumetricCloud.ShadowMap": "0",
+    "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "4",
+    "r.AllowOcclusionQueries": "0",
+    "r.Nanite.MinPixelsPerEdgeHW": "64"
    }
   },
   {
@@ -55,7 +71,15 @@
     "sg.EffectsQuality": "3",
     "sg.FoliageQuality": "3",
     "sg.ShadingQuality": "3",
-    "t.MaxFPS": "0"
+    "t.MaxFPS": "0",
+    "r.VolumetricFog": "1",
+    "r.VolumetricFog.GridPixelSize": "8",
+    "r.VolumetricFog.GridSizeZ": "128",
+    "r.LightMaxDrawDistanceScale": "1",
+    "r.VolumetricCloud.ShadowMap": "1",
+    "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "2",
+    "r.AllowOcclusionQueries": "1",
+    "r.Nanite.MinPixelsPerEdgeHW": "32"
    }
   }
  ]
