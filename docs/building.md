@@ -42,6 +42,15 @@ You need no Apple developer account. The app is signed to run locally.
 - the app is not native arm64, or its signature does not verify
 - the Blood library is not linked in
 - a file from `Data/` is not in the package
+- the app contains native shader libraries (`*.metallib`)
 - the game crashes, reports a missing file, or quits with a problem during a short offscreen launch
 
 It leaves a picture of the first view in `Saved/Harness/check/start.png` and the logs in `Saved/Logs/package/`.
+
+## Shader libraries: an engine bug in 5.9
+
+Keep `bSharedMaterialNativeLibraries=False` in `Config/DefaultGame.ini`. That is also the engine's default. With `True` the app cooks without an error and then stops at "Initializing Engine", before the map loads.
+
+`CreateMetalShader` in the engine's `MetalShaderLibrary.cpp` asks every shader for its function without passing specialization constants. `TMetalBaseShader::GetCompiledFunction` then fails its check on the first shader that has some. The light grid's compute shader is one. Without native libraries the engine makes those shaders later, with their constants.
+
+The files are not at fault: Metal loads every function in them. After changing the setting, cook with `Tools/package.sh --clean`. An incremental cook leaves the old libraries in the app.
