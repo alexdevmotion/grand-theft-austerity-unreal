@@ -51,7 +51,7 @@ AAusterityPlayer::AAusterityPlayer(const FObjectInitializer& Initializer)
 	Shade->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 
 	InHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("InHand"));
-	InHand->SetupAttachment(Figure, TEXT("RightHand"));
+	InHand->SetupAttachment(Figure);
 	InHand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Flash"));
@@ -84,6 +84,8 @@ void AAusterityPlayer::BeginPlay()
 {
 	Super::BeginPlay();
 	Figure->Become(Person);
+	// There is no hand to ask for before the body is there.
+	InHand->AttachToComponent(Figure, FAttachmentTransformRules::KeepRelativeTransform, TEXT("RightHand"));
 	Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
 	Shade->SetLeaderPoseComponent(Figure);
 	Facing = GetActorRotation().Yaw;
