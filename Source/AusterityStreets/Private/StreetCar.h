@@ -22,6 +22,10 @@ namespace StreetUnits
 struct FStreetCar
 {
 	TWeakObjectPtr<APawn> Actor;
+	/** Somebody with a body at the wheel, for cars close enough to be stopped. */
+	TWeakObjectPtr<AActor> Driver;
+	/** Whoever is climbing in while the driver is still there. */
+	TWeakObjectPtr<AActor> Taker;
 	Streets::Wheelman Hands;
 
 	static UClass* CarClass();
@@ -38,8 +42,15 @@ struct FStreetCar
 	void Place(const Streets::Pose& Where, double Speed) const;
 	void Flag(FName Property, bool bOn) const;
 	void Indicate(int32 Side) const;
+	void Hazards() const;
 
 	/** Steer the rear axle through a point and hold a speed. `Push` is the wanted acceleration, m/s2. */
 	void Drive(const Streets::Vec& Aim, double Wish, double Push, double Base, double Dt);
 	void Stop() const;
+	/** Put a body behind the wheel, or take it away. */
+	void Crew(FName Id);
+	void Uncrew();
+	/** The car is stopping for somebody, or its driver is on the way out. */
+	bool IsBeingTaken() const;
+	void Destroy();
 };

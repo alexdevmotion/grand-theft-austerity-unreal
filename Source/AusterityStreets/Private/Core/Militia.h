@@ -16,6 +16,8 @@ namespace Streets
 		None,
 		/** Parked and watching, until somebody is wanted. */
 		Watch,
+		/** Walking the pavement in a pair. */
+		Beat,
 		Chase,
 		/** Across the road. */
 		Block,
@@ -166,8 +168,10 @@ namespace Streets
 		/** Five cars right behind the suspect, for the start of the big chases. */
 		void lineup();
 		/** A parked patrol car that joins the first chase near it. */
-		void watch(const Pose& at);
+		void watch(const Pose& at, int unit = FirstCruiser);
 		void lose(int unit);
+		/** A patrol car that was driving round in the traffic joins in. Returns its unit, or -1. */
+		int join(const Pose& at, double speed);
 		/** An officer who was already there: thrown out of a stolen patrol car. */
 		void stand(int unit, const Pose& at, double stunned);
 		void dismiss();
@@ -208,5 +212,17 @@ namespace Streets
 		int blockAhead(double lead, Pose& at) const;
 		void setBlock(double lead);
 		void fly(double dt);
+
+		/** Where the pair is on its beat: a road, the pavement it is on and the way it is going. */
+		struct Round
+		{
+			int edge = -1;
+			double s = 0, side = 1, way = 1;
+		};
+		Round round;
+		double beatWait = 4;
+		Vec pavement(const Round& r, double ahead) const;
+		void beat(double dt);
+		void turnCorner();
 	};
 }

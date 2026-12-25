@@ -1,6 +1,7 @@
 #include "StoryActors.h"
 
 #include "AusterityLog.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -97,6 +98,29 @@ UTextRenderComponent* AAusterityStoryProp::Sign(const FString& Text, const FVect
 	return Label;
 }
 
+UPointLightComponent* AAusterityStoryProp::Glow(const FVector& At, const FLinearColor& Colour, float Intensity, float Radius)
+{
+	UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+	Lamp->SetupAttachment(RootComponent);
+	Lamp->SetRelativeLocation(At);
+	Lamp->SetLightColor(Colour);
+	Lamp->SetIntensityUnits(ELightUnits::Candelas);
+	Lamp->SetIntensity(Intensity);
+	Lamp->SetAttenuationRadius(Radius);
+	Lamp->SetCastShadows(false);
+	Lamp->RegisterComponent();
+	AddInstanceComponent(Lamp);
+	return Lamp;
+}
+
+UStaticMeshComponent* AAusterityStoryProp::Roll(const FVector& At, float Size, const FLinearColor& Colour)
+{
+	UStaticMeshComponent* Ball = Part(EShape::Sphere, At, FVector(Size), Colour, FRotator::ZeroRotator, true);
+	Ball->SetCollisionProfileName(TEXT("PhysicsActor"));
+	Ball->SetSimulatePhysics(true);
+	return Ball;
+}
+
 void AAusterityStoryProp::Show(bool bVisible)
 {
 	SetActorHiddenInGame(!bVisible);
@@ -134,25 +158,43 @@ void AAusterityStandInPerson::BeginPlay()
 	Super::BeginPlay();
 	const uint32 Seed = GetTypeHash(Person.ToString());
 	const FLinearColor Coat = FLinearColor::MakeFromHSV8(Seed % 255, 110, 120);
-	Part(EShape::Cylinder, FVector(0, 0, 45), FVector(30, 34, 90), FLinearColor(0.05f, 0.06f, 0.09f), FRotator::ZeroRotator, true);
-	Part(EShape::Cylinder, FVector(0, 0, 115), FVector(34, 44, 62), Coat, FRotator::ZeroRotator, true);
+	Part(EShape::Cylinder, FVector(0, 0, 45), FVector(30, 34, 90), FLinearColor(0.05f, 0.06f, 0.09f));
+	Part(EShape::Cylinder, FVector(0, 0, 115), FVector(34, 44, 62), Coat);
 	Part(EShape::Sphere, FVector(0, 0, 163), FVector(22, 20, 26), FLinearColor(0.7f, 0.45f, 0.32f));
 	Sign(Person.ToString(), FVector(0, 0, 195), 0, 14, FColor::White);
 }
 
-AActor* StoryActors::SpawnCar(UWorld* World, int32 Style, const FTransform& At)
+void StoryActors::Fill(AActor* Actor, const TCHAR* Name, const FString& Value)
 {
-	return SpawnFrom(World, TEXT("/Script/AusterityVehicles.AusterityCar"), AAusterityStandInCar::StaticClass(), At, [Style](AActor* Car) {
-		if (const FIntProperty* Field = FindFProperty<FIntProperty>(Car->GetClass(), TEXT("Style"))) Field->SetPropertyValue_InContainer(Car, Style);
-		else UE_LOG(LogAusterity, Error, TEXT("%s has no Style"), *Car->GetClass()->GetName());
+	const FProperty* Field = Actor ? Actor->GetClass()->FindPropertyByName(Name) : nullptr;
+	if (Field && !Value.IsEmpty()) Field->ImportText_InContainer(*Value, Actor, Actor, PPF_None);
+}
+
+bool StoryActors::HasRoom(const UWorld* World, const FVector& Ground)
+{
+	const FCollisionObjectQueryParams Moving(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic));
+	FCollisionQueryParams Parameters(SCENE_QUERY_STAT(StoryRoom), false);
+	return !World->OverlapAnyTestByObjectType(Ground + FVector(0, 0, 100), FQuat::Identity, Moving, FCollisionShape::MakeCapsule(45, 80), Parameters);
+}
+
+AActor* StoryActors::SpawnCar(UWorld* World, int32 Style, const FTransform& At, const FString& Edition)
+{
+	return SpawnFrom(World, TEXT("/Script/AusterityVehicles.AusterityCar"), AAusterityStandInCar::StaticClass(), At, [&](AActor* Car) {
+		Fill(Car, TEXT("Style"), FString::FromInt(Style));
+		Fill(Car, TEXT("Edition"), Edition);
+		// Traffic must not tidy it away.
+		Fill(Car, TEXT("bKeep"), TEXT("True"));
 	});
 }
 
-AActor* StoryActors::SpawnPerson(UWorld* World, FName Person, const FTransform& At)
+AActor* StoryActors::SpawnPerson(UWorld* World, FName Person, const FTransform& At, const FString& Outfit, int32 Seed, const FString& Task)
 {
-	return SpawnFrom(World, TEXT("/Script/AusterityPeople.AusterityPerson"), AAusterityStandInPerson::StaticClass(), At, [Person](AActor* Body) {
-		if (const FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Person);
+	return SpawnFrom(World, TEXT("/Script/AusterityPeople.AusterityPerson"), AAusterityStandInPerson::StaticClass(), At, [&](AActor* Body) {
+		if (FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Person);
 		else UE_LOG(LogAusterity, Error, TEXT("%s has no Person"), *Body->GetClass()->GetName());
+		Fill(Body, TEXT("Outfit"), Outfit);
+		Fill(Body, TEXT("Seed"), FString::FromInt(Seed));
+		Fill(Body, TEXT("Task"), Task);
 	});
 }
 

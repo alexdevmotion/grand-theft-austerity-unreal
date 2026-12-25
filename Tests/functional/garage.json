@@ -1,0 +1,27 @@
+{
+ "about": "A garage drive leaves the campaign checkpoint alone.",
+ "limit": 260,
+ "steps": [
+  {"expect": {"objective": "brief"}, "within": 20, "because": "the story starts at the bill"},
+  {"teleport": {"anchor": "contacts.mara", "dx": -1.2}},
+  {"wait": 1},
+  {"keys": ["E"]},
+  {"expect": {"panel": "bill"}, "within": 4, "because": "Mara hands over the bill"},
+  {"wait": 1.5},
+  {"keys": ["One"]},
+  {"expect": {"objective": "meter"}, "within": 4, "because": "the search for the meter begins"},
+  {"expect": {"saved": {"slot": "campaign", "section": "campaign", "field": "rules.stage", "equals": "meter"}}, "within": 4, "because": "the checkpoint is on disk"},
+  {"start": "garage"},
+  {"wait": 6},
+  {"take": -1},
+  {"stars": 3},
+  {"money": 7},
+  {"press": ["W"]},
+  {"wait": 8},
+  {"release": ["W"]},
+  {"shot": "garage"},
+  {"expect": {"saved": {"slot": "campaign", "section": "campaign", "field": "rules.stage", "equals": "meter"}}, "within": 1, "because": "the garage wrote nothing to the campaign"},
+  {"start": "continue"},
+  {"expect": {"objective": "meter", "stars": 0, "vehicle": false}, "within": 25, "because": "the campaign goes on where it was"}
+ ]
+}

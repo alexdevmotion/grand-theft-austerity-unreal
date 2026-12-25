@@ -98,6 +98,8 @@ namespace
 				Part.Axis = Way(Item, TEXT("axis"), FVector(0, 1, 0));
 				Part.Open = -Number(Item, TEXT("open"));
 				Item->TryGetBoolField(TEXT("breakable"), Part.bBreakable);
+				Item->TryGetBoolField(TEXT("detach"), Part.bDetach);
+				Item->TryGetBoolField(TEXT("swing"), Part.bSwing);
 				Part.Bounds = Bounds(Item);
 			});
 			Each(Car, TEXT("wheels"), [&Out](const FObject& Item)
@@ -108,17 +110,18 @@ namespace
 				Wheel.Radius = Number(Item, TEXT("radius"), 0.3) * 100;
 				Wheel.Width = Number(Item, TEXT("width"), 0.18) * 100;
 			});
-			Each(Car, TEXT("doors"), [&Out](const FObject& Item)
-			{
-				FAusterityCarMeshes::FDoor& Door = Out.Doors.AddDefaulted_GetRef();
-				Door.Part = FName(Text(Item, TEXT("part")));
-				Door.Side = int32(Number(Item, TEXT("side"), -1));
-				Door.Pivot = Place(Item, TEXT("pivot"));
-				Door.Stand = Place(Item, TEXT("stand"));
-				Door.Axis = Way(Item, TEXT("axis"), FVector(0, 1, 0));
-				Door.Open = -Number(Item, TEXT("open"));
-				Door.Slide = Place(Item, TEXT("slide"));
-			});
+			for (const TPair<const TCHAR*, TArray<FAusterityCarMeshes::FDoor>*>& Row : {MakeTuple(TEXT("doors"), &Out.Doors), MakeTuple(TEXT("rearDoors"), &Out.RearDoors)})
+				Each(Car, Row.Key, [&Row](const FObject& Item)
+				{
+					FAusterityCarMeshes::FDoor& Door = Row.Value->AddDefaulted_GetRef();
+					Door.Part = FName(Text(Item, TEXT("part")));
+					Door.Side = int32(Number(Item, TEXT("side"), -1));
+					Door.Pivot = Place(Item, TEXT("pivot"));
+					Door.Stand = Place(Item, TEXT("stand"));
+					Door.Axis = Way(Item, TEXT("axis"), FVector(0, 1, 0));
+					Door.Open = -Number(Item, TEXT("open"));
+					Door.Slide = Place(Item, TEXT("slide"));
+				});
 			Each(Car, TEXT("lamps"), [&Out](const FObject& Item)
 			{
 				FAusterityCarMeshes::FLamp& Lamp = Out.Lamps.AddDefaulted_GetRef();
@@ -142,6 +145,21 @@ namespace
 			{
 				Out.Speed = Turn(Child(Needles, TEXT("speed")), TEXT("sweep"));
 				Out.Tach = Turn(Child(Needles, TEXT("tach")), TEXT("sweep"));
+			}
+			if (const FObject Pedals = Child(Car, TEXT("pedals")))
+			{
+				Out.Clutch = Turn(Child(Pedals, TEXT("clutch")), TEXT("travel"));
+				Out.Brake = Turn(Child(Pedals, TEXT("brake")), TEXT("travel"));
+				Out.Throttle = Turn(Child(Pedals, TEXT("throttle")), TEXT("travel"));
+			}
+			Out.Handbrake = Turn(Child(Car, TEXT("handbrake")), TEXT("pull"));
+			if (const FObject Stick = Child(Car, TEXT("gearLever")))
+			{
+				Out.Lever = FName(Text(Stick, TEXT("part")));
+				Out.LeverGears = FMath::Max(1, int32(Number(Stick, TEXT("gears"), 4)));
+				const FObject Throw = Child(Stick, TEXT("throw"));
+				Out.LeverAlong = Number(Throw, TEXT("along"), 0.17);
+				Out.LeverAcross = Number(Throw, TEXT("across"), 0.15);
 			}
 			Out.Steering = Turn(Child(Car, TEXT("steeringWheel")), TEXT("sweep"));
 			if (const FObject Eye = Child(Car, TEXT("eye")))

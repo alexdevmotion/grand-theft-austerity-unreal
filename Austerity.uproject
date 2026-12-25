@@ -119,6 +119,13 @@
 			"Enabled": true
 		},
 		{
+			"Name": "SkeletalReduction",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
 			"Name": "Interchange",
 			"Enabled": true
 		},

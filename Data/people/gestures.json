@@ -1,0 +1,179 @@
+{
+ "about": "Gestures that story lines and other areas may ask for with IAusterityPerson::PlayGesture, and the baked move each one plays. part is whole, upper or arms. holds names a prop in SourceArt/People/Props. A move name that is not listed here also works.",
+ "gestures": {
+  "talk": {
+   "move": "talk",
+   "part": "upper"
+  },
+  "talk_calm": {
+   "move": "talk_calm",
+   "part": "upper"
+  },
+  "explain": {
+   "move": "talk",
+   "part": "upper"
+  },
+  "argue": {
+   "move": "talk",
+   "part": "upper",
+   "rate": 1.35,
+   "face": "angry"
+  },
+  "listen": {
+   "move": "idle",
+   "part": "upper"
+  },
+  "nod": {
+   "move": "talk_calm",
+   "part": "upper"
+  },
+  "shrug": {
+   "move": "shrug",
+   "part": "upper"
+  },
+  "point": {
+   "move": "point",
+   "part": "upper"
+  },
+  "wave": {
+   "move": "wave",
+   "part": "upper",
+   "face": "smile"
+  },
+  "greet": {
+   "move": "wave",
+   "part": "upper",
+   "face": "smile"
+  },
+  "laugh": {
+   "move": "laugh",
+   "face": "smile"
+  },
+  "clap": {
+   "move": "clap",
+   "part": "upper",
+   "face": "smile"
+  },
+  "cheer": {
+   "move": "cheer",
+   "face": "smile"
+  },
+  "handshake": {
+   "move": "handshake",
+   "part": "upper",
+   "face": "smile"
+  },
+  "hand_over": {
+   "move": "hand_over",
+   "part": "upper",
+   "holds": "Paper"
+  },
+  "take": {
+   "move": "hand_over",
+   "part": "upper",
+   "holds": "Paper"
+  },
+  "knock_pipe": {
+   "move": "knock_pipe",
+   "face": "effort",
+   "holds": "Spanner"
+  },
+  "knock": {
+   "move": "press",
+   "part": "upper"
+  },
+  "turn_valve": {
+   "move": "turn_valve",
+   "face": "effort",
+   "holds": "Spanner"
+  },
+  "console": {
+   "move": "console"
+  },
+  "press": {
+   "move": "press",
+   "part": "upper"
+  },
+  "type": {
+   "move": "console"
+  },
+  "open_door": {
+   "move": "open_door"
+  },
+  "push": {
+   "move": "push",
+   "face": "effort"
+  },
+  "pick_up": {
+   "move": "pick_up"
+  },
+  "put_down": {
+   "move": "put_down"
+  },
+  "salute": {
+   "move": "salute",
+   "part": "upper"
+  },
+  "halt": {
+   "move": "halt",
+   "part": "upper",
+   "face": "angry"
+  },
+  "whistle": {
+   "move": "whistle",
+   "part": "upper"
+  },
+  "phone": {
+   "move": "phone",
+   "part": "upper"
+  },
+  "read": {
+   "move": "read",
+   "part": "upper",
+   "holds": "Paper"
+  },
+  "look_around": {
+   "move": "look_around"
+  },
+  "worry": {
+   "move": "cold_wait",
+   "face": "worried"
+  },
+  "cold": {
+   "move": "cold_wait"
+  },
+  "collar": {
+   "move": "collar",
+   "part": "upper"
+  },
+  "browse": {
+   "move": "browse"
+  },
+  "sweep": {
+   "move": "sweep",
+   "holds": "Broom"
+  },
+  "sit": {
+   "move": "sit"
+  },
+  "sit_down": {
+   "move": "sit_down"
+  },
+  "stand_up": {
+   "move": "stand_up"
+  },
+  "lean": {
+   "move": "lean_wall"
+  },
+  "rail": {
+   "move": "rail"
+  },
+  "crouch": {
+   "move": "crouch"
+  },
+  "cover": {
+   "move": "cover",
+   "face": "worried"
+  }
+ }
+}

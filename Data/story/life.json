@@ -762,6 +762,11 @@
    "music": "tricolor"
   }
  ],
+ "father": {
+  "x": 313,
+  "z": 988.16,
+  "yaw": 4.7124
+ },
  "stops": [
   {
    "key": "afi",
