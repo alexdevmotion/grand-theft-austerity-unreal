@@ -81,7 +81,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 - Trees, spruces, grass and most boulders are shapes grown by a script, not scans, and look plain up close.
 - The clouds are the engine's sample clouds. Their cover does not change with the weather, only the light under them does.
-- Sand on the beach at noon came out darker than in the original.
+- In the original, coloured paper falls in the dispatch office once the hot water runs. Here it does not.
 - Fire and smoke are flat cards with a moving pattern.
 - The blocks on the horizon are plain dark shapes without windows.
 - Furniture and other things indoors keep the original's simple shapes under the new surfaces.
@@ -102,8 +102,8 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - Gamepad hints always show Xbox letters, also for other controllers.
 - A screen reader finds nothing. The original's menus were web pages with labels, and these are drawn.
 - Only the subtitles can be made larger. All other text has one size for each window height.
-- Some papers were tested with scripted keys and printed with sample data, but not seen in the running city: the newspaper press, the bag, the savings book, the radio and television pages, the țambal and the videotapes.
-- The plate for the cable car, the Miliția filter at a roadblock and the short cues to guard or dodge have not been seen in the running game yet.
+- Some papers were tested with scripted keys and printed with sample data, but not seen in the running city: the factory press, the bag, the savings book, the radio and television pages, the țambal and the videotapes.
+- The Miliția filter at a roadblock and the short cues to guard or dodge have not been seen in the running game yet.
 
 ## Different from the original on purpose
 

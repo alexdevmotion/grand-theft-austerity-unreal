@@ -9,7 +9,7 @@ An Unreal Engine 5.9 remake of [Grand Theft Austerity](https://github.com/alexde
 | | |
 | --- | --- |
 | ![The driver's seat of the yellow Dacia, with traffic in the mirror](docs/pictures/dacia.jpg) | ![The cable car on its way to Bâlea Lac](docs/pictures/cable-car.jpg) |
-| ![A train at the platform of Piața Romană](docs/pictures/metro.jpg) | ![The big wheel of Luna Park at dusk](docs/pictures/luna-park.jpg) |
+| ![A row of cars in front of AFI Park 1](docs/pictures/cars.jpg) | ![The big wheel of Luna Park at dusk](docs/pictures/luna-park.jpg) |
 
 All pictures come from the running game. [More, next to the original](docs/comparison.md).
 
@@ -20,13 +20,13 @@ All pictures come from the running game. [More, next to the original](docs/compa
 | **The city** | All of București from the original, with the coast at Costinești, the free port and the Transfăgărășan. Six kinds of weather, traffic, passers-by, metro, shops. |
 | **Driving** | Tyres, load, gears, brakes, fuel and damage run at 120 steps a second in Blood. 31 cars and the Ministry van, each with its own cabin. Doors, takeovers, repairs, five camera views. |
 | **The Miliția** | Five stars: patrols, roadblocks, a helicopter, detention with a fine the neighbours pay. |
-| **The story** | Four acts, both endings and a checkpoint at every stage. Scripts that move Ilie from place to place finish both endings. With keys alone, single stages work, and nobody has gone from the first bill to an ending in one piece yet. |
-| **București ’89** | Six starts, queues, the factory, Ignat, the savings book, the bus. The shift, the riser, the queue and the family portrait were played in the packaged game, the rest by its rules and papers. |
+| **The story** | Four acts, both endings, a checkpoint at every stage. Scripts that move Ilie from place to place finish both endings. With keys alone the story plays from the first bill to the meter register in one go, and further stages one by one. No ending has been reached with keys alone yet. |
+| **București ’89** | Six starts, queues, the factory, Ignat, the savings book, the bus. The shift, the riser, the queue and the family portrait were played in the packaged game, the rest is tested by its rules and papers. |
 | **New in the remake** | A riser repaired in 1989 and found in 2039, a heating network that answers, notices and laundry that remember, a yellow Dacia that needs care. |
-| **After dark** | Boxing ring, motorcade, circuit, street jobs, eight lost tapes, the PECO queue. Partly played in the packaged game, see the tables. |
-| **Away** | Metro with two trains, the pass with bears, bow and spray, the cable car, errands and the chalet were played in the packaged game. Coast and rally are built and not proven. |
+| **After dark** | The boxing ring, the sound check and the Protocol garage were played to the end in the packaged game. The motorcade, the circuit and most street jobs are built, but not played to their prize yet. |
+| **Away** | The mountain with bears, bow, spray, cable car and chalet and the coast with hotel, chess, disco, boats and swimming were played in the packaged game. The metro runs, but its lost property and the rally are not proven. |
 | **Sound** | 577 recordings that may be published. Another 58 from *Ce ne enervează* stay out until their use here is confirmed. |
-| **Speed** | **60 fps is not reached yet.** See [Performance](docs/performance.md). |
+| **Speed** | **Not at 60 fps yet.** Offscreen at 3024x1964 the five valid segments average 39 to 58 fps with 1% lows of 23 to 34. Driving at high speed, destruction and the cockpit at night have no valid measurement, and nothing has been verified on the display. [Performance](docs/performance.md) has the numbers. |
 
 ## Build it
 
