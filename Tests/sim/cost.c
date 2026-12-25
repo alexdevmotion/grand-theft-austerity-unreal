@@ -50,6 +50,16 @@ static void costs(void) {
   AusFoeState foe;
   AusFoeInput near;
   AusBrawlState brawl;
+  AusPackState pack;
+  AusPackInput quarry;
+  AusBearInput senses[AUS_BEAR_PACK];
+  AusBearState bears[AUS_BEAR_PACK] = {0};
+  AusChessState chess;
+  AusJobsState jobs;
+  AusTripState trip;
+  AusCityState city;
+  AusMeritState merits;
+  AusMeritInput look;
   OK(aus_story_init(&story));
   OK(aus_story_world_init(&world));
   OK(aus_pursuit_init(&chase));
@@ -81,6 +91,26 @@ static void costs(void) {
   COST("petrol run step", 20, aus_sunday_step(&sunday, &road, &e, dt));
   COST("mountain rally step", 20, aus_pass_step(&pass, pass.start, 0, &e, dt));
   COST("pace note", 20, aus_pass_note(&pass, 20, &note));
+  OK(aus_jobs_init(&jobs));
+  OK(aus_trip_init(&trip));
+  OK(aus_city_init(&city));
+  OK(aus_merit_init(&merits));
+  OK(aus_merit_input_init(&look));
+  COST("a look at all achievements", 20, aus_merit_observe(&merits, &story, &pocket, &jobs, &trip, &city, &look, &e));
+  OK(aus_pack_init(&pack));
+  OK(aus_pack_input_init(&quarry));
+  for (uint32_t i = 0; i < AUS_BEAR_PACK; i++) {
+    OK(aus_bear_input_init(&senses[i]));
+    OK(aus_bear_wake(&pack, i, i, i * 40, 0, &bears[i]));
+  }
+  COST("whole pack of bears step", 50, aus_pack_step(&pack, &quarry, senses, AUS_BEAR_PACK, bears, AUS_BEAR_PACK, dt));
+  /* The search for mate in two runs once at the press of a button. */
+  double asked = now();
+  OK(aus_chess_begin(2, &chess));
+  OK(aus_chess_assist(&chess));
+  asked = now() - asked;
+  printf("  %-34s %7.0f us once\n", "chess hint, mate in two", asked);
+  CHECK(asked < 50000);
   COST("refused call (trap)", 50, aus_story_step(NULL, &world, &e, dt) == AUS_TRAPPED ? AUS_OK : AUS_ERR_ARGUMENT);
 }
 
