@@ -5,13 +5,13 @@
 #include "AusterityLog.h"
 #include "AusterityState.h"
 #include "AusterityVehicleWorld.h"
+#include "Components/BoxComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "PhysicsEngine/BodySetup.h"
 #include "austerity_sim.h"
 
 namespace
@@ -345,35 +345,73 @@ void UAusterityCarBody::Crumple(AAusterityCar& Car, const FVector& Where, const 
 		if (Bumpers[End].IsNone() || (Car.Damage.LampsOut & Bit) || Amount < 0.42f || (End == 0) != (Where.X > 0)) continue;
 		if (FMath::Abs(Where.X) < BumperBox[End].GetCenter().GetAbs().X - 70) continue;
 		Car.Damage.LampsOut |= Bit;
-		Drop(Car, Bumpers[End], BumperBox[End], Push);
+		Drop(Car, Bumpers[End], Push, 9);
 	}
 	ShowDamage(Car);
 }
 
 /** Leave a part behind on the road. */
-void UAusterityCarBody::Drop(AAusterityCar& Car, FName Name, const FBox& Box, const FVector& Push)
+AActor* UAusterityCarBody::Drop(AAusterityCar& Car, FName Name, const FVector& Push, float Mass)
 {
 	UStaticMeshComponent* Seen = Part(Name);
-	if (!Seen || !Seen->IsVisible()) return;
+	if (!Seen || !Seen->IsVisible()) return nullptr;
 	AStaticMeshActor* Loose = Car.GetWorld()->SpawnActor<AStaticMeshActor>(Seen->GetComponentLocation(), Seen->GetComponentRotation());
-	if (!Loose) return;
-	Loose->SetLifeSpan(45);
-	Loose->SetActorEnableCollision(false);
-	UStaticMeshComponent* Mesh = Loose->GetStaticMeshComponent();
-	Mesh->SetMobility(EComponentMobility::Movable);
-	Mesh->SetStaticMesh(Seen->GetStaticMesh());
-	for (int32 Slot = 0; Slot < Seen->GetNumMaterials(); ++Slot) Mesh->SetMaterial(Slot, Seen->GetMaterial(Slot));
-	if (Mesh->GetBodySetup() && Mesh->GetBodySetup()->AggGeom.GetElementCount() > 0)
+	if (!Loose) return nullptr;
+	Loose->SetLifeSpan(60);
+	const auto Copy = [](UStaticMeshComponent* To, const UStaticMeshComponent* From)
 	{
-		Loose->SetActorEnableCollision(true);
-		Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
-		Mesh->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
-		Mesh->SetSimulatePhysics(true);
-		Mesh->SetMassOverrideInKg(NAME_None, 9);
-		Mesh->SetPhysicsLinearVelocity(Car.GetVelocity() + Car.GetActorTransform().TransformVectorNoScale(-Push * 220 + FVector(0, 0, 160)));
-		Mesh->SetPhysicsAngularVelocityInDegrees(FVector(40, 160, 90));
+		To->SetMobility(EComponentMobility::Movable);
+		To->SetStaticMesh(From->GetStaticMesh());
+		for (int32 Slot = 0; Slot < From->GetNumMaterials(); ++Slot) To->SetMaterial(Slot, From->GetMaterial(Slot));
+	};
+	UStaticMeshComponent* Mesh = Loose->GetStaticMeshComponent();
+	Copy(Mesh, Seen);
+	// Car parts have no collision of their own, so give the loose piece a plain box of its size.
+	UBoxComponent* Shell = NewObject<UBoxComponent>(Loose, NAME_None, RF_Transient);
+	const FBoxSphereBounds Size = Seen->GetStaticMesh()->GetBounds();
+	Shell->SetBoxExtent(Size.BoxExtent.ComponentMax(FVector(3)));
+	Shell->SetWorldLocationAndRotation(Seen->GetComponentTransform().TransformPosition(Size.Origin), Seen->GetComponentQuat());
+	Shell->SetCollisionProfileName(TEXT("PhysicsActor"));
+	Shell->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore);
+	Shell->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	Loose->SetRootComponent(Shell);
+	Shell->RegisterComponent();
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->AttachToComponent(Shell, FAttachmentTransformRules::KeepWorldTransform);
+	for (USceneComponent* Child : Seen->GetAttachChildren())
+	{
+		const UStaticMeshComponent* Piece = Cast<UStaticMeshComponent>(Child);
+		if (!Piece || !Piece->IsVisible()) continue;
+		UStaticMeshComponent* Extra = NewObject<UStaticMeshComponent>(Loose, NAME_None, RF_Transient);
+		Copy(Extra, Piece);
+		Extra->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Extra->SetupAttachment(Shell);
+		Extra->RegisterComponent();
+		Extra->SetWorldTransform(Piece->GetComponentTransform());
 	}
-	else Loose->Destroy();
+	Shell->SetSimulatePhysics(true);
+	Shell->SetMassOverrideInKg(NAME_None, Mass);
+	Shell->SetPhysicsLinearVelocity(Car.GetVelocity() * 0.9 + Car.GetActorTransform().TransformVectorNoScale(-Push * 200 + FVector(0, 0, 150)));
+	Shell->SetPhysicsAngularVelocityInDegrees(FVector(40, 160, 90));
+	return Loose;
+}
+
+void UAusterityCarBody::ShedWheel(AAusterityCar& Car, int32 Index, const FVector& Push)
+{
+	const float Side = Index % 2 ? 1 : -1;
+	if (AActor* Loose = Drop(Car, WheelName(Index), Push * 0.4 - FVector(0, Side * 0.7, 0), 14))
+		if (UPrimitiveComponent* Shell = Cast<UPrimitiveComponent>(Loose->GetRootComponent()))
+			Shell->SetPhysicsAngularVelocityInDegrees(Car.GetActorRightVector() * Car.Frame().Velocity.X * 190);
+	ShowDamage(Car);
+}
+
+void UAusterityCarBody::Exhibit(AAusterityCar& Car, bool bDented)
+{
+	Car.Damage.LampsOut = Car.Damage.GlassOut = 0;
+	if (bDented)
+		for (const FFragile& Piece : Fragile)
+			if (Piece.bLamp && Piece.Centre.X > 0 && Piece.Centre.Y < 0) Car.Damage.LampsOut |= Piece.Bit;
+	ShowDamage(Car);
 }
 
 void UAusterityCarBody::OpenPanel(FName Name, float Open)

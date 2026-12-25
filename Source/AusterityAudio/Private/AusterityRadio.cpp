@@ -394,6 +394,7 @@ void FAusterityRadio::Tick(float Dt)
 	else if (Channel == EAusterityStation::Nocturna) { Next = TEXT("nocturne"); Level = 0.41f; }
 	if (OnAir(Stage) && !bDriving && Heat < 3) Level *= 0.4f;
 	if (bPanel) Level *= 0.3f;
+	if (Rig.Hushed() && !bDriving && !bListening) Level = 0;
 	Music(Next, Level);
 
 	// Then the voices, one at a time and never over somebody with something to say.
@@ -431,7 +432,7 @@ void FAusterityRadio::Tick(float Dt)
 		Rig.Say(Bulletin, TEXT("Radio 89,9"), 30);
 		return;
 	}
-	if (bListening) return;
+	if (bListening || Rig.Hushed()) return;
 	if (const FName Extract = Comment(); !Extract.IsNone())
 	{
 		Defer();

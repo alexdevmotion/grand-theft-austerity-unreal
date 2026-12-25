@@ -62,8 +62,15 @@ FAusterityDriveInput FAusterityDriverModel::Follow(const AAusterityCar& Car, con
 	// Steer for a point further ahead the faster the car goes.
 	const double Wheelbase = P.axle_x[0] - P.axle_x[P.wheel_count / 2 - 1];
 	const double Ahead = FMath::Clamp(Wheelbase * 0.9 + Speed * 0.42, 2.6, 26.0);
-	const FVector Goal = Pose.InverseTransformPositionNoScale(Line.At(Progress + Ahead)) / 100;
-	const FVector Here = Pose.InverseTransformPositionNoScale(Line.At(Progress)) / 100;
+	// The line is a plan view. Taken at the car's own height, or a car that leans on a slope would see it move sideways.
+	const auto Seen = [&](double Metres)
+	{
+		FVector Point = Line.At(Metres);
+		Point.Z = Pose.GetLocation().Z;
+		return Pose.InverseTransformPositionNoScale(Point) / 100;
+	};
+	const FVector Goal = Seen(Progress + Ahead);
+	const FVector Here = Seen(Progress);
 	Error = -Here.Y;
 	const double Reach = FMath::Max(1.0, FVector2D(Goal).SizeSquared());
 	const double Bend = 2 * Goal.Y / Reach;

@@ -136,17 +136,19 @@ void FAusteritySpeech::Heard(const FAusterityLine& Line)
 	{
 		const AActor* Actor = Line.SpeakerActor;
 		const double Metres = Actor ? Rig.Ears.Metres(Actor->GetActorLocation()) : 0;
+		// Shouted from a window, over the whole street.
+		const bool bShout = Cue->Bank == TEXT("coda");
 		// Across the city they are on the telephone.
-		if (Actor && Metres < 45)
+		if (Actor && Metres < (bShout ? 140 : 45))
 		{
 			Play.Fall = EAusterityFall::Speech;
-			Play.Range = 60;
+			Play.Range = bShout ? 150 : 60;
 			Play.With = const_cast<AActor*>(Actor);
 			FVector Middle, Extent;
 			Actor->GetActorBounds(true, Middle, Extent);
 			Play.Offset = Extent.Z > 1 && Extent.Z < 200 ? Actor->GetActorTransform().InverseTransformPositionNoScale(Middle + FVector(0, 0, Extent.Z * 0.8)) : FVector(0, 0, 65);
-			Play.Send = 0.8f;
-			Level *= 1.15f;
+			Play.Send = bShout ? 1.3f : 0.8f;
+			Level *= bShout ? 1.5f : 1.15f;
 		}
 		else if (!Spot.IsZero())
 		{

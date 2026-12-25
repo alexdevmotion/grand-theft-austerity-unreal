@@ -400,127 +400,189 @@
  "garage": [
   {
    "style": 0,
-   "name": "Dacia 1300 · Scara B"
+   "name": "Dacia 1300 · Scara B",
+   "kind": "Scara B • Intervenții termice",
+   "note": "Cheia e la Mara. A doua e o șurubelniță."
   },
   {
    "style": 8,
-   "name": "Dacia 1300"
+   "name": "Dacia 1300",
+   "kind": "Four-door saloon",
+   "note": "Se vinde cu locul la coadă la benzină."
   },
   {
    "style": 1,
-   "name": "Dacia Break"
+   "name": "Dacia Break",
+   "kind": "Family estate",
+   "note": "Șapte locuri. Nouă cu neamuri."
   },
   {
    "style": 5,
-   "name": "Dacia Liberta"
+   "name": "Dacia Liberta",
+   "kind": "Five-door hatchback",
+   "note": "Libertate de mișcare. În limita benzinei."
   },
   {
    "style": 3,
-   "name": "Dacia Nova"
+   "name": "Dacia Nova",
+   "kind": "Five-door liftback",
+   "note": "Primul proprietar așteaptă încă garanția."
   },
   {
    "style": 6,
-   "name": "Dacia Papuc"
+   "name": "Dacia Papuc",
+   "kind": "Work pickup",
+   "note": "Marfă cât încape. Factură cât doriți."
   },
   {
    "style": 2,
-   "name": "Oltcit Club"
+   "name": "Oltcit Club",
+   "kind": "Three-door hatchback",
+   "note": "Are piese de Citroën. Lipsesc amândouă."
   },
   {
    "style": 7,
-   "name": "Daewoo Tico"
+   "name": "Daewoo Tico",
+   "kind": "City hatchback",
+   "note": "Locul de parcare se ia acasă."
   },
   {
    "style": 4,
-   "name": "Daewoo Cielo"
+   "name": "Daewoo Cielo",
+   "kind": "București taxi",
+   "note": "Nu merg în direcția aia, șefu’."
   },
   {
    "style": 9,
-   "name": "DAC 26.280"
+   "name": "DAC 26.280",
+   "kind": "Three-axle tipper",
+   "note": "Mută munții. Avizele vin după."
   },
   {
    "style": 10,
-   "name": "ROMAN 8.135 F"
+   "name": "ROMAN 8.135 F",
+   "kind": "Freight lorry",
+   "note": "Pâine pentru toți. Până la ora șase."
   },
   {
    "style": 11,
-   "name": "Dacia 500 Lăstun"
+   "name": "Dacia 500 Lăstun",
+   "kind": "Mașina poporului",
+   "note": "Pe talon scrie gri. La umbră e gri."
   },
   {
    "style": 12,
-   "name": "Trabant 601"
+   "name": "Trabant 601",
+   "kind": "Two-stroke saloon",
+   "note": "Livrare în 12 ani. Plata în avans."
   },
   {
    "style": 13,
-   "name": "Dacia Logan"
+   "name": "Dacia Logan",
+   "kind": "Primăria • Ghișeul mobil",
+   "note": "Vine până la tine să te trimită la ghișeu."
   },
   {
    "style": 14,
-   "name": "GAZ-24 Volga"
+   "name": "GAZ-24 Volga",
+   "kind": "Serviciul de protocol",
+   "note": "Toți suntem egali. Unii avem șofer."
   },
   {
    "style": 15,
-   "name": "ARO 244"
+   "name": "ARO 244",
+   "kind": "Ocolul silvic • 4×4",
+   "note": "La plecare era pădure. La întoarcere era drum."
   },
   {
    "style": 16,
-   "name": "Dacia 1410 Sport"
+   "name": "Dacia 1410 Sport",
+   "kind": "U.A.P. • Cupa constructorilor",
+   "note": "Cincinalul în patru trepte. A cincea e la export."
   },
   {
    "style": 17,
-   "name": "Lada 2105 VFTS"
+   "name": "Lada 2105 VFTS",
+   "kind": "Raliul Prieteniei • Grupa B",
+   "note": "La Raliul Prieteniei se fac înscrieri pentru locul doi."
   },
   {
    "style": 18,
-   "name": "Renault 5 Turbo"
+   "name": "Renault 5 Turbo",
+   "kind": "Import pe valută • Motor central",
+   "note": "Motorul e în spate. În față, două kile de cafea."
   },
   {
    "style": 19,
-   "name": "Mercedes-Benz 500 E"
+   "name": "Mercedes-Benz 500 E",
+   "kind": "Protocol • Cabinetul doi",
+   "note": "De la partid a rămas doar șoferul. Și mașina."
   },
   {
    "style": 20,
-   "name": "BMW M3 E30"
+   "name": "BMW M3 E30",
+   "kind": "Tranziția S.R.L. • Omologare",
+   "note": "Capital social, două sute de lei. Jantele, mărci."
   },
   {
    "style": 21,
-   "name": "Porsche 911 Turbo (930)"
+   "name": "Porsche 911 Turbo (930)",
+   "kind": "C.A.P. Cotroceni • 930",
+   "note": "În acte figurează ca utilaj de treierat."
   },
   {
    "style": 22,
-   "name": "Dacia 1100"
+   "name": "Dacia 1100",
+   "kind": "Colibași • Prima serie",
+   "note": "Prima mașină. Prima coadă la benzină."
   },
   {
    "style": 23,
-   "name": "Dacia D6 Estafette"
+   "name": "Dacia D6 Estafette",
+   "kind": "P.T.T.R. • Duba poștală",
+   "note": "Avizul a sosit. Coletul vine cu altă dubă."
   },
   {
    "style": 24,
-   "name": "ARO 10.4"
+   "name": "ARO 10.4",
+   "kind": "Câmpulung • 4×4",
+   "note": "Are reductor. Îi lipsește doar muntele."
   },
   {
    "style": 25,
-   "name": "Polski Fiat 126p"
+   "name": "Polski Fiat 126p",
+   "kind": "Bielsko-Biała • Maluch",
+   "note": "Încape în lift. Vecinii au făcut sesizare."
   },
   {
    "style": 26,
-   "name": "Wartburg 353 Tourist"
+   "name": "Wartburg 353 Tourist",
+   "kind": "Eisenach • În concediu",
+   "note": "Trei săptămâni la mare. Și covorul vine cu noi."
   },
   {
    "style": 27,
-   "name": "Moskvich 412"
+   "name": "Moskvich 412",
+   "kind": "Moscova • Pentru export",
+   "note": "Pornește din prima. A doua zi."
   },
   {
    "style": 28,
-   "name": "Škoda 120 L"
+   "name": "Škoda 120 L",
+   "kind": "Mladá Boleslav • Motor spate",
+   "note": "Bagajele în față. Borcanele bine învelite."
   },
   {
    "style": 29,
-   "name": "Dacia 1310 TX"
+   "name": "Dacia 1310 TX",
+   "kind": "Colibași • Spre Costinești",
+   "note": "Mai e mult până la mare, tată?"
   },
   {
    "style": 30,
-   "name": "Dacia 1310 A.C.R."
+   "name": "Dacia 1310 A.C.R.",
+   "kind": "A.C.R. • Echipajul nr. 23",
+   "note": "După pod, stânga. După ce pod?"
   }
  ],
  "medals": [

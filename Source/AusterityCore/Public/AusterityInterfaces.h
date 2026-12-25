@@ -79,6 +79,8 @@ struct AUSTERITYCORE_API FAusterityVehicleStatus
 	UPROPERTY(BlueprintReadOnly) float Fuel = 1;
 	UPROPERTY(BlueprintReadOnly) bool bEngineOn = false;
 	UPROPERTY(BlueprintReadOnly) bool bFlooded = false;
+	/** 0 to 1 while somebody is repairing it. */
+	UPROPERTY(BlueprintReadOnly) float Repair = 0;
 	UPROPERTY(BlueprintReadOnly) EAusterityDriver Driver = EAusterityDriver::Nobody;
 };
 

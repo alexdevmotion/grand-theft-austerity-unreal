@@ -135,6 +135,8 @@ if (any && inside_ > 0 && abs(N.z) < .5) {
       float chip = smoothstep(.55, .7, f.noise(p * 31 + seed * 90)) * (office ? 0 : .8);
       paint_ = lerp(paint_ * (.7 + .3 * f.noise(p * 9)), float3(.12, .095, .07), chip);
       float on = step(1 - odds, f.hash(float2(seed * 31, 4.1))) * step(.15, Night);
+      // A block that has its power back lights up window by window.
+      on = max(on, step(f.hash(float2(seed * 17, 2.2)) + .02, Relit.z) * step(length(World.xy - Relit.xy), Relit.w) * step(.15, Night));
       float cold = step(.86, f.hash(float2(seed * 71, 1.3)));
       float3 colour = office ? float3(.8, .95, 1) : lerp(float3(1, .58, .26), float3(.45, .75, 1), cold * .8);
       float flick = cold > 0 && !office ? .55 + .45 * f.noise(float2(View.GameTime * 5, seed * 90)) : 1;
@@ -429,7 +431,7 @@ def scans(role):
 
 
 def shared():
-    return collection(HOME + '/MPC_World', {'Rain': 0, 'Wetness': 0, 'Night': 0, 'Power': 1, 'Damp': 1, 'Salt': 1, 'Wind': .3, 'Snow': 0})
+    return collection(HOME + '/MPC_World', {'Rain': 0, 'Wetness': 0, 'Night': 0, 'Power': 1, 'Damp': 1, 'Salt': 1, 'Wind': .3, 'Snow': 0}, {'Relit': (0, 0, 0, 0)})
 
 
 def surface(name, sheet, masked, world, defaults, cut=None):
@@ -459,6 +461,7 @@ def surface(name, sheet, masked, world, defaults, cut=None):
     code = SURFACE.replace('#if SHEET', '#if %d' % int(sheet))
     if cut:
         inputs['Size'] = g.uv(2)
+        inputs['Relit'] = g.shared(world, 'Relit')
         inputs['Face'] = up
         inputs['World'] = place
         inputs['Eye'] = g.node(unreal.MaterialExpressionCameraPositionWS)

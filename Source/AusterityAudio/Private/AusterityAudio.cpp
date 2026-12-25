@@ -365,7 +365,11 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 			P.Street.Horn(Source, Style, At, 0);
 			if (Source == Shared.Ears.Car) P.Radio.Horn();
 		}
-		else if (What == TEXT("cooling")) P.Street.Cool(Source, Value);
+		else if (What == TEXT("cooling"))
+		{
+			P.Street.Cool(Source, Value);
+			Shared.HushUntil = Shared.Now() + Value;
+		}
 		else if (What == TEXT("siren")) P.Street.Siren(Source, Value > 0);
 		else if (What == TEXT("relay")) P.Street.Tell(Source, VehicleSynth::Event::Relay, Value);
 		else if (What == TEXT("joint"))
