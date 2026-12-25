@@ -82,7 +82,11 @@ class Play:
         # Beside the nearer front door, so that a metre more or less along the kerb does not matter.
         (x, z), (fx, fz) = self.car, self.facing
         if BLIND: self.walk(min(((x + d * fz, z - d * fx) for d in (2.1, -2.1)), key=lambda q: math.dist(q, self.at)), 1.0, near=0.7, run=True)
-        else: self.walk(self.car, 0.9, near=2.6, run=True); self.steps[-1]['walk'] = {**({'path': self.steps[-1]['walk']['path']} if 'path' in self.steps[-1]['walk'] else {}), 'to': 'car', 'radius': 0.9}
+        else:
+            # To the driver's side first, behind the door: the way round the parked car otherwise ends at its nose, where nobody can get in.
+            w.boxes.append([x, 0, z, 2.3, 1.5, 5.4, math.atan2(fx, fz)])
+            self.walk((x + 2.3 * fz - 1.0 * fx, z - 2.3 * fx - 1.0 * fz), 0.8, near=0.6, run=True); w.boxes.pop()
+            self.walk(self.car, 0.9, near=2.6); self.steps[-1]['walk'] = {**({'path': self.steps[-1]['walk']['path']} if 'path' in self.steps[-1]['walk'] else {}), 'to': 'car', 'radius': 0.9}
         self.keys('F'); self.expect(40, 'Ilie gets in', vehicle=True).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; self.parked = False; return self.do(wait=1)
     def leave(self): 
         self.do(wait=1.5).keys('F'); self.expect(20, 'Ilie gets out', vehicle=False).steps[-1]['again'] = {'keys': ['F'], 'every': 6}

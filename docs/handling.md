@@ -39,8 +39,6 @@ A driver model drives each section once at 60 fps through the same inputs as a p
 
 ### Results
 
-> In this run the car stopped before the kerb in the section that backs out of it. The kerb is in its place now and the section waits for the next run. The section with the lamp post is right.
-
 At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 
 <!-- results -->
@@ -68,9 +66,11 @@ At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 
 ![Slalom, lift-off and handbrake turn](handling/corners.svg)
 
-In the high-speed section two puddles, 16 mm deep, lie across the lane at 107 km/h. The tyres float for about a second and the car goes straight on, whatever the driver does. Then the grip comes back all at once. The Dacia slides by up to 12 degrees. The Tico is lighter and worse: on the pad in the rain it goes sideways and is caught, and on the keyboard it weaves on and turns round when it brakes at the end. The tyres begin to float at 44 km/h in water that deep. Slower than that, the same puddles only splash.
+In the high-speed section two puddles, 16 mm deep, lie across the lane at 107 km/h. The tyres float for about a second and the car goes straight on, whatever the driver does. Then the grip comes back all at once. The Dacia slides by up to 12 degrees in the dry and 19 in the rain. The lighter Tico slides by 32 and 72 degrees, and the driver on the pad catches both. On the keyboard in the dry the Tico keeps weaving and ends its stop across the road. The tyres begin to float at 44 km/h in water that deep. Slower than that, the same puddles only splash.
 
 ![Kerb, potholes, hill and hairpins](handling/rough.svg)
+
+Two sections drive over a 15 cm kerb at 45 degrees with the brakes on and back out again. The Dacia is on the kerb at 42 km/h and the Tico at 52, in the rain at 27 and 41. Neither is damaged. In the first 3 seconds after it stands the Dacia backs away 6 to 7 m and the Tico 9 m. Behind the second kerb stands a lamp post that does not give, hit at 44 to 58 km/h. It crushes the nose, and the car still backs away: the Dacia by 2.4 to 2.8 m in 3 seconds, the Tico by 9 to 15 m.
 
 ### Badge swap
 
@@ -92,12 +92,12 @@ Could a driver tell the two cars apart with the badge covered? "Felt" means the 
 
 ### Frame rate
 
-The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. On the road the gaps stay under 5 m. In parking they come from the pedal: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster. A driver holds a speed and a line and would not see it. A crash is different, because it multiplies the smallest difference. The Tico that hits the lamp post at close to 60 km/h ends 18 m away at 30 fps.
+The largest distance between two cars that got the same input tape at different frame rates. The replay has no driver who corrects, so a small difference in the first metres stays and grows until the end. In most sections that is less than a metre. In parking it comes from the pedal: at walking pace the 30 fps car creeps 0.2 to 0.4 km/h faster. A driver holds a speed and a line and would not see it. Two cases go further apart, because they multiply the smallest difference: the Tico that slides out of the puddles, 9 m, and the Tico that spins off the lamp post, 11 m.
 
 <!-- rates -->
 | Section | Car | Driven, m | Largest gap 30 to 60 fps, m | Largest gap 120 to 60 fps, m |
 | --- | --- | --- | --- | --- |
-| parking | Dacia 1300 | 71 | 3.00 | 0.54 |
+| parking | Dacia 1300 | 71 | 2.90 | 0.51 |
 | parking | Daewoo Tico | 71 | 3.52 | 0.75 |
 | turning | Dacia 1300 | 74 | 0.30 | 0.10 |
 | turning | Daewoo Tico | 78 | 0.19 | 0.08 |
@@ -107,30 +107,30 @@ The largest distance between two cars that got the same input tape at different 
 | stop50 | Daewoo Tico | 49 | 0.23 | 0.12 |
 | stop90 | Dacia 1300 | 249 | 0.90 | 0.23 |
 | stop90 | Daewoo Tico | 235 | 0.46 | 0.21 |
-| slalom | Dacia 1300 | 274 | 0.37 | 0.13 |
-| slalom | Daewoo Tico | 273 | 0.28 | 0.26 |
+| slalom | Dacia 1300 | 274 | 0.34 | 0.13 |
+| slalom | Daewoo Tico | 273 | 0.32 | 0.27 |
 | cobbles | Dacia 1300 | 261 | 0.53 | 0.21 |
-| cobbles | Daewoo Tico | 260 | 1.01 | 0.52 |
-| kerb | Dacia 1300 | 317 | 0.56 | 0.37 |
-| kerb | Daewoo Tico | 318 | 2.33 | 2.47 |
+| cobbles | Daewoo Tico | 260 | 1.00 | 0.51 |
+| kerb | Dacia 1300 | 317 | 0.57 | 0.44 |
+| kerb | Daewoo Tico | 318 | 2.33 | 2.49 |
 | liftoff | Dacia 1300 | 296 | 0.51 | 0.30 |
 | liftoff | Daewoo Tico | 298 | 0.77 | 0.18 |
 | handbrake | Dacia 1300 | 48 | 0.44 | 0.11 |
 | handbrake | Daewoo Tico | 50 | 0.34 | 0.16 |
-| backout | Dacia 1300 | 119 | 0.28 | 0.14 |
-| backout | Daewoo Tico | 118 | 0.24 | 0.12 |
-| post | Dacia 1300 | 98 | 0.26 | 0.13 |
-| post | Daewoo Tico | 121 | 18.35 | 0.48 |
-| hill1 | Dacia 1300 | 81 | 0.19 | 0.11 |
+| backout | Dacia 1300 | 114 | 0.26 | 0.13 |
+| backout | Daewoo Tico | 120 | 0.26 | 0.13 |
+| post | Dacia 1300 | 99 | 0.26 | 0.13 |
+| post | Daewoo Tico | 131 | 0.27 | 11.46 |
+| hill1 | Dacia 1300 | 81 | 0.30 | 0.11 |
 | hill1 | Daewoo Tico | 86 | 0.31 | 0.09 |
 | hill3 | Dacia 1300 | 0 | 0.00 | 0.00 |
 | hill3 | Daewoo Tico | 0 | 0.00 | 0.00 |
 | climb | Dacia 1300 | 245 | 0.21 | 0.14 |
 | climb | Daewoo Tico | 245 | 0.20 | 0.19 |
-| hairpin | Dacia 1300 | 440 | 2.51 | 0.80 |
-| hairpin | Daewoo Tico | 440 | 4.52 | 0.69 |
-| highspeed | Dacia 1300 | 1223 | 2.89 | 1.55 |
-| highspeed | Daewoo Tico | 1225 | 2.08 | 0.57 |
+| hairpin | Dacia 1300 | 440 | 1.90 | 1.02 |
+| hairpin | Daewoo Tico | 439 | 4.55 | 0.59 |
+| highspeed | Dacia 1300 | 1223 | 0.63 | 0.97 |
+| highspeed | Daewoo Tico | 1225 | 9.04 | 1.36 |
 <!-- /rates -->
 
 ![The same tape at three frame rates](handling/frame-rate.svg)
@@ -140,14 +140,14 @@ The largest distance between two cars that got the same input tape at different 
 <!-- keys -->
 | Section | Car | Pad, s | Keyboard, s | Largest slide on the keyboard, degrees |
 | --- | --- | --- | --- | --- |
-| slalom | Dacia 1300 | 25.1 | 25.4 | 3.2 |
+| slalom | Dacia 1300 | 25.1 | 25.4 | 3.8 |
 | slalom | Daewoo Tico | 25.1 | 25.1 | 1.6 |
 | kerb | Dacia 1300 | 40.0 | 40.0 | 0.6 |
 | kerb | Daewoo Tico | 40.0 | 40.0 | 1.1 |
-| hairpin | Dacia 1300 | 37.1 | 37.9 | 5.2 |
-| hairpin | Daewoo Tico | 36.3 | 37.4 | 5.9 |
-| highspeed | Dacia 1300 | 51.4 | 52.1 | 12.2 |
-| highspeed | Daewoo Tico | 52.2 | 52.3 | 52.0 |
+| hairpin | Dacia 1300 | 37.1 | 37.9 | 5.0 |
+| hairpin | Daewoo Tico | 36.3 | 37.2 | 6.0 |
+| highspeed | Dacia 1300 | 51.4 | 52.2 | 10.2 |
+| highspeed | Daewoo Tico | 52.1 | 51.7 | 43.4 |
 <!-- /keys -->
 
 ## Why not Chaos Vehicles
@@ -160,10 +160,10 @@ The largest distance between two cars that got the same input tape at different 
 | Stop from 50 km/h, m | 12.3 | 14.3 |
 | Dive in that stop, degrees | 6.3 | 5.6 |
 | Stop from 50 km/h on wet cobbles, m | 14.8 | 15.8 |
-| Most side force at 60 km/h, m/s² | 7.6 | 7.3 |
-| Lock where it peaks, share of full | 0.24 | 0.86 |
-| Lock between 80 % of the peak and the peak | 0.08 | 0.27 |
-| Side force left at full lock, share of the peak | 0.93 | 0.96 |
+| Most side force at 60 km/h, m/s² | 7.6 | 7.2 |
+| Lock where it peaks, share of full | 0.24 | 1.00 |
+| Lock between 80 % of the peak and the peak | 0.08 | 0.42 |
+| Side force left at full lock, share of the peak | 0.93 | 0.97 |
 | Pitch over the kerb and potholes, degrees | 8.4 | 7.6 |
 | Sharpest vertical jolt there, m/s² | 14 | 18 |
 | Slowest speed there, km/h | 31.9 | 33.2 |

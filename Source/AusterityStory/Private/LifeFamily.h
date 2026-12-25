@@ -64,6 +64,8 @@ private:
 	TWeakObjectPtr<AActor> Father;
 	TWeakObjectPtr<ACameraActor> Lens;
 	FTransform Parked;
+	/** What the road did to the car. It is put away while the car stands before the lens. */
+	TSharedPtr<class FJsonObject> Dents;
 	TArray<TWeakObjectPtr<AActor>> Frames;
 
 	void Keys();

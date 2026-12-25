@@ -3,7 +3,7 @@
 # Close other apps first, leave the Mac on mains power, and do not touch it while it runs.
 #
 #   Tools/perf/verify-on-display.sh               the standard route
-#   Tools/perf/verify-on-display.sh --long        20 minutes, for the warmed-up run in docs/BRIEF.md
+#   Tools/perf/verify-on-display.sh --long        20 minutes, with a warmed-up Mac
 #   Tools/perf/verify-on-display.sh --app PATH    another packaged build
 set -euo pipefail
 cd "$(dirname "$0")/../.."
