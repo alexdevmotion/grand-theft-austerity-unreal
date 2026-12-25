@@ -257,24 +257,24 @@ void UAusterityBody::Locomotion(float Dt, FAusterityPoseInput& Out)
 	const bool bElder = Member && Member->bElder;
 	const float WalkSpeed = Walk->Travel.X, RunSpeed = Run->Travel.X, SprintSpeed = Sprint->Travel.X;
 	const float Moving = FMath::SmoothStep(8.f, 70.f, Speed);
-	const float ToRun = Motion.bCrouch ? 0 : FMath::SmoothStep(WalkSpeed * 1.3f, WalkSpeed * 2.15f, Speed);
+	Duck = FMath::FInterpTo(Duck, Motion.bCrouch ? 1.f : 0.f, Dt, 9.f);
+	const float ToRun = (1 - Duck) * FMath::SmoothStep(WalkSpeed * 1.3f, WalkSpeed * 2.15f, Speed);
 	const float ToSprint = FMath::SmoothStep(RunSpeed * 1.25f, RunSpeed * 1.85f, Speed);
 	const float WalkStride = WalkSpeed * Walk->Duration, RunStride = RunSpeed * Run->Duration, SprintStride = SprintSpeed * Sprint->Duration * 1.12f;
 	float Stride = FMath::Lerp(FMath::Lerp(WalkStride, RunStride, ToRun), SprintStride, ToSprint);
-	if (Motion.bCrouch) Stride = 144;
+	Stride = FMath::Lerp(Stride, 144.f, Duck);
 	// A slow walk takes shorter steps, not slower ones.
 	Stride *= FMath::Lerp(0.72f, 1.f, FMath::SmoothStep(40.f, WalkSpeed, Speed)) * (bElder ? 0.86f : 1.f);
 	Phase += FMath::Min(Speed / FMath::Max(20.f, Stride), 2.45f) * Dt;
 
 	// Standing still first, so everything else blends over it.
 	Add(Idle, Clock, 1);
-	if (Motion.bCrouch) Add(Find(TEXT("crouch")), Clock, 1);
+	Add(Find(TEXT("crouch")), Clock, Duck);
 	const float Back = FMath::Clamp(-Heading.X * 1.6f - 0.2f, 0.f, 1.f);
 	const float Side = FMath::Clamp((FMath::Abs(Heading.Y) - 0.55f) * 3.f, 0.f, 1.f) * (1 - ToRun);
 	if (Moving > 0.002f)
 	{
-		if (Motion.bCrouch) Cycle(Find(TEXT("crouch_walk")), Moving);
-		else
+		if (Duck < 0.99f)
 		{
 			Cycle(Walk, Moving, Back > 0.5f);
 			if (Side > 0.01f) Cycle(Find(Heading.Y < 0 ? TEXT("strafe_left") : TEXT("strafe_right")), Side * Moving);
@@ -282,6 +282,7 @@ void UAusterityBody::Locomotion(float Dt, FAusterityPoseInput& Out)
 			Cycle(Run, ToRun, Back > 0.5f);
 			Cycle(Sprint, ToSprint);
 		}
+		Cycle(Find(TEXT("crouch_walk")), Moving * Duck);
 		if (Motion.Wade > 0.25f) Cycle(Find(TEXT("wade")), FMath::SmoothStep(0.25f, 0.6f, Motion.Wade) * Moving);
 	}
 	if (Motion.bCarry) Add(Find(TEXT("carry_idle")), Clock, 1, EAusterityPart::Arms);

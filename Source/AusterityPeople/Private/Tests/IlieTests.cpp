@@ -208,6 +208,35 @@ bool FPeopleBlowsTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleCoverTest, "Austerity.People.Cover", YardFlags)
+bool FPeopleCoverTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityPlayer& Ilie = *Yard.Ilie;
+	AAusterityPerson* Them = Yard.Officer(FVector(900, 0, 0));
+	const auto Shoot = [&] {
+		UAusterityEvents::Send(Yard.World, TEXT("action"), TEXT("patrolAim"), 1, Them->GetActorLocation(), Them, &Ilie);
+		Yard.Tick(1);
+		const float Was = Ilie.Health();
+		Ilie.Hurt(10, FVector(-1, 0, 0), Them);
+		return Was - Ilie.Health();
+	};
+	TestTrue(TEXT("A shot in the open hurts"), Shoot() > 0);
+	TestFalse(TEXT("and he stays on his feet"), Ilie.IsDucked());
+	Yard.Box(FVector(80, 0, 0), FVector(30, 300, 95));
+	Yard.Tick(1);
+	TestEqual(TEXT("A low wall stops it"), Shoot(), 0.f);
+	TestTrue(TEXT("because he ducks"), Ilie.IsDucked());
+	const float Head = Ilie.Body()->Joint(TEXT("Head")).Z;
+	TestTrue(FString::Printf(TEXT("His head is below its edge or close, at %.0f cm"), Head), Head < 125);
+	Yard.Go(0.3f);
+	TestFalse(TEXT("He rises to walk"), Ilie.IsDucked());
+	Ilie.Move(FVector2D::ZeroVector, false);
+	Yard.Tick(5);
+	TestFalse(TEXT("and stays up when nobody aims"), Ilie.IsDucked());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleOutfitTest, "Austerity.People.Outfits", YardFlags)
 bool FPeopleOutfitTest::RunTest(const FString&)
 {
