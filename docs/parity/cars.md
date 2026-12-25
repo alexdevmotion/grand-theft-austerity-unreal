@@ -13,8 +13,8 @@ Two sets of pictures from packaged games are the proof below:
 
 Nine cars also stood side by side on the boulevard in the package of commit 2acb9e5, placed there for the picture.
 
-Not checked again in the last package: the cockpits of the other 31 vehicles, and the signs on the turntable, which were
-blurred in 1e2c8f0 and whose textures the turntable has asked for in advance since then.
+Never seen in a package: the cockpits of the other 31 vehicles. Not checked again: the signs on the turntable, which were
+blurred in 1e2c8f0. The turntable has asked for their textures in advance since then.
 
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
