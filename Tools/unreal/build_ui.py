@@ -120,4 +120,52 @@ def workshop():
     return 'made'
 
 
+# The cassette in the camcorder, from the original's film shader: 25 fields a second, a sync wobble, a tracking fault that
+# climbs the picture, colours that bleed sideways and the lines of a tube.
+TAPE = '''
+struct FTape {
+    static float Luma(float3 C) { return dot(C, float3(.22, .69, .09)); }
+    static float Grain(float2 At, float Now) { return frac(52.982 * frac(dot(At, float2(.06711056, .00583715))) + Now * 11.727); }
+};
+float2 Uv = GetViewportUV(Parameters);
+float2 At = Uv;
+float Up = 1 - At.y, Field = floor(Clock * 25), Row = floor(Up * 288);
+float Error = FTape::Grain(float2(Row, Field), Clock) - .5;
+float Band = abs(frac(Up + .067 * Clock) - .5);
+float Fault = (1 - smoothstep(.004, .033, Band)) * .68 + 1 - smoothstep(0, .04, Up);
+At.x += Amount * (.00085 * sin(Row * .08 + Field * .44) + Error * (.0017 + .021 * Fault));
+At.y += Amount * (FTape::Grain(float2(17, Field), Clock) - .5) * .0011;
+float2 Bleed = float2(.0036 + .006 * Fault, 0);
+#define SEEN(P) SceneTextureLookup(ViewportUVToSceneTextureUV(saturate(P), 14), 14, false).rgb
+float3 Clean = Keep.rgb, C = SEEN(At);
+float3 Split = float3(SEEN(At + Bleed).r, C.g, SEEN(At - Bleed * 1.6).b);
+#undef SEEN
+float3 Tv = lerp(C, Split, .5);
+Tv = lerp(FTape::Luma(Tv).xxx, Tv, .75) * float3(1.13, 1.01, .92) + float3(.023, .018, .036);
+Tv *= .84 + .16 * sin(Up * 1809.5574);
+Tv += (FTape::Grain(float2(floor(At.x * 490), Row), Clock) - .5) * (.05 + .21 * Fault) + Fault * .057;
+return lerp(Clean, max(Tv, 0), saturate(Amount));
+'''
+
+
+def tape():
+    sys.path.insert(0, str(ROOT / 'Tools/unreal'))
+    from graph import Graph, P
+    path = '/Game/UI/Workshop/M_Tape'
+    mark = hashlib.md5(TAPE.encode()).hexdigest()
+    old = library.load_asset(path) if library.does_asset_exist(path) else None
+    if old and library.get_metadata_tag(old, 'Source') == mark:
+        return 'unchanged'
+    g = Graph(path, used_with_nanite=False, used_with_instanced_static_meshes=False, material_domain=unreal.MaterialDomain.MD_POST_PROCESS,
+              blendable_location=unreal.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
+    seen = g.node(unreal.MaterialExpressionSceneTexture, scene_texture_id=unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0)
+    r = g.hlsl(TAPE, {'Keep': (seen, 'Color'), 'Clock': g.scalar('Clock', 0), 'Amount': g.scalar('Amount', 0)}, {'Emit': 3}, 'tape')
+    g.out(P.MP_EMISSIVE_COLOR, r['Emit'])
+    material = g.done()
+    library.set_metadata_tag(material, 'Source', mark)
+    library.save_loaded_asset(material)
+    return 'made'
+
+
 unreal.log('UI workshop: ' + workshop())
+unreal.log('UI tape: ' + tape())

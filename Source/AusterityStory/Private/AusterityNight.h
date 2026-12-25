@@ -105,7 +105,7 @@ private:
 	int32 Chain = 0;
 	double LastBlow = -10;
 	bool bParried = false, bStruck = false;
-	double NextGuard = 0, NextStep = 0;
+	double NextGuard = 0, NextStep = 0, NextCard = 0;
 	double OwnHealth = 100;
 
 	// The van

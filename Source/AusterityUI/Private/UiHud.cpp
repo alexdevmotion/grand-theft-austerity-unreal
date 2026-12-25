@@ -32,6 +32,31 @@ namespace
 		return Words;
 	}
 
+	/** How far a repair is, 0 to 1. The field arrives with the garage's own branch. */
+	template <typename TStatus> float Mended(const TStatus& Status)
+	{
+		if constexpr (requires { Status.Repair; }) return Status.Repair;
+		else return 0;
+	}
+
+	/** Miliția cars and the Ministry's van carry a siren. The vehicles are not a dependency, so they are asked by property name. */
+	bool HasSiren(const AActor* Car, int32 Style)
+	{
+		if (Style == 31) return true;
+		const FStrProperty* Dress = FindFProperty<FStrProperty>(Car->GetClass(), TEXT("Edition"));
+		const FString Edition = Dress ? Dress->GetPropertyValue_InContainer(Car) : FString();
+		return Edition == TEXT("cruiser") || Edition == TEXT("patrol");
+	}
+
+	/** What the fleet's own list calls a car. */
+	FString CarName(int32 Style)
+	{
+		const UiJson::FObject Fleet = AusterityData::Load(TEXT("vehicles/fleet.json"));
+		for (const UiJson::FObject& Each : UiJson::List(Fleet, TEXT("vehicles")))
+			if (int32(UiJson::Num(Each, TEXT("style"), -1)) == Style) return UiJson::Str(Each, TEXT("name"));
+		return FString();
+	}
+
 	FString Metres(float Distance)
 	{
 		return Distance < 1000 ? FString::Printf(TEXT("%d m"), FMath::RoundToInt(Distance)) : FString::Printf(TEXT("%.1f km"), Distance / 1000);
@@ -67,9 +92,10 @@ void FUiHud::Open()
 		LeiReason = Reason;
 		LeiAge = Delta ? 0 : LeiAge;
 	});
+	Clash.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape"), TEXT("vehicle.repair")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -82,10 +108,20 @@ FUiHud::~FUiHud()
 
 void FUiHud::OnObjective(const FAusterityObjective& Next)
 {
-	const bool bMoved = Next.Id != Objective.Id || Next.Title != Objective.Title;
+	// A clock or a pump in the title counts on without a new slip.
+	const auto Words = [](const FString& Title)
+	{
+		FString Out;
+		for (const TCHAR Each : Title)
+			if (!FChar::IsDigit(Each)) Out += Each;
+		return Out;
+	};
+	const bool bMoved = Next.Id != Objective.Id || Words(Next.Title) != Words(Objective.Title);
 	if (bMoved)
 	{
-		if (!Objective.Title.IsEmpty() && ObjectiveAge > 1.5f)
+		// Only the campaign crosses things out. An errand is simply put away.
+		static const TSet<FName> Errands = {TEXT("night"), TEXT("plan"), TEXT("sunday"), TEXT("life"), NAME_None};
+		if (Next.Id != Objective.Id && !Errands.Contains(Next.Id) && !Errands.Contains(Objective.Id) && !Objective.Title.IsEmpty() && ObjectiveAge > 1.5f)
 		{
 			Solved = Objective.Title;
 			SolvedAge = 0;
@@ -114,7 +150,20 @@ void FUiHud::OnLine(const FAusterityLine& Next)
 
 void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 {
-	if (Name == TEXT("toast"))
+	if (Name == TEXT("toast") && JobAge < 0.5f)
+	{
+		// The job's own notice says what it was, how it went and whether that is a record.
+		FString Title, Detail;
+		if (!Event.Text.Split(TEXT("   /   "), &Title, &Detail)) Title = Event.Text;
+		Verdict = FVerdict{true, TEXT("Planul cincinal   /   Plan depășit"), Title, Detail, 0, Event.Value > 0 ? float(Event.Value) : 5.f};
+		JobAge = 100;
+	}
+	else if (Name == TEXT("job")) JobAge = 0;
+	else if (Name == TEXT("tape"))
+	{
+		if (Event.Id == TEXT("hit")) Stage->Tape.Hit();
+	}
+	else if (Name == TEXT("toast"))
 	{
 		Toast = Event.Text;
 		ToastAge = 0;
@@ -143,6 +192,19 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	{
 		Station = Event.Text;
 		StationAge = 0;
+	}
+	else if (Name == TEXT("roadblock"))
+	{
+		Filter.Emplace();
+		Filter->At = Event.Location;
+		Filter->bRight = Event.Id == TEXT("right");
+	}
+	else if (Name == TEXT("vehicle.repair"))
+	{
+		const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Event.Source.Get());
+		Patient = Car && Event.Id == TEXT("start") ? Event.Source.Get() : nullptr;
+		Repair = 0;
+		if (Patient.IsValid()) PatientName = CarName(Car->VehicleStatus().Style);
 	}
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
@@ -220,6 +282,8 @@ void FUiHud::Survey()
 		}
 
 	District = UiAtlas::District(Here);
+	// The lobby is on the pavement, the dispatch floor 5.1 m above it.
+	bUpstairs = FMath::Abs(Here.X + 275) < 9.5f && FMath::Abs(Here.Y - 227) < 13.5f && Body->GetActorLocation().Z > 400;
 	if (Pin && FVector2f::Distance(*Pin, Here) < 12) UiRoute::SetPin({});
 	Pin = UiRoute::Pin();
 	const bool bGoal = Pin.IsSet() || Objective.bHasMarker;
@@ -236,8 +300,12 @@ void FUiHud::Survey()
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge, &JobAge}) *Each += Seconds;
+	// The keys wait their turn while somebody speaks.
+	const bool bSpoken = LineAge < LineFor || SoundAge < 2.6f;
+	if (bSpoken) KeysAge -= Seconds;
 	if (Stars) Chase += Seconds;
+	Clash.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
 	{
@@ -266,9 +334,20 @@ void FUiHud::Tick(float Seconds)
 			Health = Next;
 		}
 	}
+	if (Filter && Body)
+	{
+		Filter->Age += Seconds;
+		Filter->Metres = FVector::Dist2D(Filter->At, Body->GetActorLocation()) / 100;
+		Filter->Nearest = FMath::Min(Filter->Nearest, Filter->Metres);
+		if (!Stars || Filter->Age > 40 || Filter->Metres > Filter->Nearest + 30) Filter.Reset();
+	}
+	const IAusterityVehicle* OnJacks = Cast<IAusterityVehicle>(Patient.Get());
+	Repair = OnJacks ? Mended(OnJacks->VehicleStatus()) : 0;
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
-	if (!State->bPlayerLocked && !State->HasPanel()) (bDriving ? Driven : Walked) += Seconds;
+	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
+	bRecording = Stage->Tape.IsOn();
+	if (!State->bPlayerLocked && !State->HasPanel() && !bSpoken) (bDriving ? Driven : Walked) += Seconds;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
 	{
@@ -288,7 +367,12 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 		const float Speed = FMath::Abs(Vehicle.SpeedKmh);
 		if (Vehicle.Condition < 94 && Speed < 4.5f) return {{TEXT("call"), TEXT("Hold to repair")}, {TEXT("vehicle"), TEXT("Get out")}};
 		if (Driven < 12) return {{bPad ? TEXT("throttle") : TEXT("drive_forward"), TEXT("Drive")}, {bPad ? TEXT("brake") : TEXT("drive_back"), TEXT("Brake")}, {TEXT("steer"), TEXT("Steer")}, {TEXT("handbrake"), TEXT("Handbrake")}};
-		if (Driven < 24) return {{TEXT("view"), TEXT("View")}, {TEXT("radio"), TEXT("Radio")}, {TEXT("horn"), TEXT("Horn")}};
+		if (Driven < 24)
+		{
+			TArray<UiPrint::FHint> Next = {{TEXT("view"), TEXT("View")}, {TEXT("radio"), TEXT("Radio")}, {TEXT("horn"), TEXT("Horn")}};
+			if (HasSiren(State->PlayerVehicle.Get(), Vehicle.Style)) Next.Add({TEXT("siren"), TEXT("Siren")});
+			return Next;
+		}
 		if (Speed < 4.5f) return {{TEXT("vehicle"), TEXT("Get out")}};
 		return {};
 	}
@@ -336,6 +420,16 @@ void FUiHud::Aim(FUi& Ui)
 		Next.bEdge = true;
 		Next.Turn = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	}
+	// Never under the slip or the round map: out by the shorter way.
+	const FBox2f Taken[] = {SlipBox, FBox2f(FVector2f(0, Ui.H - 330), FVector2f(Edge + 224, Ui.H))};
+	for (const FBox2f& Each : Taken)
+	{
+		const FBox2f Clear = Each.ExpandBy(FVector2f(48, 48));
+		if (!Clear.IsInside(Next.At)) continue;
+		const float Across = Clear.Max.X - Next.At.X, Along = Each.Min.Y > 0 ? Clear.Min.Y - Next.At.Y : Clear.Max.Y - Next.At.Y;
+		if (Across < FMath::Abs(Along)) Next.At.X += Across;
+		else Next.At.Y += Along;
+	}
 	Mark = Next;
 }
 
@@ -346,19 +440,40 @@ void FUiHud::Paint(FUi& Ui)
 	{
 		PaintWound(Ui);
 		PaintMark(Ui);
-		PaintObjective(Ui);
+		// Nothing to read while the sight is up.
+		if (SightFade < 1)
+		{
+			Ui.PushFade(1 - SightFade);
+			PaintObjective(Ui);
+			Ui.PopFade();
+		}
 		PaintStars(Ui);
 		PaintMoney(Ui);
 		PaintMap(Ui);
 		if (bDriving && !bInCockpit) PaintDials(Ui);
 		if (bDriving) PaintStation(Ui);
 		if (!bDriving) PaintHands(Ui);
-		PaintPrompt(Ui);
-		PaintKeys(Ui);
+		Clash.Paint(Ui, Edge, Toast.Len() && ToastAge < ToastFor);
+		if (Repair > 0) PaintRepair(Ui);
+		else
+		{
+			PaintPrompt(Ui);
+			PaintKeys(Ui);
+		}
+		if (Filter && !Clash.InRing()) PaintFilter(Ui);
 		if (Verdict) PaintVerdict(Ui);
 		else PaintToast(Ui);
 		PaintMedal(Ui);
 		PaintReceipt(Ui);
+	}
+	if (bRecording)
+	{
+		// Printed into the picture by the camcorder, so it stays when the HUD is hidden.
+		const FUiText Style = FUiText(EUiFace::Typed, 30, Ink(0xfff9dd)).Haloed(0.5f);
+		const float X = Ui.W - Edge - Ui.Measure(TEXT("REC  SP  21.12.89"), Style), Y = Ui.H * 0.29f;
+		if (Ui.bReducedMotion || FMath::Fmod(Ui.Time, 1.5) < 0.9) Ui.Disc(X - 22, Y - 9, 8, Ink(0xff5346));
+		Ui.Text(X - 1.5f, Y, TEXT("REC  SP  21.12.89"), Style.In(Ink(0x007dad, 0.8f)));
+		Ui.Text(X, Y, TEXT("REC  SP  21.12.89"), Style);
 	}
 	PaintSubtitle(Ui);
 }
@@ -366,6 +481,7 @@ void FUiHud::Paint(FUi& Ui)
 /** The job, on a slip torn from the block's own pad. */
 void FUiHud::PaintObjective(FUi& Ui)
 {
+	SlipBox = FBox2f(FVector2f(-99), FVector2f(-98));
 	const auto Slip = [&](const FString& Act, const FString& Title, const FString& Hint, float Progress, float Struck, float Shift, float Alpha)
 	{
 		if (Alpha <= 0 || Title.IsEmpty()) return;
@@ -377,6 +493,7 @@ void FUiHud::PaintObjective(FUi& Ui)
 		const TArray<FString> Lines = Ui.Wrap(Big, Inner + 2, Name);
 		const float Height = 52 + Lines.Num() * 37 + (HintHeight ? HintHeight + 8 : 0) + (Progress >= 0 ? 36 : 0) + (Struck > -9 ? 52 : 6);
 		const float Width = Inner + 44;
+		SlipBox = FBox2f(FVector2f::ZeroVector, FVector2f(Edge + Width, Edge + Height));
 		Ui.PushFade(Alpha);
 		Ui.Push(Edge + Shift, Edge - 6, Ui.bReducedMotion ? 0 : -0.5f + Shift * 0.012f);
 		Sheet(Ui, 0, 0, Width, Height, 3, 0.97f, Ink(0xf5ecd8));
@@ -391,12 +508,17 @@ void FUiHud::PaintObjective(FUi& Ui)
 		if (HintHeight) { Ui.Block(X, Y, Inner, Hint, Small); Y += HintHeight + 6; }
 		if (Progress >= 0)
 		{
-			// Canal 0 is on the air: a tape counter in red.
-			const float Pulse = Ui.bReducedMotion ? 1 : 0.55f + 0.45f * FMath::Sin(Ui.Time * 5);
-			Ui.Disc(X + 7, Y + 14, 6, Fade(UiInk::Signal, Pulse));
-			Ui.Text(X + 22, Y + 19, TEXT("ÎN DIRECT"), Caps(13));
-			Ui.Frame(X + 124, Y + 6, Inner - 124, 16, 1.6f, UiInk::Print);
-			Ui.Box(X + 127, Y + 9, (Inner - 130) * FMath::Clamp(Progress, 0.f, 1.f), 10, UiInk::Signal);
+			const bool bOnAir = Objective.Id == TEXT("hold");
+			const float Bar = bOnAir ? 124 : 0;
+			if (bOnAir)
+			{
+				// Canal 0 is on the air: a tape counter in red.
+				const float Pulse = Ui.bReducedMotion ? 1 : 0.55f + 0.45f * FMath::Sin(Ui.Time * 5);
+				Ui.Disc(X + 7, Y + 14, 6, Fade(UiInk::Signal, Pulse));
+				Ui.Text(X + 22, Y + 19, TEXT("ÎN DIRECT"), Caps(13));
+			}
+			Ui.Frame(X + Bar, Y + 6, Inner - Bar, 16, 1.6f, UiInk::Print);
+			Ui.Box(X + Bar + 3, Y + 9, (Inner - Bar - 6) * FMath::Clamp(Progress, 0.f, 1.f), 10, bOnAir ? UiInk::Signal : UiInk::Print);
 		}
 		if (Struck >= 0) Stamp(Ui, Width - 118, Height - 38, TEXT("Rezolvat"), 34, -6, Struck);
 		Ui.Pop();
@@ -409,7 +531,7 @@ void FUiHud::PaintObjective(FUi& Ui)
 		return;
 	}
 	const float In = Ui.bReducedMotion ? 1 : UiMath::EaseOut(UiMath::Ramp(ObjectiveAge, 0.2f, 0.75f));
-	Slip(Objective.Act, Objective.Title, Objective.Hint, Objective.Progress, -10, -560 * (1 - In), UiMath::Ramp(ObjectiveAge, 0.15f, 0.4f));
+	Slip(Objective.Act, Objective.Title, Objective.Hint, Clash.InRing() ? -1 : Objective.Progress, -10, -560 * (1 - In), UiMath::Ramp(ObjectiveAge, 0.15f, 0.4f));
 }
 
 void FUiHud::PaintMark(FUi& Ui)
@@ -500,7 +622,8 @@ void FUiHud::PaintMap(FUi& Ui)
 	if (Sheet.Picture.IsNone()) return;
 
 	Ui.Glow(X, Y + 10, Radius * 1.5f, Ink(0x000000, 0.55f));
-	Ui.Dial(Sheet.Picture, X, Y, Radius, (Here - Sheet.Corner) / Sheet.Span, Reach / Sheet.Span, Heading, Ink(0xffffff, 0.94f));
+	if (bUpstairs) PaintOffice(Ui, X, Y, Radius);
+	else Ui.Dial(Sheet.Picture, X, Y, Radius, (Here - Sheet.Corner) / Sheet.Span, Reach / Sheet.Span, Heading, Ink(0xffffff, 0.94f));
 
 	const float Turn = FMath::DegreesToRadians(-Heading);
 	const auto Place = [&](FVector2f At)
@@ -512,7 +635,7 @@ void FUiHud::PaintMap(FUi& Ui)
 
 	// The way there, cut at the rim.
 	TArray<FVector2f> Way;
-	for (int32 At = 0; At < Route.Num(); ++At)
+	for (int32 At = 0; At < Route.Num() && !bUpstairs; ++At)
 	{
 		const FVector2f Point = Place(Route[At]);
 		if (Point.Size() > Radius - 5)
@@ -532,14 +655,14 @@ void FUiHud::PaintMap(FUi& Ui)
 	Ui.Stroke(Way, 8, Ink(0x0c171a, 0.7f));
 	Ui.Stroke(Way, 4.5f, Pin ? UiInk::Cyan : UiInk::Gold);
 
-	for (const FVector2f& Each : Militia)
+	if (!bUpstairs) for (const FVector2f& Each : Militia)
 	{
 		const FVector2f At = Rim(Place(Each), 9);
 		const float Beat = Ui.bReducedMotion ? 1 : 0.7f + 0.3f * FMath::Sin(Ui.Time * 9 + Each.X);
 		Ui.Disc(X + At.X, Y + At.Y, 7, UiInk::Night);
 		Ui.Disc(X + At.X, Y + At.Y, 5, Fade(FMath::Fmod(Ui.Time * 2.2, 1.0) < 0.5 ? UiInk::Red : UiInk::Blue, Beat));
 	}
-	if (Objective.bHasMarker || Pin)
+	if (!bUpstairs && (Objective.bHasMarker || Pin))
 	{
 		const FVector2f At = Rim(Place(Pin ? *Pin : UiAtlas::FromWorld(Objective.Marker)), 11);
 		Ui.Push(X + At.X, Y + At.Y, 45);
@@ -571,7 +694,62 @@ void FUiHud::PaintMap(FUi& Ui)
 	Ui.Disc(Letter.X, Letter.Y, 11, Ink(0x11191b));
 	Ui.Text(Letter.X, Letter.Y + 5.5f, TEXT("N"), FUiText(EUiFace::Heavy, 15, UiInk::Gold).Centre());
 
-	Ui.Text(X, Y + Radius + 38, Upper(District), FUiText(EUiFace::Narrow, 22, UiInk::Cream, 0.07f).Centre().Haloed(0.7f));
+	Ui.Text(X, Y + Radius + 38, bUpstairs ? FString(TEXT("ETAJUL 1")) : Upper(District), FUiText(EUiFace::Narrow, 22, UiInk::Cream, 0.07f).Centre().Haloed(0.7f));
+}
+
+/** The dispatch floor at AFI Park 1: the lift, the desks and the sofas, seen from the ceiling. */
+void FUiHud::PaintOffice(FUi& Ui, float X, float Y, float Radius) const
+{
+	constexpr float Reach = 14;
+	const float Turn = FMath::DegreesToRadians(-Heading), Scale = Radius / Reach;
+	const auto Place = [&](float Px, float Pz)
+	{
+		const FVector2f By = (FVector2f(Px, Pz) - Here) * Scale;
+		return FVector2f(By.X * FMath::Cos(Turn) - By.Y * FMath::Sin(Turn), By.X * FMath::Sin(Turn) + By.Y * FMath::Cos(Turn));
+	};
+	// Cut every box at the glass, one tangent after another.
+	const auto Slab = [&](float Px, float Pz, float Wide, float Deep, const FLinearColor& Color)
+	{
+		TArray<FVector2f> Shape = {Place(Px - Wide / 2, Pz - Deep / 2), Place(Px + Wide / 2, Pz - Deep / 2), Place(Px + Wide / 2, Pz + Deep / 2), Place(Px - Wide / 2, Pz + Deep / 2)};
+		constexpr int32 Cuts = 32;
+		for (int32 Cut = 0; Cut < Cuts && Shape.Num() > 2; ++Cut)
+		{
+			const FVector2f Out(FMath::Cos(Cut * UE_TWO_PI / Cuts), FMath::Sin(Cut * UE_TWO_PI / Cuts));
+			TArray<FVector2f> Kept;
+			for (int32 At = 0; At < Shape.Num(); ++At)
+			{
+				const FVector2f A = Shape[At], B = Shape[(At + 1) % Shape.Num()];
+				const float Da = Radius - (A | Out), Db = Radius - (B | Out);
+				if (Da >= 0) Kept.Add(A);
+				if ((Da >= 0) != (Db >= 0)) Kept.Add(A + (B - A) * (Da / (Da - Db)));
+			}
+			Shape = MoveTemp(Kept);
+		}
+		if (Shape.Num() < 3) return;
+		for (FVector2f& Each : Shape) Each += FVector2f(X, Y);
+		Ui.Poly(Shape, Color);
+	};
+	Ui.Disc(X, Y, Radius, Ink(0x11191b));
+	Slab(-275, 227, 18, 26, Ink(0x455a57));
+	const FLinearColor Dark = Ink(0x253536), Light = Ink(0x9ba696);
+	Slab(-283.4f, 226, 1.05f, 4, Dark);
+	Slab(-272, 226, 1.7f, 6.16f, Light);
+	for (const FVector2f& Desk : {FVector2f(-273.5f, 218), FVector2f(-273.5f, 220), FVector2f(-278, 236)}) Slab(Desk.X, Desk.Y, 3, 1.36f, Light);
+	for (const float Side : {-1.f, 1.f})
+	{
+		Slab(-270, 226 + Side * 4.85f, 0.9f, 0.9f, Dark);
+		Slab(-268.7f, 226 + Side * 3.82f, 0.89f, 1.16f, Dark);
+		Slab(-279, 226 + Side * 5.09f, 5.95f, 1.45f, Light);
+	}
+	const bool bDesk = Objective.Id == TEXT("desk");
+	const auto Dot = [&](float Px, float Pz, const FLinearColor& Color)
+	{
+		const FVector2f At = Place(Px, Pz).GetClampedToMaxSize(Radius - 9);
+		Ui.Disc(X + At.X, Y + At.Y, 8, UiInk::Night);
+		Ui.Disc(X + At.X, Y + At.Y, 5.5f, Color);
+	};
+	Dot(-281, 226, UiInk::Cyan);
+	Dot(-274, 226, bDesk ? UiInk::Gold : UiInk::Cream);
 }
 
 /** The chase view borrows the Dacia's instrument: one round dial with a red needle. */
@@ -644,11 +822,28 @@ void FUiHud::PaintPrompt(FUi& Ui)
 	Row(TEXT("vehicle"), Boarding, BoardingAge);
 }
 
+/** The work sheet of a repair, filled in as it goes. */
+void FUiHud::PaintRepair(FUi& Ui)
+{
+	const FString Work = PatientName.IsEmpty() ? FString(TEXT("Repairing")) : TEXT("Repairing ") + PatientName;
+	const FString Share = FString::Printf(TEXT("%d%%"), FMath::FloorToInt32(Repair * 100));
+	const FUiText Style = Copy(21);
+	const float Inner = FMath::Max(300.f, Ui.Measure(Work, Style) + 24 + Ui.Measure(TEXT("100%"), Style));
+	const float X = -Inner / 2;
+	Ui.Push(Ui.W / 2, Ui.H * 0.735f - 34);
+	Sheet(Ui, X - 24, 0, Inner + 48, 70, 9, 0.97f, Ink(0xf5ecd8));
+	Ui.Text(X, 30, Work, Style);
+	Ui.Text(X + Inner, 30, Share, FUiText(Style).Right());
+	Ui.Box(X, 44, Inner, 9, Ink(0x0c171a, 0.16f));
+	Ui.Box(X, 44, Inner * FMath::Clamp(Repair, 0.f, 1.f), 9, UiInk::PrintRed);
+	Ui.Pop();
+}
+
 /** A quiet line of keys along the bottom. Anyone who speaks comes first. */
 void FUiHud::PaintKeys(FUi& Ui)
 {
 	constexpr float For = 9;
-	if (Keys.IsEmpty() || KeysAge > For || LineAge < LineFor || SoundAge < 2.6f) return;
+	if (Keys.IsEmpty() || KeysAge > For || KeysAge < 0 || LineAge < LineFor || SoundAge < 2.6f) return;
 	const FUiText Style = FUiText(EUiFace::Body, 19, Ink(0xe6dcc6)).Haloed(0.8f);
 	// A key without a button on this pad is not worth a gap.
 	TArray<UiPrint::FHint> Shown = Keys;
@@ -854,6 +1049,31 @@ void FUiHud::PaintVerdict(FUi& Ui)
 	Ui.PopFade();
 }
 
+/** The Miliția closed the road, but only as wide as they had cars for. */
+void FUiHud::PaintFilter(FUi& Ui)
+{
+	const FFilter& Now = *Filter;
+	constexpr float Width = 400, Tall = 104;
+	const bool bCrowded = Verdict || (Toast.Len() && ToastAge < ToastFor);
+	Ui.PushFade(UiMath::Ramp(Now.Age, 0, 0.2f));
+	Ui.Push(Ui.W / 2 - Width / 2, Edge + (bCrowded ? 190 : 0));
+	Ui.Shadow(0, 6, Width, Tall, 22, 0.5f);
+	Ui.Round(0, 0, Width, Tall, 5, Ink(0x101a20, 0.95f));
+	Ui.PushClip(0, 0, Width, 16);
+	Ui.Box(0, 0, Width, 16, UiInk::Cream);
+	for (float X = -20; X < Width; X += 44) Ui.Poly({FVector2f(X + 12, 0), FVector2f(X + 34, 0), FVector2f(X + 22, 16), FVector2f(X, 16)}, UiInk::Signal);
+	Ui.PopClip();
+	Ui.Text(Width / 2, 45, FString::Printf(TEXT("FILTRU  /  %d M"), FMath::RoundToInt32(Now.Metres)), Caps(16, UiInk::Cream).Centre());
+	const FString Side = Now.bRight ? TEXT("RIGHT LANE OPEN") : TEXT("LEFT LANE OPEN");
+	const FUiText Style = Head(34, UiInk::Cyan);
+	const float Half = Ui.Measure(Side, Style) / 2, Way = Now.bRight ? 1 : -1;
+	Ui.Text(-Way * 16 + Width / 2, 84, Side, Style.Centre());
+	const float Ax = Width / 2 - Way * 16 + Way * (Half + 16);
+	Ui.Poly({FVector2f(Ax + Way * 22, 73), FVector2f(Ax, 60), FVector2f(Ax, 86)}, UiInk::Cyan);
+	Ui.Pop();
+	Ui.PopFade();
+}
+
 /** The dial of the radio, for as long as it takes to read. */
 void FUiHud::PaintStation(FUi& Ui)
 {
@@ -876,6 +1096,9 @@ void FUiHud::PaintReceipt(FUi& Ui)
 	const float In = Ui.bReducedMotion ? 1 : UiMath::Land(ReceiptAge / 0.45f);
 	const float Out = UiMath::EaseInOut(UiMath::Ramp(ReceiptAge, ReceiptFor - 0.45f, ReceiptFor));
 	constexpr float Width = 410;
+	FString Number = UiJson::Str(Receipt, TEXT("id"));
+	// Some offices print the "NR." themselves.
+	if (Number.Len() && FChar::IsDigit(Number[0])) Number = TEXT("Nr. ") + Number;
 	const FString Copy1 = UiJson::Str(Receipt, TEXT("copy")), English = UiJson::Str(Receipt, TEXT("english"));
 	const FUiText Body = Typed(19).Spaced(1.32f), Small = Copy(17, Fade(UiInk::Print, 0.75f)).Spaced(1.3f);
 	const float Main = Ui.Block(0, 0, Width - 64, Copy1, Body, false);
@@ -889,7 +1112,7 @@ void FUiHud::PaintReceipt(FUi& Ui)
 	Ui.Image(TEXT("barcode"), Width - 122, 22, 90, 30, Ink(0x182f36, 0.7f));
 	Ui.Text(32, 43, Upper(UiJson::Str(Receipt, TEXT("office"))), Caps(13));
 	Rule(Ui, 32, 62, Width - 64, UiInk::PrintRed, 1.6f);
-	Ui.Text(32, 88, TEXT("Nr. ") + UiJson::Str(Receipt, TEXT("id")), Typed(17, Fade(UiInk::Print, 0.7f)));
+	Ui.Text(32, 88, Number, Typed(17, Fade(UiInk::Print, 0.7f)));
 	Ui.Fit(32, 138, Width - 64, Upper(UiJson::Str(Receipt, TEXT("name"))), Head(44));
 	Ui.Block(32, 160, Width - 64, Copy1, Body);
 	if (bEnglish) Ui.Block(32, 170 + Main, Width - 64, English, Small);
