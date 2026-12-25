@@ -6,6 +6,7 @@
   {"teleport": {"anchor": "sites.alex"}},
   {"wait": 8},
   {"teleport": {"beside": "Civilian"}},
+  {"wait": 0.6},
   {"shot": "before"},
   {"keys": ["F"]},
   {"wait": 1.4},
