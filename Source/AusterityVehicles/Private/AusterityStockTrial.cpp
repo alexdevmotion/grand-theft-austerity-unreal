@@ -8,6 +8,7 @@
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Curves/RichCurve.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -107,13 +108,19 @@ AAusterityStockTrial::AAusterityStockTrial() { PrimaryActorTick.bCanEverTick = t
 void AAusterityStockTrial::StartFromCommandLine(UWorld& World)
 {
 	FString Folder;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("StockTrial="), Folder)) return;
-	Folder = FPaths::ConvertRelativePathToFull(Folder);
+	if (FParse::Value(FCommandLine::Get(), TEXT("StockTrial="), Folder)) Start(World, FPaths::ConvertRelativePathToFull(Folder))->bExit = true;
+}
+
+AAusterityStockTrial* AAusterityStockTrial::Start(UWorld& World, const FString& Folder)
+{
 	AAusterityStockTrial* Trial = World.SpawnActor<AAusterityStockTrial>();
 	Trial->Folder = Folder;
 	Trial->Yard = World.SpawnActor<AAusterityCourse>();
 	AAusterityCourse::KeepPeopleOut();
+	// The stock suspension hangs on constraints that the engine only makes for a skeletal mesh. Without them it has a spring force of its own.
+	if (IConsoleVariable* Springs = IConsoleManager::Get().FindConsoleVariable(TEXT("p.Vehicle.DisableConstraintSuspension"))) Springs->Set(1, ECVF_SetByCode);
 	World.GetTimerManager().SetTimerForNextTick(Trial, &AAusterityStockTrial::Begin);
+	return Trial;
 }
 
 void AAusterityStockTrial::Begin()
@@ -145,6 +152,7 @@ void AAusterityStockTrial::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!bPlaced) return;
+	static_assert(UE_ARRAY_COUNT(Tests) == 4, "IsRunning counts them");
 	AActor* Car = bStock ? static_cast<AActor*>(Stock) : static_cast<AActor*>(Ours);
 	UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(Car->GetRootComponent());
 	const FTransform Pose = Car->GetActorTransform();
@@ -186,6 +194,8 @@ void AAusterityStockTrial::Tick(float Dt)
 	}
 	else
 	{
+		// It only knows how to wake a skeletal mesh.
+		Stock->Chassis->WakeRigidBody();
 		Stock->Movement->SetSteeringInput(Steer);
 		Stock->Movement->SetThrottleInput(Throttle);
 		Stock->Movement->SetBrakeInput(Brake);
@@ -209,7 +219,7 @@ void AAusterityStockTrial::Tick(float Dt)
 		bStock = false;
 		if (++Test == UE_ARRAY_COUNT(Tests))
 		{
-			FPlatformMisc::RequestExit(false);
+			if (bExit) FPlatformMisc::RequestExit(false);
 			return;
 		}
 	}

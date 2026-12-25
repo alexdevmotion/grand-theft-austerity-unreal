@@ -456,6 +456,8 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 	const bool bTape = Kind == TEXT("tape") || (Job->bReplay && Tape.Num());
 	if (bTape)
 	{
+		// The first key counts too: a hill start pushes the lever on the first frame.
+		if (Clock <= 0) Out.Shift = Tape[0].Input.Shift;
 		// Several shifts between two frames must all reach the gearbox.
 		while (TapeAt + 1 < Tape.Num() && Tape[TapeAt + 1].Time <= Clock)
 		{
@@ -472,7 +474,8 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 	{
 		const double At = Number(Run.Section, TEXT("at"));
 		const double Gone = (Car->GetActorLocation() - StartOf(Run.Section->GetStringField(TEXT("id"))).GetLocation()).Size2D() / 100;
-		Hand.Pace = (Pace + 1.5) / 3.6;
+		// Aim past the speed, or the driver would close in on it for ever without reaching the mark.
+		Hand.Pace = (Pace + (Phase == 0 && At <= 0 ? 8 : 1.5)) / 3.6;
 		if (Phase == 0 && ((At <= 0 && Kmh >= Pace) || (At > 0 && Gone >= At))) Phase = 1, Mark = Clock, MarkPlace = Car->GetActorLocation();
 		Out = Hand.Follow(*Car, Line, Dt);
 		if (Phase == 1) Out.Throttle = 0, Out.Brake = 1;
@@ -579,6 +582,8 @@ void AAusterityCourse::Tick(float Dt)
 	bool bDone = Clock > Number(Run.Section, TEXT("time"), 30);
 	FString Until;
 	if (Run.Section->TryGetStringField(TEXT("until"), Until) && Until.StartsWith(TEXT("kmh>"))) bDone |= Kmh > FCString::Atod(*Until.Mid(4));
+	// "to" ends a section at that many metres along its line, such as the top of the hill.
+	if (const double To = Number(Run.Section, TEXT("to"), 0); To > 0) bDone |= Hand.Progress > To;
 	const FString Kind = Run.Section->GetStringField(TEXT("drive"));
 	if (Kind == TEXT("stop")) bDone |= Mark >= 0 && Clock - Mark > 0.6 && Frame.Velocity.Size() < 0.08f;
 	else if (Kind == TEXT("liftoff")) bDone |= Mark >= 0 && Clock - Mark > 4;

@@ -39,6 +39,8 @@ public:
 	/** Centimetres, in the car's frame. */
 	FVector DriverEye() const { return Eye; }
 	FVector BonnetEye() const { return Bonnet; }
+	/** How far below the horizon the front edge of the bonnet lies from there, in degrees. 0 when there is no bonnet. */
+	double BonnetEdge() const { return BonnetFall; }
 	UStaticMeshComponent* Part(FName Name) const { return Parts.FindRef(Name); }
 
 private:
@@ -54,6 +56,7 @@ private:
 	TMap<FName, float> Shown;
 	FVector Eye = FVector(5, -36, 116);
 	FVector Bonnet = FVector(95, 0, 112);
+	double BonnetFall = 0;
 	/** Where each wheel is drawn at rest, and its compression there. */
 	FVector WheelRest[FAusterityCarFrame::MaxWheels];
 	float RestCompression[FAusterityCarFrame::MaxWheels] = {};

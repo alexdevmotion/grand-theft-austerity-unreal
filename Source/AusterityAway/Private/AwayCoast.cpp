@@ -57,6 +57,14 @@ void AAusterityCoast::BeginPlay()
 	Glow = Ring->CreateDynamicMaterialInstance(0);
 	Boat = Hidden(TEXT("/Game/Away/Coast/boat.boat"));
 	for (auto& Oar : Oars) Oar = Hidden(TEXT("/Game/Away/Coast/oar.oar"));
+	for (int32 I = 0; I < 2; I++)
+	{
+		Grips[I] = NewObject<USceneComponent>(this, I ? TEXT("GripRight") : TEXT("GripLeft"));
+		Grips[I]->SetupAttachment(RootComponent);
+		Grips[I]->SetMobility(EComponentMobility::Movable);
+		Grips[I]->SetVisibility(false);
+		Grips[I]->RegisterComponent();
+	}
 	for (int32 I = 0; I < 4; I++) Buoys[I] = Hidden(I % 2 ? TEXT("/Game/Away/Coast/buoy_right.buoy_right") : TEXT("/Game/Away/Coast/buoy_left.buoy_left"));
 	Lamp = Hidden(TEXT("/Game/Away/Coast/lamp.lamp"));
 	for (UStaticMeshComponent* Part : { Mark.Get(), Ring.Get(), Lamp.Get() }) Part->SetCastShadow(false);
