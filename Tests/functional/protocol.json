@@ -13,12 +13,14 @@
   {"keys": ["Nine"]},
   {"wait": 1},
   {"shot": "2-garage"},
-  {"keys": ["Three"]},
+  {"keys": ["Five"]},
   {"wait": 2},
   {"shot": "3-delivered"},
+  {"keys": ["Escape"]},
   {"expect": {"panel": ""}, "within": 4, "because": "the book is shut"},
-  {"take": -1},
+  {"take": 3},
   {"wait": 2},
+  {"expect": {"vehicle": true, "style": 3}, "within": 3, "because": "Ilie sits in the Dacia Nova he ordered"},
   {"shot": "4-behind-the-wheel"}
  ]
 }

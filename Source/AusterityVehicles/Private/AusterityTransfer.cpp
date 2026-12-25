@@ -1,9 +1,11 @@
 #include "AusterityTransfer.h"
 
 #include "AusterityCar.h"
+#include "AusterityState.h"
 #include "AusterityVehicleWorld.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 
 namespace
 {
@@ -13,7 +15,12 @@ namespace
 		const double U = FMath::Clamp((T - From) / (To - From), 0.0, 1.0);
 		return U * U * (3 - 2 * U);
 	}
-	constexpr double Body = 34;
+	/** A little less than the player's own 32, or somebody who leans on a wall has no way out. */
+	constexpr double Body = 31;
+	/** Less than this in so many seconds is no headway, centimetres. */
+	constexpr double Headway = 40, Patience = 1.5;
+	/** After so long on foot there is time for one more way at most. */
+	constexpr double LastTry = 4.4;
 	const FCollisionObjectQueryParams Solid(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
 		| ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_Destructible));
 	const FCollisionObjectQueryParams SolidAndPeople(ECC_TO_BITFIELD(ECC_WorldStatic) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Vehicle)
@@ -29,6 +36,9 @@ namespace
 FAusterityTransfer::FAusterityTransfer(AAusterityCar& InCar, AActor* InPerson, bool bInEntering, int32 InSide, AActor* InDriver, bool bInOccupied)
 	: Person(InPerson), Driver(InDriver), bEntering(bInEntering), bOccupied(bInOccupied), Side(InSide > 0 ? 1 : -1), Car(InCar), Wanted(InSide)
 {
+	const UAusterityState* State = UAusterityState::Get(&Car);
+	const APawn* Walker = Cast<APawn>(InPerson);
+	bOwn = bEntering && !bOccupied && State && State->StoryVehicle.Get() == &Car && Walker && Walker->IsPlayerControlled();
 }
 
 FTransform FAusterityTransfer::World(double X, double Y, double Z, double Yaw) const
@@ -92,7 +102,7 @@ bool FAusterityTransfer::PathFree(const FVector& From, const FVector& To) const
 	return !Hits.ContainsByPredicate([](const FHitResult& Hit) { return Blocks(Hit.GetComponent()); });
 }
 
-bool FAusterityTransfer::Route(int32 At, TArray<FVector>& Out, double& Length) const
+bool FAusterityTransfer::Route(int32 At, TArray<FVector>& Out, double& Length, int32& Kind) const
 {
 	const FVector Size = Car.Model().Size * 100;
 	const FVector End = StandAt(At);
@@ -100,11 +110,14 @@ bool FAusterityTransfer::Route(int32 At, TArray<FVector>& Out, double& Length) c
 	Here.Z = 0;
 	const double Y = Size.Y / 2 + 56, X = Size.X / 2 + 56;
 	Length = TNumericLimits<double>::Max();
-	const auto Consider = [&](TArray<FVector> Way)
+	int32 Next = At > 0 ? 8 : 0;
+	const auto Consider = [&](TArray<FVector> Points)
 	{
+		const int32 This = Next++;
+		if (Tried & (1u << This)) return;
 		double Total = 0;
 		FVector Last = Here;
-		for (const FVector& Point : Way)
+		for (const FVector& Point : Points)
 		{
 			if (!PathFree(Last, Point)) return;
 			Total += FVector::Dist2D(Last, Point);
@@ -112,7 +125,8 @@ bool FAusterityTransfer::Route(int32 At, TArray<FVector>& Out, double& Length) c
 		}
 		if (Total >= Length) return;
 		Length = Total;
-		Out = MoveTemp(Way);
+		Kind = This;
+		Out = MoveTemp(Points);
 	};
 	Consider({End});
 	// Round the nearer bumper when the person and the free door are on opposite sides.
@@ -138,30 +152,54 @@ bool FAusterityTransfer::Plan()
 	Sides.Add(-Sides[0]);
 	double Shortest = TNumericLimits<double>::Max();
 	bool bFound = false;
+	// On the way out a door with nobody in front of it comes first. A person may still step aside, a wall does not.
+	if (!bEntering)
+		for (const bool bCountPeople : {true, false})
+			for (const int32 At : Sides)
+				if (!bFound && DoorClear(At, bCountPeople, 0))
+				{
+					Side = At;
+					bFound = true;
+				}
 	for (const int32 At : Sides)
 	{
-		if (!DoorClear(At, false, 0)) continue;
-		if (!bEntering)
-		{
-			Side = At;
-			bFound = true;
-			break;
-		}
-		TArray<FVector> Way;
+		if (!bEntering || !DoorClear(At, false, 0)) continue;
+		TArray<FVector> Points;
 		double Length = 0;
-		if (!Route(At, Way, Length) || Length >= Shortest) continue;
+		int32 Kind = 0;
+		if (!Route(At, Points, Length, Kind) || Length >= Shortest) continue;
 		Shortest = Length;
 		Side = At;
-		Path = MoveTemp(Way);
+		Way = Kind;
+		Path = MoveTemp(Points);
 		bFound = true;
 		// Pulling somebody out is easiest from their own side.
 		if (Wanted || (bOccupied && Path.Num() == 1)) break;
 	}
+	if (!bFound && bOwn && !Tried)
+	{
+		// Nothing leads to a door. Walk straight at the nearer one, which soon ends in the seat.
+		Side = Car.GetActorTransform().InverseTransformPositionNoScale(Person->GetActorLocation()).Y > 0 ? 1 : -1;
+		Way = Side > 0 ? 8 : 0;
+		Path = {StandAt(Side)};
+		bFound = true;
+	}
 	if (!bFound) return false;
+	Closest = TNumericLimits<double>::Max();
+	SinceProgress = Waiting = 0;
 	Pace = bOccupied && Path.Num() == 1 ? 585 : 375;
 	bStopping = false;
 	Elapsed = 0;
 	return true;
+}
+
+FAusterityTransfer::EStep FAusterityTransfer::Otherwise(const TCHAR* Why)
+{
+	Tried |= 1u << Way;
+	if (Walked < LastTry && Plan()) return EStep::Going;
+	if (bOwn) return EStep::Seated;
+	Trouble = Why;
+	return EStep::Cancelled;
 }
 
 float FAusterityTransfer::Opening() const
@@ -188,13 +226,14 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 	{
 		const FVector Goal = Car.GetActorTransform().TransformPositionNoScale(Path[0]);
 		const double Away = FVector::Dist2D(Person->GetActorLocation(), Goal);
-		if (Away < Closest - 13)
+		Walked += Dt;
+		if (Away < Closest - Headway)
 		{
 			Closest = Away;
 			SinceProgress = 0;
 		}
 		else SinceProgress += Dt;
-		if (SinceProgress > 1.65) return Give(TEXT("Approach the door again"));
+		if (SinceProgress > Patience || (bOwn && Walked > LastTry + 2 * Patience)) return Otherwise(TEXT("Approach the door again"));
 		if (Away > (Path.Num() > 1 ? 45 : 22)) return EStep::Going;
 		if (Path.Num() == 1)
 		{
@@ -203,7 +242,7 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 			{
 				Waiting += Dt;
 				SinceProgress = 0;
-				return Waiting < 1.2 ? EStep::Going : Give(TEXT("Door blocked"));
+				return Waiting < 1.2 ? EStep::Going : Otherwise(TEXT("Door blocked"));
 			}
 		}
 		Path.RemoveAt(0);
@@ -221,7 +260,16 @@ FAusterityTransfer::EStep FAusterityTransfer::Tick(float Dt)
 
 	const bool bHeavy = Car.Model().bHeavy;
 	// Somebody standing in the swing stops the door. Never push them aside with it.
-	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11)) return Give(bEntering ? TEXT("Door blocked") : TEXT("Exit blocked"));
+	if (T() > 0.02 && T() < 0.7 && !DoorClear(Side, true, 0.11))
+	{
+		if (bEntering) return Give(TEXT("Door blocked"));
+		// There is another door, as long as the legs are not through this one.
+		if (bTurned || T() < 0.6 || !DoorClear(-Side, true, 0)) return Give(TEXT("Exit blocked"));
+		bTurned = true;
+		Side = -Side;
+		Elapsed = 0;
+		return EStep::Going;
+	}
 	Elapsed += Dt / (bOccupied ? (bHeavy ? 1.35 : 0.92) : bHeavy ? 1.64 : 1.16);
 	if (bOccupied && Pull < 1 && Elapsed >= 0.31)
 	{

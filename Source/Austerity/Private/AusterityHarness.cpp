@@ -5,6 +5,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
+#include "AusteritySettings.h"
 #include "AusterityState.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -448,7 +449,7 @@ bool UAusterityHarness::Tick(float)
 			Step = Steps[Index]->AsObject();
 			StepStart = Now;
 			StepBegun = true;
-			Along = 0; StuckFor = 0; Backing = 0; Swerve = 0; Path.Reset();
+			Along = 0; Reached = 0; StuckFor = 0; StillFor = 0; Backing = 0; Tries = 0; Swerve = 0; Path.Reset();
 			if (const AActor* Player = PlayerActor()) StepOrigin = Player->GetActorLocation();
 		}
 		if (!Run(Now - StepStart, Dt)) return true;
@@ -487,6 +488,13 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	{
 		if (S.TryGetStringField(TEXT("note"), Word)) Note(Word);
 		if (S.TryGetStringField(TEXT("console"), Word) && Player) { Note(TEXT("console ") + Word); Player->ConsoleCommand(Word, true); }
+		// The preset on the Picture page: 0 Performance, 1 Mac 60, 2 Cinema.
+		if (UAusteritySettings* Settings = UAusteritySettings::Get(State); Settings && S.TryGetNumberField(TEXT("quality"), Value))
+		{
+			FAusterityPreferences Next = Settings->Current();
+			Next.Quality = int32(Value);
+			Settings->Set(Next);
+		}
 		if (S.TryGetNumberField(TEXT("stars"), Value)) State->SetHeat(int32(Value));
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
 		if (S.TryGetObjectField(TEXT("profile"), Inner))
@@ -590,8 +598,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		const TSharedPtr<FJsonObject>* Until = nullptr;
 		FString Why;
 		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
-		// Behind a queue at a red light a driver waits. "patience" says for how many seconds.
-		const double Patience = Number(**Inner, TEXT("patience"), 20);
+		// Behind a queue at a red light a driver waits. "patience" says for how many seconds without any progress.
+		const double Patience = Number(**Inner, TEXT("patience"), 45);
 		if (bArrived || bOver || bDone || StuckFor > Patience)
 		{
 			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); bStopping = true; }
@@ -1014,6 +1022,8 @@ void UAusterityHarness::GoRound(const AActor& Parked, const FVector& From)
 	// The first leg of a walk goes round the shorter end of the player's parked car instead of into it.
 	const FTransform At = Parked.GetActorTransform();
 	const FVector Start = At.InverseTransformPositionNoScale(From), Goal = At.InverseTransformPositionNoScale(Path[0]);
+	// A walk to the car itself ends beside it.
+	if (FMath::Abs(Goal.X) < 270 && FMath::Abs(Goal.Y) < 130) return;
 	bool bThrough = false;
 	for (double Part = 0.05; Part < 1; Part += 0.05)
 	{
@@ -1042,32 +1052,48 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		if (Gap < Nearest) { Nearest = Gap; Mark = Try; }
 	}
 	Along = Mark;
-	// Go round whatever is in the way, as far as the road allows, and slow down behind it if there is no room.
-	const auto Free = [&](double Aside)
+	// Any progress along the path starts the clock again. Backing out and waiting for a light do not count against the driver by themselves.
+	if (Along > Reached + 300) { Reached = Along; StuckFor = 0; Tries = 0; }
+	else StuckFor += Dt;
+	// Go round whatever is in the way, as far as the road allows, and stop behind it if there is no room.
+	const UWorld* World = Actor->GetWorld();
+	FCollisionQueryParams Except(SCENE_QUERY_STAT(HarnessRoad), false, Actor);
+	if (const AActor* Player = PlayerActor()) Except.AddIgnoredActor(Player);
+	const double Reach = 900 + FMath::Max(Speed, 0.0) * 170;
+	const auto Ground = [&](const FVector& Spot)
 	{
-		FCollisionQueryParams Except(SCENE_QUERY_STAT(HarnessRoad), false, Actor);
-		if (const AActor* Player = PlayerActor()) Except.AddIgnoredActor(Player);
-		// Trams move as WorldDynamic, people as Pawn.
-		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
-		for (double Ahead = 450; Ahead < 900 + FMath::Max(Speed, 0.0) * 170; Ahead += 250)
+		FHitResult Hit;
+		return World->LineTraceSingleByObjectType(Hit, Spot + FVector(0, 0, 150), Spot - FVector(0, 0, 400), FCollisionObjectQueryParams(ECC_WorldStatic), Except) ? Hit.ImpactPoint.Z : Spot.Z;
+	};
+	// How far it is clear with this much to the side of the lane.
+	const auto Clear = [&](double Aside)
+	{
+		// Trams move as WorldDynamic, people as Pawn. Loose things on the road are PhysicsBody, and a car drives through those.
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
+		for (double Ahead = 450; Ahead < Reach; Ahead += 250)
 		{
 			const FTransform At = PathAt(Along + Ahead, Total);
-			const FVector Spot(At.TransformPositionNoScale(FVector(0, Aside, 0)).X, At.TransformPositionNoScale(FVector(0, Aside, 0)).Y, Here.Z + 60);
+			const FVector Place = At.TransformPositionNoScale(FVector(0, Aside, 0)), Spot(Place.X, Place.Y, Here.Z + 60);
 			const FCollisionShape Box = FCollisionShape::MakeBox(FVector(130, 115, 45));
-			if (Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, Box, Except)) return false;
+			if (World->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, Box, Except)) return Ahead;
+			if (Aside == 0) continue;
 			// Beside the lane there may be a tree or a barrier. In the lane the path is known to be clear.
-			if (Aside != 0 && Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), FCollisionObjectQueryParams(ECC_WorldStatic), Box, Except)) return false;
+			if (World->OverlapAnyTestByObjectType(Spot, At.GetRotation(), FCollisionObjectQueryParams(ECC_WorldStatic), Box, Except)) return Ahead;
+			// The pavement is a step up from the road.
+			const FVector Lane = At.GetLocation(), Edge = At.TransformPositionNoScale(FVector(0, Aside + FMath::Sign(Aside) * 90, 0));
+			if (Ground(FVector(Edge.X, Edge.Y, Here.Z)) > Ground(FVector(Lane.X, Lane.Y, Here.Z)) + 9 + FMath::Abs(Aside) * 0.04) return Ahead;
 		}
-		return true;
+		return Reach;
 	};
-	// In a bend the far side is a kerb or oncoming traffic, so only a small swerve is safe there.
+	// In a bend the far side is a kerb or oncoming traffic, so only a small swerve is safe there. On the right is the kerb.
 	const double Bends = FMath::Abs(FMath::FindDeltaAngleRadians(PathAt(Along, Total).Rotator().Yaw * PI / 180, PathAt(Along + 2500, Total).Rotator().Yaw * PI / 180));
 	const double Widest = Bends > 0.35 ? 150 : 480;
 	if (FMath::Abs(Swerve) > Widest) Swerve = 0;
 	bool bRoom = false;
-	for (const double Aside : { Swerve, 0.0, -150.0, 150.0, -270.0, 270.0, -480.0, 480.0 })
-		if (FMath::Abs(Aside) <= Widest && Free(Aside)) { Swerve = Aside; bRoom = true; break; }
-	if (bRoom && Swerve != 0 && Free(0)) Swerve = 0;
+	for (const double Aside : { Swerve, 0.0, -150.0, -270.0, -480.0, 150.0 })
+		if (FMath::Abs(Aside) <= Widest && Clear(Aside) >= Reach) { Swerve = Aside; bRoom = true; break; }
+	if (bRoom && Swerve != 0 && Clear(0) >= Reach) Swerve = 0;
+	const double Gap = bRoom ? Reach : Clear(Swerve);
 	const double Look = 500 + FMath::Max(Speed, 0.0) * 55;
 	const FVector Goal = PathAt(Along + Look, Total).TransformPositionNoScale(FVector(0, Swerve, 0));
 	const FVector Local = Actor->GetActorTransform().InverseTransformPositionNoScale(Goal);
@@ -1083,7 +1109,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		const double Corner = FMath::Sqrt(3.5 * 8 / FMath::Max(Bend, 0.02));
 		Target = FMath::Min(Target, FMath::Sqrt(Corner * Corner + 2 * 3.5 * FMath::Max(0.0, Ahead / 100 - 4)));
 	}
-	if (!bRoom) Target = FMath::Min(Target, 3.0);
+	// After half a minute it pushes, like any player would.
+	if (!bRoom) Target = FMath::Min(Target, StuckFor > 25 ? 3.0 : FMath::Sqrt(7 * FMath::Max(0.0, Gap - 450) / 100));
 	// "halt" comes to rest at the end of the path instead of passing it.
 	const TSharedPtr<FJsonObject>* How = nullptr;
 	if (Step->TryGetObjectField(TEXT("drive"), How) && (*How)->HasField(TEXT("halt")))
@@ -1092,11 +1119,9 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);
 	Input.Brake = FMath::Clamp((Speed - Target - 0.8) * 0.3, 0.0, 1.0);
-	// Against a wall or another car: back out for two seconds with the wheel the other way, then try again.
-	StuckFor = Backing > 0 || (FMath::Abs(Speed) < 0.6 && Target > 2) ? StuckFor + Dt : FMath::Max(0.0, StuckFor - Dt);
-	// The way round that led here is no good, so start again from the lane.
-	// With traffic ahead and beside it, it waits longer before it does.
-	if (Backing <= 0 && StuckFor > (bRoom ? 2 : 15) && FMath::Abs(Speed) < 0.6 && FMath::Fmod(StuckFor, 6) < 3) { Backing = 2.2; Swerve = 0; }
+	// Against a wall or another car: back out with the wheel the other way, a little further each time, then try again from the lane.
+	StillFor = Backing > 0 || FMath::Abs(Speed) > 0.6 ? 0 : StillFor + Dt;
+	if (StillFor > (Target > 2 ? 2 : 20)) { Backing = FMath::Min(1.8 + 0.6 * Tries++, 4.2); Swerve = 0; StillFor = 0; }
 	if ((Backing -= Dt) > 0)
 	{
 		Input.Steer = -FMath::Sign(Input.Steer) * 0.8;

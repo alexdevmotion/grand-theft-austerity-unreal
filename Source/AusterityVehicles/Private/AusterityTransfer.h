@@ -54,11 +54,21 @@ private:
 	/** How far from the ideal spot the walk ended. Faded out during the reach. */
 	FVector Start = FVector::ZeroVector;
 	double StartYaw = 0;
-	bool bAtDoor = false;
+	/** The first door did not open far enough, so this is the other one. */
+	bool bTurned = false;
+	/** The way being walked, and all those that led nowhere, one bit each. */
+	int32 Way = 0;
+	uint32 Tried = 0;
+	/** Seconds on foot so far. */
+	double Walked = 0;
+	/** The player's own empty car. Nobody is left standing beside it. */
+	bool bOwn = false;
 
 	double T() const { return bStopping ? (bEntering ? 0 : 1) : bEntering ? Elapsed : 1 - Elapsed; }
 	bool DoorClear(int32 At, bool bCountPeople, double Slack) const;
-	bool Route(int32 At, TArray<FVector>& Out, double& Length) const;
+	bool Route(int32 At, TArray<FVector>& Out, double& Length, int32& Kind) const;
+	/** This way leads nowhere. Take another one, or in the end the seat itself. */
+	EStep Otherwise(const TCHAR* Why);
 	bool PathFree(const FVector& From, const FVector& To) const;
 	FTransform World(double X, double Y, double Z, double Yaw) const;
 	FTransform Through(double At) const;

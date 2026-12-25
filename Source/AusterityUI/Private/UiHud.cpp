@@ -1012,11 +1012,15 @@ void FUiHud::PaintMedal(FUi& Ui)
 		}
 	const float In = UiMath::EaseOut(FMath::Min(1.f, MedalAge / 0.45f)), Out = 1 - UiMath::Ramp(MedalAge, 4.6f, 5.1f);
 	const FUiText Style = Head(34, UiInk::Cream);
-	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
+	const FString Count = Medals[0].Nth > 0 ? FString::Printf(TEXT("ACHIEVEMENT %d OF %d"), Medals[0].Nth, All) : FString();
+	const FUiText New = Caps(14, Ink(0xffe0a0)), Small = Caps(12, Ink(0xffe0a0, 0.7f));
+	const float Said = Ui.Measure(TEXT("MEDALIE NOUĂ"), New) + 14;
+	const float Width = FMath::Clamp(FMath::Max(Ui.Measure(Title, Style) + 172, 128 + Said + Ui.Measure(Count, Small) + 32), 380.f, 760.f);
 	constexpr float Tall = 108;
 	const float Under = FMath::Max(26.f, Strip.Bottom() + 14) + (!Toast.IsEmpty() && ToastAge < ToastFor ? 70 : 0);
+	const float Down = Verdict ? Ui.H * 0.13f + 226 : Clash.InRing() ? FMath::Max(Under, 136.f) : Under;
 	Ui.PushFade(In * Out);
-	Ui.Push(Ui.W / 2 - Width / 2, Under + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
+	Ui.Push(Ui.W / 2 - Width / 2, Down + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
 	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);
 	Ui.PushClip(0, 0, Width, Tall);
 	Ui.Cover(TEXT("wood"), 0, 0, Width, Tall, Ink(0x8f7a6a));
@@ -1025,8 +1029,8 @@ void FUiHud::PaintMedal(FUi& Ui)
 	Ui.WashDown(8, 8, Width - 16, 34, Ink(0x000000, 0.5f), Ink(0x000000, 0));
 	Ui.Glow(66, Tall / 2, 74, Ink(0xffcb68, 0.55f));
 	Ui.Sprite(FName(TEXT("medal_") + Medals[0].Id.ToString()), 66, Tall / 2, 88, 88);
-	const float Said = Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), Caps(14, Ink(0xffe0a0)));
-	if (Medals[0].Nth > 0) Ui.Text(128 + Said + 14, 42, FString::Printf(TEXT("ACHIEVEMENT %d OF %d"), Medals[0].Nth, All), Caps(12, Ink(0xffe0a0, 0.7f)));
+	Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), New);
+	Ui.Text(128 + Said, 42, Count, Small);
 	Ui.Fit(128, 78, Width - 152, Title, Style);
 	Ui.Pop();
 	Ui.PopFade();
@@ -1037,7 +1041,7 @@ void FUiHud::PaintToast(FUi& Ui)
 	if (Toast.IsEmpty() || ToastAge > ToastFor) return;
 	const float Alpha = FMath::Min(UiMath::Ramp(ToastAge, 0, 0.2f), 1 - UiMath::Ramp(ToastAge, ToastFor - 0.4f, ToastFor));
 	const FUiText Style = Copy(22);
-	const float Natural = Ui.Measure(Toast, Style);
+	const float Natural = Ui.Span(Toast, Style);
 	const float Inner = FMath::Min(Natural + 4, 620.f);
 	const float Height = Ui.Block(0, 0, Inner, Toast, Style, false) + 26;
 	Ui.PushFade(Alpha);

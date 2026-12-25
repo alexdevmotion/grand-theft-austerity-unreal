@@ -1,0 +1,29 @@
+{
+ "about": "The lunch pail from the bench at Piața Unirii goes to the booth at Universitate for a reward.",
+ "limit": 160,
+ "steps": [
+  {"wait": 4},
+  {"money": 20},
+  {"event": {"name": "metro.enter", "value": 0}},
+  {"expect": {"heard": {"name": "acoustics", "id": "hall"}}, "within": 6, "because": "he stands at Piața Unirii"},
+  {"wait": 2.5},
+  {"walk": {"path": [[-42.7, 1027.7], [-42.7, 1019.2], [-43.9, 1017.9]], "radius": 1.0}, "seconds": 15},
+  {"wait": 0.6},
+  {"shot": "bench"},
+  {"keys": ["E"]},
+  {"wait": 1.5},
+  {"shot": "taken"},
+  {"event": {"name": "metro.enter", "value": 1}},
+  {"teleport": {"anchor": "sites.alex"}},
+  {"wait": 2},
+  {"event": {"name": "metro.enter", "value": 1}},
+  {"wait": 4},
+  {"shot": "booth"},
+  {"walk": {"path": [[998.6, -94.6], [998.3, -95.2]], "radius": 1.0}, "seconds": 15},
+  {"wait": 0.6},
+  {"keys": ["E"]},
+  {"expect": {"saved": {"slot": "outing", "section": "metro", "field": "returned", "equals": 1}}, "within": 4, "because": "the owner gets the lunch pail back"},
+  {"wait": 1},
+  {"shot": "returned"}
+ ]
+}

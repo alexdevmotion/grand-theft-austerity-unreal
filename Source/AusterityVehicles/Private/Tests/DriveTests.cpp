@@ -6,6 +6,7 @@
 #include "AusterityEvents.h"
 #include "../AusterityStockTrial.h"
 #include "AusterityInterfaces.h"
+#include "AusterityState.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SphereComponent.h"
@@ -338,6 +339,126 @@ bool FDriveInterruptTest::RunTest(const FString&)
 	TestTrue(TEXT("and Ilie stands outside"), Ilie->GetActorLocation().Y < -90 && Ilie->GetActorEnableCollision());
 	Yard.Tick(1);
 	TestEqual(TEXT("with the door shut"), Car->DoorOpen(-1), 0.f);
+
+	// The Miliția waits at the driver's door, or gets there while it opens. One leaves by the other.
+	for (const bool bLate : {false, true})
+	{
+		const FVector Spot(3000, bLate ? 3000 : 0, 0);
+		AAusterityCar* Held = Yard.Car(0, Spot);
+		ADefaultPawn* Vera = Yard.Walker(Spot + FVector(0, -900, 0));
+		Held->TakeSeat(Vera);
+		ADefaultPawn* Officer = Yard.Walker(Spot + FVector(30, bLate ? -700 : -150, 0));
+		Yard.Tick(1);
+		TestTrue(TEXT("Leaving begins"), Held->BeginLeaving(Vera));
+		if (bLate)
+		{
+			Yard.Follow(Held, Vera, 0.2f);
+			TestEqual(TEXT("by the driver's door"), Held->BoardingPose(Vera, Pose) ? Pose.Side : 0, -1);
+			Officer->SetActorLocation(Spot + FVector(30, -150, 40));
+		}
+		TestTrue(TEXT("Out of the car"), Yard.Follow(Held, Vera, 5) > 0.5f);
+		TestTrue(FString::Printf(TEXT("on the side without the officer, late %d, told \"%s\", at %s"), bLate, *Yard.Told(), *(Vera->GetActorLocation() - Spot).ToCompactString()),
+			Held->DriverActor() == nullptr && Vera->GetActorLocation().Y > Spot.Y + 90);
+	}
+	return true;
+}
+
+/** The start of the story: a concrete barrier at the nose of the yellow car, and Ilie on the pavement at its front right wing. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveBarrierTest, "Austerity.Drive.Barrier", Flags)
+bool FDriveBarrierTest::RunTest(const FString&)
+{
+	FYard Yard;
+	// Unlike Follow, this body stops at whatever is in its way, and one with no legs never moves.
+	const auto Board = [&Yard](AAusterityCar* Car, APawn* Body, bool bLegs, TArray<FVector>& Goals)
+	{
+		for (float Gone = 0; Gone < 12; Gone += Frame)
+		{
+			FAusterityBoardingPose Pose;
+			if (!Car->BoardingPose(Body, Pose)) return Gone;
+			if (Pose.Phase == EAusterityBoarding::Walking)
+			{
+				if (Goals.IsEmpty() || FVector::Dist2D(Goals.Last(), Pose.Goal) > 20) Goals.Add(Pose.Goal);
+				const FVector Way = ((Pose.Goal - Body->GetActorLocation()) * FVector(1, 1, 0)).GetClampedToMaxSize(Pose.Pace * Frame);
+				FHitResult Hit;
+				if (bLegs) Body->AddActorWorldOffset(Way, true, &Hit);
+				if (Hit.bBlockingHit) Body->AddActorWorldOffset(FVector::VectorPlaneProject(Way, Hit.Normal) * FVector(1, 1, 0), true);
+			}
+			else if (Pose.Phase == EAusterityBoarding::Entering)
+			{
+				Body->SetActorEnableCollision(false);
+				Body->SetActorLocationAndRotation(Pose.Body.GetLocation() + FVector(0, 0, 40), Pose.Body.Rotator());
+			}
+			Yard.Step();
+		}
+		return -1.f;
+	};
+	const auto Barrier = [&Yard](const FVector& Spot)
+	{
+		AActor* Wall = Yard.Block(Spot + FVector(412, 268, 46), FVector(270, 66, 92));
+		Wall->SetActorRotation(FRotator(0, -3.4, 0));
+	};
+	TArray<FVector> Goals;
+
+	// Where the story left him, leaning on the barrier, and a step further along the wing.
+	for (const FVector& Feet : {FVector(331, 328, 0), FVector(170, 280, 0)})
+	{
+		const FVector Spot(0, Feet.X > 200 ? 0 : 3000, 0);
+		AAusterityCar* Car = Yard.Car(0, Spot);
+		Barrier(Spot);
+		ADefaultPawn* Ilie = Yard.Walker(Spot + Feet);
+		Ilie->GetCollisionComponent()->SetSphereRadius(32);
+		Yard.Tick(1);
+		TestTrue(FString::Printf(TEXT("Boarding begins at %s, told \"%s\""), *Feet.ToCompactString(), *Yard.Told()), Car->BeginBoarding(Ilie));
+		const float Took = Board(Car, Ilie, true, Goals);
+		TestTrue(FString::Printf(TEXT("He sits after %.1f s, told \"%s\""), Took, *Yard.Told()), Car->DriverActor() == Ilie && Took < 6);
+	}
+
+	// The passenger's door is blocked as well, and nobody gets past the nose. The way to the wheel is round the tail.
+	{
+		const FVector Spot(3000, 0, 0);
+		AAusterityCar* Car = Yard.Car(0, Spot);
+		Yard.Block(Spot + FVector(290, 0, 50), FVector(100, 460, 100));
+		Yard.Block(Spot + FVector(20, 165, 60), FVector(60, 60, 120));
+		ADefaultPawn* Ilie = Yard.Walker(Spot + FVector(100, 330, 0));
+		Yard.Tick(1);
+		TestTrue(TEXT("Boarding begins with the nose blocked"), Car->BeginBoarding(Ilie));
+		FAusterityBoardingPose Pose;
+		TestEqual(TEXT("at the driver's door"), Car->BoardingPose(Ilie, Pose) ? Pose.Side : 0, -1);
+		TestTrue(TEXT("round the tail"), Car->GetActorTransform().InverseTransformPosition(Pose.Goal).X < -200);
+		TestTrue(TEXT("He gets there"), Board(Car, Ilie, true, Goals) > 0 && Car->DriverActor() == Ilie);
+	}
+
+	// Something no plan knows of holds him where he stands. He tries more than one way, and his own car takes him in the end.
+	for (const bool bOwn : {false, true})
+	{
+		const FVector Spot(3000, bOwn ? 6000 : 3000, 0);
+		AAusterityCar* Car = Yard.Car(0, Spot);
+		ADefaultPawn* Ilie = Yard.Walker(Spot + FVector(200, 330, 0));
+		APlayerController* Player = Yard.Player(Ilie);
+		if (bOwn) UAusterityState::Get(Yard.World)->StoryVehicle = Car;
+		Yard.Tick(1);
+		Goals.Reset();
+		TestTrue(TEXT("Boarding begins with no legs"), Car->BeginBoarding(Ilie));
+		const float Took = Board(Car, Ilie, false, Goals);
+		TestTrue(FString::Printf(TEXT("It ends after %.1f s and %d ways"), Took, Goals.Num()), Took > 3 && Took < 6.5f && Goals.Num() > 2);
+		TestEqual(TEXT("Only his own car takes him"), Car->DriverActor() == Ilie, bOwn);
+		TestEqual(TEXT("with the wheel in the player's hands"), Player->GetPawn() == Car, bOwn);
+	}
+
+	// Walled in on every side, his own car still does.
+	{
+		const FVector Spot(6000, 0, 0);
+		AAusterityCar* Car = Yard.Car(0, Spot);
+		Yard.Block(Spot + FVector(0, 190, 60), FVector(700, 60, 120));
+		Yard.Block(Spot + FVector(0, -190, 60), FVector(700, 60, 120));
+		ADefaultPawn* Ilie = Yard.Walker(Spot + FVector(0, 300, 0));
+		Yard.Player(Ilie);
+		UAusterityState::Get(Yard.World)->StoryVehicle = Car;
+		Yard.Tick(1);
+		TestTrue(TEXT("Boarding begins between two walls"), Car->BeginBoarding(Ilie));
+		const float Took = Board(Car, Ilie, true, Goals);
+		TestTrue(FString::Printf(TEXT("He sits after %.1f s"), Took), Car->DriverActor() == Ilie && Took < 6.5f);
+	}
 	return true;
 }
 

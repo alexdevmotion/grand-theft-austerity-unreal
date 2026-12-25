@@ -167,9 +167,15 @@ void AAusterityCoast::Tick(float Dt)
 	const bool bWas = bInside;
 	bInside = Who && Holiday(Who->GetActorLocation());
 	Key->SetVisibility(bInside && !Book->Trip().key);
-	if (Match) Play(Dt);
-	if (Study || Dance) Step(Dt);
-	if (Swim) Row(Dt);
+	// The rules refuse steps over 50 ms, so a slow frame becomes several.
+	const int32 Slices = FMath::CeilToInt32(Dt / 0.034f);
+	for (int32 I = 0; I < Slices; I++)
+	{
+		if (Match) Play(Dt / Slices);
+		if (Study) Step(Dt / Slices);
+		if (Swim) Row(Dt / Slices);
+	}
+	if (Dance) Step(Dt);
 	if (!bInside)
 	{
 		if (bWas)

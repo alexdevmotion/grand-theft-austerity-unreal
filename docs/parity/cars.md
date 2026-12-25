@@ -3,19 +3,25 @@
 Meshes, cockpits and materials of all 31 registrations, the Ministry van and the Miliția cruiser. How they drive is in
 the vehicle area. Part names, pivots and material parameters are described in [data-vehicles.md](../data-vehicles.md).
 
-`verified` means seen in Unreal, `playable` means built, imported and seen in Blender renders only.
+`verified` means seen in the packaged game, `playable` means built, imported and seen in Blender renders only.
+Two sets of pictures from packaged games are the proof below:
+
+- *turntable*, commit 1e2c8f0: all 32 vehicles shut, with open doors and dented.
+  `<app>/Contents/MacOS/Austerity "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -Atelier=<folder> -AtelierCars=0,1,2`
+- *seat*, commit 2acb9e5: the Scara B Dacia at dusk, by day and at night, standing, moving and turning, from the driver's eyes
+  (a script for `-AusterityPlay` that starts `garage?Style=0?Mode=Sunset` and `?Mode=Night` and presses C).
 
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
-| Scara B Dacia 1300: body with shut lines, separate doors, bonnet, boot, glass, lamps, wheels, controls | `src/models/vehicles/saloon.ts`, `bodyPanels.ts`, `coachwork.ts`, `cockpit.ts` | playable | `Tools/blender/vehicles/look.sh - "dacia1300-scarab:dry"`, garage pictures of the interface test |
-| 28 more cars built on a body of their own from the original's hard points | `saloon.ts`, `classics.ts`, `profiles.ts`, `sport-panels.ts` | playable | `look.sh`, `SourceArt/Vehicles/*`, `Data/vehicles/meshes.json` |
-| ARO 244, ROMAN 8.135 F, DAC 26.280, Dacia D6 Estafette, Ministry van (also the Miliția's patrol van): the original's panels, with new glass, bumpers, cabins and running gear | `aro-body.ts`, `truck-cab.ts`, `estafette.ts`, `service.ts` | playable | same |
-| Cockpits: dashboard with printed faces, needles, wheel, stalks, heater, radio, seats, door cards, headlining, belts, pedals, levers | `cockpit.ts`, `*-dashboard.ts`, `truck-cockpit.ts`, `aro-cab.ts`, `van-cab.ts`, `runningGear.ts` | playable | same, view `cockpit` |
-| Rally seats with harness, stopwatch and pace notes in the 1310 A.C.R. | `rally.ts`, `rally-dashboard.ts` | playable | same |
-| Belongings: the meter on the passenger seat, bottle, papers, cassettes, cigarettes, flask, loaf, helmet, parcel, cardboard tree | `keepsake.ts`, `holiday.ts`, `prize.ts`, new | playable | same |
-| Number plates of 1989 and after 1992, as separate parts with two pictures each | `markings.ts`, `period-plates.ts` | playable | `SourceArt/Vehicles/*/plate.png`, `plate1989.png` |
-| Paint, chrome, trim, glass, lenses, prints and dials as seven Unreal masters with wetness, dirt, damage and lamp inputs | `enamel.ts`, `rain.ts` | playable | `Tools/unreal/vehicle_materials.py`, looks `wet`, `dirty`, `night` |
-| Dents, cracked glass, lamps and panes that break, bumpers that come off | `damage.ts` | playable | look `crash` |
+| Scara B Dacia 1300: body with shut lines, separate doors, bonnet, boot, glass, lamps, wheels, controls | `src/models/vehicles/saloon.ts`, `bodyPanels.ts`, `coachwork.ts`, `cockpit.ts` | verified | turntable and seat |
+| 28 more cars built on a body of their own from the original's hard points | `saloon.ts`, `classics.ts`, `profiles.ts`, `sport-panels.ts` | verified | turntable; the prize edition of the Dacia and the Miliția cruiser are not on it and are `playable` |
+| ARO 244, ROMAN 8.135 F, DAC 26.280, Dacia D6 Estafette, Ministry van (also the Miliția's patrol van): the original's panels, with new glass, bumpers, cabins and running gear | `aro-body.ts`, `truck-cab.ts`, `estafette.ts`, `service.ts` | verified | turntable |
+| Cockpits: dashboard with printed faces, needles, wheel, stalks, heater, radio, seats, door cards, headlining, belts, pedals, levers | `cockpit.ts`, `*-dashboard.ts`, `truck-cockpit.ts`, `aro-cab.ts`, `van-cab.ts`, `runningGear.ts` | verified | seat, for the Dacia: dials, needles, wheel, hands, pennant and three working mirrors. The other cockpits were seen in Blender only and are `playable` |
+| Rally seats with harness, stopwatch and pace notes in the 1310 A.C.R. | `rally.ts`, `rally-dashboard.ts` | playable | `look.sh - "dacia1310-acr:dry --views=cockpit"` |
+| Belongings: the meter on the passenger seat, bottle, papers, cassettes, cigarettes, flask, loaf, helmet, parcel, cardboard tree | `keepsake.ts`, `holiday.ts`, `prize.ts`, new | playable | `look.sh`, view `cockpit` |
+| Number plates of 1989 and after 1992, as separate parts with two pictures each | `markings.ts`, `period-plates.ts` | verified | turntable and seat for the later plates; those of 1989 are `playable` |
+| Paint, chrome, trim, glass, lenses, prints and dials as seven Unreal masters with wetness, dirt, damage and lamp inputs | `enamel.ts`, `rain.ts` | verified | turntable and seat, dry by day and wet at night; `Tools/unreal/vehicle_materials.py`. Known fault: at night in the rain the breath on the windscreen is too thick and blocky while the engine is cold |
+| Dents, cracked glass, lamps and panes that break, bumpers that come off | `damage.ts` | verified | turntable, dented. There the paint came off in a camouflage pattern and the plates sank into the bumper; `look.sh - "bmw-m3-e30:crash dacia1310-acr:crash"` shows both fixed in the editor. The stripes on a badly crushed bonnet still break up |
 | Inside of the bonnet and the boot lid, engine bay | not in the original | missing | the lids have no underside, so the garage keeps them shut |
 | Fuel, temperature and pressure needles that move | painted on the face in the original too | missing | |
 

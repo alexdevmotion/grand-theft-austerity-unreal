@@ -148,6 +148,8 @@ public:
 	float Fit(float X, float Y, float Width, const FString& String, FUiText Style);
 	/** Wraps, draws `{name}` as the key bound to that control, and returns the height. */
 	float Block(float X, float Y, float Width, const FString& String, const FUiText& Style, bool bDraw = true);
+	/** How wide a Block is on one line, with its keys. */
+	float Span(const FString& String, const FUiText& Style);
 	/** The same lines Block would print. */
 	TArray<FString> Wrap(const FString& String, float Width, const FUiText& Style);
 
