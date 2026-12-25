@@ -32,6 +32,31 @@ namespace
 		return Words;
 	}
 
+	/** How far a repair is, 0 to 1. The field arrives with the garage's own branch. */
+	template <typename TStatus> float Mended(const TStatus& Status)
+	{
+		if constexpr (requires { Status.Repair; }) return Status.Repair;
+		else return 0;
+	}
+
+	/** Miliția cars and the Ministry's van carry a siren. The vehicles are not a dependency, so they are asked by property name. */
+	bool HasSiren(const AActor* Car, int32 Style)
+	{
+		if (Style == 31) return true;
+		const FStrProperty* Dress = FindFProperty<FStrProperty>(Car->GetClass(), TEXT("Edition"));
+		const FString Edition = Dress ? Dress->GetPropertyValue_InContainer(Car) : FString();
+		return Edition == TEXT("cruiser") || Edition == TEXT("patrol");
+	}
+
+	/** What the fleet's own list calls a car. */
+	FString CarName(int32 Style)
+	{
+		const UiJson::FObject Fleet = AusterityData::Load(TEXT("vehicles/fleet.json"));
+		for (const UiJson::FObject& Each : UiJson::List(Fleet, TEXT("vehicles")))
+			if (int32(UiJson::Num(Each, TEXT("style"), -1)) == Style) return UiJson::Str(Each, TEXT("name"));
+		return FString();
+	}
+
 	FString Metres(float Distance)
 	{
 		return Distance < 1000 ? FString::Printf(TEXT("%d m"), FMath::RoundToInt(Distance)) : FString::Printf(TEXT("%.1f km"), Distance / 1000);
@@ -70,7 +95,7 @@ void FUiHud::Open()
 	Clash.Attach(Self, Stage);
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin"), TEXT("medal"), TEXT("player.detained"), TEXT("verdict"), TEXT("radio.station"), TEXT("roadblock"), TEXT("job"), TEXT("tape"), TEXT("vehicle.repair")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -173,6 +198,13 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		Filter.Emplace();
 		Filter->At = Event.Location;
 		Filter->bRight = Event.Id == TEXT("right");
+	}
+	else if (Name == TEXT("vehicle.repair"))
+	{
+		const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Event.Source.Get());
+		Patient = Car && Event.Id == TEXT("start") ? Event.Source.Get() : nullptr;
+		Repair = 0;
+		if (Patient.IsValid()) PatientName = CarName(Car->VehicleStatus().Style);
 	}
 	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
@@ -309,6 +341,8 @@ void FUiHud::Tick(float Seconds)
 		Filter->Nearest = FMath::Min(Filter->Nearest, Filter->Metres);
 		if (!Stars || Filter->Age > 40 || Filter->Metres > Filter->Nearest + 30) Filter.Reset();
 	}
+	const IAusterityVehicle* OnJacks = Cast<IAusterityVehicle>(Patient.Get());
+	Repair = OnJacks ? Mended(OnJacks->VehicleStatus()) : 0;
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
 	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
@@ -333,7 +367,12 @@ TArray<UiPrint::FHint> FUiHud::Useful() const
 		const float Speed = FMath::Abs(Vehicle.SpeedKmh);
 		if (Vehicle.Condition < 94 && Speed < 4.5f) return {{TEXT("call"), TEXT("Hold to repair")}, {TEXT("vehicle"), TEXT("Get out")}};
 		if (Driven < 12) return {{bPad ? TEXT("throttle") : TEXT("drive_forward"), TEXT("Drive")}, {bPad ? TEXT("brake") : TEXT("drive_back"), TEXT("Brake")}, {TEXT("steer"), TEXT("Steer")}, {TEXT("handbrake"), TEXT("Handbrake")}};
-		if (Driven < 24) return {{TEXT("view"), TEXT("View")}, {TEXT("radio"), TEXT("Radio")}, {TEXT("horn"), TEXT("Horn")}};
+		if (Driven < 24)
+		{
+			TArray<UiPrint::FHint> Next = {{TEXT("view"), TEXT("View")}, {TEXT("radio"), TEXT("Radio")}, {TEXT("horn"), TEXT("Horn")}};
+			if (HasSiren(State->PlayerVehicle.Get(), Vehicle.Style)) Next.Add({TEXT("siren"), TEXT("Siren")});
+			return Next;
+		}
 		if (Speed < 4.5f) return {{TEXT("vehicle"), TEXT("Get out")}};
 		return {};
 	}
@@ -405,8 +444,12 @@ void FUiHud::Paint(FUi& Ui)
 		if (bDriving) PaintStation(Ui);
 		if (!bDriving) PaintHands(Ui);
 		Clash.Paint(Ui, Edge, Toast.Len() && ToastAge < ToastFor);
-		PaintPrompt(Ui);
-		PaintKeys(Ui);
+		if (Repair > 0) PaintRepair(Ui);
+		else
+		{
+			PaintPrompt(Ui);
+			PaintKeys(Ui);
+		}
 		if (Filter && !Clash.InRing()) PaintFilter(Ui);
 		if (Verdict) PaintVerdict(Ui);
 		else PaintToast(Ui);
@@ -765,6 +808,23 @@ void FUiHud::PaintPrompt(FUi& Ui)
 	};
 	Row(TEXT("interact"), Prompt, PromptAge);
 	Row(TEXT("vehicle"), Boarding, BoardingAge);
+}
+
+/** The work sheet of a repair, filled in as it goes. */
+void FUiHud::PaintRepair(FUi& Ui)
+{
+	const FString Work = PatientName.IsEmpty() ? FString(TEXT("Repairing")) : TEXT("Repairing ") + PatientName;
+	const FString Share = FString::Printf(TEXT("%d%%"), FMath::FloorToInt32(Repair * 100));
+	const FUiText Style = Copy(21);
+	const float Inner = FMath::Max(300.f, Ui.Measure(Work, Style) + 24 + Ui.Measure(TEXT("100%"), Style));
+	const float X = -Inner / 2;
+	Ui.Push(Ui.W / 2, Ui.H * 0.735f - 34);
+	Sheet(Ui, X - 24, 0, Inner + 48, 70, 9, 0.97f, Ink(0xf5ecd8));
+	Ui.Text(X, 30, Work, Style);
+	Ui.Text(X + Inner, 30, Share, FUiText(Style).Right());
+	Ui.Box(X, 44, Inner, 9, Ink(0x0c171a, 0.16f));
+	Ui.Box(X, 44, Inner * FMath::Clamp(Repair, 0.f, 1.f), 9, UiInk::PrintRed);
+	Ui.Pop();
 }
 
 /** A quiet line of keys along the bottom. Anyone who speaks comes first. */

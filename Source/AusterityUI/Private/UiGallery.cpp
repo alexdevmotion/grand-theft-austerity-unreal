@@ -177,6 +177,14 @@ namespace
 			}
 			Hud->bRecording = Which == 6;
 			if (Which == 7) Hud->Filter = FUiHud::FFilter{FVector::ZeroVector, true, 2, 142, 142};
+			if (Which == 8)
+			{
+				// Mending a car at the kerb.
+				Clash = FUiClash();
+				Hud->Stars = 0;
+				Hud->Repair = 0.43f;
+				Hud->PatientName = TEXT("Dacia 1300");
+			}
 		}
 		if (Which == 2)
 		{
@@ -223,7 +231,7 @@ bool UiGallery::Run(UUiStage& Stage)
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 
 	TArray<FProof> Proofs;
-	for (int32 Which = 0; Which < 8; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	for (int32 Which = 0; Which < 9; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
 	for (const auto& Each : Panels->Values)
 	{

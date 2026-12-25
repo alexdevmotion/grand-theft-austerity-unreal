@@ -96,6 +96,11 @@ public:
 	};
 	TOptional<FFilter> Filter;
 
+	/** The car somebody is holding T at, what it is called and how far the job is. */
+	TWeakObjectPtr<AActor> Patient;
+	FString PatientName;
+	float Repair = 0;
+
 	/** What the car radio was turned to. */
 	FString Station;
 	float StationAge = 100;
@@ -160,6 +165,7 @@ private:
 	void PaintStation(FUi& Ui);
 	void PaintKeys(FUi& Ui);
 	void PaintFilter(FUi& Ui);
+	void PaintRepair(FUi& Ui);
 
 	TArray<UiPrint::FHint> Useful() const;
 };
