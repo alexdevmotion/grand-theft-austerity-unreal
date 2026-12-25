@@ -7,7 +7,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
 | 18 people on one 53-bone skeleton with clothes, hair and hats, four levels of detail | `src/models/people` | playable | Stage `lineup` and `faces` |
-| 103 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
+| 105 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
 | Walk, run, sprint, steps, vault, climb, jump, wade | `src/locomotion.ts` | playable | Test `Austerity.People.Walk`, stage `player` |
 | First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. His lashes showed as dark quills when he ran in first person. The fix has no picture yet |
 | Combinations, heavy blows, guard, parry, counter, dodge | `src/action.ts` | playable | Tests `Austerity.People.Fight` and `Blows`, stage `fight` |
@@ -22,6 +22,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | playable | Stage `nerves` |
 | Passers-by stay on the kerb while a siren is within 80 m | | partial | Written, no run has shown it |
 | Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | playable | Stage `talk` starts and stops the lips with a line, `faces` |
+| Front crawl and breaststroke in the original's time, started over with each cycle of the water | `src/models/water-sports.ts` | partial | Drawn as stick figures from `moves.bin`. Not seen in the water yet |
 | Bow and bear spray | `src/combat/hunting.ts` | | Belongs to away: `AwayHunt.cpp` and its own page. `player.hands` keeps his fists down meanwhile |
 | Automatic cover: standing still behind a bonnet or a low wall he ducks while an officer aims, and the shot stops there | not in the original | partial | Test `Austerity.People.Cover` is written and has not run yet |
 

@@ -12,6 +12,7 @@ import { nodeLibrary } from '../node-assets'
 import { buildHuman } from '../../src/core/human'
 import { Animator } from '../../src/core/anim/evaluate'
 import { clipById } from '../../src/core/anim/clips'
+import type { Clip } from '../../src/core/anim/clips/types'
 import { quatOf } from '../../src/core/rig/rig'
 import { qconj, qmul, type Q } from '../../src/core/anim/quat'
 import { cast } from './cast'
@@ -44,6 +45,11 @@ function relax(bone: string, q: Q, name: string): Q {
 }
 const SETS = { m: 'ilie', f: 'mara' }
 const FPS = 30
+/** A stroke baked standing up and in the original's time. The water lays the body flat, because it also rolls and floats it. */
+const stroke = (id: string, from: string, duration: number): Clip => {
+  const clip = clipById.get(from)!
+  return { ...clip, id, duration, travel: undefined, sample: (t) => ({ ...clip.sample((t / duration) * clip.duration), root: {} }) }
+}
 const lib = await nodeLibrary()
 const chunks: Int16Array[] = []
 const clips: object[] = []
@@ -55,7 +61,7 @@ for (const [set, id] of Object.entries(SETS)) {
   const rest = rig.bones.map((b) => quatOf(b.rot)), hips = rig.bones.findIndex((b) => b.name === 'Hips')
   const keep = rig.bones.flatMap((b, i) => (/^(Hips|Spine\d?|Neck|Head|Jaw|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase|Hand(Thumb|Index|Middle|Ring|Pinky)[123]))$/.test(b.name) ? [i] : []))
   bones = keep.map((i) => rig.bones[i].name)
-  const jobs = [...Object.entries(LIBRARY).map(([name, from]) => ({ name, clip: clipById.get(from)! })), ...MOVES.map((clip) => ({ name: clip.id, clip }))]
+  const jobs = [...Object.entries(LIBRARY).map(([name, from]) => ({ name, clip: clipById.get(from)! })), ...[...MOVES, stroke('swim_crawl', 'swim_freestyle', 0.98), stroke('swim_breast', 'swim_breaststroke', 1.42)].map((clip) => ({ name: clip.id, clip }))]
   for (const { name, clip } of jobs) {
     if (!clip) throw new Error(`no clip for ${name}`)
     // An empty hand hangs with the thumb against the fingers, not spread as if it held a glass.
