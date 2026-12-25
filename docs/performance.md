@@ -2,7 +2,7 @@
 
 **Target:** 60 rendered frames per second on a MacBook Pro (Mac16,6, M4 Max, 14-core CPU, 32-core GPU, 36 GB) at 3024x1964 on the built-in display, with 1% lows of at least 60 fps in every segment. Generated frames do not count, and the game does not use any.
 
-**Status: the target is not met, and nothing is verified on the display yet.** In the latest offscreen run no segment held 60 fps in its 1% lows. The five segments that played as written averaged 39 to 58 fps with 1% lows of 23 to 34 fps. The other three did not play as written and have no valid result.
+**Status: the target is not met, and nothing is verified on the display yet.** In the latest offscreen run (package 6) no segment held 60 fps in its 1% lows. The six segments that played as written averaged 33 to 66 fps, with 1% lows of 18 to 46 fps. Only the beach averaged more than 60. The five star chase and the destruction did not play as written and have no valid result in that run.
 
 The numbers below come from offscreen runs with the screen locked. They show what the CPU and the GPU need for a 3024x1964 frame. They do not include presenting to the panel, so they are not acceptance results.
 
@@ -67,16 +67,48 @@ Street lamps, measured on foot at the AFI corner at wet dusk with the package of
 
 ## Measurements
 
-The run below used the package of commit 2acb9e5 with the "Mac 60" preset, offscreen, on a locked Mac that still drew its animated wallpaper, with no build running. What happened in it:
+Both runs used the "Mac 60" preset, offscreen, on a locked Mac that still drew its animated wallpaper, with no build and no other game running. The first table is package 6 (commit e61c48f), the second package 4 (commit 2acb9e5).
 
-- **Dense traffic** and **five star chase** drove, slowed by queues and by police cars. The chase reached 67 km/h of the 90 it asks for.
-- **Night rain cockpit** stood behind an obstacle for 18 of its 30 seconds. Its 22 fps is the cockpit view with working mirrors at one spot. It is the slowest view measured so far.
-- **Destruction** rolled backwards into the water and was towed out. The script had moved the car while it was still rolling, and a moved car keeps its speed. It did not drive through the street furniture.
-- **High speed streaming** started rolling the wrong way for the same reason, drove 51 m and ended in an arrest. Streaming at speed is therefore not measured at all.
-- The route now lets the car stand before every move and clears the stars. `Tests/perf/driven.json` repeats just these three segments.
-- Not run: the 20-minute warmed-up run, and a comparison of the three presets.
+What happened in package 6, 09:02:
+
+- **Night rain cockpit** drove all the time, at 43 km/h on average. With working mirrors it is the slowest view of the game: 33 fps, 1% low 18.
+- **High speed streaming** reached 94 km/h and averaged 57. The route asks for 130, so streaming at full speed is still not measured.
+- **Five star chase** covered 150 m, less than a third of its route, and stood for 4 of its 22 seconds. **Destruction** drove 55 m towards its street, broke some street furniture and did not get onto the route. Neither counts.
+- An editor was paused in memory during this run (the build of a fresh clone), so about 10 GB were free instead of 15.
+
+What happened in package 4, 07:55:
+
+- **Night rain cockpit** got stuck and stood for 18 of its 30 seconds.
+- **Destruction** and **high speed streaming** started rolling the wrong way, because the script had moved the car while it was still rolling. One ended in the water, the other in an arrest. The route has let the car stand first since then.
+
+The two runs do not show that the game became faster or slower. Traffic and police differ from run to run, and the AFI view below needed 24 to 25 ms in package 6 where it needed 21 ms in package 4. The cause is not known.
+
+**Culling in step with the frame** (`r.SceneCulling.Async.Update=0`, set because the background update crashed the game once): no cost could be measured. Same AFI view, switched in turn: 24.4, 25.1 and 25.5 ms with the setting of the game, 24.6, 25.2 and 23.9 ms with the engine's default. The Mac swapped during the first three of these six, so only 25.5 against 25.2 and 23.9 ms count, and that is too little to name a figure.
+
+Not run: the 20-minute warmed-up run, and a comparison of the three presets. The owner can run `Tools/perf/verify-on-display.sh --long` and `Tools/perf/run.sh quality`.
 
 <!-- measurements: written by Tools/perf/report.py -->
+
+### benchmark · 2026-12-25 09:02 · offscreen, not on the display
+
+packaged Development build, output 3024x1964, power: mains (automatic mode), screen locked.
+
+Other load during the run, in percent of one core (this Mac has 14): Defender 16, builds 0, everything else 97. Load average 8. Lowest free memory 64%, swap up to 7737 MB.
+
+| Segment | Driven | Average | Median | 1% low | Worst frame | Hitches | Game | Render | GPU | Internal resolution | Memory | Mac free | Mac swap | 60 fps |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --- | --: | --: | --: | --- |
+| dense traffic | 310 of 472 m | 42.1 | 42.2 | **28.8** | 44.1 ms | 6 | 3.88 ms | 17.02 ms | 20.53 ms | 1663x1080 to 1663x1080 | 9.8 GB | 10.1 GB | 7.5 GB, 8 MB moved | NO |
+| night rain cockpit | 369 of 519 m | 33.0 | 34.0 | **18.0** | 75.0 ms | 195 | 5.46 ms | 28.12 ms | 24.56 ms | 1663x1080 to 1663x1080 | 9.9 GB | 10.0 GB | 7.5 GB, 22 MB moved | NO |
+| five star chase | 150 of 650 m | 41.7 | 43.0 | **25.8** | 40.6 ms | 53 | 4.92 ms | 18.37 ms | 20.52 ms | 1663x1080 to 1663x1080 | 9.9 GB | 9.7 GB | 7.5 GB, 14 MB moved | not a result |
+| destruction | 0 of 104 m | 57.9 | 59.3 | **32.9** | 33.5 ms | 1 | 3.81 ms | 13.9 ms | 15.69 ms | 1663x1080 to 1663x1080 | 9.8 GB | 9.7 GB | 7.5 GB, 1 MB moved | not a result |
+| high speed streaming | 497 of 1228 m | 55.8 | 57.1 | **33.5** | 49.1 ms | 4 | 3.47 ms | 10.9 ms | 16.21 ms | 1663x1080 to 1663x1080 | 10.3 GB | 9.5 GB | 7.5 GB, 2 MB moved | NO |
+| station crowd | camera | 53.4 | 55.3 | **23.8** | 63.7 ms | 7 | 4.46 ms | 14.82 ms | 13.13 ms | 1663x1080 to 1663x1080 | 9.8 GB | 9.8 GB | 7.5 GB, 11 MB moved | NO |
+| beach | camera | 66.4 | 66.5 | **45.8** | 30.2 ms | 0 | 3.29 ms | 10.36 ms | 14.72 ms | 1663x1080 to 1663x1080 | 9.8 GB | 9.9 GB | 7.5 GB, 0 MB moved | NO |
+| hairpins | camera | 57.4 | 57.9 | **43.0** | 27.4 ms | 0 | 3.36 ms | 13.77 ms | 16.21 ms | 1663x1080 to 1663x1080 | 9.8 GB | 9.7 GB | 7.5 GB, 4 MB moved | NO |
+
+Not a result, because the car covered less than a third of the distance the route asks for: five star chase, destruction. The frame times are what the game needed where the car stood, not what the name of the segment promises.
+
+![Frame time by segment](performance/benchmark-app6.svg)
 
 ### benchmark · 2026-12-25 07:55 · offscreen, not on the display
 
