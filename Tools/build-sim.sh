@@ -2,6 +2,8 @@
 # Build the Blood gameplay library into Source/ThirdParty/AusteritySim/lib.
 #   Tools/build-sim.sh            build if anything changed
 #   Tools/build-sim.sh --force    build even if nothing changed
+#   Tools/build-sim.sh --symbols  build with source lines for lldb and Instruments. These hold the
+#                                 path of the checkout, so the file differs from place to place
 #   Tools/build-sim.sh --update   also rewrite austerity_sim.h from Sim/abi.blood and Sim/exports.blood
 #   Tools/build-sim.sh --fetch    first download the pinned compiler into $BLOOD_HOME if it is missing
 set -eu
@@ -17,10 +19,10 @@ third=Source/ThirdParty/AusteritySim
 header=$third/include/austerity_sim.h
 lib=$third/lib
 
-force= update= fetch=
+force= update= fetch= symbols=
 for arg; do
   case $arg in
-    --force) force=1 ;; --update) update=1 force=1 ;; --fetch) fetch=1 ;;
+    --force) force=1 ;; --update) update=1 force=1 ;; --fetch) fetch=1 ;; --symbols) symbols=--symbols force=1 ;;
     *) echo "unknown option $arg" >&2; exit 2 ;;
   esac
 done
@@ -53,7 +55,7 @@ export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
 [ -z "$update" ] || python3 Sim/header.py "$header" Sim/zero.blood
 mkdir -p "$lib"
 tmpdir=$(mktemp -d "$lib/build.XXXXXX"); trap 'rm -rf "$tmpdir" "${tmp:-}"' EXIT
-(cd Sim && "$BLOOD_HOME/blood" build . --release --emit staticlib --rt-prefix aus_rt \
+(cd Sim && "$BLOOD_HOME/blood" build . --release $symbols --emit staticlib --rt-prefix aus_rt \
   --emit-header "../$tmpdir/generated.h" -o "../$tmpdir/libausterity_sim.a")
 python3 Sim/header.py --check "$header" Sim/zero.blood "$tmpdir/generated.h"
 mv -f "$tmpdir/libausterity_sim.a" "$lib/libausterity_sim.a"

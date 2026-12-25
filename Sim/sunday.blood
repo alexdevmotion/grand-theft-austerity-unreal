@@ -1,0 +1,153 @@
+// The petrol queue at PECO, the pump and the Sunday delivery. Numbers come from src/life/sunday.ts.
+namespace austerity_sim
+
+/// Seconds each car ahead takes.
+const TURN: f64 = 5.0
+const TANK: f64 = 10.0
+
+fn budget(route: u32) -> f64 { if route == AUS_ROUTE_VILLAGE { 7.0 } else { 8.0 } }
+fn litres_lei(litres: f64) -> i32 { nearest(litres * 9.0).to_i32() }
+
+fn sunday_begin(route: u32, odd: u32, car_health: f64, mut e: AusEvents) -> AusSundayState {
+    if route != odd {
+        e.add(AUS_EV_SUNDAY, AUS_SUNDAY_WRONG_DAY.to_i32(), route.to_i32(), odd.to_f64())
+        return AusSundayState.zero()
+    }
+    e.add(AUS_EV_SUNDAY, AUS_SUNDAY_QUEUE.to_i32(), route.to_i32(), 3.0)
+    AusSundayState { phase: AUS_SUNDAY_QUEUE, route, clean: 1, ahead: 3, car_health: nearest(car_health), ..AusSundayState.zero() }
+}
+fn AusSundayState.tell(s: AusSundayState, what: u32, value: f64, mut e: AusEvents) {
+    e.add(AUS_EV_SUNDAY, what.to_i32(), s.route.to_i32(), value)
+}
+fn AusSundayState.stop(mut s: AusSundayState, why: u32, mut e: AusEvents) {
+    s.tell(why, s.remaining, mut e)
+    s.phase = AUS_SUNDAY_NONE
+    s.flowing = 0
+}
+fn AusSundayState.line(mut s: AusSundayState, mut e: AusEvents) {
+    if s.age < TURN * 3.0 {
+        s.ahead = 3 - std.f64.floor(s.age / TURN).to_u32()
+        return
+    }
+    s.phase = AUS_SUNDAY_PUMP
+    s.ahead = 0
+    s.tell(AUS_SUNDAY_TURN, budget(s.route), mut e)
+}
+fn AusSundayState.leave(mut s: AusSundayState, mut e: AusEvents) {
+    s.flowing = 0
+    s.phase = AUS_SUNDAY_DRIVE
+    s.litres = nearest(s.litres * 100.0) / 100.0
+    s.remaining = s.litres
+    s.tell(AUS_SUNDAY_LEAVE, s.litres, mut e)
+}
+fn sunday_bill(s: AusSundayState, family: bool) -> AusSundayBill {
+    let bill = AusSundayBill {
+        fee: if s.route == AUS_ROUTE_VILLAGE { 153 } else { 177 },
+        fuel: litres_lei(s.litres),
+        clean: if s.clean == 1 { 25 } else { 0 },
+        family: if family { 24 } else { 0 },
+        budget: budget(s.route).to_i32(),
+        ..AusSundayBill.zero()
+    }
+    bill.net = bill.fee + bill.clean + bill.family - bill.fuel
+    bill
+}
+
+/// E at the queue, the pump and the address.
+fn sunday_act(mut s: AusSundayState, p: AusSundayInput, mut e: AusEvents) {
+    match s.phase {
+        AUS_SUNDAY_QUEUE => {
+            s.age = std.f64.min(TURN * 3.0, TURN * (std.f64.floor(s.age / TURN) + 1.0))
+            s.line(mut e)
+        }
+        AUS_SUNDAY_PUMP => {
+            if s.flowing == 0 {
+                s.flowing = 1
+                s.tell(AUS_SUNDAY_FLOW, budget(s.route), mut e)
+            } else if s.litres < 5.0 { s.tell(AUS_SUNDAY_MINIMUM, s.litres, mut e) }
+            else { s.leave(mut e) }
+        }
+        AUS_SUNDAY_DRIVE => {
+            if p.driving == 0 || p.goal >= AUS_SUNDAY_RADIUS || p.speed >= AUS_SUNDAY_SPEED { return }
+            if nearest(p.car_health) < s.car_health { s.clean = 0 }
+            s.tell(AUS_SUNDAY_DELIVERED, sunday_bill(s, p.family == 1).net.to_f64(), mut e)
+            s.phase = AUS_SUNDAY_NONE
+        }
+        _ => {}
+    }
+}
+fn sunday_step(mut s: AusSundayState, p: AusSundayInput, mut e: AusEvents, dt: f64) {
+    if s.phase == AUS_SUNDAY_NONE { return }
+    if p.driving == 0 || p.stars > 0 || p.car_health <= 0.0 {
+        s.stop(if p.stars > 0 { AUS_SUNDAY_INTERRUPTED } else { AUS_SUNDAY_CANCELLED }, mut e)
+        return
+    }
+    s.age += dt
+    // A repair restores the car but cannot bring back a bonus lost on the road.
+    if s.phase != AUS_SUNDAY_DRIVE { s.clean = 1 }
+    if nearest(p.car_health) < s.car_health { s.clean = 0 }
+    if s.phase == AUS_SUNDAY_QUEUE {
+        s.line(mut e)
+    } else if s.phase == AUS_SUNDAY_PUMP {
+        if s.flowing == 0 { return }
+        s.litres = std.f64.min(TANK, s.litres + dt * 1.52)
+        if s.litres == TANK { s.leave(mut e) }
+    } else {
+        if p.moved > 10.0 {
+            s.stop(AUS_SUNDAY_INTERRUPTED, mut e)
+            return
+        }
+        s.metres += p.moved
+        let fast = std.f64.max(0.0, p.speed - 15.0)
+        s.remaining = std.f64.max(0.0, s.remaining
+            - p.moved * (0.00232 + fast * fast * 0.0000028 + std.f64.abs(p.slip) * 0.0014 + p.load * 0.00038))
+        if s.low == 0 && s.remaining <= 1.5 {
+            s.low = 1
+            s.tell(AUS_SUNDAY_LOW, s.remaining, mut e)
+        }
+        if s.remaining <= 0.00001 && p.goal >= AUS_SUNDAY_RADIUS { s.stop(AUS_SUNDAY_EMPTY, mut e) }
+    }
+}
+
+fn eased(x: f64) -> f64 {
+    let t = unit(x)
+    t * t * (3.0 - 2.0 * t)
+}
+/// Each driver waits for the car ahead to pull away before taking their place.
+fn sunday_lane(place: u32, age: f64) -> f64 {
+    let i = place.to_f64()
+    let away = age - i * TURN - 2.0
+    if away > 0.0 && place < 3 { return if away < 2.0 { 2.0 * away * away } else { 8.0 * (away - 1.0) } }
+    let m = -6.0 * i
+    for k in 0..place {
+        let n = k.to_f64()
+        m += 6.0 * eased((age - TURN * n - 2.66 - n * 0.04) / 2.26)
+    }
+    m
+}
+/// A checkpoint in the line or on the road. A reading that cannot be true ends the trip for free.
+fn sunday_restore(mut s: AusSundayState) {
+    let known = finite(s.age) && finite(s.litres) && finite(s.remaining) && finite(s.metres) && finite(s.car_health)
+        && s.route <= 1 && s.flowing <= 1 && s.clean <= 1 && s.car_health >= 0.0 && s.car_health <= 100.0
+    let sound = known && match s.phase {
+        AUS_SUNDAY_QUEUE | AUS_SUNDAY_PUMP => s.age >= 0.0 && s.litres >= 0.0 && s.litres < TANK
+            && !(s.age < TURN * 3.0 && s.flowing == 1) && (s.flowing == 1 || s.litres == 0.0),
+        AUS_SUNDAY_DRIVE => s.remaining >= 0.0 && s.remaining <= s.litres && s.litres >= 5.0 && s.litres <= TANK
+            && s.metres >= 0.0 && s.metres <= s.litres / 0.00232 + 10.0,
+        _ => false
+    }
+    if !sound {
+        s = AusSundayState.zero()
+        return
+    }
+    if s.phase == AUS_SUNDAY_DRIVE { return }
+    s.phase = if s.age < TURN * 3.0 { AUS_SUNDAY_QUEUE } else { AUS_SUNDAY_PUMP }
+    s.ahead = if s.phase == AUS_SUNDAY_PUMP { 0 } else { 3 - std.f64.floor(s.age / TURN).to_u32() }
+    s.age = std.f64.min(s.age, TURN * 3.0 + 34.0)
+}
+
+fn hire_price(style: i32, savings: i32) -> i32 {
+    let price: i32 = match style { 22 => 38, 23 => 55, 24 => 66, 25 => 22, 6 => 26, _ => -1 }
+    // With 200 lei saved the old cars are free. The Papuc never is.
+    if price > 0 && style != 6 && savings >= 200 { 0 } else { price }
+}
