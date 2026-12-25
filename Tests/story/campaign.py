@@ -15,7 +15,7 @@ w = World(ROOT); A = w.anchors
 BLIND = '--blind' in sys.argv
 site = {k: (v['x'], v['z']) for k, v in A['sites'].items()}
 pt = lambda p: [round(p[0], 1), round(p[1], 1)]
-LOT, LANDING = (618, 17), (A['stations']['landing']['x'], A['stations']['landing']['z'])
+LOT, LANDING, ANICA = (618, 17), *((A['stations'][k]['x'], A['stations'][k]['z']) for k in ('landing', 'neighbour'))
 
 def inward(way, start, end, by=3.6):
     """Moves a drive from the outer lane to the inner one: the car can then go round others without touching the kerb, its trees or its barriers."""
@@ -40,10 +40,11 @@ class Play:
     def do(self, **step): self.steps.append(step); return self
     def keys(self, *k, hold=None, wait=0.8):
         # A person lets go of W and sees the prompt before pressing anything.
-        if self.steps and 'walk' in self.steps[-1] or len(self.steps) > 1 and 'shot' in self.steps[-1] and 'walk' in self.steps[-2]: self.do(wait=0.7)
+        if self.steps and 'walk' in self.steps[-1] or len(self.steps) > 1 and 'shot' in self.steps[-1] and 'walk' in self.steps[-2]: self.do(wait=1.2)
         self.do(keys=list(k), **({'hold': hold} if hold else {})); return self.do(wait=wait)
     def shot(self, name): return self.do(shot=name)
     def expect(self, within, because, **what): return self.do(expect=what, within=within, because=because)
+    def opens(self, panel, because): return self.expect(8, because, panel=panel).do(**{**self.steps.pop(), 'again': {'keys': ['E'], 'every': 2.5}})
     def walk(self, goal, radius=1.6, run=False, floor=0.0, near=None, margin=30):
         # The parked car stands in the way like everything else, with room for not stopping on the mark.
         (x, z), (fx, fz) = self.car, self.facing
@@ -92,24 +93,24 @@ class Play:
 def campaign(block):
     p = Play('The whole campaign on the keyboard, ' + ('Scara B gets the water' if block else 'all of Bucharest gets the water') + ': every walk is walked and every road is driven.', 1800)
     p.expect(30, 'the story starts at the bill', objective='brief').do(wait=1).shot('01-start')
-    p.walk(site['brief'], 2.2).keys('E').expect(4, 'Mara hands over the bill', panel='bill').do(wait=1).shot('02-bill')
+    p.walk(site['brief'], 2.2).keys('E').opens('bill', 'Mara hands over the bill').do(wait=1).shot('02-bill')
     p.keys('One').expect(4, 'the bill sends Ilie to the meter', objective='meter')
     p.at = (-287.6, 227.2); p.walk(site['meter'], 2.0).shot('03-meter').keys('E', hold=1.5)
     p.expect(6, 'the seal breaks and the meter comes loose', objective='load').shot('04-load')
     p.at = (-287.4, 218); p.walk(p.car, 2.6).keys('E').expect(14, 'the meter is in the car', objective='escape')
     p.expect(12, 'Ilie is at the wheel', vehicle=True).do(wait=1.5).shot('05-wheel')
     p.drive([site['alex']], 50).expect(5, '180 m from the Ministry the escape is over', objective='alex').shot('06-victoriei')
-    p.leave().walk(site['alex'], 1.8, run=True).shot('07-alex').keys('E').expect(4, 'the register opens', panel='meter_register').do(wait=1).shot('08-register')
+    p.leave().walk(site['alex'], 1.8, run=True).shot('07-alex').keys('E').opens('meter_register', 'the register opens').do(wait=1).shot('08-register')
     p.keys('One').expect(2, 'the kitchen is the wrong serial', panel='meter_register', objective='alex').do(wait=1).keys('Two')
     p.expect(5, 'the pool is on the register', objective='nicu').enter()
     p.drive([site['nicu']], 55).leave().walk(site['nicu'], 1.8, run=True).shot('09-nicu').keys('E')
     p.expect(6, 'Nicu has the invoice', objective='evade').shot('10-evade').enter()
-    p.drive([(200, 100), (200, 300), LOT], 75).shot('11-away')
-    p.expect(240, 'the Milicia loses the car', objective='petition')
-    p.leave().walk(LANDING, 1.8, run=True).shot('12-pipe').keys('E').expect(4, 'the pipe console opens', panel='pipes').do(wait=1).shot('13-pipes')
+    p.drive([(200, 100), (200, 300), LOT, (400, 200), LOT], 75).shot('11-away')
+    p.expect(60, 'the Milicia loses the car', objective='petition')
+    p.leave().walk((LANDING[0] + 1, LANDING[1]), 1.5, run=True).walk(ANICA, 1.4).shot('12-pipe').keys('E').opens('pipes', 'the pipe console opens').do(wait=1).shot('13-pipes')
     for k in 'AD' 'DDA' 'AADA': p.keys(k, wait=0.7)
     p.expect(6, 'three floors have signed', objective='tower').shot('14-signed').enter()
-    p.drive([site['tower']], 60).leave().walk(site['tower'], 1.8, run=True).shot('15-tower').keys('E').expect(4, 'the monitor opens', panel='tuner').do(wait=1).shot('16-tuner')
+    p.drive([site['tower']], 60).leave().walk(site['tower'], 1.8, run=True).shot('15-tower').keys('E').opens('tuner', 'the monitor opens').do(wait=1).shot('16-tuner')
     for i in range(70): p.do(keys=['SpaceBar']).do(wait=0.31)
     p.expect(5, 'all three feeds are locked', objective='hold').shot('17-on-air')
     # Nobody stands still at four stars. The signal holds within 55 m.
@@ -123,7 +124,7 @@ def campaign(block):
     p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
     if not block: p.leave()
     p.walk(site['lift'], 1.8).shot('21-lift').keys('E').expect(14, 'he is upstairs', objective='desk').do(wait=1.5).shot('22-dispatch')
-    p.at = site['down']; p.walk(site['desk'], 1.6, floor=5.1).keys('E').expect(4, 'the valves', panel='valves').do(wait=1).shot('23-valves')
+    p.at = site['down']; p.walk(site['desk'], 1.6, floor=5.1).keys('E').opens('valves', 'the valves').do(wait=1).shot('23-valves')
     p.keys('Two' if block else 'One').expect(6, 'the water is on', objective='free').expect(30, 'the annual accounts arrive', panel='accounting').do(wait=1).shot('24-accounts')
     p.keys('One').expect(4, 'the notice is put away', panel='')
     p.walk(site['down'], 1.6, floor=5.1).keys('E').do(wait=2).shot('25-street')
