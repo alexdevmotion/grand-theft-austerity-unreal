@@ -16,6 +16,7 @@ The map is `/Game/Maps/Romania`, made by `Tools/build-world.sh` from what `Tools
 | Litoral and the free port | `src/render/litoral/`, `src/city/freeport.ts` | partial | Seen: the beach with the obelisk, the E. Evangelia. The port has not been looked at |
 | Street furniture that gives way by its weight | `src/streets/fall.ts`, `src/render/break-effects.ts` | partial | `Tests/functional/ram-street.json` is written, not passed yet |
 | Weather: dry day, wet dusk, night rain, blackout, mountain after rain, snow | `src/render/weather.ts`, `sky.ts` | partial | All six seen: the first four and snow in AFI, mountain after rain and snow at Bâlea |
+| August by the sea: high sun, late sunset, no rain | `src/life/weather.ts`, `src/render/sky.ts` | partial | `AusterityWeather.cpp`. Compiles, not seen yet |
 | Fires, smoke and litter | `src/render/`, `Data/world/scene.json` | partial | Seen in AFI |
 
 ## What it costs
