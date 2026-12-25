@@ -674,6 +674,7 @@ bool UAusterityHarness::Meets(const FJsonObject& Want, FString& Why) const
 		else if (Key == TEXT("stars_min")) { Got = FString::FromInt(State->Stars()); bOk = State->Stars() >= int32(Value->AsNumber()); }
 		else if (Key == TEXT("stars_max")) { Got = FString::FromInt(State->Stars()); bOk = State->Stars() <= int32(Value->AsNumber()); }
 		else if (Key == TEXT("money_min")) { Got = FString::FromInt(State->Money()); bOk = State->Money() >= int32(Value->AsNumber()); }
+		else if (Key == TEXT("money_max")) { Got = FString::FromInt(State->Money()); bOk = State->Money() <= int32(Value->AsNumber()); }
 		else if (Key == TEXT("panel")) { Got = State->Panel().ToString(); bOk = Value->AsString().IsEmpty() ? !State->HasPanel() : Got == Value->AsString(); }
 		else if (Key == TEXT("vehicle")) { Got = Car ? TEXT("in a vehicle") : TEXT("on foot"); bOk = (Car != nullptr) == Value->AsBool(); }
 		else if (Key == TEXT("style")) { Got = FString::FromInt(Status.Style); bOk = Car && Status.Style == int32(Value->AsNumber()); }

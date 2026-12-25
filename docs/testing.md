@@ -39,6 +39,6 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 
 Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames for [performance.md](performance.md).
 
-Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
+Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `money_max`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
 
 `take`, `teleport`, `impact` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
