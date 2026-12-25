@@ -41,8 +41,11 @@ def play(run, first, skipped, seed, calm):
     for i in range(first, len(steps)):
         if calm and steps[i].get('keys') == ['F']: add({'stars': 0}, i)
         for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
-        if 'drive' in steps[i]: add({'shot': f'arrive-{i}'}, i)
-    json.dump({'about': data['about'], 'limit': data['limit'], 'strict': False, 'steps': list_}, open(out + '/script.json', 'w'), ensure_ascii=False)
+        if 'drive' in steps[i]:
+            # Going round in circles is not driving: every drive has its time, and has to end where it should.
+            p = steps[i]['drive']['path']; list_[-1] = {**list_[-1], 'seconds': 60 + round(sum(math.dist(a, b) for a, b in zip(p, p[1:])) / 5)}
+            add({'shot': f'arrive-{i}'}, i); add({'expect': {'near': {'x': p[-1][0], 'z': p[-1][1], 'radius': 15}}, 'within': 1, 'because': 'the car is where the drive ends'}, i)
+    json.dump({'about': data['about'], 'limit': data['limit'], 'steps': list_}, open(out + '/script.json', 'w'), ensure_ascii=False)
     log = out + '/unreal.log'
     game = subprocess.Popen([APP + '/Contents/MacOS/Austerity', f"/Game/Maps/Romania?Start={'continue' if first else 'story'}", '-NSAppSleepDisabled', 'YES', '-unattended', '-nosplash', '-RenderOffscreen',
         '-windowed', '-ForceRes', '-ResX=1280', '-ResY=720', '-NoSound', f'-AusterityPlay={out}/script.json', f'-AusterityOut={out}', f'-abslog={log}', '-stdout', '-FullStdOutLogOutput'],
@@ -71,6 +74,10 @@ def play(run, first, skipped, seed, calm):
     return failed, passed, out
 
 first, skipped, seed, tried, run, calm = 0, set(), None, {}, 1, False
+# A fourth argument is the save folder of an earlier attempt, a fifth its stage. "--short" plays only the last 45 m of every drive.
+rest = [a for a in sys.argv[4:] if a != '--short']
+if '--short' in sys.argv: skipped = set(drives)
+if len(rest) == 2: seed, first = rest[0], next(i for i, name in marks if name == rest[1]) + 1
 while run < 12:
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
     failed, passed, out = play(run, first, skipped, seed, calm)
