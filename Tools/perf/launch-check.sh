@@ -1,6 +1,6 @@
 #!/bin/bash
 # Launch a packaged app offscreen, let the game check itself, and fail on a crash, an error or a missing piece.
-# Usage: Tools/perf/launch-check.sh APP [output folder]
+# Usage: Tools/perf/launch-check.sh APP [output folder]     AUSTERITY_HELD=1 when the caller already holds a lock for it
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 app=$1; out=${2:-$PWD/Saved/Harness/check}
@@ -12,7 +12,8 @@ log=$out/game.log; touch "$out/started"
 limit='import subprocess, sys
 try: sys.exit(subprocess.run(sys.argv[1:], timeout=600).returncode)
 except subprocess.TimeoutExpired: print("[launch] still running after 10 minutes"); sys.exit(124)'
-Tools/ue exec python3 -c "$limit" "$binary" -NSAppSleepDisabled YES -AusterityCheck -AusterityOut="$out" -RenderOffscreen \
+slot=(Tools/ue exec); [ -z "${AUSTERITY_HELD:-}" ] || slot=(env)
+"${slot[@]}" python3 -c "$limit" "$binary" "/Game/Maps/Romania?Start=title" -NSAppSleepDisabled YES -AusterityCheck -AusterityOut="$out" -RenderOffscreen \
   -ResX=1920 -ResY=1080 -windowed -ForceRes -unattended -nosplash -NoSound -stdout -FullStdOutLogOutput -ForceLogFlush > "$log" 2>&1
 code=$?
 
