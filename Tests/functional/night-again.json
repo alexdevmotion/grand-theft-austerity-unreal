@@ -1,5 +1,6 @@
 {
  "about": "A lost event can be tried again with E for eight seconds.",
+ "start": "free",
  "limit": 300,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -4,15 +4,21 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 
 ## Before anyone calls it finished
 
-0. **Reach 60 frames per second.**
-1. **Play the campaign through with the keys.** Scripts walk and drive single stages with real key presses. The way from the first bill to an ending has not been done in one piece that way.
-2. **Play it by hand.** No person has judged the handling, the difficulty or the timing of the jokes.
-3. **Connect a gamepad.** The pad is tested with recorded input only, and nobody has felt the rumble.
-4. **Listen to it.** Levels, ducking and speech were measured, not heard.
+1. **Reach 60 frames per second.** No measured segment holds it: averages are 39 to 58 fps, 1% lows 23 to 34 ([performance](performance.md)). The cockpit at night in the rain is the slowest view, about 50 ms a frame at one spot, because of its mirrors. Then prove it on the display with `Tools/perf/verify-on-display.sh`, and with `--long` for 20 minutes.
+2. **Play the campaign through with the keys.** Scripts with real key presses have done the opening and both endings. The way from the first bill to an ending has not been done in one piece.
+3. **Play it by hand.** No person has judged the handling, the difficulty or the timing of the jokes.
+4. **Connect a gamepad.** The pad is tested with recorded input only, and nobody has felt the rumble.
+5. **Listen to it.** Levels, ducking and speech were measured, not heard.
 
 ## Built, and not proven in the city
 
-
+- **The whole campaign with keys alone.** The opening and both endings have been played that way, the middle only in parts. Losing the Miliția after the invoice is where the scripts still fail.
+- **Mist on the windscreen.** At night in the rain, with a cold engine, it is thick and blocky. A better glass is built and not in the game yet.
+- **Motorcade, outer circuit, the rally with your own ghost, video copies.** Built and tested by their rules. No run has reached the prize in the packaged game.
+- **The rally on the pass and volleyball.** The last runs stopped before the end.
+- **The paper at the coast** keeps asking for the summer pass after it is bought.
+- **Traffic for ten minutes.** Red lights, collisions and jams were counted without the engine. In the game it ran for a few minutes at a time.
+- The areas' own lists: [story](parity/story.md), [night and jobs](parity/jobs.md), [away](parity/away.md), [interface](parity/ui.md), [people](parity/people.md).
 
 ## Missing or a stand-in
 
@@ -25,6 +31,7 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 ## Technical
 
 - `lldb` finds the lines of the Blood sources, but no breakpoint was hit, because Developer Mode is off on the Mac that built this. `sudo DevToolsSecurity -enable` switches it on.
+- The packaged game crashed once in play, in the engine's background update of the culling grid. `r.SceneCulling.Async.Update=0` now runs that update in line. Nobody has played long enough to say that it is cured.
 - Apple Silicon only. The pinned Blood compiler and the build script have no Windows or Intel version.
 - The app is signed to run locally. It is not notarised, so another Mac shows a warning before the first start.
 - The moves are not `UAnimSequence` assets, so Sequencer and Persona cannot open them. [People](parity/people.md) says why.

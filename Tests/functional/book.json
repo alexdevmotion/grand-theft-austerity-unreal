@@ -1,5 +1,6 @@
 {
  "about": "Arhiva subterană from the map: pages, a pin, and the shut door of the Protocol garage.",
+ "start": "free",
  "limit": 200,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

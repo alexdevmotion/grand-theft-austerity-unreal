@@ -101,7 +101,7 @@ def campaign(block):
     p.keys('One').expect(4, 'the bill sends Ilie to the meter', objective='meter')
     p.at = (-287.6, 227.2); p.walk(site['meter'], 2.0).shot('03-meter').keys('E', hold=1.5)
     p.expect(6, 'the seal breaks and the meter comes loose', objective='load').shot('04-load')
-    p.at = (-287.4, 218); p.walk(p.car, 2.6).keys('E').expect(14, 'the meter is in the car', objective='escape')
+    p.at = (-287.4, 218); p.walk((p.car[0] + 2.3, p.car[1] + 0.8), 0.7).keys('E').expect(14, 'the meter is in the car', objective='escape')
     p.expect(12, 'Ilie is at the wheel', vehicle=True).do(wait=1.5).shot('05-wheel')
     p.drive([site['alex']], 50).expect(5, '180 m from the Ministry the escape is over', objective='alex').shot('06-victoriei')
     p.leave().walk(site['alex'], 1.8, run=True).shot('07-alex').keys('E').opens('meter_register', 'the register opens').do(wait=1).shot('08-register')
@@ -120,10 +120,17 @@ def campaign(block):
     # Nobody stands still at four stars. The signal holds within 55 m.
     for k in (3, 4, 5, 6, 7, 6, 5, 4, 3): p.walk((site['tower'][0] + 24 * math.cos(k * math.pi / 4), site['tower'][1] + 24 * math.sin(k * math.pi / 4)), 2.5, run=True)
     p.expect(60, 'twenty-five seconds on air', objective='gate').shot('18-gate')
-    # Off the southbound lanes, a quarter turn, and straight at the shutter.
+    # Off the southbound lanes, seventy degrees of turn at walking pace, then the last twelve metres straight at the shutter with full throttle.
+    # A quick turn slides past it on the wet road.
     p.enter()
-    turn = [(-293 - 12.6 * math.cos(a), 213.4 + 12.6 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
-    p.drive([(-305.6, 213)], 60, turn + [(-284, 226), (-279, 226)]) if not block else p.drive([(-294.4, 232)], 55)
+    if block: p.drive([(-294.4, 232)], 55)
+    else:
+        a = math.radians(70); arc = lambda t: (-305.6 + 12.6 * (1 - math.cos(t)), 208.3 + 12.6 * math.sin(t))
+        p.drive([(-305.6, 160)], 60, tail=[(-305.6, 178), (-305.6, 190), (-305.6, 203)])
+        # The car runs two metres wide of the plan, which is why this one ends two metres north of the shutter.
+        p.do(drive={'path': [pt(q) for q in [(-305.6, 203), *(arc(a * i / 8) for i in range(9)), (-291, 222.4)]], 'speed': 21, 'patience': 30})
+        p.do(drive={'path': [pt(q) for q in [arc(a * 0.75), arc(a), (-286.6, 224), (-277.2, 227.4)]], 'speed': 60, 'patience': 20})
+        p.car = p.at = p.road = (-278, 226); p.facing = (1, 0)
     if block: p.leave().walk((-286.6, 226), 1.8).shot('19-seal').keys('E', hold=1.5)
     p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
     if not block: p.leave()
@@ -136,9 +143,13 @@ def campaign(block):
     p.enter()
     # Out of the lobby backwards, to the middle of the road.
     if not block: p.keys('S', hold=3.2, wait=0).keys('SpaceBar', hold=0.8, wait=0.2).shot('25-back-out'); p.car = p.road = (-294.4, 230); p.facing = (0, -1)
-    p.drive([LOT], 60).do(wait=2).shot('26-home').leave().do(wait=2.5)
-    p.walk((LANDING[0] + 2.2, LANDING[1]), 1.2).do(wait=3).shot('27-stairwell')
-    p.expect(8, 'the last shout has been heard and the end is on disk', saved={'slot': 'campaign', 'section': 'campaign', 'field': 'coda', 'equals': True}).shot('28-end')
+    p.drive([LOT], 60).do(wait=2).shot('26-home').leave()
+    # Four and a half quiet seconds, then the third floor. The first floor answers seven seconds later at the latest, on the way to the door.
+    p.do(wait=3.9).shot('27-water')
+    door = (LANDING[0] + 2.2, LANDING[1]); part = 9 / math.dist(p.at, door)
+    p.walk((p.at[0] + (door[0] - p.at[0]) * part, p.at[1] + (door[1] - p.at[1]) * part), 1.2)
+    p.expect(12, 'the last shout has been heard and the end is on disk', saved={'slot': 'campaign', 'section': 'campaign', 'field': 'coda', 'equals': True}).shot('28-shut')
+    p.walk(door, 1.2).do(wait=2).shot('29-end')
     return p
 
 for block in (False, True):

@@ -1,5 +1,6 @@
 {
  "about": "The night events as somebody finds them in free roam: walk up, E starts, X gives up, nothing is paid.",
+ "start": "free",
  "limit": 400,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
