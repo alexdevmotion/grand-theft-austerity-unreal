@@ -53,7 +53,7 @@ step "Unreal assets and the map, from SourceArt and Data. The first time takes a
 Tools/build-content.sh --changed
 
 step "Quick tests"
-Tools/smoke.sh
+Tools/smoke.sh --all
 
 if [ $package = 1 ]; then step "Package"; Tools/package.sh; app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1); fi
 if [ $run = 1 ]; then
