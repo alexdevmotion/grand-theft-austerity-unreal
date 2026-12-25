@@ -269,6 +269,9 @@ void FUiHud::Survey()
 void FUiHud::Tick(float Seconds)
 {
 	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge, &JobAge}) *Each += Seconds;
+	// The keys wait their turn while somebody speaks.
+	const bool bSpoken = LineAge < LineFor || SoundAge < 2.6f;
+	if (bSpoken) KeysAge -= Seconds;
 	if (Stars) Chase += Seconds;
 	Clash.Tick(Seconds);
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
@@ -310,7 +313,7 @@ void FUiHud::Tick(float Seconds)
 	Hands = State->Hands;
 	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
 	bRecording = Stage->Tape.IsOn();
-	if (!State->bPlayerLocked && !State->HasPanel()) (bDriving ? Driven : Walked) += Seconds;
+	if (!State->bPlayerLocked && !State->HasPanel() && !bSpoken) (bDriving ? Driven : Walked) += Seconds;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
 	{
@@ -768,7 +771,7 @@ void FUiHud::PaintPrompt(FUi& Ui)
 void FUiHud::PaintKeys(FUi& Ui)
 {
 	constexpr float For = 9;
-	if (Keys.IsEmpty() || KeysAge > For || LineAge < LineFor || SoundAge < 2.6f) return;
+	if (Keys.IsEmpty() || KeysAge > For || KeysAge < 0 || LineAge < LineFor || SoundAge < 2.6f) return;
 	const FUiText Style = FUiText(EUiFace::Body, 19, Ink(0xe6dcc6)).Haloed(0.8f);
 	// A key without a button on this pad is not worth a gap.
 	TArray<UiPrint::FHint> Shown = Keys;
