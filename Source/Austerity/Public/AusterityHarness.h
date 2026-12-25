@@ -118,6 +118,7 @@ private:
 	bool BuildPath(const FJsonObject& From);
 	FTransform PathAt(double Distance, double& Total) const;
 	void DriveAlong(double Dt, double Kmh);
+	void GoRound(const AActor& Parked, const FVector& From);
 	void FlyAlong(double Dt, const FJsonObject& How);
 	AActor* Vehicle() const;
 	AActor* PlayerActor() const;
