@@ -166,8 +166,12 @@ void UAusterityBody::SetFace(FName Next, float Seconds)
 
 void UAusterityBody::Heard(const FAusterityLine& Line)
 {
+	// "Ilie Bolojănescu · în direct" and "Nicu, antenistul" are still Ilie and Nicu.
+	FString Name = Line.Speaker;
+	for (const TCHAR* Mark : {TEXT(" ·"), TEXT(",")})
+		if (const int32 At = Name.Find(Mark); At != INDEX_NONE) Name.LeftInline(At);
 	const bool bMine = Line.SpeakerActor ? Line.SpeakerActor == GetOwner()
-		: Member && (Line.Speaker.Equals(Member->Name, ESearchCase::IgnoreCase) || Member->Speakers.ContainsByPredicate([&](const FString& S) { return S.Equals(Line.Speaker, ESearchCase::IgnoreCase); }));
+		: Member && Member->Speakers.ContainsByPredicate([&](const FString& S) { return S.Equals(Name, ESearchCase::IgnoreCase); });
 	if (bMine) Speak(Line.Duration > 0 ? Line.Duration : 0.7f + Line.Text.Len() * 0.062f);
 }
 
@@ -208,8 +212,11 @@ void UAusterityBody::Locomotion(float Dt, FAusterityPoseInput& Out)
 	const FVector Local = Frame.UnrotateVector(Motion.Velocity) / FMath::Max(0.5f, BodyScale);
 	const float Now = Local.Size2D();
 	Speed = FMath::FInterpTo(Speed, Now, Dt, Now > Speed ? 12.f : 9.f);
-	if (Now > 12) Heading = FMath::Vector2DInterpTo(FVector2D(Heading), FVector2D(Local.X, Local.Y) / Now, Dt, 14.f).GetSafeNormal() == FVector2D::ZeroVector
-		? FVector2f(1, 0) : FVector2f(FMath::Vector2DInterpTo(FVector2D(Heading), FVector2D(Local.X, Local.Y) / Now, Dt, 14.f).GetSafeNormal());
+	if (Now > 12)
+	{
+		const FVector2f Next = FMath::Lerp(Heading, FVector2f(Local.X, Local.Y) / Now, 1 - FMath::Exp(-14 * Dt)).GetSafeNormal();
+		if (!Next.IsZero()) Heading = Next;
+	}
 
 	const auto Add = [&Out](const FAusterityMove* Move, float Time, float Weight, EAusterityPart Part = EAusterityPart::Whole) {
 		if (Move && Weight > 0.002f) Out.Layers.Add({Move, Time, Weight, Part});
@@ -427,7 +434,7 @@ void UAusterityBody::Feet(float Dt, FAusterityPoseInput& Out)
 				Up = FVector3f(GetComponentQuat().UnrotateVector(Hit.ImpactNormal));
 			}
 			Ground[S] = FMath::FInterpTo(Ground[S], Goal, Dt, 14.f);
-			Slope[S] = FMath::VInterpTo(FVector(Slope[S]), FVector(Up), Dt, 12.f).GetSafeNormal() == FVector::ZeroVector ? FVector3f::UpVector : FVector3f(FMath::VInterpTo(FVector(Slope[S]), FVector(Up), Dt, 12.f).GetSafeNormal());
+			Slope[S] = FMath::Lerp(Slope[S], Up, 1 - FMath::Exp(-12 * Dt)).GetSafeNormal();
 		}
 	}
 	// A run flies over small bumps. The legs only reach for them at a walk.
