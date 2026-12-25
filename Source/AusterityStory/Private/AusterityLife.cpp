@@ -57,6 +57,7 @@ void UAusterityLife::OnWorldBeginPlay(UWorld& World)
 	for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open") }) Events->On(Name).AddUObject(this, &UAusterityLife::OnRequest);
 	Events->On(TEXT("player.detained")).AddUObject(this, &UAusterityLife::OnDetained);
 	Events->On(TEXT("photo.print")).AddUObject(this, &UAusterityLife::OnPrint);
+	for (const TCHAR* Name : { TEXT("metro.board"), TEXT("metro.arrive") }) Events->On(Name).AddUObject(this, &UAusterityLife::OnRails);
 	State()->OnPanelAction.AddUObject(this, &UAusterityLife::OnPanelAction);
 	Pocket.Purse = [this] { return State() ? State()->Money() : 0; };
 	Pocket.Pay = [this](int32 Delta, const FString& Reason) { State()->AddMoney(Delta, Reason); };
@@ -65,7 +66,7 @@ void UAusterityLife::OnWorldBeginPlay(UWorld& World)
 void UAusterityLife::Deinitialize()
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
-		for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open"), TEXT("player.detained"), TEXT("photo.print") }) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open"), TEXT("player.detained"), TEXT("photo.print"), TEXT("metro.board"), TEXT("metro.arrive") }) Events->On(Name).RemoveAll(this);
 	if (UAusterityState* Shared = State()) Shared->OnPanelAction.RemoveAll(this);
 	Super::Deinitialize();
 }
@@ -387,6 +388,12 @@ void UAusterityLife::OnPrint(const FAusterityEvent& Event)
 		Frame += 12;
 	}
 	if (const int32 Lei = Pocket.Photograph(Frame)) Toast(FString::Printf(TEXT("Fotoclub   /   +%d lei"), Lei));
+}
+
+/** The trains under the city belong to AusterityAway, which has taken the fare. The book only keeps the stations. */
+void UAusterityLife::OnRails(const FAusterityEvent& Event)
+{
+	if (Running != EMode::Off) Pocket.ReachMetro(FMath::RoundToInt32(Event.Value), false);
 }
 
 /** The campaign has its own arrests. On an outing the neighbours pay and the day goes on. */

@@ -62,7 +62,7 @@ The fires in `scene.json` burn as `AAusterityStreet` flames, smoke and a flicker
 
 | In the level | What |
 | --- | --- |
-| `solid_*`, `ground_*` | Buildings and ground. Collision is the picture itself, with a physical material per surface |
+| `solid_*`, `block_*`, `ground_*` | Buildings (32 m pieces in the middle of the city, 128 m beyond) and ground. Collision is the picture itself, with a physical material per surface |
 | `soft_*`, `paint_*`, `water_*` | Cables, cloth, glass, road paint and water. No collision |
 | `AusterityWeather` | Sun, moon, sky, fog, rain, exposure. `AAusterityWeather::Get(this)->SetPreset("night_rain", 20)`. Presets: `dry_day`, `wet_dusk`, `night_rain`, `blackout`, `mountain_after_rain`, `snow`. It writes `UAusterityState::Rain` and `Clock` |
 | `AusterityStreet` | Props, trees and lamps as instances. `Break(Id, Velocity)`, `IsBroken(Id)`. Vehicles that implement `IAusterityVehicle` break props on their own |

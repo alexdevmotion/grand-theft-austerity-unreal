@@ -32,6 +32,8 @@ public:
 
 	/** Somebody's car was taken by the player: they get out, shout and run. */
 	void Eject(const FTransform& Door, bool bOfficer, AActor* Body = nullptr);
+	/** A patrol on watch 14 m along the road, with its crew in the car. */
+	void Park(const Streets::Vec& Near, double Yaw, bool bVan);
 	/** Somebody is opening the door of a patrol car. */
 	void Yield(const AActor* Car, AActor* Taker);
 	/** A patrol car whose driver is on the pavement now. */

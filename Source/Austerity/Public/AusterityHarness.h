@@ -79,6 +79,8 @@ private:
 	TArray<FVector> Path;
 	double Along = 0;
 	double StuckFor = 0;
+	/** Seconds left of backing away from an obstacle. */
+	double Backing = 0;
 	/** Which key of a fight is down, and for how much longer. */
 	int32 Move = -1;
 	double MoveLeft = 0;

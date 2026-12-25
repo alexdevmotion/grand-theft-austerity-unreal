@@ -1,0 +1,24 @@
+{
+ "about": "A lost event can be tried again with E for eight seconds.",
+ "limit": 300,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "night:heist"}},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 40, "because": "the van is out"},
+  {"wait": 2},
+  {"walk": {"path": [[-640.7, -150]], "radius": 1.2}},
+  {"keys": ["F"]},
+  {"expect": {"vehicle": true, "style": 31}, "within": 12, "because": "Ilie drives the Ministry van"},
+  {"wait": 1},
+  {"keys": ["F"]},
+  {"expect": {"heard": {"name": "cue", "id": "fail", "times": 1}}, "within": 12, "because": "leaving the van loses it"},
+  {"wait": 0.5},
+  {"shot": "1-lost"},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 2}}, "within": 30, "because": "the van is back"},
+  {"wait": 1.5},
+  {"expect": {"vehicle": false, "stars_max": 0}, "within": 3, "because": "on foot beside it, with nobody after him"},
+  {"shot": "2-again"}
+ ]
+}

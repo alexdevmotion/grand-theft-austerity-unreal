@@ -55,6 +55,10 @@ public:
 	/** A loose ball. */
 	class UStaticMeshComponent* Roll(const FVector& At, float Size, const FLinearColor& Colour);
 	void Show(bool bVisible);
+
+private:
+	/** The engine's shapes and its picture material. The cooker only packs what a class refers to. */
+	UPROPERTY() TArray<TObjectPtr<UObject>> Packed;
 };
 
 /** A box on wheels that keeps the campaign playable before the vehicles area has landed. */

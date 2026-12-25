@@ -153,7 +153,12 @@ void UAusterityNight::Build()
 		const FName Id = Each.Id;
 		if (Id == TEXT("circuit")) continue;
 		AAusterityStoryPoint* Point = AAusterityStoryPoint::Spawn(GetWorld(), FName(TEXT("night:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 110),
-			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] { Begin(Id); });
+			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] {
+				// The key that asks for another go reaches this place too.
+				if (Life()->IsArriving()) return;
+				if (!Quick.IsNone() && Now < RetryUntil) OnUse();
+				else Begin(Id);
+			});
 		Point->Reach = Reaches[Id] * 100;
 		Point->Priority = 8;
 		Set.Add(Point);
@@ -354,7 +359,13 @@ void UAusterityNight::Finish(bool bWon, const FString& Why)
 		if (Story()->IsRunning()) Story()->SaveSoon();
 	}
 	if (!Quick.IsNone()) RetryUntil = Now + 8;
-	Toast(Done.Title + TEXT("   /   ") + Detail + (Quick.IsNone() ? TEXT("") : TEXT("   /   E to go again")), 8);
+	if (!Quick.IsNone()) Detail += TEXT("   /   {interact} to go again");
+	FAusterityEvent Verdict;
+	Verdict.Name = TEXT("verdict");
+	Verdict.Id = bWon ? TEXT("won") : TEXT("lost");
+	Verdict.Value = 8;
+	Verdict.Text = StoryJson::Text(StoryJson::Make({ { TEXT("case"), bWon ? TEXT("After dark   /   Complete") : TEXT("After dark   /   Try again") }, { TEXT("title"), Done.Title }, { TEXT("detail"), Detail } }));
+	UAusterityEvents::Send(this, Verdict);
 	Cue(bWon ? TEXT("win") : TEXT("fail"));
 }
 

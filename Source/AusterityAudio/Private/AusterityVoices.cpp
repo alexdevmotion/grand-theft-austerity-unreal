@@ -125,13 +125,16 @@ int32 FAusterityVoices::Play(const FAusterityPlay& What)
 		int32 Weakest = 0;
 		float Least = What.Priority + What.Level;
 		for (const auto& [Id, Other] : Voices)
-			if (!Other.bLoop && Other.What.Priority + Other.Level < Least)
-			{
-				Least = Other.What.Priority + Other.Level;
-				Weakest = Id;
-			}
+		{
+			const float Worth = Other.Ending >= 0 ? -1 : Other.What.Priority + Other.Level;
+			if (Other.bLoop || Worth >= Least) continue;
+			Least = Worth;
+			Weakest = Id;
+		}
 		if (!Weakest) return 0;
-		Stop(Weakest, 0.02f);
+		// Out of the list at once, or a hundred blows in one frame would all find it full of voices on their way out.
+		if (UAudioComponent* Old = Voices[Weakest].Sound.Get()) Old->FadeOut(0.02f, 0);
+		Voices.Remove(Weakest);
 	}
 	Counts.FindOrAdd(What.Cue)++;
 	const int32 Id = Next++;
