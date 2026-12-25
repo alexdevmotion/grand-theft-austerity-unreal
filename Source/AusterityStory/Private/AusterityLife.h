@@ -229,6 +229,7 @@ private:
 	void OnCancelKey();
 	void OnRadioKey();
 	void OnUseKey();
+	void ShowCard();
 	void BindKeys();
 	bool bKeysBound = false;
 

@@ -282,7 +282,13 @@ void UAusterityLife::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	TellGarage();
-	if (Running == EMode::Off || Arrival.Tick(this, Seconds)) return;
+	if (Running == EMode::Off)
+	{
+		// Jobs and night events are open in the city from the title's garage too.
+		if (!Story()->IsRunning() && !Story()->IsArriving()) ShowCard();
+		return;
+	}
+	if (Arrival.Tick(this, Seconds)) return;
 	if (!bKeysBound) BindKeys();
 	// Each second on the street is a minute on the household clocks. The programme waits while nobody watches it.
 	if (!State()->HasPanel() || CurrentPage == TEXT("broadcast") || CurrentPage == TEXT("wireless"))
@@ -349,18 +355,25 @@ void UAusterityLife::Tick(float Seconds)
 	const bool bCalm = State()->Stars() == 0 && !State()->HasPanel();
 	if (Running == EMode::Outing && bCalm && (SavedRevision != Pocket.Revision || SaveWait <= 0)) SaveOuting();
 	// Without a campaign the card on the HUD is this one, after a quick job too.
-	if (Running == EMode::Outing || !Story()->IsRunning())
-	{
-		TOptional<FAusterityObjective> Next = Errand();
-		if (!Next) Next.Emplace();
-		const FAusterityObjective& Shown = State()->Objective();
-		if (Shown.Id != Next->Id || Shown.Title != Next->Title || Shown.Hint != Next->Hint || Shown.Act != Next->Act || !Shown.Marker.Equals(Next->Marker, 50)) State()->SetObjective(*Next);
-	}
+	if (Running == EMode::Outing || !Story()->IsRunning()) ShowCard();
 	else if (bCalm && SavedRevision != Pocket.Revision)
 	{
 		SavedRevision = Pocket.Revision;
 		if (Story()) Story()->SaveSoon();
 	}
+}
+
+void UAusterityLife::ShowCard()
+{
+	TOptional<FAusterityObjective> Next = Errand();
+	const FAusterityObjective& Shown = State()->Objective();
+	if (!Next)
+	{
+		// The test course writes a card of its own.
+		if (Running == EMode::Off && Shown.Id != TEXT("plan") && Shown.Id != TEXT("night")) return;
+		Next.Emplace();
+	}
+	if (Shown.Id != Next->Id || Shown.Title != Next->Title || Shown.Hint != Next->Hint || Shown.Act != Next->Act || !Shown.Marker.Equals(Next->Marker, 50)) State()->SetObjective(*Next);
 }
 
 void UAusterityLife::BindKeys()

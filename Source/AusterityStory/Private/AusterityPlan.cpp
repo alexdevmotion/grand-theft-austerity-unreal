@@ -245,7 +245,8 @@ void UAusterityPlan::Build()
 	{
 		const FName Id = Each.Id;
 		Point(FName(TEXT("job:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 105), Each.bCar ? 300 : 255, Each.bCar ? 5 : 25,
-			[this, Id] { return FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { if (!Life()->IsArriving()) Begin(Id); });
+			// The two desks are games of București '89, which is asleep when the title's garage opens the city.
+			[this, Id] { return !Job(Id)->bCar && Life()->Mode() == UAusterityLife::EMode::Off ? FString() : FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { if (!Life()->IsArriving()) Begin(Id); });
 	}
 	for (const FTape& Each : Tapes)
 	{
