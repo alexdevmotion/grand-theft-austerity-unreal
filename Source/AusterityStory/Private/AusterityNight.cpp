@@ -135,6 +135,7 @@ bool UAusterityNight::QuickStart(FName Id)
 	Story()->Stop();
 	if (Lent.IsValid()) Lent->Destroy();
 	Quick = Id;
+	RetryUntil = 0;
 	Life()->Visit(At->Hero, At->Car, At->Style, At->bDriving, [this, Id](AActor* Vehicle) {
 		Lent = Vehicle;
 		Track(Id);

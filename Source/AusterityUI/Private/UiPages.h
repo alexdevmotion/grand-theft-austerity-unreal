@@ -13,6 +13,8 @@ namespace UiPages
 	TSharedRef<FUiScreen> Title();
 	/** `lifeMenu`, `nightMenu`, `streetJobs` or `garage`. */
 	TSharedRef<FUiScreen> Chooser(FName Kind);
+	/** The garage, to pick a car for a street job. */
+	TSharedRef<FUiScreen> CarFor(FName Job, const FString& Title, int32 Suggested);
 	TSharedRef<FUiScreen> Pause();
 	/** `bInGame` returns to the pause menu. */
 	TSharedRef<FUiScreen> Settings(FName Tab = NAME_None);

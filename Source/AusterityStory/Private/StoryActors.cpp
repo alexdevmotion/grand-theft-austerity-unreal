@@ -242,10 +242,45 @@ AActor* StoryActors::SpawnCar(UWorld* World, int32 Style, const FTransform& At, 
 	});
 }
 
+/**
+ * Whose face and clothes somebody has who is not in the cast himself. Without a word from here the crowd deals them out by name,
+ * and the mechanic turns up as a nurse.
+ */
+static FName Double(FName Person)
+{
+	static const TMap<FName, FName> Doubles = [] {
+		static const TPair<const TCHAR*, const TCHAR*> List[] = {
+			{ TEXT("fanica"), TEXT("worker") }, { TEXT("costel"), TEXT("commuter") },
+			// After the ending: the laundry, the queue at the tap, the door of the neighbour with hot water, the stairs.
+			{ TEXT("after412"), TEXT("ana") }, { TEXT("after418"), TEXT("anton") }, { TEXT("after421"), TEXT("ema") }, { TEXT("after433"), TEXT("commuter") },
+			{ TEXT("after441"), TEXT("vera") }, { TEXT("after447"), TEXT("doru") }, { TEXT("after452"), TEXT("worker") }, { TEXT("after455"), TEXT("ana") },
+			{ TEXT("after463"), TEXT("mioara") }, { TEXT("after471"), TEXT("anton") }, { TEXT("after476"), TEXT("mioara") }, { TEXT("after484"), TEXT("veta") },
+			{ TEXT("after489"), TEXT("commuter") },
+			// 1989.
+			{ TEXT("Tanti Mioara"), TEXT("mioara") }, { TEXT("Tanti Veta"), TEXT("veta") }, { TEXT("Tanti Floarea"), TEXT("veta") }, { TEXT("Tanti Leana"), TEXT("mioara") },
+			{ TEXT("Bunica Ana"), TEXT("mioara") }, { TEXT("Viorica"), TEXT("mioara") }, { TEXT("Nae"), TEXT("anton") }, { TEXT("Nea Petre"), TEXT("anton") },
+			{ TEXT("Gavrilă"), TEXT("anton") }, { TEXT("Aurel"), TEXT("anton") }, { TEXT("Maistrul Sandu"), TEXT("worker") }, { TEXT("Nelu"), TEXT("worker") },
+			{ TEXT("Dan"), TEXT("worker") }, { TEXT("Radu"), TEXT("worker") }, { TEXT("Mircea"), TEXT("doru") }, { TEXT("Liviu"), TEXT("doru") }, { TEXT("Emil"), TEXT("worker") },
+			{ TEXT("Toma"), TEXT("worker") }, { TEXT("Mitu"), TEXT("worker") }, { TEXT("Dumitru"), TEXT("worker") }, { TEXT("Petre din Arefu"), TEXT("worker") },
+			{ TEXT("Cezar"), TEXT("doru") }, { TEXT("Vasile"), TEXT("doru") }, { TEXT("Tipograful Marin"), TEXT("anton") }, { TEXT("Gelu"), TEXT("commuter") },
+			{ TEXT("Cătălin"), TEXT("commuter") }, { TEXT("Romică"), TEXT("commuter") }, { TEXT("Sergiu"), TEXT("commuter") }, { TEXT("Tudor de la Brașov"), TEXT("commuter") },
+			{ TEXT("Doina"), TEXT("ana") }, { TEXT("Rodica"), TEXT("vera") }, { TEXT("Irina"), TEXT("ana") }, { TEXT("Livia"), TEXT("ema") }, { TEXT("Cristina"), TEXT("vera") },
+			{ TEXT("Paula"), TEXT("vera") }, { TEXT("Geta"), TEXT("ana") }, { TEXT("Carmen"), TEXT("ana") }, { TEXT("Sanda"), TEXT("ana") }, { TEXT("Ileana"), TEXT("ana") },
+			{ TEXT("Lenuța"), TEXT("ema") }, { TEXT("Vali"), TEXT("ema") }, { TEXT("Cora"), TEXT("ana") }, { TEXT("Nina"), TEXT("vera") }, { TEXT("Larisa"), TEXT("ana") },
+			{ TEXT("Nadia"), TEXT("ana") }, { TEXT("Silvia"), TEXT("ana") }, { TEXT("Corina"), TEXT("ana") }, { TEXT("Lidia"), TEXT("vera") }, { TEXT("Emilia de la Râmnic"), TEXT("ema") },
+			{ TEXT("Ina"), TEXT("ema") },
+		};
+		TMap<FName, FName> Out;
+		for (const auto& [Who, Looks] : List) Out.Add(Who, Looks);
+		return Out;
+	}();
+	return Doubles.FindRef(Person, Person);
+}
+
 AActor* StoryActors::SpawnPerson(UWorld* World, FName Person, const FTransform& At, const FString& Outfit, int32 Seed, const FString& Task)
 {
 	return SpawnFrom(World, TEXT("/Script/AusterityPeople.AusterityPerson"), AAusterityStandInPerson::StaticClass(), At, [&](AActor* Body) {
-		if (FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Person);
+		if (FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Double(Person));
 		else UE_LOG(LogAusterity, Error, TEXT("%s has no Person"), *Body->GetClass()->GetName());
 		Fill(Body, TEXT("Outfit"), Outfit);
 		Fill(Body, TEXT("Seed"), FString::FromInt(Seed));

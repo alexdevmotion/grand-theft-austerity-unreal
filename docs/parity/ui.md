@@ -12,12 +12,12 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
 | Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | playable | Scripts `interface` on foot and `garage-drives` at the wheel. Gallery `hud3`, `hud4` |
 | Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. |
-| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | `/Game/UI/Workshop/M_Tape`, Y after the tapes job |
+| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | Test `Austerity.UI.Camcorder`: Y after the tapes job. Script `hud` takes its picture. `/Game/UI/Workshop/M_Tape` |
 | Floor plan of the dispatch office on the mini-map | `src/cartography.ts` | partial | Gallery `hud5` |
 | Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |
 | Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
 | Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | playable | Script `interface`. Gallery `title`, `ask`, `credits` |
-| Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | playable | Script `interface` opens the night chooser with the keyboard, `Austerity.UI.Reach` walks all three. They open `?Start=outing\|night\|job` with `?Outing=<id>`. Gallery `outings`, `night`, `jobs` |
+| Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | playable | Script `interface` opens the night chooser with the keyboard, `Austerity.UI.Reach` walks all three. They open `?Start=outing\|night\|job` with `?Outing=<id>`. Best times and recovered annexes come from the Profile. G picks another car for a job, `?Style=<n>`. Gallery `outings`, `night`, `jobs` |
 | Garage: Atelier 06 with the real car on the turntable, door, damage, fast cars and classics, logbook notes | `src/garage.ts`, `src/render/depot.ts` | playable | Script `interface`. Opens `?Start=garage` with `?Style` and `?Mode` |
 | Achievements cabinet | `src/achievements` | partial | `Austerity.UI.Reach` finds all 48. Reads Profile `medals`. Gallery `medals` |
 | Canal 0 opening and the news after the valves | `src/arrival.ts` | playable | Script `opening`: card, ident, wall of sets, Cotroceni, walking. The news after the valves has only been seen in the gallery. Gallery `opening0` to `opening7`, `news` |
