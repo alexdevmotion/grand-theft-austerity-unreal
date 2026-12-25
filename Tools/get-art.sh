@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fetch the large files of this commit: from the release archive if it has them, the rest from Git LFS.
-#   ART_URL=<url or folder>   take the archive from somewhere else
+#   ART_URL=<folder or .tar>   take the archive from somewhere else, on disk or on the web
 #   ART_URL=lfs               use only Git LFS
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,8 +12,9 @@ key() { git lfs ls-files -l | cut -d' ' -f1 | sort -u | shasum | cut -c1-12; }
 
 need=$(absent | wc -l | tr -d ' ')
 if [ "$need" != 0 ] && [ "${ART_URL:-}" != lfs ]; then
-  url=${ART_URL:-https://github.com/alexdevmotion/grand-theft-austerity-unreal/releases/download/art-$(key)}/art.tar
-  [ -f "$url" ] && url="file://$(cd "$(dirname "$url")" && pwd)/art.tar"
+  url=${ART_URL:-https://github.com/alexdevmotion/grand-theft-austerity-unreal/releases/download/art-$(key)}
+  case $url in *.tar) ;; *) url=$url/art.tar ;; esac
+  [ -f "$url" ] && url="file://$(cd "$(dirname "$url")" && pwd)/${url##*/}"
   echo "$need large files are missing, looking at $url"
   mkdir -p "$store"
   # Every file is named after its SHA-256, which is checked below.
