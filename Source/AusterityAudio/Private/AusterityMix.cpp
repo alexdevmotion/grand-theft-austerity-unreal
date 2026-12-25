@@ -1,33 +1,46 @@
 #include "AusterityMix.h"
 
 #include "AudioDevice.h"
+#include "AusterityData.h"
 #include "AusterityLog.h"
 #include "Engine/GameInstance.h"
+#include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "Sound/SoundSubmix.h"
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
 #include "SubmixEffects/AudioMixerSubmixEffectReverb.h"
 
+static TSharedPtr<FJsonObject> MixFile()
+{
+	static const TSharedPtr<FJsonObject> File = AusterityData::Load(TEXT("audio/mix.json"));
+	return File;
+}
+
+static float MixNumber(const TSharedPtr<FJsonObject>& Row, const TCHAR* Name, float Fallback = 0)
+{
+	double Value = Fallback;
+	if (Row) Row->TryGetNumberField(Name, Value);
+	return float(Value);
+}
+
 FAusterityRoom FAusterityRoom::Preset(FName Kind)
 {
 	FAusterityRoom R;
+	const TSharedPtr<FJsonObject>*Rooms = nullptr, *Row = nullptr;
+	if (!MixFile() || !MixFile()->TryGetObjectField(TEXT("rooms"), Rooms)) return R;
+	if (!(*Rooms)->TryGetObjectField(Kind.ToString(), Row))
+	{
+		Kind = TEXT("outdoor");
+		if (!(*Rooms)->TryGetObjectField(Kind.ToString(), Row)) return R;
+	}
 	R.Kind = Kind;
-	auto Set = [&R](float Decay, float Bright, float WallDelay, float Wall, float LateDelay, float Late, float Send) {
-		R.Decay = Decay; R.Bright = Bright; R.WallDelay = WallDelay; R.Wall = Wall; R.LateDelay = LateDelay; R.Late = Late; R.Send = Send;
-	};
-	//                                            decay bright  wall         late        send
-	if (Kind == TEXT("street")) Set(1.5f, 0.55f, 0.048f, 0.34f, 0.055f, 0.5f, 0.15f);
-	else if (Kind == TEXT("stairwell")) Set(2.1f, 0.74f, 0.011f, 0.5f, 0.016f, 1.0f, 0.42f);
-	// Scara B. Down here the riser is a boiler-room boom, on the second landing a tiled slap, by the third a tin roof ringing.
-	else if (Kind == TEXT("floor1")) Set(2.7f, 0.31f, 0.021f, 0.44f, 0.034f, 1.15f, 0.47f);
-	else if (Kind == TEXT("floor2")) Set(1.25f, 0.93f, 0.007f, 0.8f, 0.009f, 0.72f, 0.38f);
-	else if (Kind == TEXT("floor3")) Set(3.5f, 0.86f, 0.014f, 0.3f, 0.026f, 1.05f, 0.44f);
-	else if (Kind == TEXT("room")) Set(0.46f, 0.5f, 0.006f, 0.4f, 0.008f, 0.5f, 0.24f);
-	else if (Kind == TEXT("hall")) Set(2.3f, 0.6f, 0.027f, 0.32f, 0.036f, 0.95f, 0.33f);
-	else if (Kind == TEXT("metro")) Set(3.0f, 0.55f, 0.031f, 0.42f, 0.042f, 1.0f, 0.36f);
-	else if (Kind == TEXT("tunnel")) Set(3.6f, 0.62f, 0.016f, 0.62f, 0.024f, 1.2f, 0.46f);
-	else if (Kind == TEXT("car")) Set(0.16f, 0.4f, 0.003f, 0.3f, 0.004f, 0.3f, 0.08f);
-	else { R.Kind = TEXT("outdoor"); Set(1.0f, 0.4f, 0.09f, 0.16f, 0.1f, 0.3f, 0.07f); }
+	R.Decay = MixNumber(*Row, TEXT("decay"), R.Decay);
+	R.Bright = MixNumber(*Row, TEXT("bright"), R.Bright);
+	R.WallDelay = MixNumber(*Row, TEXT("wallDelay"), R.WallDelay);
+	R.Wall = MixNumber(*Row, TEXT("wall"), R.Wall);
+	R.LateDelay = MixNumber(*Row, TEXT("lateDelay"), R.LateDelay);
+	R.Late = MixNumber(*Row, TEXT("late"), R.Late);
+	R.Send = MixNumber(*Row, TEXT("send"), R.Send);
 	return R;
 }
 
@@ -59,15 +72,20 @@ UAusterityMix* UAusterityMix::Get(const UObject* WorldContext)
 void UAusterityMix::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	// Measured with Tools/audio/proof.sh: speech near -18 LUFS and a Dacia at full throttle about the same until somebody speaks.
-	const float Levels[Count] = { 1, 0.38f, 0.46f, 0.76f, 0.34f, 0.5f };
+	const TCHAR* Names[Count] = { TEXT("Voices"), TEXT("Music"), TEXT("Radio"), TEXT("Effects"), TEXT("Engines"), TEXT("Ambience") };
+	auto Part = [](const TCHAR* Name) {
+		const TSharedPtr<FJsonObject>* Row = nullptr;
+		return MixFile() && MixFile()->TryGetObjectField(Name, Row) ? *Row : TSharedPtr<FJsonObject>();
+	};
+	GainDb = MixNumber(MixFile(), TEXT("gainDb"), 10);
+	const TSharedPtr<FJsonObject> Trims = Part(TEXT("trims")), Depths = Part(TEXT("duckDepth")), Squeeze = Part(TEXT("compressor")), Ceiling = Part(TEXT("limiter"));
 	for (int32 I = 0; I < Count; I++)
 	{
-		Trim[I] = Levels[I];
+		Trim[I] = MixNumber(Trims, *FString(Names[I]).ToLower(), 0.5f);
+		Depth[I] = MixNumber(Depths, *FString(Names[I]).ToLower(), 1);
 		Slider[I] = Dip[I] = 1;
 		Sent[I] = -1;
 	}
-	const TCHAR* Names[Count] = { TEXT("Voices"), TEXT("Music"), TEXT("Radio"), TEXT("Effects"), TEXT("Engines"), TEXT("Ambience") };
 	auto Make = [this](const FString& Name) {
 		return NewObject<USoundSubmix>(this, FName(TEXT("Austerity") + Name), RF_Transient);
 	};
@@ -77,28 +95,28 @@ void UAusterityMix::Initialize(FSubsystemCollectionBase& Collection)
 
 	// A submix cannot amplify, and the engine keeps 6 dB of headroom on a Mac. Both come back here.
 	// Then a gentle compressor for the wall of sound at five stars, then a ceiling nothing passes.
-	auto Dynamics = [this](ESubmixEffectDynamicsProcessorType Type, float Threshold, float Ratio, float Knee, float Attack, float Release, float Before, float After) {
+	auto Dynamics = [this](ESubmixEffectDynamicsProcessorType Type, const TSharedPtr<FJsonObject>& Row, float Before) {
 		USubmixEffectDynamicsProcessorPreset* Preset = NewObject<USubmixEffectDynamicsProcessorPreset>(this, NAME_None, RF_Transient);
 		FSubmixEffectDynamicsProcessorSettings S;
 		S.DynamicsProcessorType = Type;
 		S.PeakMode = Type == ESubmixEffectDynamicsProcessorType::Limiter ? ESubmixEffectDynamicsPeakMode::Peak : ESubmixEffectDynamicsPeakMode::RootMeanSquared;
 		S.LinkMode = ESubmixEffectDynamicsChannelLinkMode::Peak;
-		S.ThresholdDb = Threshold;
-		S.Ratio = Ratio;
-		S.KneeBandwidthDb = Knee;
+		S.ThresholdDb = MixNumber(Row, TEXT("threshold"), -3);
+		S.Ratio = MixNumber(Row, TEXT("ratio"), 3);
+		S.KneeBandwidthDb = MixNumber(Row, TEXT("knee"));
 		S.LookAheadMsec = 3;
-		S.AttackTimeMsec = Attack;
-		S.ReleaseTimeMsec = Release;
+		S.AttackTimeMsec = MixNumber(Row, TEXT("attack"), 1);
+		S.ReleaseTimeMsec = MixNumber(Row, TEXT("release"), 90);
 		S.InputGainDb = Before;
-		S.OutputGainDb = After;
+		S.OutputGainDb = MixNumber(Row, TEXT("after"));
 		// The effect starts from the property, and a later SetSettings changes it.
 		Preset->Settings = S;
 		Preset->SetSettings(S);
 		Presets.Add(Preset);
 		return Preset;
 	};
-	Out->SubmixEffectChain.Add(Dynamics(ESubmixEffectDynamicsProcessorType::Compressor, -15, 2.6f, 9, 6, 180, GainDb, 1));
-	Out->SubmixEffectChain.Add(Dynamics(ESubmixEffectDynamicsProcessorType::Limiter, -1.5f, 20, 0, 1, 90, 0, 0));
+	Out->SubmixEffectChain.Add(Dynamics(ESubmixEffectDynamicsProcessorType::Compressor, Squeeze, GainDb));
+	Out->SubmixEffectChain.Add(Dynamics(ESubmixEffectDynamicsProcessorType::Limiter, Ceiling, 0));
 	ReverbPreset = NewObject<USubmixEffectReverbPreset>(this, NAME_None, RF_Transient);
 	Presets.Add(ReverbPreset);
 	ReverbReturn->SubmixEffectChain.Add(ReverbPreset);
@@ -190,7 +208,7 @@ void UAusterityMix::Tick(UWorld& World, float Dt)
 		const EAusterityBus Which = static_cast<EAusterityBus>(I);
 		const bool bSpeech = Which == EAusterityBus::Voices;
 		const bool bMusic = Which == EAusterityBus::Music || Which == EAusterityBus::Radio;
-		const float Goal = bSpeech || !bDucked ? 1 : bMusic ? DuckMusic : DuckStreet;
+		const float Goal = bSpeech || !bDucked ? 1 : FMath::Pow(bMusic ? DuckMusic : DuckStreet, Depth[I]);
 		Dip[I] += (Goal - Dip[I]) * (1 - FMath::Exp(-Dt / (Goal < Dip[I] ? DuckAttack : 0.31f)));
 		const float Level = Trim[I] * Slider[I] * Dip[I] * (bSpeech ? 1 : HushNow);
 		if (FMath::Abs(Level - Sent[I]) < 0.004f * FMath::Max(0.1f, Sent[I]) && !(Level == 0 && Sent[I] != 0)) continue;

@@ -1,0 +1,22 @@
+{
+ "about": "Take a patrol car from its crew with the keyboard, sound its siren and be wanted for it.",
+ "limit": 240,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"teleport": {"x": -262, "y": 0, "z": 150}},
+  {"wait": 14},
+  {"teleport": {"beside": "Militia"}},
+  {"wait": 0.5},
+  {"shot": "before"},
+  {"keys": ["F"]},
+  {"wait": 1.4},
+  {"shot": "haul"},
+  {"expect": {"vehicle": true, "style": 8}, "within": 12, "because": "Ilie is at the wheel of the patrol car"},
+  {"expect": {"heard": {"name": "vehicle.driver_out", "id": "militia", "times": 1}, "stars_min": 1}, "within": 2, "because": "the officer stands in the road and reports it"},
+  {"press": ["W"]},
+  {"expect": {"speed_min": 20, "engine": true}, "within": 8, "because": "the patrol car drives"},
+  {"release": ["W"]},
+  {"shot": "driving"},
+  {"expect": {"actors": {"class": "AusterityCar", "min": 2, "radius": 160}, "stars_min": 1}, "within": 20, "because": "the others come after it"}
+ ]
+}

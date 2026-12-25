@@ -9,9 +9,11 @@ class AAusterityPlayer;
 
 /**
  * A lit floor with boxes, stairs and people, for looking at them without the city. Runs only with
- * -PeopleStage=<lineup|faces|moves|player|fight|all> and writes pictures to Saved/People, then quits:
+ * -PeopleStage=<lineup|faces|moves|player|fight|car|all> and writes pictures to Saved/People, then quits:
  *
  *     Tools/ue game /Engine/Maps/Entry -PeopleStage=lineup -ResX=1600 -ResY=900 -windowed -RenderOffscreen
+ *
+ * On /Game/Maps/Romania the scene is town: the crowd in the real streets, with frame times.
  */
 UCLASS()
 class UPeopleStage : public UTickableWorldSubsystem
@@ -32,9 +34,9 @@ private:
 		FString Picture;
 	};
 	TArray<FStep> Steps;
-	int32 At = -1;
-	float Left = 2.5f, Clock = 0, Slowest = 0;
-	int32 Frames = 0, Fails = 0;
+	int32 Step = -1;
+	float Left = 2.5f;
+	int32 Fails = 0;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Set;
 	UPROPERTY() TObjectPtr<AActor> Lens;
 	bool bLens = true;
@@ -52,4 +54,10 @@ private:
 	void Moves();
 	void OnFoot();
 	void Brawl();
+	void Wheels();
+	void Town();
+	AActor* Car(int32 Style, const FVector& At, float Yaw);
+	/** Frame times while Measuring, in ms. */
+	TArray<float> Times;
+	bool bMeasure = false;
 };

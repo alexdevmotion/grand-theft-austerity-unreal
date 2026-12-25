@@ -47,7 +47,7 @@ class AAusterityAudioProof : public AActor
 
 public:
 	AAusterityAudioProof();
-	/** Starts the takes named with -AudioProof=mix+drive. */
+	/** Starts the takes named with -AudioProof=mix+drive. `listen` stages nothing and records the game as it is played. */
 	static void Begin(UWorld& World);
 	virtual void Tick(float Dt) override;
 
@@ -71,6 +71,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AAusterityAudioProofCar>> Cars;
 	UPROPERTY() TObjectPtr<AAusterityAudioProofCar> Mine;
 
+	bool IsListening() const { return Take == TEXT("listen"); }
 	void At(float Seconds, const TCHAR* Name, TFunction<void()> Do);
 	void Write();
 	void Start();

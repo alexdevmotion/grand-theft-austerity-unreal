@@ -1867,6 +1867,139 @@
   "z": -387.877,
   "yaw": -0.3756
  },
+ "plates": {
+  "standard": {
+   "0": "B 130 APA",
+   "1": "B 82 WEB",
+   "2": "B 42 DFC",
+   "3": "IL 51 ARP",
+   "4": "B 15 DNV",
+   "5": "IF 88 ARO",
+   "6": "B 01 INA",
+   "7": "B 107 PAC",
+   "8": "B 64 NBR",
+   "9": "B 82 CTB",
+   "10": "B 71 PAN",
+   "11": "TM 50 AER",
+   "12": "B 60 DDR",
+   "13": "B 06 DOS",
+   "14": "1-B-1",
+   "15": "IF 44 LEM",
+   "16": "AG 89 UAP",
+   "17": "B 05 CAE",
+   "18": "B 05 RPR",
+   "19": "B 500 PCR",
+   "20": "B 30 SRL",
+   "21": "B 930 CAP",
+   "22": "1-AG-1968",
+   "23": "31-B-0642",
+   "24": "1-AG-104",
+   "25": "2-B-126",
+   "26": "1-BV-353",
+   "27": "2-IF-412",
+   "28": "2-B-0120",
+   "29": "1-B-8588",
+   "30": "1-AG-2323",
+   "31": "MAI 0719"
+  },
+  "outing": {
+   "0": "1-B-8130",
+   "1": "2-B-6382",
+   "2": "2-DJ-6242",
+   "6": "31-B-7301",
+   "8": "3-B-4864",
+   "9": "21-B-1482",
+   "10": "21-B-8571",
+   "11": "1-TM-4950",
+   "12": "3-B-3760",
+   "15": "9-B-15444",
+   "16": "1-AG-3789",
+   "31": "31-B-0719"
+  },
+  "editions": {
+   "prize": "1-B-2436",
+   "cruiser": "4-B-4712",
+   "van": "MAI 0719"
+  }
+ },
+ "sunday": {
+  "village": {
+   "x": 313,
+   "z": 988.16,
+   "yaw": 4.7124
+  },
+  "press": {
+   "x": -11,
+   "z": -988.16,
+   "yaw": 1.5708
+  }
+ },
+ "windows": [
+  {
+   "x": -283.3,
+   "z": 246.24,
+   "yaw": 0,
+   "prompts": [
+    "Take a number",
+    "Read your ticket",
+    "Submit the file",
+    "Request a duplicate"
+   ]
+  },
+  {
+   "x": -220.14,
+   "z": -56.61,
+   "yaw": 0,
+   "prompts": [
+    "Check the price of bananas",
+    "Get a dosar cu șină",
+    "Check the receipt",
+    "Ask about the bananas"
+   ]
+  }
+ ],
+ "papers": {
+  "ticket": {
+   "office": "GHIȘEUL UNIC  •  S6",
+   "id": "A 090",
+   "name": "BON DE ORDINE",
+   "copy": "Pentru a dovedi că existați, vă rugăm să vă prezentați personal.",
+   "stamp": "LIPSĂ DOSAR",
+   "english": "To prove that you exist, please attend in person."
+  },
+  "invoice": {
+   "office": "APROZAR  •  VICTORIEI",
+   "id": "0,00 lei",
+   "name": "DOSAR CU ȘINĂ  ×  1",
+   "copy": "Se dă câte unul de persoană. Șina se aduce de acasă.",
+   "stamp": "CONFORM",
+   "english": "One per person. Bring your own binding strip."
+  },
+  "certificate": {
+   "office": "GHIȘEUL UNIC  •  S6",
+   "id": "EXISTĂ",
+   "name": "ILIE BOLOJĂNESCU",
+   "copy": "Se adeverește că titularul a fost văzut personal. De două ori.",
+   "stamp": "APROBAT",
+   "english": "We certify that the holder has been seen in person. Twice."
+  },
+  "bananas": {
+   "office": "APROZAR  •  VICTORIEI",
+   "id": "BANANE",
+   "name": "STOC SCRIPTIC  •  1 KG",
+   "copy": "Bananele sunt pe drum. Persoanele care le așteaptă din 1986 au prioritate.",
+   "stamp": "EPUIZAT",
+   "english": "The bananas are on their way. Priority goes to those waiting since 1986."
+  },
+  "duplicate": {
+   "office": "GHIȘEUL UNIC  •  S6",
+   "id": "COPIE",
+   "name": "CERERE DE DUPLICAT",
+   "copy": "În caz de pierdere, prezentați în original documentul pierdut.",
+   "stamp": "RESPINS",
+   "english": "In case of loss, please present the original of the lost document."
+  }
+ },
  "venues": [
   {
    "id": "fight",
