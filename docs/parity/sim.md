@@ -28,4 +28,16 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Motorcade, sound check with its 15 lamps, outer circuit | `src/night/{club,gallery}.ts` | verified in library, step for step against the original. Hits on the lamps are for the engine | `jobs.c`, `original/jobs.mjs` |
 | Mountain rally: four courses, time controls, wrong way, penalty, medals, 34 pace notes | `src/carpati/{rally,notes}.ts` | verified in library, step for step against the original. Same time to 0.02 s at 30, 60 and 120 fps | `jobs.c`, `original/jobs.mjs` |
 | Concert on the tambal: 60 notes, windows, streak, prize | `src/life/concert.ts`, `concert-score.json` | verified in library, tap for tap against the original | `jobs.c`, `original/jobs.mjs` |
-| Garden chess, beach games, cable car, bears, hunting, on-foot movement | `src/life`, `src/litoral`, `src/carpati` | missing | |
+| Beach volleyball: serve, dig, set, spike, the rival pair, sets | `src/litoral/volleyball.ts` | verified in library, step for step against the original over whole matches | `beach.c`, `original/beach.mjs` |
+| Disco Ring: choreography, windows, streak | `src/litoral/ring.ts` | verified in library, step for step against the original | `beach.c`, `original/beach.mjs` |
+| Swimming and rowing: strokes, buoys, trials, the deep edge | `src/litoral/{aquatics,waters}.ts` | verified in library, step for step against the original | `beach.c`, `original/beach.mjs` |
+| Garden chess: legal moves, seven studies, hints | `src/litoral/chess.ts` | verified in library, move for move against the original | `beach.c`, `original/beach.mjs` |
+| Relay desk on the mountain | `src/carpati/panou.ts` | verified in library, step for step against the original | `beach.c`, `original/beach.mjs` |
+| Bears: the pack, warnings, charges, swipes, spray, bow, safe areas | `src/carpati/bears.ts` | verified in library, state for state against the original | `bears.c`, `original/bears.mjs` |
+| Trip book: pass, room 208, dedications, cable car, cheese, stamps, postcards | `src/litoral/{holiday,aquatics}.ts`, `src/carpati/{desks,mountain}.ts` | verified in library by its numbers, not against a recording | `bears.c` |
+| Accidents and knock-downs | `src/simulation.ts`, `src/streets/fall.ts` | verified in library against the original | `city.c`, `original/city.mjs` |
+| Personal papers, midnight circuit, repairs | `src/paperwork.ts`, `src/simulation.ts` | verified in library. Circuit and repair times agree to 0.05 s at 30, 60 and 120 fps | `city.c`, `original/city.mjs` |
+| Metro trains: timetable, position, doors. Sea swell | `src/metro/line.ts`, `src/litoral/waters.ts` | verified in library against the original | `city.c`, `original/city.mjs` |
+| 48 achievements and the order they are earned in | `src/achievements/profile.ts` | verified in library over 2400 looks at 40 ledgers | `city.c`, `original/city.mjs` |
+| Movement on foot | `src/action.ts` | not in this library. The people area owns it | |
+| Way home from the coast | `src/litoral` | missing | |

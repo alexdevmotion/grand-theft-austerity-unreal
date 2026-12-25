@@ -49,7 +49,7 @@ void AAusterityStreetFigure::BeginPlay()
 	static const TCHAR* const Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
 	static const TCHAR* const Ball = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	static const TCHAR* const Tube = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
-	const bool bUniform = Person == TEXT("militia");
+	const bool bUniform = Person == TEXT("militian");
 	const FLinearColor Cloth = bUniform ? FLinearColor(0.035f, 0.055f, 0.12f) : FLinearColor(0.16f, 0.12f, 0.08f);
 	const FLinearColor Skin(0.6f, 0.38f, 0.27f), White(0.8f, 0.8f, 0.78f), Black(0.01f, 0.01f, 0.012f);
 	Part(Body, Tube, FVector(0, 0, 118), FVector(27, 40, 60), Cloth);
@@ -80,16 +80,45 @@ void AAusterityStreetFigure::Stand(const FVector& Feet, float Yaw, const FVector
 void AAusterityStreetFigure::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Ride.Get());
+	FAusterityBoardingPose Pose;
+	if (Car && Car->BoardingPose(this, Pose))
+	{
+		if (Pose.Phase == EAusterityBoarding::Stopping || Pose.Phase == EAusterityBoarding::Walking)
+		{
+			const FVector To = Pose.Goal - GetActorLocation();
+			Velocity = Pose.Phase == EAusterityBoarding::Walking ? To.GetSafeNormal2D() * FMath::Min(Pose.Pace, To.Size2D() / FMath::Max(Dt, 0.001f)) : FVector::ZeroVector;
+			SetActorLocation(GetActorLocation() + Velocity * Dt);
+			return;
+		}
+		if (GetAttachParentActor()) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		SetActorLocationAndRotation(Pose.Body.GetLocation() + FVector(0, 0, 90), Pose.Body.Rotator(), false, nullptr, ETeleportType::TeleportPhysics);
+		Sit = Pose.Seat;
+		Velocity = FVector::ZeroVector;
+	}
 	const float Speed = Velocity.Size2D();
 	Stride += Speed * Dt * 0.024f;
 	const float Swing = FMath::Min(38.f, Speed * 0.11f);
-	for (int32 I = 0; I < Legs.Num(); ++I) Legs[I]->SetRelativeRotation(FRotator(FMath::Sin(Stride + I * PI) * Swing, 0, 0));
+	for (int32 I = 0; I < Legs.Num(); ++I) Legs[I]->SetRelativeRotation(FRotator(FMath::Lerp(FMath::Sin(Stride + I * PI) * Swing, 62.f, Sit), 0, 0));
 	RaiseLeft -= Dt;
 	Raise = FMath::FInterpTo(Raise, RaiseLeft > 0 ? 1.f : 0.f, Dt, 9);
 	Arm->SetRelativeRotation(FRotator(FMath::Lerp(FMath::Sin(Stride) * Swing * 0.6f, 88.f, Raise), 0, 0));
 	Fall = FMath::FInterpTo(Fall, IsDown() ? 1.f : 0.f, Dt, 5);
 	Body->SetRelativeRotation(FRotator(Fall * 84, 0, 0));
-	Body->SetRelativeLocation(FVector(0, 0, -90 + Fall * 12));
+	Body->SetRelativeLocation(FVector(0, 0, -90 + Fall * 12 - Sit * 36));
+}
+
+void AAusterityStreetFigure::BoardingEnded(AActor* Vehicle, EAusterityBoardingEnd End, const FTransform& Where)
+{
+	const bool bSeated = End == EAusterityBoardingEnd::Seated;
+	Ride = bSeated ? Vehicle : nullptr;
+	Sit = bSeated ? 1 : 0;
+	Velocity = FVector::ZeroVector;
+	if (GetAttachParentActor()) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorEnableCollision(!bSeated);
+	const FVector Up = bSeated ? Where.GetUnitAxis(EAxis::Z) : FVector::UpVector;
+	SetActorLocationAndRotation(Where.GetLocation() + Up * 90, bSeated ? Where.Rotator() : FRotator(0, Where.Rotator().Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	if (bSeated && Vehicle) AttachToActor(Vehicle, FAttachmentTransformRules::KeepWorldTransform);
 }
 
 void AAusterityStreetFigure::Hurt(float Damage, const FVector&, AActor*)
@@ -101,6 +130,18 @@ void AAusterityStreetFigure::Hurt(float Damage, const FVector&, AActor*)
 void AAusterityStreetFigure::PlayGesture(FName Gesture, float Duration)
 {
 	if (Gesture == TEXT("aim") || Gesture == TEXT("punch")) RaiseLeft = Duration;
+}
+
+bool StreetPeople::HasCrowd()
+{
+	static const bool bCrowd = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityCrowd")) != nullptr;
+	return bCrowd;
+}
+
+bool StreetPeople::IsRiding(const AActor* Actor)
+{
+	const AActor* Parent = Actor ? Actor->GetAttachParentActor() : nullptr;
+	return Parent && Parent->Implements<UAusterityVehicle>();
 }
 
 AActor* StreetPeople::Spawn(UWorld* World, FName Id, const FVector& Feet, float Yaw)

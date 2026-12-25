@@ -97,7 +97,13 @@ class Graph:
 
 def instance(path, parent, scalars=None, vectors=None, textures=None, switches=None, **properties):
     folder, name = path.rsplit('/', 1)
-    m = asset(path) or TOOLS.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    # Saving one takes half a second and there are hundreds. Leave those alone that already look like this.
+    look = repr([parent.get_path_name(), sorted((scalars or {}).items()), sorted((vectors or {}).items()), sorted((k, t.get_path_name()) for k, t in (textures or {}).items()),
+                 sorted((switches or {}).items()), sorted((k, str(v)) for k, v in properties.items())])
+    m = asset(path)
+    if m and str(library.get_metadata_tag(m, 'AusterityLook')) == look:
+        return m
+    m = m or TOOLS.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     edit.clear_all_material_instance_parameters(m)
     edit.set_material_instance_parent(m, parent)
     for key, value in (switches or {}).items():
@@ -111,6 +117,7 @@ def instance(path, parent, scalars=None, vectors=None, textures=None, switches=N
     for key, value in properties.items():
         m.set_editor_property(key, value)
     edit.update_material_instance(m)
+    library.set_metadata_tag(m, 'AusterityLook', look)
     library.save_loaded_asset(m, only_if_is_dirty=False)
     return m
 

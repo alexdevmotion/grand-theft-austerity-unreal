@@ -63,8 +63,7 @@ bool FUiInput::HandleMouseMoveEvent(FSlateApplication& App, const FPointerEvent&
 	if (!Listening()) return false;
 	if (Event.GetCursorDelta().SizeSquared() > 4)
 		if (UAusterityControls* Controls = Stage->Controls()) Controls->NoteDevice(false);
-	Stage->PointerMoved(FVector2f(Event.GetScreenSpacePosition()));
-	return false;
+	return Stage->PointerMoved(FVector2f(Event.GetScreenSpacePosition()), FVector2f(Event.GetCursorDelta()));
 }
 
 bool FUiInput::HandleMouseButtonDownEvent(FSlateApplication& App, const FPointerEvent& Event)

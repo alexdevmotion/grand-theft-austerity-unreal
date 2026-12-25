@@ -56,6 +56,18 @@ To use them locally:
 
 Without them the station is on the dial and plays its music bed. It skips the extracts and shows no captions.
 
+## People
+
+| Asset | Licence | Source |
+| --- | --- | --- |
+| Bodies, faces, rig, teeth, eyes, lashes, skins, hair and the shapes of the clothes in `SourceArt/People` | CC0 1.0 | [MakeHuman system assets](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip) and the community packs suits01, dress01 and hair01 |
+| Fitting tool that joins them, used offline | MIT | [Ara 3D Gen](https://github.com/olatunde85/3d-gen/tree/3f58a69b0832b07e298f2ca410179f4080657945), Copyright (c) 2026 Joshua Olatunde and contributors |
+| Patches, stripes, packs, caps, kerchiefs, scarves, stubble and cloth weaves | Made for the original game and this project | `Tools/ref-export/people`, `Tools/blender/people` |
+| Walk, run and sprint in `Data/people/moves.bin` | Free for games. The motion data may not be resold by itself, converted or not | [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/faqs.php), funded by NSF EIA-0196217, in BVH by cgspeed |
+| The other 95 or so moves in `Data/people/moves.bin` | Made for the original game and this project | `Tools/ref-export/people/moves.ts` |
+| Tools, emitters, signal pistol, string bag and broom in `SourceArt/People/Props` | Made for the original game and this project | `Tools/ref-export/people/props.mts` |
+
+To rebuild the people, clone Ara 3D Gen at that revision into `$PEOPLE_STUDIO/src`, run its `npm run setup-assets`, make a Python environment with Pillow and NumPy in `$PEOPLE_STUDIO/venv`, install Blender 5.3 and run `Tools/ref-export/people/export.sh`.
 A packaged game leaves them out even when they are imported, because `Config/DefaultGame.ini` never cooks `/Game/Audio/Recorder`. Remove that line once the owner confirms the remake.
 
 ## Register of missing recordings
@@ -74,7 +86,7 @@ A packaged game leaves them out even when they are imported, because `Config/Def
 | --- | --- | --- |
 | Barlow and Barlow Condensed | SIL OFL 1.1 | `@fontsource/barlow` and `@fontsource/barlow-condensed`, as shipped with the original game |
 | Courier Prime, Mansalva, Inter | SIL OFL 1.1 | The matching `@fontsource` packages of the original game. Licence texts are in `Data/ui/fonts` |
-| Key art, medals, icons, vehicle prints and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
+| Key art, medals, icons, maps and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
 | Map sheets in `SourceArt/UI/art` | Made for the original game | Drawn from the original's street data by the same script |
 | Paper, ration cards, stamps, Bakelite and tape in `SourceArt/UI/art` | Made for this project | Drawn by `SourceArt/UI/art.html` |
 

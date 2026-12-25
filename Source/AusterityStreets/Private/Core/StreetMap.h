@@ -81,6 +81,15 @@ namespace Streets
 		double at = 0;
 	};
 
+	/** Where a line calls, and how far every lane and turn is from it, m. */
+	struct BusStop
+	{
+		Stop stop;
+		int line = 0;
+		Vec at;
+		std::vector<float> away;
+	};
+
 	class StreetMap
 	{
 	public:
@@ -89,9 +98,12 @@ namespace Streets
 		std::vector<Edge> edges;
 		std::vector<RoadClass> classes;
 		std::vector<Stop> tramStops;
+		std::vector<BusStop> busStops;
 
 		/** Reads Data/world/roads.json. Converts from the original's axes. */
 		bool load(const Json& roads);
+		/** Reads the bays of Data/world/transit.json. */
+		void addBuses(const Json& transit);
 
 		static Vec fromRef(double x, double y, double z) { return { -z, x, y }; }
 

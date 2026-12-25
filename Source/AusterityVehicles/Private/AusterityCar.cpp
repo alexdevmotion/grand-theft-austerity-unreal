@@ -131,14 +131,27 @@ bool AAusterityCar::PrepareControl(FAusterityCarControl& Out)
 	Out.AidBrake = Assists.Brakes;
 	Out.Flags = 0;
 	if (Drive.bDigital) Out.Flags |= AUS_IN_DIGITAL;
-	if (Drive.bHandbrake || !bManned || bDoors) Out.Flags |= AUS_IN_HANDBRAKE;
+	bHandbrake = Drive.bHandbrake || !bManned || bDoors;
+	if (bHandbrake) Out.Flags |= AUS_IN_HANDBRAKE;
 	if (bEngine && !bFlooded) Out.Flags |= AUS_IN_IGNITION;
 	if (Driver == EAusterityDriver::Player && Assists.bManualGearbox)
 	{
 		Out.Flags |= AUS_IN_MANUAL;
 		if (Assists.bManualClutch) Out.Flags |= AUS_IN_CLUTCH;
 	}
-	else if (!Transfer) Out.Flags |= AUS_IN_BRAKE_REVERSES;
+	else if (Driver == EAusterityDriver::Player && !Transfer) Out.Flags |= AUS_IN_BRAKE_REVERSES;
+	else if (bManned && !Transfer)
+	{
+		// Others hold the brake at a red light for as long as they like. They reverse on a throttle below 0.
+		const bool bBack = Drive.Throttle < -0.01f;
+		if (bBack) Out.Throttle = FMath::Min(1.f, -Drive.Throttle);
+		const float Now = GetWorld()->GetTimeSeconds();
+		if ((bBack ? Shown.Gear >= 0 : Shown.Gear < 0 && Drive.Throttle > 0) && !Shown.bShifting && Now > NextShift)
+		{
+			++(bBack ? ShiftsDown : ShiftsUp);
+			NextShift = Now + 0.5f;
+		}
+	}
 	Out.ShiftsUp = ShiftsUp;
 	Out.ShiftsDown = ShiftsDown;
 	Out.Front = Damage.Front;

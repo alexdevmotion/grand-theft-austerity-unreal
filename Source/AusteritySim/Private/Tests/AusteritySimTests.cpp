@@ -188,6 +188,63 @@ bool FAusteritySimRulesTest::RunTest(const FString&)
 	TestTrue(TEXT("A speaker ahead of the stand"), FAusteritySimNight(AUS_EVENT_SOUND_CHECK).Lamp(0).X > 1100);
 	TestTrue(TEXT("The ghost moves"), !FAusteritySimRun::Pace(20).Equals(FAusteritySimRun::Pace(10)));
 	TestTrue(TEXT("Current at the first tile"), FAusteritySimBoard().State.live != 0);
+
+	FAusteritySimVolley Volley;
+	Volley.Tap();
+	bool bContact = false;
+	for (int32 i = 0; i < 60; i++) bContact |= Volley.Step(0, 0).Find(AUS_EV_VOLLEY) != nullptr;
+	TestTrue(TEXT("Ilie serves"), bContact && Volley.State.rallies == 1);
+	FAusteritySimDance Dance;
+	Dance.Step(3.75);
+	TestEqual(TEXT("On the first beat"), Dance.Tap(0).Find(AUS_EV_NOTE)->a, int32(AUS_NOTE_PERFECT));
+	FAusteritySimSwim Swim(AUS_SWIM_SCHOOL);
+	FAusteritySimSwimInput Water;
+	Water.forward = 1;
+	for (int32 i = 0; i < 120; i++) Swim.Step(Water);
+	TestTrue(TEXT("Swims ahead"), Swim.State.velocity_x > 1);
+	TestTrue(TEXT("The first buoy is east of the start"), FAusteritySimSwim::Buoy(AUS_SWIM_SCHOOL, 0).GetLocation().Y > FAusteritySimSwim::Buoy(AUS_SWIM_SCHOOL, 6).GetLocation().Y);
+	FAusteritySimChess Chess;
+	Chess.Assist();
+	const FAusteritySimEvents Mate = Chess.Select();
+	TestTrue(TEXT("Mate on the last rank"), Mate.Find(AUS_EV_CHESS) && Chess.State.won == 1);
+	FAusteritySimDesk Desk;
+	for (int32 i = 0; i < 180; i++) Desk.Step();
+	TestEqual(TEXT("The right lamp"), Desk.Press(Desk.State.pattern[0]).Find(AUS_EV_RELAY_DESK)->a, int32(AUS_DESK_HIT));
+	FAusteritySimBears Bears;
+	Bears.Wake(4, 113, 0, 0);
+	Bears.Senses[4].target_x = 20;
+	FAusteritySimPackInput Quarry;
+	Quarry.quarry = 1;
+	Quarry.x = 20;
+	Bears.Step(Quarry);
+	TestTrue(TEXT("The bear comes"), Bears.State.hunters == 1 && Bears.Bears[4].mood == AUS_BEAR_CHARGE);
+	FAusteritySimTrip Trip;
+	FAusteritySimPocket Purse;
+	TestEqual(TEXT("A postcard costs two lei"), Trip.Act(Purse, AUS_TRIP_POSTCARD).Find(AUS_EV_TRIP)->a, -2);
+
+	FAusteritySimCity City;
+	TestTrue(TEXT("The first window stamps the file"), City.Window(0).Find(AUS_EV_PAPER)->value != 0.0 && City.State.file == 1);
+	FAusteritySimCityInput Racer;
+	Racer.driving = 1;
+	Racer.x = FAusteritySimCity::Gate(0).X / 100.0;
+	Racer.y = FAusteritySimCity::Gate(0).Y / 100.0;
+	TestNotNull(TEXT("The midnight circuit starts"), City.Race(Racer).Find(AUS_EV_MIDNIGHT));
+	TestTrue(TEXT("Only a better time is kept"), City.Course(0, 143.0) && !City.Course(0, 144.0));
+	FAusteritySimTrain Train;
+	bool bArrived = false;
+	for (int32 Tick = 0; Tick < 120 * 120 && !bArrived; ++Tick)
+	{
+		bArrived = Train.Step();
+	}
+	TestTrue(TEXT("The metro arrives"), bArrived);
+	FAusteritySimKnockInput Hit;
+	Hit.closing = 12;
+	Hit.car_velocity_x = 12;
+	AusKnock Knock;
+	TestTrue(TEXT("A car at 43 km/h knocks a citizen down"), aus_knock_down(&Hit, &Knock) == AUS_OK && Knock.falls == 1 && Knock.push_x > 0);
+	FAusteritySimMerits Merits;
+	Merits.Observe(Story.State, Purse.State, Jobs.State, Trip.State, City.State, FAusteritySimMeritInput());
+	TestTrue(TEXT("A driven course is an achievement"), Merits.State.count > 0 && !Merits.Has(AUS_MERIT_TAPES));
 	return true;
 }
 

@@ -30,6 +30,7 @@
 #include "Misc/Paths.h"
 #include "RHIStats.h"
 #include "RenderTimer.h"
+#include "SceneInterface.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
 #include "Serialization/JsonReader.h"
@@ -37,10 +38,46 @@
 #include "UnrealClient.h"
 #include "austerity_sim.h"
 
+#if PLATFORM_MAC
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#endif
+
 namespace
 {
+	/** The whole Mac, not only this game. A frame time measured while macOS swaps says nothing about the game. */
+	struct FMacMemory
+	{
+		uint32 FreeMb = 0, SwapMb = 0;
+		/** Moved to and from the swap file since the Mac started. */
+		uint64 SwapIoMb = 0;
+
+		static FMacMemory Read()
+		{
+			FMacMemory Now;
+#if PLATFORM_MAC
+			vm_statistics64_data_t Pages;
+			mach_msg_type_number_t Count = HOST_VM_INFO64_COUNT;
+			const mach_port_t Host = mach_host_self();
+			if (host_statistics64(Host, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&Pages), &Count) == KERN_SUCCESS)
+			{
+				// Files in memory can be dropped at once, so they count as free.
+				Now.FreeMb = uint32((uint64(Pages.free_count) + Pages.external_page_count) * vm_kernel_page_size >> 20);
+				Now.SwapIoMb = (Pages.swapins + Pages.swapouts) * vm_kernel_page_size >> 20;
+			}
+			mach_port_deallocate(mach_task_self(), Host);
+			xsw_usage Swap;
+			size_t Size = sizeof(Swap);
+			if (sysctlbyname("vm.swapusage", &Swap, &Size, nullptr, 0) == 0) Now.SwapMb = uint32(Swap.xsu_used >> 20);
+#endif
+			return Now;
+		}
+	};
+
 	/** The internal resolution of the last rendered frame, as a fraction of the output. */
 	TAtomic<float> LastScreenFraction{1.f};
+	/** The world in the last rendered frame. Only compared, never used. */
+	TAtomic<const UWorld*> LastDrawnWorld{nullptr};
 
 	/** The fraction is protected. A derived class may name the member and hand out the pointer. */
 	struct FFractionAccess : ISceneViewFamilyScreenPercentage
@@ -58,7 +95,9 @@ namespace
 		virtual void PreRenderViewFamily_RenderThread(FRDGBuilder&, FSceneViewFamily& Family) override
 		{
 			// Scene captures (mirrors) have their own fraction.
-			if (!Family.EngineShowFlags.ScreenPercentage || (Family.Views.Num() > 0 && Family.Views[0]->bIsSceneCapture)) return;
+			if (Family.Views.Num() > 0 && Family.Views[0]->bIsSceneCapture) return;
+			LastDrawnWorld = Family.Scene ? Family.Scene->GetWorld() : nullptr;
+			if (!Family.EngineShowFlags.ScreenPercentage) return;
 			if (const ISceneViewFamilyScreenPercentage* Interface = Family.GetScreenPercentageInterface())
 				LastScreenFraction = (Interface->*FFractionAccess::Get)()[GDynamicPrimaryResolutionFraction];
 		}
@@ -284,6 +323,7 @@ bool UAusterityHarness::Play(const FString& Script)
 	}
 	Name = FPaths::GetBaseFilename(File);
 	Limit = Number(*Root, TEXT("limit"), 900);
+	LoadLimit = Number(*Root, TEXT("load_limit"), 1800);
 	Steps = *List;
 	Begin();
 	return true;
@@ -296,7 +336,10 @@ void UAusterityHarness::Begin()
 	IFileManager::Get().MakeDirectory(*OutDir, true);
 	Failures.Reset(); Log.Reset(); Frames.Reset(); Segments.Reset(); Heard.Reset(); Path.Reset();
 	Index = -1; Step = nullptr; StepBegun = false;
-	ScriptStart = LastTime = FPlatformTime::Seconds();
+	ScriptStart = LastTime = LoadStart = FPlatformTime::Seconds();
+	Loading = true;
+	LoadSeconds = 0;
+	LoadedWorld = Leaving = nullptr;
 	Running = true;
 	if (!Probe) Probe = FSceneViewExtensions::NewExtension<FResolutionProbe>();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UAusterityHarness::Tick));
@@ -352,12 +395,32 @@ bool UAusterityHarness::Tick(float)
 	const double Now = FPlatformTime::Seconds(), Dt = Now - LastTime;
 	LastTime = Now;
 	const UWorld* World = GetGameInstance()->GetWorld();
-	if (!World || !World->HasBegunPlay() || !GetGameInstance()->GetFirstLocalPlayerController())
+	if (World != LoadedWorld.Get())
 	{
-		if (Now - ScriptStart > Limit) { Fail(TEXT("the world never started")); Finish(); return false; }
+		// The first map, or a script that starts another session.
+		if (!Loading) { Loading = true; LoadStart = Now - Dt; }
+		LoadedWorld = World;
+		LastDrawnWorld = nullptr;
+	}
+	if (Loading)
+	{
+		// The clocks stand still until the map has drawn a frame. Cold caches can hold that back for minutes.
+		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || !FApp::CanEverRender());
+		const double Taken = Now - LoadStart;
+		if (!bUp)
+		{
+			if (Taken > LoadLimit) { Fail(FString::Printf(TEXT("no map after %.0f s"), Taken)); Finish(); return false; }
+			return true;
+		}
+		Loading = false;
+		Leaving = nullptr;
+		LoadSeconds = FMath::Max(LoadSeconds, Taken);
+		ScriptStart += Taken;
+		StepStart += Taken;
+		if (Index < 0) { Index = 0; StepBegun = false; }
+		Note(FString::Printf(TEXT("in %s after %.1f s"), *World->GetMapName(), Taken));
 		return true;
 	}
-	if (Index < 0) { Index = 0; StepBegun = false; Note(FString::Printf(TEXT("in %s"), *World->GetMapName())); }
 	if (Now - ScriptStart > Limit) { Fail(TEXT("the script ran out of time")); Finish(); return false; }
 
 	if (Step) Record(Now, Dt);
@@ -401,6 +464,14 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
 		if (S.TryGetObjectField(TEXT("event"), Inner))
 			UAusterityEvents::Send(Player, FName(Text(**Inner, TEXT("name"))), FName(Text(**Inner, TEXT("id"))), Number(**Inner, TEXT("value"), 0));
+		if (S.TryGetNumberField(TEXT("impact"), Value))
+		{
+			// A blow to the front of the player's car.
+			AActor* Car = State->PlayerVehicle.Get();
+			if (IAusterityVehicle* Vehicle = Cast<IAusterityVehicle>(Car))
+				Vehicle->ApplyImpact(Car->GetActorLocation() + Car->GetActorForwardVector() * 180, -Car->GetActorForwardVector() * 100, float(Value));
+			else Fail(TEXT("no car to hit"));
+		}
 		if (S.TryGetStringField(TEXT("panel_result"), Word)) State->ClosePanel(Word);
 		// What the UI would send for the player's choice. docs/panels.md lists the actions.
 		if (S.TryGetObjectField(TEXT("panel_act"), Inner))
@@ -416,6 +487,10 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 			Note(TEXT("start ") + Word);
 			Heard.Reset();
 			UGameplayStatics::OpenLevel(Player, FName(*UGameplayStatics::GetCurrentLevelName(Player)), true, TEXT("Start=") + Word);
+			// The next step belongs to the new world, not to the frame that is left of this one.
+			Loading = true;
+			LoadStart = LastTime;
+			Leaving = Player->GetWorld();
 		}
 		if (S.HasField(TEXT("take")))
 		{
@@ -432,10 +507,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 			}
 			if (Best)
 			{
-				Cast<IAusterityVehicle>(Best)->SetDriver(EAusterityDriver::Player, Player->GetPawn());
+				Cast<IAusterityVehicle>(Best)->TakeSeat(Player->GetPawn());
 				Cast<IAusterityVehicle>(Best)->SetEngine(true);
-				State->PlayerVehicle = Best;
-				if (APawn* Seat = Cast<APawn>(Best); Seat && Player->GetPawn() != Seat) Player->Possess(Seat);
 				Note(TEXT("driving ") + Best->GetName());
 			}
 			else Fail(TEXT("no vehicle to take"));
@@ -672,6 +745,7 @@ void UAusterityHarness::ReleaseAll()
 
 void UAusterityHarness::Teleport(const FJsonObject& Where)
 {
+	if (const FString Driver = Text(Where, TEXT("beside")); !Driver.IsEmpty()) { MoveBeside(Driver, int32(Number(Where, TEXT("side"), -1))); return; }
 	const TSharedPtr<FJsonObject> Place = Anchor(Text(Where, TEXT("anchor")));
 	const FJsonObject& At = Place ? *Place : Where;
 	if (!Place && !Where.HasField(TEXT("x"))) { Fail(TEXT("no such place ") + Text(Where, TEXT("anchor"))); return; }
@@ -690,6 +764,26 @@ void UAusterityHarness::Teleport(const FJsonObject& Where)
 	Player->SetActorLocationAndRotation(To, Facing, false, nullptr, ETeleportType::ResetPhysics);
 	if (APlayerController* Controller = GetGameInstance()->GetFirstLocalPlayerController()) Controller->SetControlRotation(Facing);
 	Note(FString::Printf(TEXT("moved to %s"), *AusterityAxes::ToRef(To).ToCompactString()));
+}
+
+/** Stand at the door of the nearest vehicle that has this kind of driver. */
+void UAusterityHarness::MoveBeside(const FString& Driver, int32 Side)
+{
+	AActor* Player = PlayerActor();
+	if (!Player) { Fail(TEXT("no player to move")); return; }
+	const int64 Wanted = StaticEnum<EAusterityDriver>()->GetValueByNameString(Driver, EGetByNameFlags::None);
+	const IAusterityVehicle* Best = nullptr;
+	double Closest = TNumericLimits<double>::Max();
+	for (TActorIterator<AActor> It(Player->GetWorld()); It; ++It)
+	{
+		const IAusterityVehicle* Car = Cast<IAusterityVehicle>(*It);
+		if (!Car || int64(Car->VehicleStatus().Driver) != Wanted) continue;
+		if (const double Gap = FVector::DistSquared(It->GetActorLocation(), Player->GetActorLocation()); Gap < Closest) { Closest = Gap; Best = Car; }
+	}
+	if (!Best) { Fail(TEXT("no vehicle with that driver: ") + Driver); return; }
+	const FTransform Door = Best->DoorStand(Side);
+	Player->SetActorLocationAndRotation(Door.GetLocation() + FVector(0, 0, 100), Door.Rotator(), false, nullptr, ETeleportType::ResetPhysics);
+	Note(FString::Printf(TEXT("beside a car with driver %s, %.0f m away"), *Driver, FMath::Sqrt(Closest) / 100));
 }
 
 void UAusterityHarness::Shot(const FString& Label)
@@ -865,7 +959,8 @@ void UAusterityHarness::Record(double Now, double Dt)
 	const FString Segment = Text(*Step, TEXT("segment"));
 	if (Segment.IsEmpty() || Now - StepStart <= Number(*Step, TEXT("warmup"), 0)) return;
 	static uint32 Memory = 0;
-	if (Frames.Num() % 60 == 0) Memory = uint32(FPlatformMemory::GetStats().UsedPhysical >> 20);
+	static FMacMemory Mac;
+	if (Frames.Num() % 60 == 0) { Memory = uint32(FPlatformMemory::GetStats().UsedPhysical >> 20); Mac = FMacMemory::Read(); }
 	FFrame Frame;
 	Frame.Segment = int16(Segments.AddUnique(Segment));
 	Frame.Time = float(Now - ScriptStart);
@@ -875,6 +970,9 @@ void UAusterityHarness::Record(double Now, double Dt)
 	Frame.Rhi = FPlatformTime::ToMilliseconds(GRHIThreadTime);
 	Frame.Gpu = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
 	Frame.MemoryMb = Memory;
+	Frame.FreeMb = Mac.FreeMb;
+	Frame.SwapMb = Mac.SwapMb;
+	Frame.SwapIoMb = Mac.SwapIoMb;
 	Frame.ScreenFraction = LastScreenFraction;
 	Frame.Draws = GNumDrawCallsRHI[0];
 	Frame.Primitives = GNumPrimitivesDrawnRHI[0];
@@ -931,6 +1029,7 @@ void UAusterityHarness::WriteResults()
 	Root->SetStringField(TEXT("configuration"), LexToString(FApp::GetBuildConfiguration()));
 	Root->SetStringField(TEXT("engine"), FEngineVersion::Current().ToString());
 	Root->SetStringField(TEXT("gpu"), GRHIAdapterName);
+	Root->SetNumberField(TEXT("longest_load_s"), LoadSeconds);
 	const TSharedRef<FJsonObject> Settings = MakeShared<FJsonObject>();
 	for (const TCHAR* Variable : { TEXT("sg.ViewDistanceQuality"), TEXT("sg.AntiAliasingQuality"), TEXT("sg.ShadowQuality"),
 		TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.PostProcessQuality"), TEXT("sg.TextureQuality"),
@@ -949,9 +1048,9 @@ void UAusterityHarness::WriteResults()
 	if (Frames.IsEmpty()) return;
 	TArray<FString> Lines;
 	Lines.Reserve(Frames.Num() + 1);
-	Lines.Add(TEXT("time_s,segment,frame_ms,game_ms,render_ms,rhi_ms,gpu_ms,memory_mb,screen_fraction,draws,primitives,speed_kmh,x,y,z"));
+	Lines.Add(TEXT("time_s,segment,frame_ms,game_ms,render_ms,rhi_ms,gpu_ms,memory_mb,mac_free_mb,mac_swap_mb,mac_swap_io_mb,screen_fraction,draws,primitives,speed_kmh,x,y,z"));
 	for (const FFrame& F : Frames)
-		Lines.Add(FString::Printf(TEXT("%.3f,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%.3f,%d,%d,%.1f,%.1f,%.1f,%.1f"), F.Time, *Segments[F.Segment], F.Frame,
-			F.Game, F.Render, F.Rhi, F.Gpu, F.MemoryMb, F.ScreenFraction, F.Draws, F.Primitives, F.Speed, F.Ref.X, F.Ref.Y, F.Ref.Z));
+		Lines.Add(FString::Printf(TEXT("%.3f,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%u,%u,%llu,%.3f,%d,%d,%.1f,%.1f,%.1f,%.1f"), F.Time, *Segments[F.Segment], F.Frame,
+			F.Game, F.Render, F.Rhi, F.Gpu, F.MemoryMb, F.FreeMb, F.SwapMb, F.SwapIoMb, F.ScreenFraction, F.Draws, F.Primitives, F.Speed, F.Ref.X, F.Ref.Y, F.Ref.Z));
 	FFileHelper::SaveStringArrayToFile(Lines, *(OutDir / TEXT("frames.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }

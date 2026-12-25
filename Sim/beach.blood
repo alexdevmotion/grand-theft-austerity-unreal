@@ -1,0 +1,328 @@
+// Beach volleyball and the Disco Ring. Rules from src/litoral/{volleyball,ring}.ts and
+// src/models/volley.ts.
+namespace austerity_sim
+
+/// Where each player waits, m from the middle of the net.
+const STANDS: [(f64, f64); 4] = [(-1.42, 8.96), (2.25, 4.7), (1.84, -5.24), (-1.98, -4.46)]
+/// Hand at the contact: across, height above the feet, and towards the player's own end.
+const CONTACT: [(f64, f64, f64); 5] = [
+    (0.0, 0.0, 0.0), (0.212, 1.99, -0.376), (0.194, 1.373, -0.742), (0.0, 0.81, -0.613), (0.187, 1.961, -0.464)
+]
+/// Part of a stroke's clip at which it meets the ball.
+const MEETS: f64 = 0.55
+const SAND: f64 = 0.105
+const BALL_GRAVITY: f64 = 10.4
+const POINT_PAUSE: f64 = 1.49
+
+fn half(i: u32) -> f64 { if i < 2 { 1.0 } else { -1.0 } }
+fn jump_of(stroke: u32) -> f64 { match stroke { AUS_STROKE_SPIKE => 0.95, AUS_STROKE_SERVE => 0.25, _ => 0.0 } }
+fn clip(stroke: u32) -> f64 { match stroke { AUS_STROKE_SERVE => 0.86, AUS_STROKE_SPIKE => 0.67, _ => 0.52 } }
+fn part(x: u32, of: u32) -> f64 { (x % of).to_f64() }
+
+fn AusVolleyState.tell(mut s: AusVolleyState, what: u32, who: u32, value: f64, mut e: AusEvents) {
+    e.add(AUS_EV_VOLLEY, what.to_i32(), who.to_i32(), value)
+}
+fn AusVolleyState.ready(mut s: AusVolleyState) {
+    s.waiting = 1
+    s.armed = 0
+    s.serving = 0
+    s.attack = 0
+    s.aim = 0
+    s.combo = 0
+    s.flying = 0
+    for i in 0u32..4u32 {
+        let k = i.to_u64()
+        s.player_x[k] = STANDS[k].0
+        s.player_y[k] = if i == s.server { half(i) * 8.98 } else if i == 0 { 5.3 } else { STANDS[k].1 }
+        s.player_jump[k] = 0.0
+        s.player_phase[k] = 0.0
+        s.player_speed[k] = 0.0
+        s.player_stroke[k] = AUS_STROKE_READY
+    }
+    let k = s.server.to_u64()
+    s.ball = [s.player_x[k] + half(s.server) * 0.18, s.player_y[k] - half(s.server) * 0.43, 1.04]
+}
+fn volley_new() -> AusVolleyState {
+    let s = AusVolleyState { rest: 10.0, ..AusVolleyState.zero() }
+    s.ready()
+    s.sight()
+    s
+}
+/// What the ring round the ball shows.
+fn AusVolleyState.sight(mut s: AusVolleyState) {
+    s.left = if s.flying == 1 { s.span - s.elapsed } else { 0.0 }
+    s.window = if s.stroke == AUS_STROKE_SPIKE { 0.76 } else { 0.66 }
+    s.green = if s.hitting() && s.left >= -0.025 && s.left <= s.window { 1 } else { 0 }
+}
+fn AusVolleyState.hitting(s: AusVolleyState) -> bool { s.waiting == 0 && s.flying == 1 && s.to == 0 }
+
+fn AusVolleyState.fly(mut s: AusVolleyState, to: u32, stroke: u32, x: f64, y: f64, seconds: f64, viable: bool) {
+    let hand = CONTACT[stroke.to_u64()]
+    let k = half(to)
+    let from = s.ball
+    let goal = [x + k * hand.0, y + k * hand.2, hand.1 + jump_of(stroke)]
+    let span = seconds
+    if from[1] * goal[1] < 0.0 {
+        // The ball has to clear the tape, even on a tight drop shot.
+        let u = from[1] / (from[1] - goal[1])
+        let lift = 2.51 - from[2] - (goal[2] - from[2]) * u
+        span = std.f64.max(span, std.f64.sqrt(std.f64.max(0.0, 2.0 * lift / (BALL_GRAVITY * u * (1.0 - u)))))
+    }
+    s.from = from
+    s.goal = goal
+    s.to = to
+    s.stroke = stroke
+    s.span = span
+    s.elapsed = 0.0
+    s.mark_x = x
+    s.mark_y = y
+    s.viable = if viable { 1 } else { 0 }
+    s.flying = 1
+    s.armed = 0
+    s.quality = 0.0
+}
+fn AusVolleyState.serve(mut s: AusVolleyState) {
+    let k = s.server.to_u64()
+    s.serving = 1
+    s.rallies += 1
+    s.fly(s.server, AUS_STROKE_SERVE, s.player_x[k], s.player_y[k], clip(AUS_STROKE_SERVE) * MEETS, true)
+    s.armed = AUS_STROKE_SERVE
+}
+fn AusVolleyState.pose(mut s: AusVolleyState, i: u64, stroke: u32, phase: f64) {
+    s.player_phase[i] = unit(phase)
+    s.player_stroke[i] = stroke
+    let u = (s.player_phase[i] - MEETS) / 0.405
+    s.player_jump[i] = jump_of(stroke) * std.f64.max(0.0, 1.0 - u * u)
+}
+fn AusVolleyState.line_shot(mut s: AusVolleyState, power: bool) {
+    let away = if s.aim != 0 { s.aim.to_f64() } else if (s.attack + s.rallies) % 2 == 1 { 1.0 } else { -1.0 }
+    let target: u32 = if away > 0.0 { 2 } else { 3 }
+    // A gentle ball down the line draws a defender out of the middle. Change the side on the
+    // next touch: a flat defence cannot return an endless chain of even the safest shots.
+    let corner = !power && s.attack >= 2
+    let x = away * (if power { 2.45 + 1.33 * s.quality } else if corner { 3.54 } else { 2.33 })
+    let y = if power { -4.24 } else if corner { -2.41 } else { -5.22 }
+    let span = if power { 0.56 } else if corner { 0.842 } else { 1.33 }
+    let k = target.to_u64()
+    let gap = std.f64.hypot(s.player_x[k] - x, s.player_y[k] - y)
+    let reachable = gap < (if power { 1.54 } else if corner { 2.62 } else { 4.7 }) * span + 0.15
+    s.fly(target, AUS_STROKE_DIG, x, y, span, s.attack < 3 && reachable)
+}
+fn AusVolleyState.contact(mut s: AusVolleyState, mut e: AusEvents) {
+    let i = s.to
+    s.combo += 1
+    s.pose(i.to_u64(), s.stroke, MEETS)
+    if s.stroke == AUS_STROKE_SERVE {
+        s.waiting = 0
+        s.serving = 0
+        s.tell(AUS_VOLLEY_SERVE, i, 0.0, mut e)
+        if i == 0 {
+            let x = if s.aim != 0 { 2.45 * s.aim.to_f64() } else if s.rallies % 2 == 1 { 1.12 } else { -1.94 }
+            s.fly(if x > 0.0 { 2 } else { 3 }, AUS_STROKE_DIG, x, -5.76, 1.53, true)
+        } else { s.fly(0, AUS_STROKE_DIG, -1.65, 5.76, 1.6, true) }
+        return
+    }
+    if i == 0 {
+        if s.stroke == AUS_STROKE_DIG {
+            s.digs += 1
+            s.tell(AUS_VOLLEY_SET, i, 0.0, mut e)
+            s.fly(1, AUS_STROKE_SWING, 1.54, 2.93, 1.14, true)
+        } else {
+            let spike = s.armed == AUS_STROKE_SPIKE
+            s.tell(if spike { AUS_VOLLEY_SPIKE } else { AUS_VOLLEY_SET }, i, s.quality, mut e)
+            if spike { s.spikes += 1 }
+            s.attack += 1
+            s.line_shot(spike)
+        }
+    } else if i == 1 {
+        s.tell(AUS_VOLLEY_SET, i, 0.0, mut e)
+        s.fly(0, AUS_STROKE_SPIKE, -1.22 - part(s.rallies, 3) * 0.365, 1.71, 1.29, true)
+    } else if s.stroke == AUS_STROKE_DIG {
+        s.tell(AUS_VOLLEY_SET, i, 0.0, mut e)
+        s.fly(if i == 2 { 3 } else { 2 }, AUS_STROKE_SPIKE, if i == 2 { -1.35 } else { 1.35 }, -1.8, 1.24, true)
+    } else {
+        s.tell(AUS_VOLLEY_SPIKE, i, 0.0, mut e)
+        let duo = (s.rallies + s.attack) % 3 == 1
+        let x = if duo { 2.7 } else { -0.64 - part(s.rallies * 7 + s.attack * 3, 6) * 0.536 }
+        s.fly(if duo { 1 } else { 0 }, AUS_STROKE_DIG, x, 4.39 + part(s.rallies * 3 + s.attack, 3), 1.25, true)
+    }
+    s.player_speed[i.to_u64()] = 0.0
+}
+fn AusVolleyState.score(mut s: AusVolleyState, ours: bool, mut e: AusEvents) {
+    if ours {
+        s.ours += 1
+        s.streak += 1
+    } else {
+        s.theirs += 1
+        s.streak = 0
+    }
+    s.server = if ours { 0 } else { 2 }
+    s.pause = POINT_PAUSE
+    s.rest = 0.0
+    s.flying = 0
+    s.ball[2] = SAND
+    s.tell(AUS_VOLLEY_POINT, if ours { 1 } else { 0 }, 0.0, mut e)
+}
+fn AusVolleyState.finish_stroke(mut s: AusVolleyState, i: u64, dt: f64) {
+    let stroke = s.player_stroke[i]
+    if stroke == AUS_STROKE_READY { return }
+    s.pose(i, stroke, s.player_phase[i] + dt / clip(stroke))
+    if s.player_phase[i] < 1.0 { return }
+    s.player_stroke[i] = AUS_STROKE_READY
+    s.player_phase[i] = 0.0
+    s.player_jump[i] = 0.0
+}
+fn AusVolleyState.run(mut s: AusVolleyState, i: u32, across: f64, along: f64, dt: f64) {
+    let k = i.to_u64()
+    let left = s.span - s.elapsed
+    let receiving = s.to == i
+    let close = receiving && left < 0.65
+    let able = !receiving || s.viable == 1
+    let mark_x = if receiving { s.mark_x } else { STANDS[k].0 }
+    let mark_y = if receiving { s.mark_y } else if i == 0 { 5.05 } else { STANDS[k].1 }
+    let dx = mark_x - s.player_x[k]
+    let dy = mark_y - s.player_y[k]
+    let gap = std.f64.hypot(dx, dy)
+    let pace = if able { std.f64.min(7.5, gap / std.f64.max(0.093, if receiving { left - 0.19 } else { 0.56 })) } else { 1.27 }
+    let share = std.f64.min(gap, dt * pace) / std.f64.max(0.001, gap)
+    dx = dx * share
+    dy = dy * share
+    if i == 0 && !close && (across != 0.0 || along != 0.0) {
+        let u = dt * 5.79 / std.f64.max(1.0, std.f64.hypot(across, along))
+        dx = across * u
+        dy = -along * u
+    }
+    if close && able && gap < 0.24 && left < 0.06 {
+        dx = mark_x - s.player_x[k]
+        dy = mark_y - s.player_y[k]
+    }
+    s.player_x[k] = clamp(s.player_x[k] + dx, -4.2, 4.2)
+    s.player_y[k] = half(i) * clamp((s.player_y[k] + dy) * half(i), 0.84, 8.98)
+    let speed = std.f64.hypot(dx, dy) / dt
+    s.player_speed[k] += clamp(speed - s.player_speed[k], -dt * 34.0, dt * 34.0)
+    let swings = receiving && able && (i != 0 || s.armed != 0 || (left > 0.09 && s.stroke == AUS_STROKE_DIG))
+    if swings && left > 0.0 && left < clip(s.stroke) * MEETS { s.pose(k, s.stroke, MEETS - left / clip(s.stroke)) }
+    else { s.finish_stroke(k, dt) }
+}
+
+fn volley_tap(mut s: AusVolleyState, spike: bool, mut e: AusEvents) {
+    if s.pause > 0.0 || s.done == 1 { return }
+    if s.waiting == 1 {
+        if s.server == 0 && s.serving == 0 { s.serve() }
+        s.sight()
+        return
+    }
+    if !s.hitting() || s.armed != 0 { return }
+    let left = s.span - s.elapsed
+    s.sight()
+    // One early press counts while the ring closes in. A held key never does.
+    if left > s.window + 0.116 || left < -0.025 {
+        s.tell(AUS_VOLLEY_WAIT, 0, left, mut e)
+        return
+    }
+    s.quality = 1.0 - std.f64.min(1.0, std.f64.abs(left - 0.205) / s.window)
+    s.armed = if s.stroke == AUS_STROKE_SPIKE && spike { AUS_STROKE_SPIKE } else { AUS_STROKE_DIG }
+    s.tell(AUS_VOLLEY_READY, s.armed, s.quality, mut e)
+}
+fn volley_play(mut s: AusVolleyState, across: f64, along: f64, mut e: AusEvents, dt: f64) {
+    s.rest += dt
+    if s.pause > 0.0 {
+        let t = POINT_PAUSE - s.pause
+        s.ball[2] = SAND + std.f64.max(0.0, 1.56 * t - 4.9 * t * t)
+        s.pause = std.f64.max(0.0, s.pause - dt)
+        for i in 0u64..4u64 {
+            s.finish_stroke(i, dt)
+            s.player_speed[i] = 0.0
+        }
+        if s.pause > 0.0 { return }
+        if s.ours >= 5 || s.theirs >= 5 {
+            s.done = 1
+            s.tell(AUS_VOLLEY_MATCH, if s.ours > s.theirs { 1 } else { 0 }, 0.0, mut e)
+        } else { s.ready() }
+        return
+    }
+    if across > 0.0 { s.aim = 1 } else if across < 0.0 { s.aim = -1 }
+    if s.waiting == 1 && s.serving == 0 {
+        if s.server != 0 && s.rest > 0.76 + POINT_PAUSE { s.serve() }
+        return
+    }
+    if s.flying == 0 { return }
+    s.elapsed += dt
+    for i in 0u32..4u32 { s.run(i, across, along, dt) }
+    let u = s.elapsed / s.span
+    for i in 0u64..3u64 { s.ball[i] = s.from[i] + (s.goal[i] - s.from[i]) * u }
+    s.ball[2] += BALL_GRAVITY * 0.5 * s.elapsed * (s.span - s.elapsed)
+    let k = s.to.to_u64()
+    if s.elapsed >= s.span && s.viable == 1 && s.elapsed < s.span + dt + 0.00001 && (s.to != 0 || s.armed != 0)
+        && std.f64.hypot(s.player_x[k] - s.mark_x, s.player_y[k] - s.mark_y) < 0.16 {
+        s.ball = s.goal
+        s.contact(mut e)
+    } else if s.ball[2] <= SAND { s.score(s.to >= 2, mut e) }
+}
+fn volley_step(mut s: AusVolleyState, across: f64, along: f64, mut e: AusEvents, dt: f64) {
+    if s.done == 1 { return }
+    volley_play(mut s, across, along, mut e, dt)
+    s.sight()
+}
+
+// Disco Ring: sixteen bars at 128 beats a minute. Seven patterns after a count of eight.
+
+const DANCE_BEAT: f64 = 0.46875
+/// Lane and half bar place of each step: left 0, up 1, down 2, right 3.
+const PATTERNS: [[u32; 8]; 7] = [
+    [1, 0, 2, 0, 4, 0, 3, 0], [4, 0, 3, 0, 1, 0, 2, 0], [1, 4, 0, 3, 2, 0, 1, 0], [2, 0, 3, 0, 1, 4, 0, 2],
+    [3, 0, 4, 0, 2, 0, 1, 4], [1, 4, 2, 3, 0, 1, 0, 4], [4, 1, 0, 4, 1, 0, 2, 0]
+]
+fn dance_note(index: u32) -> AusNote {
+    let left = index
+    for place in 0u32..56u32 {
+        let lane = PATTERNS[(place / 8).to_u64()][(place % 8).to_u64()]
+        if lane == 0 { continue }
+        if left == 0 { return AusNote { lane: lane - 1, time: (8 + place).to_f64() * DANCE_BEAT, ..AusNote.zero() } }
+        left -= 1
+    }
+    AusNote { time: 1000.0, ..AusNote.zero() }
+}
+fn AusDanceState.grade(mut s: AusDanceState) {
+    let share = ((s.good + s.perfect).to_f64() - 0.5 * s.errors.to_f64()) * 100.0 / AUS_DANCE_STEPS.to_f64()
+    s.percent = std.f64.max(0.0, nearest(share)).to_u32()
+}
+fn dance_step(mut s: AusDanceState, to: f64, mut e: AusEvents) {
+    if s.finished == 1 { return }
+    s.time = std.f64.min(AUS_DANCE_SECONDS, std.f64.max(s.time, to))
+    for i in 0u32..AUS_DANCE_STEPS {
+        let note = dance_note(i)
+        if s.time < note.time + 0.214 { break }
+        if s.grades[i.to_u64()] > 0 { continue }
+        s.grades[i.to_u64()] = 1 + AUS_NOTE_MISS
+        s.streak = 0
+        e.add(AUS_EV_NOTE, AUS_NOTE_MISS.to_i32(), note.lane.to_i32(), 0.214)
+    }
+    if s.time < AUS_DANCE_SECONDS { return }
+    s.finished = 1
+    e.add(AUS_EV_DANCE, s.percent.to_i32(), 0, s.time)
+}
+fn dance_tap(mut s: AusDanceState, lane: u32, mut e: AusEvents) {
+    if s.finished == 1 { return }
+    if s.time < dance_note(0).time - 0.219 {
+        e.add(AUS_EV_NOTE, AUS_NOTE_EARLY.to_i32(), lane.to_i32(), 0.0)
+        return
+    }
+    for i in 0u32..AUS_DANCE_STEPS {
+        let note = dance_note(i)
+        let off = s.time - note.time
+        if note.lane != lane || s.grades[i.to_u64()] > 0 || std.f64.abs(off) > 0.213 { continue }
+        let perfect = std.f64.abs(off) < 0.096
+        s.grades[i.to_u64()] = 1 + (if perfect { AUS_NOTE_PERFECT } else { AUS_NOTE_GOOD })
+        if perfect { s.perfect += 1 } else { s.good += 1 }
+        s.streak += 1
+        if s.streak > s.best_streak { s.best_streak = s.streak }
+        s.grade()
+        e.add(AUS_EV_NOTE, (if perfect { AUS_NOTE_PERFECT } else { AUS_NOTE_GOOD }).to_i32(), lane.to_i32(), off)
+        return
+    }
+    s.streak = 0
+    s.errors += 1
+    s.grade()
+    e.add(AUS_EV_NOTE, AUS_NOTE_WRONG.to_i32(), lane.to_i32(), 0.0)
+}
