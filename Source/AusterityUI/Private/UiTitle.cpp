@@ -466,6 +466,7 @@ namespace
 			if (Age < 0.25f || Stage->IsTravelling() || !Cars.IsValidIndex(Shown)) return;
 			Stage->Cue(TEXT("stamp"));
 			if (!Job.IsNone()) Stage->Travel(FString::Printf(TEXT("Start=job?Outing=%s?Style=%d"), *Job.ToString(), Cars[Shown].Style));
+			else if (OnCourse()) Stage->Travel(FString::Printf(TEXT("Start=course?Style=%d"), Cars[Shown].Style));
 			else Stage->Travel(FString::Printf(TEXT("Start=garage?Style=%d?Mode=%s"), Cars[Shown].Style, Modes.IsValidIndex(Mode) ? *Modes[Mode] : TEXT("Sunset")));
 		}
 		virtual void Adjust(FName Id, int32 Step) override { Page(Step); }
@@ -570,6 +571,8 @@ namespace
 		bool bStale = false;
 		float Pointing = 0;
 		TArray<FString> Modes;
+		/** The fourth choice is a yard of its own, not a drive through the city. */
+		bool OnCourse() const { return Modes.IsValidIndex(Mode) && Modes[Mode] == TEXT("Poligonul"); }
 
 		/** To the fast ones or the old ones, and home again from among them. */
 		void Jump(int32 First, int32 End)
@@ -682,8 +685,9 @@ namespace
 				const float Mx = Pad + Each * At;
 				Ui.Frame(Mx, My + 6, Each - 14, 52, 2, UiInk::Print);
 				if (At == Mode) Ui.Box(Mx, My + 6, Each - 14, 52, UiInk::Print);
-				Ui.Text(Mx + (Each - 14) / 2, My + 42, Modes[At], FUiText(EUiFace::Big, 27, At == Mode ? UiInk::Cream : UiInk::Print).Centre());
+				Ui.Fit(Mx + (Each - 14) / 2, My + 42, Each - 30, Modes[At], FUiText(EUiFace::Big, 27, At == Mode ? UiInk::Cream : UiInk::Print).Centre());
 			}
+			if (OnCourse()) Ui.Fit(Pad, My + 86, Inner - 14, TEXT("Handling course: cones, wet lane, kerb, emergency stop"), Copy(18, Fade(UiInk::Print, 0.75f)));
 			if (!Job.IsNone())
 			{
 				Ui.Box(Pad, My + 6, Inner - 14, 52, UiInk::Print);
