@@ -20,11 +20,14 @@ struct F {
   static float fbm(float2 p) { return noise(p) * .53 + noise(p * 2.17 + 7.3) * .28 + noise(p * 4.41 + 3.1) * .19; }
   static float3 bump(float4 t, float k) { float2 n = (t.rg * 2 - 1) * k; return normalize(float3(n, sqrt(saturate(1 - dot(n, n))))); }
   // The original lit its walls lavender to fight a warm sky. Real light does not need that, so pale violets go grey and strong colours stay.
-  static float3 paint(float3 v) {
-    float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4)), c = pow(max(l, 0), 2.2) * 2;
+  static float3 calm(float3 c) {
     float high = max(c.r, max(c.g, c.b)), sat = (high - min(c.r, min(c.g, c.b))) / max(high, .001);
     c.rb -= max(min(c.r, c.b) - c.g, 0) * .9 * (1 - smoothstep(.45, .75, sat));
     return c;
+  }
+  static float3 paint(float3 v) {
+    float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4));
+    return calm(pow(max(l, 0), 2.2) * 2);
   }
   static float2 ripple(float2 p, float t) {
     float2 c = floor(p), f = frac(p); float2 h = float2(hash(c), hash(c + 17.7)); float2 d = f - (.25 + .5 * h);
@@ -192,7 +195,7 @@ SHOP = r"""
   float2 slip = float2(-dot(V, T), V.z) / max(dot(V, N), .25) * .38 / max(abs(Size), .01) * sgn;
   float2 from = Place + slip * show; float2 low = floor(Place * float2(8, 16)) / float2(8, 16);
   from = clamp(from, low + float2(16. / 4096, 76. / 4096), low + float2(490. / 4096, 226. / 4096));
-  float3 seen = Texture2DSampleLevel(Sheet, SheetSampler, from, 1).rgb;
+  float3 seen = f.calm(Texture2DSampleLevel(Sheet, SheetSampler, from, 1).rgb);
   if (show > 0) { base = seen * .55; rough = .06 + .2 * saturate(f.fbm(Metres * 2) * 1.4 - .5); cut = normalize(float3((f.noise(Metres * 1.7) - .5) * .02, (f.noise(Metres * 1.3 + 7) - .5) * .02, 1)); hole = 1; gleam = 1; glint = seen * seen * 70 * Night * Power; }
   else if (st.y < 70) glint = page.rgb * page.rgb * 90 * Night * Power;
 }
@@ -206,6 +209,7 @@ float inside = 1 - Vertex.a;
 float4 page = float4(1, 1, 1, 1);
 #if SHEET
 page = Texture2DSample(Sheet, SheetSampler, Place);
+if (Shine < 30) page.rgb = f.calm(page.rgb);
 #endif
 float3 scan = Texture2DSample(Diffuse, DiffuseSampler, uv).rgb;
 float3 mean = max(Texture2DSampleLevel(Diffuse, DiffuseSampler, uv, 12).rgb, .02);
