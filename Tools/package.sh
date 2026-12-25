@@ -73,7 +73,7 @@ if [ -z "$verify" ]; then
       errors "$logs/uat.log" 'Error:|error:|BUILD FAILED|ERROR:'; fail "BuildCookRun, see $logs/uat.log"; }
   # Staging makes the build tool rewrite the include lists of the shared headers in another way, and the next compile would start from nothing. Put them back.
   find Intermediate/Build/Mac -name '*.gch.rsp' -newer "$logs/game.log" | while read -r list; do
-    [ -f "$list.old" ] && [ -f "${list%.rsp}" ] && cp "$list.old" "$list" && touch -r "${list%.rsp}" "$list"
+    if [ -f "$list.old" ] && [ -f "${list%.rsp}" ]; then cp "$list.old" "$list"; touch -r "${list%.rsp}" "$list"; fi
   done
   # A cook can succeed while saying that something is missing.
   grep -E 'LogCook: (Error|Warning)|LogMaterial: .*(Failed to compile|error)|LogLinker: Warning.*(Failed|Can.t find)|LogInit: Error' "$logs/uat.log" | sort -u > "$logs/cook-problems.txt" || true
