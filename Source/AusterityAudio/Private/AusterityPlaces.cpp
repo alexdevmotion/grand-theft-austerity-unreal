@@ -161,11 +161,11 @@ void FAusterityPlaces::Television(bool bOn)
 	NextItem = Rig.Now() + 0.91;
 }
 
-void FAusterityPlaces::Wireless(FName Music)
+void FAusterityPlaces::Wireless(FName Song)
 {
 	Rig.Voices.Stop(Gloria, 0.08f);
 	Gloria = 0;
-	Tuned = Rig.Book->Has(Music) ? Music : NAME_None;
+	Tuned = Rig.Book->Has(Song) ? Song : NAME_None;
 }
 
 FVector FAusterityPlaces::Where(FName Name) const

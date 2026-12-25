@@ -138,7 +138,7 @@ void UAusterityAudio::BindKeys()
 			const UAusterityState* State = Self->Impl->Rig.State;
 			if (State && (State->bPlayerLocked || State->HasPanel())) return;
 			// R recharges a weapon on foot, and the pocket set can only change its song.
-			if (bInCar != Self->Impl->Rig.Ears.bDriving && !(What == TEXT("skip") && Self->Impl->Radio.bPortable)) return;
+			if (bInCar != Self->Impl->Rig.Ears.bDriving && !(What == TEXT("skip") && Self->Impl->Radio.Portable())) return;
 			Self->Impl->Radio.Turn(What);
 		});
 	};
