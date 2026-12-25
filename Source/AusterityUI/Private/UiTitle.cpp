@@ -435,12 +435,13 @@ namespace
 			// With the real car behind it the sheet moves aside.
 			const float Small = Workshop ? 0.64f : 1;
 			const float Side = Workshop ? Ui.W - 760 * Small - 56 : Ui.W - 760 - FMath::Max(80.f, (Ui.W - 1560) * 0.35f);
+			const float Centre = (500 + Side) / 2;
 			if (Workshop)
 			{
-				Workshop->Aim(((640 + Side) / 2 - Ui.W / 2) / (Ui.W / 2), Ui.W / Ui.H);
+				Workshop->Aim((Centre - Ui.W / 2) / (Ui.W / 2), Ui.W / Ui.H, (Side - 500) / Ui.W);
 				const float Dark = 1 - Entered(0.45f, 0.25f);
 				if (Dark > 0) Ui.Box(0, 0, Ui.W, Ui.H, Ink(0x081418, Dark));
-				Ui.WashAcross(0, 0, 900, Ui.H, Ink(0x081418, 0.88f), Ink(0x081418, 0));
+				Ui.WashAcross(0, 0, 760, Ui.H, Ink(0x081418, 0.88f), Ink(0x081418, 0));
 				Ui.WashDown(0, Ui.H - 190, Ui.W, 190, Ink(0x081418, 0), Ink(0x081418, 0.8f));
 			}
 			else if (!bLeaving)
@@ -449,7 +450,7 @@ namespace
 				Ui.Cover(TEXT("night_circuit"), 0, 0, Ui.W, Ui.H, Ink(0xffffff, 0.24f), FVector2f(0.5f, 0.62f));
 				Ui.WashAcross(0, 0, Ui.W, Ui.H, Ink(0x081418, 0.9f), Ink(0x081418, 0.25f));
 			}
-			const float In = Entered(0.35f), Left = 104 - (1 - In) * 60, Wide = 600;
+			const float In = Entered(0.35f), Left = 104 - (1 - In) * 60, Wide = Workshop ? 400 : 600;
 			Ui.PushFade(In);
 			UiMenu::Masthead(Ui, Left, 74, TEXT("AUTOBAZA  /  EVIDENȚA VEHICULELOR"));
 			Ui.Text(Left - 3, 192, TEXT("GARAGE"), Head(108, UiInk::Cream));
@@ -470,7 +471,7 @@ namespace
 				Ui.Push(Side, Workshop ? 210 : 96, 0, Small);
 				PaintSheet(Ui, 0, 0, Cars[Shown]);
 				Ui.Pop();
-				if (Workshop) PaintNote(Ui, (640 + Side) / 2, Ui.H - 128, Cars[Shown]);
+				if (Workshop) PaintNote(Ui, Centre, Ui.H - 128, Cars[Shown]);
 			}
 			Ui.PopFade();
 			TArray<FHint> Keys = {Arrows(TEXT("Choose")), {TEXT("=← →|LB RB"), TEXT("Drive")}, {TEXT("=Enter|A"), TEXT("Take the keys")}};
