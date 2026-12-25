@@ -3,6 +3,7 @@
 from its last checkpoint, a failed drive with only its last 45 m. report.txt says which legs were driven and which were skipped."""
 import json, math, os, re, shutil, subprocess, sys, time
 APP, SRC, OUT = sys.argv[1:4]
+UNTIL = next((a[8:] for a in sys.argv if a.startswith('--until=')), '')
 data = json.load(open(SRC)); steps = data['steps']; B = (-286, 226)
 drives = [i for i, s in enumerate(steps) if 'drive' in s]
 marks = [(i, s['expect']['objective']) for i, s in enumerate(steps) if 'objective' in s.get('expect', {}) and 'panel' not in s['expect']]
@@ -41,6 +42,7 @@ def play(run, first, skipped, seed, calm):
             say(f'  {run}: the car is brought to the end of the drive before "{stage}"')
     for i in range(first, len(steps)):
         if calm and steps[i].get('keys') == ['F']: add({'stars': 0}, i)
+        if SEAT and steps[i].get('expect', {}).get('vehicle') is True: add({'take': 0}, i); add({'wait': 1}, i)
         for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
         if 'drive' in steps[i]:
             # Going round in circles is not driving: every drive has its time, and has to end where it should.
@@ -69,6 +71,7 @@ def play(run, first, skipped, seed, calm):
                 for i, _ in marks:
                     if i > passed and steps[i].get('because') == m[1].strip(): passed = i; break
         seen = len(lines)
+        if UNTIL and time.strftime('%H:%M') >= UNTIL and failed is None: failed = (None, 'paused'); late = 0.1
         if late and time.time() > late or time.time() - began > data['limit'] + 200: 
             game.terminate()
             try: game.wait(30)
@@ -77,12 +80,14 @@ def play(run, first, skipped, seed, calm):
     if failed is None and '[harness] PASSED' not in text: failed = (None, 'the game ended before the script')
     return failed, passed, out
 
+# "--until=07:48" hands the place back at that time; the campaign goes on later from the seed and the step in the report.
 first, skipped, seed, tried, run, calm = 0, set(), None, {}, 1, False
 # A fourth argument is the save folder of an earlier attempt, a fifth its stage or the number of the step to go on with. "--short" plays only the last 45 m of every drive,
 # "--calm" clears the stars whenever he gets in or out.
 rest = [a for a in sys.argv[4:] if not a.startswith('--')]
 if '--short' in sys.argv: skipped = set(drives)
 calm = '--calm' in sys.argv
+SEAT = '--seat' in sys.argv  # Only for a run that starts far from the car: he is put into the Dacia whenever he should get in.
 if len(rest) == 2: seed, first = rest[0], int(rest[1]) if rest[1].isdigit() else next(i for i, name in marks if name == rest[1]) + 1
 while run < 12:
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
@@ -92,6 +97,8 @@ while run < 12:
     say(f'  failed at step {step}: {why}' + (f' | {json.dumps(steps[step], ensure_ascii=False)[:160]}' if step is not None else ''))
     where = [re.sub(r'.*Story: at ', '', l) for l in open(out + '/unreal.log', errors='replace') if 'Story: at ' in l]
     if where: open(f'{OUT}/positions-{run}.txt', 'w').writelines(where[-44:])
+    if why == 'paused':
+        seed = f'{OUT}/seed-{run}'; shutil.copytree(out + '/ScriptProgress', seed); say(f'paused. Go on with {seed} {passed + 1}'); break
     if step is None or passed < 0 or passed < first - 1 and run > 1: break
     tried[step] = tried.get(step, 0) + 1
     if step in drives: skipped.add(step)

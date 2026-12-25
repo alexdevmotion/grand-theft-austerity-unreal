@@ -1022,6 +1022,8 @@ void UAusterityHarness::GoRound(const AActor& Parked, const FVector& From)
 	// The first leg of a walk goes round the shorter end of the player's parked car instead of into it.
 	const FTransform At = Parked.GetActorTransform();
 	const FVector Start = At.InverseTransformPositionNoScale(From), Goal = At.InverseTransformPositionNoScale(Path[0]);
+	// A walk to the car itself ends beside it.
+	if (FMath::Abs(Goal.X) < 270 && FMath::Abs(Goal.Y) < 130) return;
 	bool bThrough = false;
 	for (double Part = 0.05; Part < 1; Part += 0.05)
 	{
