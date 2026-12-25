@@ -166,6 +166,15 @@ shade = 1 - .16 * (near((.032, .016, -.005), (.019, .011, .03)) + near((-.032, .
 shade -= .10 * near((0, -.098, .02), (.022, .008, .03))
 colour[face, :3] *= shade[face, None]
 
+if info.get('head') == 'kerchief':
+    # Nobody is bald under a kerchief: grey hair, combed back from a middle parting, starts above the forehead.
+    arch = .066 * np.sqrt(np.clip(1 - (p[:, 0] / .068) ** 2, 0, 1))
+    arch = np.where(p[:, 2] < -.012, np.minimum(arch, .004), arch) + .002 * np.sin(p[:, 0] * 900)
+    hair = np.clip((p[:, 1] - arch) / .006, 0, 1)
+    strand = .8 + .2 * np.sin(p[:, 0] * 1500 + 40 * p[:, 2])
+    parting = 1 - .45 * np.exp(-(p[:, 0] / .0025) ** 2)
+    colour[face, :3] = (colour[:, :3] * (1 - hair[:, None]) + np.array([.33, .35, .4], np.float32) * (strand * parting * hair)[:, None])[face]
+
 uv_layer.data.foreach_set('uv', uv.ravel())
 me.materials.clear()
 images = {}
@@ -241,7 +250,29 @@ attribute.data.foreach_set('color', colour.ravel())
 bm = bmesh.new()
 bm.from_mesh(me)
 bm.faces.ensure_lookup_table()
+bm.verts.ensure_lookup_table()
+skins = {slots[n] for n in ('Skin', 'Limbs') if n in slots}
 bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(drop)[0]], context='FACES')
+# The studio cuts covered skin along whole triangles, which leaves teeth above a collar. Continue the neck down inside it.
+spot = lambda v: tuple(round(c, 5) for c in v.co)
+shared = {}
+for f in bm.faces:
+    if f.material_index in skins:
+        for e in f.edges:
+            shared.setdefault(frozenset(map(spot, e.verts)), []).append(e)
+low, high = B['Neck'][1] - .13, B['Neck'][1] + .07
+rim = [e[0] for e in shared.values() if len(e) == 1 and all(low < v.co.z < high and abs(v.co.x) < .13 for v in e[0].verts)]
+if rim:
+    middle = Vector((0, -B['Neck'][2], 0))
+    made = [v for v in bmesh.ops.extrude_edge_only(bm, edges=rim)['geom'] if isinstance(v, bmesh.types.BMVert)]
+    shapes = [bm.verts.layers.shape[k.name] for k in me.shape_keys.key_blocks]
+    for v in made:
+        away = Vector((v.co.x, v.co.y, 0)) - middle
+        by = Vector((0, 0, -.035)) - away.normalized() * .006
+        v.co = v.co + by
+        for k in shapes:
+            v[k] = v[k] + by
+    print('NECK', info['id'], len(rim))
 col = bm.verts.layers.float_color['Color']
 deform = bm.verts.layers.deform.verify()
 uvl = bm.loops.layers.uv.active
