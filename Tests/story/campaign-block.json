@@ -23,7 +23,7 @@
   {"wait": 0.8},
   {"expect": {"objective": "load"}, "within": 6, "because": "the seal breaks and the meter comes loose"},
   {"shot": "04-load"},
-  {"walk": {"to": "sites.brief", "dx": -8.2, "dz": -2, "radius": 2.6}, "seconds": 34},
+  {"walk": {"to": "sites.brief", "dx": -5.9, "dz": -1.2, "radius": 0.7}, "seconds": 33},
   {"wait": 1.2},
   {"keys": ["E"]},
   {"wait": 0.8},

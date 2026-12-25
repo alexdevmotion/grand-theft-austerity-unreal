@@ -35,7 +35,7 @@ The runs below are from the night of 25 December 2026: the editor's game build, 
 | Bears in groups, warnings with a direction, charge and swipe | verified | `pass-bears.json`, by night and by day |
 | Safe areas | playable | `pass-bears.json`: nobody follows him into the A.C.R. yard. Not checked: the other areas |
 | No bears on the road during a rally | partial | Rules |
-| Bow on 7 and spray on 8 | playable | `pass-bears.json`: three arrows hit, the spray empties its cells and drives a bear off. The right hand does not hold the string. Not checked: both are handed back below the mountain |
+| Bow on 7 and spray on 8 | playable | `pass-bears.json`: three arrows hit and the spray empties its cells. Not checked: that the spray turns a bear round. The right hand does not hold the string. Not checked: both are handed back below the mountain |
 | Salvamont drives the bears off when he falls | verified | `pass-bears.json` |
 | Flares | partial | Not run yet |
 | Four A.C.R. routes: navigator, gates, times, medals, best times kept | partial | `pass-rally.json`: the club's Dacia, the countdown, the clock and the navigator on the first route. The automatic driver hit the wall in the first bend, so no finish, medal or best time was seen |
