@@ -79,13 +79,13 @@ void AAusterityPlayer::ShowHeld()
 
 void AAusterityPlayer::Aim(bool bDown)
 {
-	if (bDown && !IsDevice(Held)) Draw(Pocket);
-	bAim = bDown && IsDevice(Held);
+	if (bDown && !IsDevice(Held) && !bHandsFull) Draw(Pocket);
+	bAim = bDown && (IsDevice(Held) || bHandsFull);
 }
 
 void AAusterityPlayer::Strike(bool bHeavy)
 {
-	if (!IsFree() || Stun > 0 || Load.IsValid() || GetCharacterMovement()->IsFalling()) return;
+	if (!IsFree() || Stun > 0 || Load.IsValid() || bHandsFull || GetCharacterMovement()->IsFalling()) return;
 	if (IsDevice(Held) && !bHeavy) return;
 	Errand.Reset();
 	bAim = false;
@@ -181,7 +181,7 @@ void AAusterityPlayer::Contact()
 
 void AAusterityPlayer::Dodge()
 {
-	if (!IsFree() || Stun > 0 || GetCharacterMovement()->IsFalling() || !Fight.TryDodge(Clock)) return;
+	if (!IsFree() || Stun > 0 || bHandsFull || GetCharacterMovement()->IsFalling() || !Fight.TryDodge(Clock)) return;
 	const FVector Forward = GetActorForwardVector();
 	DodgeWay = Wish().IsNearlyZero() ? -Forward : Wish().GetSafeNormal();
 	const float Ahead = DodgeWay | Forward, Right = DodgeWay | GetActorRightVector();
@@ -386,7 +386,7 @@ void AAusterityPlayer::Battle(float Dt)
 	const bool bAble = IsFree() && Stun <= 0 && !Load.IsValid() && !GetCharacterMovement()->IsFalling();
 	Fight.Hold(bGuardDown && bAble, bAble && Fight.Punch <= 0, Clock);
 	// Held down, one blow follows the other.
-	if (bTrigger && bAble && !bGuardDown && !IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0) Fight.Press(false, Held == EAusterityWeapon::Spanner, Clock);
+	if (bTrigger && bAble && !bGuardDown && !bHandsFull && !IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0) Fight.Press(false, Held == EAusterityWeapon::Spanner, Clock);
 	const uint8 Events = Fight.Step(Dt, bAble, Clock);
 	if (Events & FAusterityFight::Began) Begin();
 	if (Events & FAusterityFight::Contact) Contact();
@@ -416,7 +416,7 @@ void AAusterityPlayer::Battle(float Dt)
 	// Devices.
 	if (Reload > 0 && (Reload -= Dt) <= 0) Charge[int32(Held)] = AusterityDevice(Held).Cells;
 	const bool bReady = bAble && IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0;
-	const bool bWantsAim = bReady && (bAim || bTrigger);
+	const bool bWantsAim = bReady ? bAim || bTrigger : bAble && bHandsFull && bAim;
 	AimBlend = FMath::Clamp(AimBlend + Dt * (bWantsAim ? 7.5f : -5.f), 0.f, 1.f);
 	if (bReady && bTrigger && AimBlend > 0.62f && Clock > NextShot)
 	{

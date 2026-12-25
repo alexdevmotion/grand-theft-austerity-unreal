@@ -89,6 +89,13 @@ void AAusterityPlayer::BeginPlay()
 	{
 		Events->On(TEXT("player.warm")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Warm(Event.Value); });
 		Events->On(TEXT("player.heal")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { if (!IsDown()) Life = FMath::Clamp(Life + float(Event.Value), 1.f, 100.f); });
+		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { bHandsFull = Event.Value > 0; bAim = false; if (bHandsFull) Draw(EAusterityWeapon::Fists); });
+		Events->On(TEXT("player.view")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
+			if (Event.Value > 0 && !ViewBefore) ViewBefore = bFirstPerson;
+			else if (Event.Value > 0 || !ViewBefore) return;
+			SetFirstPerson(Event.Value > 0 || *ViewBefore);
+			if (Event.Value <= 0) ViewBefore.Reset();
+		});
 		Events->On(TEXT("player.equip")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Equip(Event.Id, FMath::RoundToInt32(Event.Value)); });
 	}
 }
@@ -97,7 +104,7 @@ void AAusterityPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
-		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.equip")}) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.equip"), TEXT("player.hands"), TEXT("player.view")}) Events->On(Name).RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
 }
