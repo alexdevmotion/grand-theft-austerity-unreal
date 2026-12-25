@@ -308,7 +308,7 @@ void AAusterityCoast::ShowDance()
 	for (uint32 I = 0; I < AUS_DANCE_STEPS; I++)
 	{
 		AusNote Note = {};
-		if (aus_dance_note(I, &Note) != 0) continue;
+		if (aus_dance_note(I, &Note) != AUS_OK) continue;
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		One->SetNumberField(TEXT("at"), Note.time);
 		One->SetNumberField(TEXT("lane"), Note.lane);
