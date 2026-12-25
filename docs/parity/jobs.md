@@ -20,7 +20,7 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Lumină la bloc at the junction box, 80 lei | `workbench.ts` | playable | `job-power`, 25 December |
 | Copie după copie: three copies, a tape that suffers, five stars, 110 lei | `activity.ts` | partial | `job-video` in the packaged game: the run starts at the Video Club. The three copies have not been driven yet |
 | Taxi colectiv: three fares, the horn, four bays, tips by the clock | `src/plan/taxi.ts` | playable | `job-taxi`, 25 December, packaged game |
-| Raliul R.S.R. against the state car, 175 lei | `activity.ts`, `pace.ts` | partial | `job-rally` in the packaged game: 402 m in 38 s against the state ghost, two gates counted. No finish yet |
+| Raliul R.S.R. against the state car, 175 lei | `activity.ts`, `pace.ts` | partial | `job-rally` in the packaged game: the clock and the state ghost run and two gates count, the second one 34 s behind the ghost because the automatic driver waits in traffic. On the last leg the game crashed on 25 December (a check in the engine's scene culling, seen once, see below). No finish yet |
 | Own best as the second rally's ghost | `src/plan/archive.ts` | partial | `job-rally-ghost` |
 | Archive slips, best times, profile apart from the campaign | `archive.ts` | partial | the jobs' scripts read them from the profile |
 | Eight lost tapes and Radio 89,9 | `src/plan/cinema.ts` | partial | `tapes` |
@@ -29,3 +29,7 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Quick starts bring their own 75 lei and car, the campaign waits | `src/main.ts` | partial | `campaign-apart` |
 | PECO: Cora's cars, the queue, the pump, a parcel and the waybill | `src/life/sunday.ts`, `peco-strip.ts` | partial | `peco` |
 | Garage drives and the best escape of each car | `src/garage.ts` | partial | `garage-drives`, owner drive |
+
+## A crash seen once
+
+On 25 December the packaged game stopped with a segmentation fault 106 seconds into the rally. The report names a check of the engine on a background render task, `FSceneCullingBuilder::ProcessPostSceneUpdate`, `UploadDataProxy == nullptr`. It reads like a race in the asynchronous culling update; no code of the game is in the stack. From the fifth package on `r.SceneCulling.Async.Update=0` takes that update off the background task. Whether that prevents the crash has not been shown yet.
