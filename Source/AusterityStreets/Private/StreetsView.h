@@ -27,11 +27,17 @@ public:
 	void ShowParked(const std::vector<Streets::Parked>& Cars, const std::vector<int>& Which);
 
 private:
-	/** One mesh, many places. */
+	/** One mesh, many places. What moves also says where it was a frame ago, or it would leave a smear behind it. */
 	struct FBatch
 	{
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Component;
-		TArray<FTransform> Places;
+		TArray<FTransform> Places, Before;
+		void Add(const FTransform& Place, const FTransform& Was) { Places.Add(Place), Before.Add(Was); }
+	};
+	/** A car now and in the last frame. */
+	struct FStep
+	{
+		FTransform Now, Before;
 	};
 	struct FLens
 	{
@@ -52,15 +58,16 @@ private:
 	FBatch Lights[3];
 	TArray<FLens> Lenses;
 	TArray<uint8> LensShown;
-	bool bLensesReady = false;
+	/** Where every slot of the traffic was drawn last. */
+	TArray<FTransform> Last;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Components;
 
-	UInstancedStaticMeshComponent* AddComponent(UStaticMesh* Mesh, UMaterialInterface* Material, float CullDistance);
+	UInstancedStaticMeshComponent* AddComponent(UStaticMesh* Mesh, UMaterialInterface* Material, float CullDistance, bool bMoves = true);
 	UMaterialInterface* Colour(const FLinearColor& Tint, float Glow = 0);
-	void SetupFleet(FFleet& Fleet);
+	void SetupFleet(FFleet& Fleet, bool bMoves);
 	static void Flush(FBatch& Batch);
 	static void Flush(FFleet& Fleet);
-	static void Add(FFleet& Fleet, const Streets::Shape& Shape, uint32 Paint, double Wheel, const FTransform& Car);
+	static void Add(FFleet& Fleet, const Streets::Shape& Shape, uint32 Paint, double Wheel, const FStep& Car);
 	void ShowLights(const Streets::Traffic& Traffic);
 };
