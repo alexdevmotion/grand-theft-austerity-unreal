@@ -250,6 +250,8 @@ void AAusterityAudioProof::Write()
 				Each->SetActorLocation(Where);
 			}
 			UAusterityEvents::Send(this, TEXT("mover"), TEXT("tram"), 9, Sky + FVector(-7000 + 900 * T, 1500, 0), nullptr);
+			// A bus pulls away from its stop.
+			UAusterityEvents::Send(this, TEXT("mover"), TEXT("bus"), FMath::Clamp(T - 5, 0.f, 11.f), Sky + FVector(50 * FMath::Square(FMath::Max(0.f, T - 5)), -900, 0), nullptr);
 		};
 		At(4, TEXT("horn"), [=] { Send(TEXT("traffic"), TEXT("horn"), 0, Sky + FVector(900, 420, 0)); });
 		At(7, TEXT("long horn"), [=] { Send(TEXT("traffic"), TEXT("long_horn"), 14, Sky + FVector(-1200, 860, 0)); });
@@ -372,7 +374,7 @@ void AAusterityAudioProof::Tick(float Dt)
 		bRecording = true;
 		UAusterityMix* Mix = UAusterityMix::Get(this);
 		auto Listen = [this](const TCHAR* Name, USoundSubmix* Bus) {
-			TSharedPtr<FAusterityBusRecorder> Made = MakeShared<FAusterityBusRecorder>(Name, Bus, Bus == UAusterityMix::Get(this)->Output() ? 1 : FMath::Pow(10.f, UAusterityMix::GainDb / 20));
+			TSharedPtr<FAusterityBusRecorder> Made = MakeShared<FAusterityBusRecorder>(Name, Bus, Bus == UAusterityMix::Get(this)->Output() ? 1 : FMath::Pow(10.f, UAusterityMix::Get(this)->GainDb / 20));
 			if (FAudioDevice* Device = GetWorld()->GetAudioDeviceRaw()) Device->RegisterSubmixBufferListener(Made.ToSharedRef(), *Bus);
 			Recorders.Add(Made);
 		};

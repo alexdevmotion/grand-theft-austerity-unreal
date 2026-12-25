@@ -6,7 +6,7 @@ Names sent on `UAusterityEvents`. Audio owns this list and every area extends it
 
 `Location` is in Unreal centimetres and is where the sound comes from. Without a location the sound follows `Source`, and without either it is heard at the listener. Units of `Value` are given per row. Spoken lines do not go here. Use `UAusterityState::Say` with a `CueId` from `Data/audio/cues.json`.
 
-What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a row there, not code.
+What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` needs a row there, not code.
 
 ## People and combat
 
@@ -41,17 +41,17 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 
 Engine start, stop, stall, gear shifts, air brakes and tyre noise come from `IAusterityVehicle::VehicleStatus`. Every actor with that interface has an engine to hear, up to eight of them at once besides the player's. The booleans `bHorn` and `bSiren` are read by name if the actor has them.
 
-Trams, trains and helicopters are not vehicles. An actor carries the tag `Audio:tram`, `Audio:metro`, `Audio:cablecar` or `Audio:helicopter`. Without an actor, send `mover` a few times a second.
+Trams, trains, helicopters and buses that are only drawn are not vehicles. An actor carries the tag `Audio:tram`, `Audio:bus`, `Audio:metro`, `Audio:cablecar` or `Audio:helicopter`. Without an actor, send `mover` a few times a second.
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `mover` | Any stable key | Speed, m/s | `Text` is the kind: `tram`, `metro`, `cablecar`, `helicopter`. `Location` is where it is now. It falls silent a second after the last one. |
+| `mover` | Any stable key | Speed, m/s | `Text` is the kind: `tram`, `bus`, `metro`, `cablecar`, `helicopter`. `Location` is where it is now. It falls silent a second after the last one. |
 
 ## Story, street and household
 
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
-| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
+| `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door`. Pages: `tick` `pin` `denied` | Volume, 0 to 1. 0 means 1. | Bind the UI and the rules to these. Heard while the game is paused. |
 | `job` | `press` `power` `video` `taxi` `rally` | | A Planul cincinal job was finished. |
 | `tape` | `vhs1` to `vhs9` | 1 play, 0 stop | |
 | `story.stage` | The original's stage: `brief` `meter` `load` `escape` `alex` `nicu` `evade` `petition` `tower` `hold` `gate` `lift` `desk` `free` | | Sent on entering a stage. |
