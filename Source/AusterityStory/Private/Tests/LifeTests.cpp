@@ -881,8 +881,8 @@ bool FStoryNetworkTest::RunTest(const FString&)
 }
 
 /** A paid staircase, a dead lift, a climb and a fuse. */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryCityTest, "Austerity.Story.City", Flags)
-bool FStoryCityTest::RunTest(const FString&)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryFavoursTest, "Austerity.Story.City", Flags)
+bool FStoryFavoursTest::RunTest(const FString&)
 {
 	const FString Folder = Scratch(TEXT("city"));
 	const auto Load = [&](FDay& Day, const TCHAR* Stage, float Dark, const TCHAR* Ride) {

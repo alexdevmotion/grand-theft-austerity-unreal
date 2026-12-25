@@ -117,7 +117,7 @@ private:
 	void OnLine(const FAusterityLine& Line);
 };
 
-/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989|portrait|heat|garage [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. */
+/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989|portrait|heat|garage [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. Join several with "+" to play them one after another. */
 UCLASS()
 class UAusterityPlaythrough : public UTickableWorldSubsystem
 {
@@ -132,9 +132,14 @@ public:
 
 private:
 	TSharedPtr<FStoryRunner> Runner;
+	/** Still to play. */
+	TArray<FString> Queue;
+	bool bAllPassed = true;
 	FString Folder;
 	bool bShots = false;
 	float ShotDue = -1;
 	FString ShotName;
 	float QuitIn = -1;
+
+	void Play(const FString& Ending);
 };

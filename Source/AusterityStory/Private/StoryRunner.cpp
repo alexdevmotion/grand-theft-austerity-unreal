@@ -837,10 +837,20 @@ TStatId UAusterityPlaythrough::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_ST
 void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	FString Ending, StopAt;
-	FParse::Value(FCommandLine::Get(), TEXT("AusterityPlaythrough="), Ending);
-	FParse::Value(FCommandLine::Get(), TEXT("AusterityStopAt="), StopAt);
+	FString Endings;
+	FParse::Value(FCommandLine::Get(), TEXT("AusterityPlaythrough="), Endings);
 	bShots = FParse::Param(FCommandLine::Get(), TEXT("AusterityShots"));
+	Endings.ParseIntoArray(Queue, TEXT("+"));
+	if (Queue.IsEmpty()) return;
+	const FString First = Queue[0];
+	Queue.RemoveAt(0);
+	Play(First);
+}
+
+void UAusterityPlaythrough::Play(const FString& Ending)
+{
+	FString StopAt;
+	FParse::Value(FCommandLine::Get(), TEXT("AusterityStopAt="), StopAt);
 	Folder = FPaths::ProjectSavedDir() / TEXT("Playthrough") / Ending;
 	IFileManager::Get().MakeDirectory(*Folder, true);
 	// Never over the player's own campaign.
@@ -863,7 +873,7 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 		ShotName = View.ToString();
 		ShotDue = 0.8f;
 	};
-	Runner = MakeShared<FStoryRunner>(&InWorld, Options);
+	Runner = MakeShared<FStoryRunner>(GetWorld(), Options);
 }
 
 void UAusterityPlaythrough::Deinitialize()
@@ -879,7 +889,17 @@ void UAusterityPlaythrough::Tick(float Seconds)
 		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(Folder / ShotName + TEXT(".png")), true, false);
 	if (QuitIn > 0)
 	{
-		if ((QuitIn -= Seconds) <= 0) FPlatformMisc::RequestExitWithStatus(false, Runner->Passed() ? 0 : 1);
+		if ((QuitIn -= Seconds) > 0) return;
+		if (Queue.IsEmpty()) return FPlatformMisc::RequestExitWithStatus(false, bAllPassed ? 0 : 1);
+		const FString Next = Queue[0];
+		Queue.RemoveAt(0);
+		Runner.Reset();
+		// As the menu does, without loading the level again.
+		UAusterityStory* Story = UAusterityStory::Get(this);
+		Story->Stop();
+		UAusterityState::Get(this)->SetHeat(0);
+		Play(Next);
+		if (Next != TEXT("1989") && Next != TEXT("portrait")) Story->Begin();
 		return;
 	}
 	// The last picture of a stage must not show the next one.
@@ -891,5 +911,6 @@ void UAusterityPlaythrough::Tick(float Seconds)
 	FFileHelper::SaveStringArrayToFile(Out, *(Folder / TEXT("trace.jsonl")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	for (const FString& Failure : Runner->Failures) UE_LOG(LogAusterity, Error, TEXT("Playthrough: %s"), *Failure);
 	UE_LOG(LogAusterity, Display, TEXT("Playthrough %s, trace in %s"), Runner->Passed() ? TEXT("PASSED") : TEXT("FAILED"), *Folder);
+	bAllPassed &= Runner->Passed();
 	QuitIn = 1.5f;
 }
