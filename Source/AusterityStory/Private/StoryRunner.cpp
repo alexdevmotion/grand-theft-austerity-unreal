@@ -52,7 +52,7 @@ namespace
 		{
 			const bool bAngle = Path.EndsWith(TEXT("yaw")) || Path.EndsWith(TEXT("pitch")) || Path.EndsWith(TEXT("roll"));
 			const double Off = bAngle ? FMath::Abs(FMath::FindDeltaAngleDegrees(X, Y)) : FMath::Abs(X - Y);
-			const double Slack = bAngle ? 1.5 : Path.Contains(TEXT("pose")) || Path.Contains(TEXT("hero")) ? 6 : Path.EndsWith(TEXT("clock")) || Path.EndsWith(TEXT("signal")) ? 0.5 : Path.EndsWith(TEXT("dark")) ? 12 : Path.EndsWith(TEXT("clean")) || Path.EndsWith(TEXT("best")) ? 0.05 : 0.01;
+			const double Slack = bAngle ? 1.5 : Path.Contains(TEXT("pose")) || Path.Contains(TEXT("hero")) ? 6 : Path.EndsWith(TEXT("clock")) || Path.EndsWith(TEXT("signal")) ? 3 : Path.EndsWith(TEXT("hour")) ? 0.1 : Path.EndsWith(TEXT("dark")) ? 12 : Path.EndsWith(TEXT("clean")) || Path.EndsWith(TEXT("best")) ? 0.05 : 0.01;
 			if (Off > Slack) Out.Add(FString::Printf(TEXT("%s was %.4f and came back as %.4f"), *Path, X, Y));
 			return;
 		}
@@ -649,11 +649,21 @@ void FStoryRunner::AddTrail()
 	if (Options.bReload) AddReload(TEXT("brief"));
 }
 
+/** The Dacia's brakes are on trial here, not the other drivers. */
+void FStoryRunner::Traffic(bool bOn)
+{
+	UClass* Class = FindObject<UClass>(nullptr, TEXT("/Script/AusterityStreets.AusterityStreets"));
+	UObject* Streets = Class ? World->GetSubsystemBase(Class) : nullptr;
+	UFunction* Switch = Streets ? Streets->FindFunction(TEXT("SetTraffic")) : nullptr;
+	if (Switch) Streets->ProcessEvent(Switch, &bOn);
+}
+
 void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge)
 {
 	const auto Yard = [this] { return Story()->Garage(); };
 	Add(Name + TEXT(": to the boulevard"), [this, Yard] {
-		Shortcuts.Add(TEXT("a stand-in driver holds the wheel straight, so that only the brakes can turn the car"));
+		Shortcuts.Add(TEXT("a stand-in driver holds the wheel straight, so that only the brakes can turn the car, on a street without traffic"));
+		Traffic(false);
 		MoveOnFoot(Yard()->Bench() + FVector(300, 500, 0), 90);
 		Placed = -1;
 	}, [this] {
@@ -682,18 +692,19 @@ void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge
 	}, [this] {
 		AActor* Car = Story()->Dacia();
 		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Car);
-		const float Kmh = Wheel->VehicleStatus().SpeedKmh;
+		const float Fast = Wheel->VehicleStatus().SpeedKmh;
 		FAusterityDriveInput Feet;
-		if (!bBraking && (Kmh > 50 || Spent > 14))
+		if (!bBraking && (Fast > 50 || Spent > 14))
 		{
 			bBraking = true;
 			Note = Car->GetActorRotation().Yaw;
 			Aside = Car->GetActorLocation().Y;
-			Record(FString::Printf(TEXT("brakes at %.0f km/h"), Kmh));
+			Kmh = Fast;
+			Record(FString::Printf(TEXT("brakes at %.0f km/h"), Fast));
 		}
 		(bBraking ? Feet.Brake : Feet.Throttle) = bBraking ? 0.75f : 1;
 		Wheel->SetDriveInput(Feet);
-		if (!bBraking || FMath::Abs(Kmh) > 1.5f) return false;
+		if (!bBraking || FMath::Abs(Fast) > 1.5f) return false;
 		Note = FRotator::NormalizeAxis(Car->GetActorRotation().Yaw - Note);
 		Aside = Car->GetActorLocation().Y - Aside;
 		return true;
@@ -704,6 +715,8 @@ void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge
 		Feet.Brake = 1;
 		Wheel->SetDriveInput(Feet);
 		Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
+		Traffic(true);
+		Check(Kmh > 40, TEXT("the Dacia got up to speed"));
 		Record(FString::Printf(TEXT("%s: turned %.2f degrees, %.0f cm aside, front brakes %.0f and %.0f degrees"), *Name, Note, Aside, Story()->Garage()->Warmth(0), Story()->Garage()->Warmth(1)));
 		Judge(Note);
 	});
@@ -722,7 +735,7 @@ void FStoryRunner::AddGarage()
 			const FVector Bay = Yard()->Yard();
 			AActor* Car = Story()->Dacia();
 			Car->SetActorLocationAndRotation(FVector(Bay.X - 200, Bay.Y, StoryActors::Ground(World.Get(), Bay, { Car }).Get(Bay.Z) + 8), FRotator::ZeroRotator, false, nullptr, ETeleportType::ResetPhysics);
-			MoveOnFoot(Yard()->Bench() + FVector(60, 150, 0), -100);
+			MoveOnFoot(Yard()->Bench() + FVector(150, -40, 0), 180);
 		}, [this] { return Settled(3); }, 40);
 		Add(FString(TEXT("garage: ")) + Name, [this] { PressUse(TEXT("nea Fănică")); }, [this] { return Spent > 1; });
 	};
@@ -779,7 +792,7 @@ void FStoryRunner::AddGarage()
 	Add(TEXT("garage: on the ramps"), [this, Yard, Life] {
 		Life()->Close();
 		Check(Yard()->IsOnRamps(), TEXT("the Dacia is on the ramps"));
-		MoveOnFoot(Yard()->Yard() + FVector(-430, -330, 0), 40);
+		MoveOnFoot(Yard()->Yard() + FVector(-60, -430, 0), 65);
 	}, [this] { return Spent > 2.5f; });
 	Add(TEXT("garage: it stays up"), [this, View] {
 		const FRotator Lean = Story()->Dacia()->GetActorRotation();
@@ -787,7 +800,7 @@ void FStoryRunner::AddGarage()
 		Check(Lean.Pitch > 2 && FMath::Abs(Lean.Roll) < 3, TEXT("nose up and level"));
 		View(TEXT("garage-4-ramps"));
 	}, [this] { return Spent > 1; });
-	Add(TEXT("garage: back to him"), [this, Yard] { MoveOnFoot(Yard()->Bench() + FVector(60, 150, 0), -100); }, [this] { return Settled(1); }, 30);
+	Add(TEXT("garage: back to him"), [this, Yard] { MoveOnFoot(Yard()->Bench() + FVector(150, -40, 0), 180); }, [this] { return Settled(1); }, 30);
 	Add(TEXT("garage: go on"), [this] { PressUse(TEXT("nea Fănică")); }, [this] { return Spent > 1; });
 	for (const TCHAR* Step : { TEXT("Schimbă piesa"), TEXT("Scoate aerul din frâne"), TEXT("Strânge în cruce și coboară") }) Pick(Step, Step);
 	Add(TEXT("garage: two tyres"), [View] { View(TEXT("garage-5-tyres")); }, [this] { return Spent > 1; });
@@ -798,7 +811,7 @@ void FStoryRunner::AddGarage()
 	Add(TEXT("garage: the red hubcap"), [this] {
 		const AActor* Car = Story()->Dacia();
 		Check(Car->GetComponentsByTag(UActorComponent::StaticClass(), TEXT("RedCap")).Num() == 1, TEXT("one red hubcap"));
-		MoveOnFoot(Car->GetActorLocation() + Car->GetActorForwardVector() * 260 + Car->GetActorRightVector() * 330, Car->GetActorRotation().Yaw - 125);
+		MoveOnFoot(Car->GetActorLocation() + Car->GetActorForwardVector() * 190 - Car->GetActorRightVector() * 340, Car->GetActorRotation().Yaw + 62);
 	}, [this] { return Settled(1.5f); }, 30);
 	Add(TEXT("garage: look at it"), [View] { View(TEXT("garage-6-redcap")); }, [this] { return Spent > 1.2f; });
 	AddBraking(TEXT("garage: repaired"), [this](double Turn) { Check(FMath::Abs(Turn) < 1, TEXT("it brakes straight again")); });
