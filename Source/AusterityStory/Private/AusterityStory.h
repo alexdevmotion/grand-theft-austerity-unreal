@@ -101,6 +101,8 @@ private:
 
 	FStoryArrival Arrival;
 	FStoryCoda Coda;
+	/** Seconds the ending keeps its card after the last shout. */
+	float Epilogue = 0;
 
 	UPROPERTY() TObjectPtr<AAusterityCampaignSet> Set;
 	UPROPERTY() TObjectPtr<AAusterityStoryPoint> Marker;

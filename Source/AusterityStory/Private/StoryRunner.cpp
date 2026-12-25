@@ -470,6 +470,7 @@ void FStoryRunner::AddHomecoming()
 	}, [this] { return Spent > 1; });
 	Add(TEXT("home: step out"), [this, Kerb] {
 		Check(Story()->Ending().Now() == FStoryCoda::EStep::Quiet, TEXT("the metal ticks before anybody speaks"));
+		Check(State()->Objective().Id == Story()->Stage(), TEXT("the ending keeps its card outside the shop"));
 		MoveOnFoot(Kerb.At + FVector(0, -190, 0), -90);
 	});
 	Add(TEXT("home: walk to the stairwell"), [this] { Walked = -1; Paced = 0; }, [this, Door] {
