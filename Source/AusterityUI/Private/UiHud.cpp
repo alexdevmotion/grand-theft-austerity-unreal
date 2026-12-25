@@ -1018,7 +1018,7 @@ void FUiHud::PaintMedal(FUi& Ui)
 	const float Width = FMath::Clamp(FMath::Max(Ui.Measure(Title, Style) + 172, 128 + Said + Ui.Measure(Count, Small) + 32), 380.f, 760.f);
 	constexpr float Tall = 108;
 	const float Under = FMath::Max(26.f, Strip.Bottom() + 14) + (!Toast.IsEmpty() && ToastAge < ToastFor ? 70 : 0);
-	const float Down = Verdict ? Ui.H * 0.13f + 226 : Under;
+	const float Down = Verdict ? Ui.H * 0.13f + 226 : Clash.InRing() ? FMath::Max(Under, 136.f) : Under;
 	Ui.PushFade(In * Out);
 	Ui.Push(Ui.W / 2 - Width / 2, Down + (Ui.bReducedMotion ? 0 : (1 - In) * -40));
 	Ui.Shadow(0, 6, Width, Tall, 20, 0.6f);

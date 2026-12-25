@@ -151,7 +151,7 @@ namespace
 	/** "Get out with F and press E." The map has keys of its own, and so has the țambal. */
 	FString Inside(const FString& Words)
 	{
-		static const FRegexPattern Letters(TEXT("(?:(?<=[Pp]ress |[Hh]old |with |[Tt]ap | or )([A-Z]|[1-8]|Space)(?=[ ,.]|$)(?! to [0-9])|(?:(?<=^)|(?<=\\. )|(?<=   ))([A-Z])(?= (?:to|for|opens|leaves|calls|clears|toggles)\\b))"));
+		static const FRegexPattern Letters(TEXT("(?:(?<=[Pp]ress |[Hh]old |[Tt]ime |with |[Tt]ap | or )([A-Z]|[1-8]|Space)(?=[ ,.]|$)(?! to [0-9])|(?:(?<=^)|(?<=\\. )|(?<=   ))([A-Z])(?= (?:to|for|opens|leaves|calls|clears|toggles)\\b))"));
 		if (Words.Contains(TEXT("map and press")) || Words.Contains(TEXT("S, D"))) return Words;
 		FString Out;
 		int32 From = 0;

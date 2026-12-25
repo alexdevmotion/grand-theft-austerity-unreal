@@ -186,6 +186,7 @@ bool FAusterityUiStripTest::RunTest(const FString&)
 		{TEXT("Get out with F and hand over the invoice."), TEXT("Get out with {vehicle} and hand over the invoice.")},
 		{TEXT("Meet Mara. Press E to read the bill."), TEXT("Meet Mara. Press {interact} to read the bill.")},
 		{TEXT("Hold J for a three-hit combo."), TEXT("Hold {strike} for a three-hit combo.")},
+		{TEXT("Time G to parry, then hit back."), TEXT("Time {guard} to parry, then hit back.")},
 		{TEXT("Wait here or press E to leave a bag."), TEXT("Wait here or press {interact} to leave a bag.")},
 		{TEXT("Follow the green gates. X to give up."), TEXT("Follow the green gates. {cancel} to give up.")},
 		{TEXT("T calls your rental until you change cars."), TEXT("{call} calls your rental until you change cars.")},
