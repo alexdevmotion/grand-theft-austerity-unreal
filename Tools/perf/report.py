@@ -62,7 +62,7 @@ def summarise(rows, width, height, drive=None):
     }
 
 
-def plot(frames, title):
+def plot(frames, title, summary):
     """Small multiples of frame time over time, one panel per segment, on one shared scale."""
     ink, muted, grid, blue, paper = '#191919', '#666666', '#e6e6e6', '#257de0', '#ffffff'
     top = max(20, min(50, max(sorted(r['frame_ms'] for r in rows)[int(len(rows) * .995)] for rows in frames.values()) * 1.15))
@@ -81,7 +81,8 @@ def plot(frames, title):
         w, h = wide - 30 - 76, tall - 26 - 30
         start, span = rows[0]['time_s'], max(rows[-1]['time_s'] - rows[0]['time_s'], .1)
         y = lambda ms: up + h - min(ms, top) / top * h
-        svg.append(f'<text x="{left - 30}" y="{up - 10}" font-weight="600" fill="{ink}">{escape(name.replace("_", " "))}</text>')
+        svg.append(f'<text x="{left - 30}" y="{up - 10}" font-weight="600" fill="{ink}">{escape(name.replace("_", " "))}'
+                   f'{"" if summary[name]["valid"] else " · not a result"}</text>')
         tick = 0
         while tick <= top:
             svg.append(f'<line x1="{left}" x2="{left + w}" y1="{y(tick):.1f}" y2="{y(tick):.1f}" stroke="{grid}"/>'
@@ -143,7 +144,7 @@ def main():
         drives = driven(run, result['name'])
         summary = {name: summarise(rows, result['width'], result['height'], drives.get(name)) for name, rows in frames.items()}
         (run / 'summary.json').write_text(json.dumps({'result': result, 'machine': machine, 'segments': summary}, indent=1))
-        (run / 'frames.svg').write_text(plot(frames, f"{result['name'].replace('_', ' ')}: frame time by segment"))
+        (run / 'frames.svg').write_text(plot(frames, f"{result['name'].replace('_', ' ')}: frame time by segment", summary))
         lines = table(run, summary, result, machine, load)
         print('\n'.join(lines) + '\n')
         if docs:
