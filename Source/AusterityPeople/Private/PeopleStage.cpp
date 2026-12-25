@@ -277,7 +277,7 @@ void UPeopleStage::Brawl()
 			Play();
 		}, 0.9f);
 		Then([this, Us] { if (Us()) Look(Us()->GetActorLocation() + FVector(150, 330, 40), Us()->GetActorLocation() + FVector(40, 0, 30), 50); }, 0.12f, FString(Each.Value) + TEXT("-side"));
-		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.04f, Each.Value);
+		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.09f, Each.Value);
 		Then([Us] { if (Us()) { Us()->Trigger(false); Us()->Aim(false); } }, 0.5f);
 	}
 	Then([this, Us] { if (Us()) { Us()->Draw(EAusterityWeapon::Spanner); Look(FVector(120, 1130, 150), FVector(120, 1500, 105), 62); if (Them.IsValid()) Them->Destroy(); Them = Person(TEXT("militia"), FVector(180, 1500, 0), 180); } }, 0.6f);

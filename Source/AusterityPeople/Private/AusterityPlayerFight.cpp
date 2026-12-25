@@ -50,8 +50,11 @@ void AAusterityPlayer::Draw(EAusterityWeapon Next)
 	NextShot = Clock + 0.28f;
 	FAusterityPlay How;
 	How.Part = EAusterityPart::RightArm;
-	How.Rate = 2;
-	How.In = 0.1f;
+	// Only the dip to the pocket. The rest of the move would hold the arm down while he already aims.
+	How.Rate = 2.6f;
+	How.In = 0.08f;
+	How.Out = 0.14f;
+	How.End = 0.9f;
 	Figure->Play(TEXT("put_down"), How);
 	Send(Next == EAusterityWeapon::Spanner ? TEXT("ironDraw") : Next == EAusterityWeapon::Signal ? TEXT("flareDraw") : TEXT("switch"), 0.7f);
 	ShowHeld();
