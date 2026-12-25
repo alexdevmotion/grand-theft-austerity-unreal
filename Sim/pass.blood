@@ -1,0 +1,114 @@
+// The A.C.R. rally on the Transfagarasan and its co-driver. Numbers come from
+// src/carpati/{rally,notes,terrain,mountain}.ts, in metres along the road centreline.
+namespace austerity_sim
+
+@derive(Copy)
+struct Course { start: f64, end: f64, gold: f64, silver: f64, prize: f64 }
+const DAM: f64 = 1749.3394926581302
+const COURSES: [Course; 4] = [
+    Course { start: 400.0, end: DAM, gold: 64.0, silver: 84.0, prize: 38.0 },
+    Course { start: DAM, end: 4815.860683663914, gold: 143.0, silver: 195.0, prize: 65.0 },
+    Course { start: 4998.860683663914, end: 8696.987664218845, gold: 155.0, silver: 204.0, prize: 76.0 },
+    Course { start: 400.0, end: 9792.559564551944, gold: 408.0, silver: 548.0, prize: 162.0 }
+]
+
+fn AusPassState.gate(s: AusPassState) -> f64 {
+    if s.done >= s.sectors { return s.end }
+    s.start + (s.end - s.start) * ((s.done + 1).to_f64() / s.sectors.to_f64())
+}
+fn pass_new(course: u32) -> AusPassState {
+    let c = COURSES[course.to_u64()]
+    let s = AusPassState {
+        course, start: c.start, end: c.end, s: c.start, high: c.start, valid: 1, countdown: 3.25,
+        sectors: std.f64.ceil((c.end - c.start) / 465.0).to_u32(), ..AusPassState.zero()
+    }
+    s.next = s.gate()
+    s
+}
+fn pass_reset(mut s: AusPassState) {
+    if s.countdown > 0.0 || s.done == s.sectors { return }
+    s.penalty += 5.0
+    s.s = std.f64.max(s.start, std.f64.min(s.high, s.next - 10.0))
+    s.high = s.s
+    s.away = 0.0
+    s.valid = 1
+    s.wrong = 0
+}
+fn hundredths(seconds: f64) -> u32 { std.f64.max(1.0, nearest(seconds * 100.0)).to_u32() }
+
+fn AusPassState.finish(mut s: AusPassState, mut e: AusEvents) {
+    let c = COURSES[s.course.to_u64()]
+    let total = hundredths(s.seconds + s.penalty)
+    let best = s.best[(s.sectors - 1).to_u64()]
+    s.medal = if total.to_f64() <= c.gold * 100.0 { AUS_MEDAL_GOLD }
+        else if total.to_f64() <= c.silver * 100.0 { AUS_MEDAL_SILVER }
+        else { AUS_MEDAL_BRONZE }
+    let share = match s.medal { AUS_MEDAL_GOLD => 1.0, AUS_MEDAL_SILVER => 0.67, _ => 0.42 }
+    let extra: f64 = if best > 0 && total < best { 12.0 } else { 0.0 }
+    e.add(AUS_EV_PASS, AUS_PASS_FINISH.to_i32(), s.medal.to_i32(), nearest(c.prize * share) + extra)
+}
+fn pass_step(mut s: AusPassState, at: f64, off: f64, mut e: AusEvents, dt: f64) {
+    if s.done == s.sectors { return }
+    if s.countdown > 0.0 {
+        s.countdown = less(s.countdown, dt)
+        if s.countdown == 0.0 { e.add(AUS_EV_PASS, AUS_PASS_GO.to_i32(), 0, 0.0) }
+        return
+    }
+    s.seconds += dt
+    let before = s.s
+    s.s = at
+    // A fast car cannot jump to the neighbouring leg of a hairpin.
+    s.valid = if off <= 10.5 && at < s.high + 12.0 + dt * 80.0 { 1 } else { 0 }
+    let was = s.wrong
+    s.wrong = if s.valid == 0 || s.high - at > 29.0 { 1 } else { 0 }
+    if was == 0 && s.wrong == 1 { e.add(AUS_EV_PASS, AUS_PASS_WRONG.to_i32(), 0, at) }
+    if s.valid == 0 {
+        s.away += dt
+        return
+    }
+    s.away = 0.0
+    s.high = std.f64.max(s.high, at)
+    let gate = s.next
+    if at < gate || before >= gate { return }
+    let over = dt * std.f64.min(1.0, (at - gate) / std.f64.max(0.0001, at - before))
+    let stamp = hundredths(s.seconds - over + s.penalty)
+    let i = s.done.to_u64()
+    let best = s.best[i]
+    s.tape[i] = stamp
+    s.done += 1
+    s.next = s.gate()
+    e.add(AUS_EV_PASS, AUS_PASS_SPLIT.to_i32(), i.to_i32(), if best > 0 { stamp.to_f64() - best.to_f64() } else { 0.0 })
+    if s.done < s.sectors { return }
+    s.seconds -= over
+    s.finish(mut e)
+}
+fn pass_better(s: AusPassState) -> bool {
+    if s.done < s.sectors { return false }
+    let best = s.best[(s.sectors - 1).to_u64()]
+    best == 0 || hundredths(s.seconds + s.penalty) < best
+}
+
+const NOTES: [(f64, i32, u32, u32); 34] = [
+    (433.0, -1, 2, 0), (492.0, 1, 2, 1), (601.0, -1, 1, 3), (958.0, 1, 2, 4), (1356.3443920963387, -1, 4, 5),
+    (1844.0, 1, 0, 6), (2062.0, -1, 2, 7), (2241.0, 1, 1, 8), (2839.0, 1, 2, 9), (2972.0, -1, 1, 2),
+    (3475.0, -1, 2, 10), (3654.0, 1, 2, 11), (4148.0, -1, 1, 12), (4312.484021096326, 0, 4, 13),
+    (4494.484021096308, 1, 1, 14), (4903.860683663914, 0, 4, 15), (5145.0, 1, 0, 16), (5412.004544236123, -1, 3, 17),
+    (5773.0, -1, 0, 21), (6249.427131201476, 1, 3, 18), (6610.0, -1, 0, 21), (7077.11333517089, -1, 3, 19),
+    (7528.0, 1, 0, 22), (7915.1982014378245, 1, 3, 20), (8786.987664218845, 0, 4, 23), (8903.0, 1, 0, 6),
+    (9128.0, -1, 0, 21), (9240.0, 1, 1, 9), (9448.0, -1, 1, 7), (9663.0, 1, 0, 6), (9902.559564551944, 0, 4, 24),
+    (10013.0, 1, 0, 22), (10162.0, -1, 1, 2), (10381.0, -1, 0, 12)
+]
+fn pass_note(s: AusPassState, speed: f64) -> AusPaceNote {
+    let none = AusPaceNote.zero()
+    if s.wrong == 1 || s.countdown > 0.0 || s.s >= s.end || s.s < s.start - 12.0 { return none }
+    let i: u64 = 0
+    while i < 34 && !(NOTES[i].0 >= s.start && NOTES[i].0 >= s.s && NOTES[i].0 < s.end - 82.0) { i += 1 }
+    let n = if i < 34 { NOTES[i] } else { (s.end, AUS_TURN_STRAIGHT, AUS_BEND_LANDMARK, 25u32) }
+    let distance = n.0 - s.s
+    // More room before a hairpin, and more again with speed.
+    let hairpin = n.2 == AUS_BEND_HAIRPIN
+    let lead = clamp(14.0 + std.f64.abs(speed) * (if hairpin { 5.4 } else { 4.15 }),
+        if hairpin { 100.0 } else { 64.0 }, if hairpin { 198.0 } else { 162.0 })
+    if distance > lead { return none }
+    AusPaceNote { present: 1, number: i.to_u32(), voice: n.3, turn: n.1, bend: n.2, at: n.0, distance, ..none }
+}
