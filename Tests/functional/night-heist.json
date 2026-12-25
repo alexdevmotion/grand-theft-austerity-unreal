@@ -1,5 +1,6 @@
 {
  "about": "Motorcade: take the Ministry van at Uzinele Roșii, get 650 m clear and lose four stars.",
+ "start": "free",
  "limit": 600,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -1,5 +1,6 @@
 {
  "about": "Taxi colectiv: three fares, picked up with the horn.",
+ "start": "free",
  "limit": 700,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

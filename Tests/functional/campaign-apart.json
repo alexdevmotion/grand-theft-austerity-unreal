@@ -1,5 +1,6 @@
 {
  "about": "A quick start in the middle of the campaign: the saved story, its lei and its car wait untouched.",
+ "start": "free",
  "limit": 500,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -1,5 +1,6 @@
 {
  "about": "Outer circuit: 32 gates around the ring road.",
+ "start": "free",
  "limit": 600,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

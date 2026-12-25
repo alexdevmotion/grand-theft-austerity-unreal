@@ -1,5 +1,6 @@
 {
  "about": "The night shift at Luna Park, all three rounds on the keyboard.",
+ "start": "free",
  "limit": 400,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
