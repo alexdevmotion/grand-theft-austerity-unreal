@@ -1,0 +1,29 @@
+{
+ "about": "The handling course as a place to drive, in two cars and from two views.",
+ "limit": 300,
+ "steps": [
+  {"start": "course?Style=0"},
+  {"expect": {"vehicle": true, "style": 0}, "within": 90, "because": "the Dacia stands on the course with the player in it"},
+  {"wait": 2},
+  {"shot": "dacia-start"},
+  {"press": ["W"]},
+  {"expect": {"speed_min": 40}, "within": 12, "because": "it drives"},
+  {"shot": "dacia-moving"},
+  {"press": ["A"]},
+  {"wait": 1.5},
+  {"shot": "dacia-turning"},
+  {"release": ["A", "W"]},
+  {"start": "course?Style=7"},
+  {"expect": {"vehicle": true, "style": 7}, "within": 90, "because": "so does the Tico"},
+  {"wait": 2},
+  {"keys": ["C"]},
+  {"press": ["W"]},
+  {"expect": {"speed_min": 40}, "within": 12, "because": "it drives too"},
+  {"shot": "tico-cockpit"},
+  {"release": ["W"]},
+  {"press": ["S"]},
+  {"expect": {"speed_max": 3}, "within": 8, "because": "and stops"},
+  {"release": ["S"]},
+  {"shot": "tico-stopped"}
+ ]
+}
