@@ -151,6 +151,8 @@ bool UiGallery::Run(UUiStage& Stage)
 	FString Folder, Only, Sizes = TEXT("3024x1964,1920x1080,2560x1080"), Backdrop;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("UiGallery="), Folder)) return false;
 	FParse::Value(FCommandLine::Get(), TEXT("UiOnly="), Only, false);
+	// An empty list swallows the next argument, which is no reason to print nothing.
+	if (Only.StartsWith(TEXT("-"))) Only.Reset();
 	FParse::Value(FCommandLine::Get(), TEXT("UiSizes="), Sizes, false);
 	FName Back = TEXT("life_capital");
 	if (FParse::Value(FCommandLine::Get(), TEXT("UiBackdrop="), Backdrop))

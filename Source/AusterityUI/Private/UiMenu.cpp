@@ -258,14 +258,14 @@ namespace
 					++Total;
 					Have += Count(Medal) >= UiJson::Num(Medal, TEXT("total"), 1);
 				}
-			const float Left = 96, List = Ui.W - 96 - 500 - 70;
+			const float Left = 96, List = Ui.W - Left - 96 - 500 - 60;
 			UiMenu::Masthead(Ui, Left, 74, TEXT("DULAPUL CU MEDALII"));
 			Ui.Text(Left, 160, TEXT("ACHIEVEMENTS"), Head(84, UiInk::Cream));
 			Ui.Text(Left + List, 158, FString::Printf(TEXT("%d / %d"), Have, Total), Head(60, UiInk::Gold).Right());
 
 			// Two shelves a row, four medals a shelf.
 			const float Top = 200, View = Ui.H - Top - 96;
-			const float Shelf = (List - 40) / 2, Tall = 190;
+			const float Shelf = (List - 40) / 2, Tall = 172;
 			const float Longest = FMath::DivideAndRoundUp(Groups.Num(), 2) * (Tall + 22);
 			UiJson::FObject Picked;
 			int32 PickedCount = 0;
@@ -297,7 +297,7 @@ namespace
 						if (Y < Top) Scroll -= (Top - Y) * 0.2f + 1;
 						if (Y + Tall > Top + View) Scroll += (Y + Tall - Top - View) * 0.2f + 1;
 					}
-					Ui.Sprite(FName(TEXT("medal_") + Id), Mx, My, 104, 104, 0, bWon ? UiInk::White : Ink(0x4d3a38, 0.75f));
+					Ui.Sprite(FName(TEXT("medal_") + Id), Mx, My, 100, 100, 0, bWon ? UiInk::White : Ink(0x4d3a38, 0.75f));
 				}
 			}
 			Ui.PopClip();
