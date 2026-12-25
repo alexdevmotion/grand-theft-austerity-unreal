@@ -31,5 +31,8 @@ quiet='LogMetal: Error: .*validation|LogOnline'
 problems=$(grep -E 'Fatal|Assertion failed|Ensure condition failed|: Error: |Failed to (load|find)|Missing data file|Failed to compile Material' "$log" | grep -vE "$quiet" | sort | uniq -c | sort -rn)
 [ -z "$problems" ] || { echo "[launch] problems in $log:"; echo "$problems" | head -25; }
 echo "$problems" | grep -qE 'Fatal|Assertion failed|Missing data file|Failed to find' && bad=1
+# A material without the flag its mesh needs is drawn in the engine's grey default material.
+flags=$(grep -hoE 'Material .*missing usage flag.*|.*[Mm]issing usage flag.*' "$log" | sed 's/^\[[^]]*\]\[[ 0-9]*\]//' | sort -u)
+[ -z "$flags" ] || { echo "[launch] $(echo "$flags" | wc -l | tr -d ' ') materials would be drawn grey:"; echo "$flags" | head -20 | cut -c1-200; bad=1; }
 [ $bad = 0 ] && echo "[launch] ok, picture in $out/start.png"
 exit $bad

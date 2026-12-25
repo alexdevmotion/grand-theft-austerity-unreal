@@ -38,7 +38,8 @@ namespace UiPrint
 	float Hints(FUi& Ui, float X, float Y, TConstArrayView<FHint> Row, const FUiText& Style, EUiAlign Align = EUiAlign::Left);
 	/**
 	 * Other areas write keys as letters in front of two spaces: "T  Back on the road   ·   X  Retire". These find the control that has
-	 * the letter by default, so the player reads their own key or the pad button. `Keyed` keeps the sentence and puts `{call}` in it.
+	 * the letter by default, so the player reads their own key or the pad button. `Keyed` keeps the sentence and puts `{call}` in it,
+	 * also for "Get out with F and press E".
 	 */
 	TArray<FHint> Spoken(const FString& Words, bool bDriving);
 	FString Keyed(const FString& Words, bool bDriving);

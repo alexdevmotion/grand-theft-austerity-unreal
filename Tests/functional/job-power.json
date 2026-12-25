@@ -62,8 +62,10 @@
   {"keys": ["E"]},
   {"wait": 0.08},
   {"expect": {"heard": {"name": "job", "id": "power", "times": 1}}, "within": 5, "because": "the job is done and paid"},
-  {"wait": 1},
+  {"wait": 2.4},
   {"shot": "4-lit"},
+  {"wait": 2.8},
+  {"shot": "5-back"},
   {"expect": {"money_min": 155}, "within": 3, "because": "80 lei for the block"},
   {"expect": {"saved": {"slot": "profile", "section": "plan", "field": "archive.best.power"}}, "within": 3, "because": "the best is in the profile"}
  ]

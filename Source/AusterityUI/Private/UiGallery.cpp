@@ -200,6 +200,9 @@ namespace
 			if (Strips.IsValidIndex(Which - 9)) Hud->Strip.Boards = {FUiStrip::Read(UiJson::Write(Strips[Which - 9].ToSharedRef()))};
 			for (FUiStrip::FBoard& Each : Hud->Strip.Boards) Each.Age = Each.BendAge = Each.CountAge = 0.5f;
 			if (Which == 10) { Hud->Toast = UiPrint::Keyed(TEXT("Sector 3   /   −0.42 s   ·   T  Back on the road"), true); Hud->ToastAge = 1; Hud->ToastFor = 4; }
+			Hud->bOnPass = Which == 10;
+			Hud->Slope = 7;
+			Hud->Climbed = 214;
 			if (Which == 12) Hud->Strip.Threats = {{-70, 0.4f, false}, {130, 0.9f, true}};
 		}
 		if (Which == 2)

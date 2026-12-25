@@ -43,6 +43,7 @@ You need no Apple developer account. The app is signed to run locally.
 - the Blood library is not linked in
 - a file from `Data/` is not in the package
 - the app contains native shader libraries (`*.metallib`)
+- a material misses a usage flag, so the engine would draw it in its grey default material
 - the game crashes, reports a missing file, or quits with a problem during a short offscreen launch
 
 It leaves a picture of the first view in `Saved/Harness/check/start.png` and the logs in `Saved/Logs/package/`.

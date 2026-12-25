@@ -134,6 +134,10 @@ bool FPlanJobsTest::RunTest(const FString&)
 		for (int32 Stop = 0; Stop < 4 && Plan.Ride().IsSet(); Stop++)
 		{
 			Car->SpeedKmh = 40;
+			// With the passenger's door to the pavement.
+			const TSharedPtr<FJsonObject> Bay = StoryJson::Children(*FLifeData::Get().Root, TEXT("fares"))[Stop];
+			const FVector Kerb = FStoryPlaces::Pose(*StoryJson::Child(*Bay, TEXT("stand"))).At - FStoryPlaces::Pose(*StoryJson::Child(*Bay, TEXT("at"))).At;
+			Car->SetActorRotation(FRotator(0, Kerb.Rotation().Yaw - 90, 0));
 			City.Roll(Car, *Plan.Goal());
 			City.Run(0.5f);
 			TestEqual(TEXT("Still waiting"), Plan.Ride()->Index, Stop);

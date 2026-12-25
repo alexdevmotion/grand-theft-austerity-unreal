@@ -120,6 +120,9 @@ public:
 	/** The car he has just got into. */
 	FString RideName;
 	float RideAge = 100;
+	/** On the pass: how steep in per cent, and how high in metres. */
+	bool bOnPass = false;
+	float Slope = 0, Climbed = 0;
 	float Health = 1;
 	float HealthAge = 100;
 
