@@ -217,6 +217,8 @@ void UAusterityCrowd::Heard(const FAusterityEvent& Event)
 		}
 		return;
 	}
+	// People came to the ring to watch.
+	if (const AActor* Rival = Event.Target.Get(); Rival && Rival->ActorHasTag(TEXT("Sparring"))) return;
 	float Loud = 0;
 	if (Event.Name == TEXT("action"))
 	{
