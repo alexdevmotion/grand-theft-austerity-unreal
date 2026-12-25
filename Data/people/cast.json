@@ -22,6 +22,11 @@
      "normal": "ilie_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_darkbrown.jpg"
@@ -30,11 +35,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "ilie_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -109,6 +109,11 @@
      "normal": "mara_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brown.jpg"
@@ -117,11 +122,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "mara_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -211,6 +211,11 @@
      "normal": "alex_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brownlight.jpg"
@@ -219,11 +224,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "alex_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -292,6 +292,11 @@
      "normal": "nicu_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_darkbrown.jpg"
@@ -300,11 +305,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "nicu_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -367,6 +367,11 @@
      "normal": "anica_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_grey.jpg"
@@ -375,11 +380,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "anica_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "PencilSkirt",
@@ -465,6 +465,11 @@
      "normal": "mama_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brown.jpg"
@@ -473,11 +478,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "mama_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "PencilSkirt",
@@ -551,6 +551,11 @@
      "normal": "inspector_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brown.jpg"
@@ -559,11 +564,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "inspector_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -672,6 +672,11 @@
      "normal": "militian_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_blue.jpg"
@@ -680,11 +685,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "militian_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "SuitTrousers",
@@ -773,6 +773,11 @@
      "normal": "vera_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_darkbrown.jpg"
@@ -781,11 +786,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "vera_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -846,6 +846,11 @@
      "normal": "doru_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_grey.jpg"
@@ -854,11 +859,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "doru_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -943,6 +943,11 @@
      "normal": "anton_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_grey.jpg"
@@ -951,11 +956,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "anton_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -1048,6 +1048,11 @@
      "normal": "ana_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_bluegreen.jpg"
@@ -1056,11 +1061,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "ana_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -1141,6 +1141,11 @@
      "normal": "ema_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_blackbrown.jpg"
@@ -1149,11 +1154,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "ema_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -1206,6 +1206,11 @@
      "normal": "commuter_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brown.jpg"
@@ -1214,11 +1219,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "commuter_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -1284,6 +1284,11 @@
      "normal": "worker_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brownlight.jpg"
@@ -1292,11 +1297,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "worker_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "Shoes",
@@ -1356,6 +1356,11 @@
      "normal": "tata_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_brown.jpg"
@@ -1364,11 +1369,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "tata_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "SuitTrousers",
@@ -1459,6 +1459,11 @@
      "normal": "veta_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_blue.jpg"
@@ -1467,11 +1472,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "veta_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "PencilSkirt",
@@ -1556,6 +1556,11 @@
      "normal": "mioara_skin_n.png"
     },
     {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
      "slot": "Eyes",
      "kind": "eye",
      "map": "eyes_green.jpg"
@@ -1564,11 +1569,6 @@
      "slot": "Fuzz",
      "kind": "fuzz",
      "map": "mioara_fuzz.png"
-    },
-    {
-     "slot": "Teeth",
-     "kind": "teeth",
-     "map": "teeth_teeth_base.jpg"
     },
     {
      "slot": "PencilSkirt",
@@ -1631,6 +1631,654 @@
     {
      "slot": "Headgear",
      "kind": "trim"
+    }
+   ]
+  }
+ ],
+ "wardrobe": [
+  {
+   "id": "ilie_cojoc",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "Shoes",
+     "kind": "cloth",
+     "map": "outfit_shoes03.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.55
+    },
+    {
+     "slot": "BaggyJeans",
+     "kind": "cloth",
+     "map": "gen_11cef9v.jpg",
+     "normal": "gen_11cef9v_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "JeansLegs",
+     "kind": "cloth",
+     "map": "gen_1wn3f41.jpg",
+     "normal": "gen_1wn3f41_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.9
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "FatigueShirt",
+     "kind": "cloth",
+     "map": "gen_qa28kc.jpg",
+     "normal": "gen_qa28kc_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "OpenLeatherCoat",
+     "kind": "cloth",
+     "map": "gen_nv4ddd.jpg",
+     "normal": "gen_nv4ddd_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.55
+    },
+    {
+     "slot": "FullShearlingCollarAndLapels",
+     "kind": "cloth",
+     "map": "gen_odpyrw.jpg",
+     "normal": "gen_odpyrw_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.98
+    },
+    {
+     "slot": "Gloves",
+     "kind": "cloth",
+     "map": "gen_1jnh5vn.jpg",
+     "normal": "gen_1jnh5vn_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.38
+    },
+    {
+     "slot": "BootShafts",
+     "kind": "cloth",
+     "map": "gen_sd5a9b.jpg",
+     "normal": "gen_sd5a9b_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.45
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    }
+   ]
+  },
+  {
+   "id": "ilie_munte",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "Shoes",
+     "kind": "cloth",
+     "map": "outfit_shoes03.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.55
+    },
+    {
+     "slot": "BaggyJeans",
+     "kind": "cloth",
+     "map": "gen_xg6xp6.jpg",
+     "normal": "gen_xg6xp6_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "JeansLegs",
+     "kind": "cloth",
+     "map": "gen_1vlslx2.jpg",
+     "normal": "gen_1vlslx2_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.9
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "FatigueShirt",
+     "kind": "cloth",
+     "map": "gen_1yl09o2.jpg",
+     "normal": "gen_1yl09o2_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "OpenRacingJacket",
+     "kind": "cloth",
+     "map": "gen_j88xz3.jpg",
+     "normal": "gen_j88xz3_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.61
+    },
+    {
+     "slot": "Gloves",
+     "kind": "cloth",
+     "map": "gen_1jnh5vn.jpg",
+     "normal": "gen_1jnh5vn_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.38
+    },
+    {
+     "slot": "Backpack",
+     "kind": "cloth",
+     "map": "gen_llby7s.jpg",
+     "normal": "gen_llby7s_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.9
+    },
+    {
+     "slot": "BootShafts",
+     "kind": "cloth",
+     "map": "gen_sd5a9b.jpg",
+     "normal": "gen_sd5a9b_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.45
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    },
+    {
+     "slot": "Headgear",
+     "kind": "trim"
+    }
+   ]
+  },
+  {
+   "id": "ilie_palton",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "SuitTrousers",
+     "kind": "cloth",
+     "map": "gen_1s1ve5v.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.75
+    },
+    {
+     "slot": "ShirtAndTie",
+     "kind": "cloth",
+     "map": "gen_13mwp7a.jpg",
+     "normal": "gen_13mwp7a_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.6
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "Overcoat",
+     "kind": "cloth",
+     "map": "gen_1r9966l.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.75
+    },
+    {
+     "slot": "Gloves",
+     "kind": "cloth",
+     "map": "gen_1n2n1lu.jpg",
+     "normal": "gen_1n2n1lu_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.38
+    },
+    {
+     "slot": "NeckScarfSilk",
+     "kind": "cloth",
+     "map": "gen_2qxy60.jpg",
+     "normal": "gen_2qxy60_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.5
+    },
+    {
+     "slot": "OxfordLeather",
+     "kind": "cloth",
+     "map": "gen_1l5on1f.jpg",
+     "normal": "gen_1l5on1f_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.28
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    },
+    {
+     "slot": "Headgear",
+     "kind": "trim"
+    }
+   ]
+  },
+  {
+   "id": "ilie_salopeta",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "Shoes",
+     "kind": "cloth",
+     "map": "outfit_shoes02.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.55
+    },
+    {
+     "slot": "Outfit",
+     "kind": "cloth",
+     "map": "outfit_male_worksuit01.jpg",
+     "normal": "outfit_male_worksuit01_normal.png",
+     "tint": "#ffffff",
+     "roughness": 0.85
+    },
+    {
+     "slot": "Gloves",
+     "kind": "cloth",
+     "map": "gen_3htpnp.jpg",
+     "normal": "gen_3htpnp_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.38
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    }
+   ]
+  },
+  {
+   "id": "ilie_trening",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "BaggyJeans",
+     "kind": "cloth",
+     "map": "gen_1ogvebp.jpg",
+     "normal": "gen_1ogvebp_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "JeansLegs",
+     "kind": "cloth",
+     "map": "gen_iorm09.jpg",
+     "normal": "gen_iorm09_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.9
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "FatigueShirt",
+     "kind": "cloth",
+     "map": "gen_1pl7kuo.jpg",
+     "normal": "gen_1pl7kuo_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "OpenRacingJacket",
+     "kind": "cloth",
+     "map": "gen_n14lgk.jpg",
+     "normal": "gen_n14lgk_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.61
+    },
+    {
+     "slot": "SneakerLeather",
+     "kind": "cloth",
+     "map": "gen_ea8ft7.jpg",
+     "normal": "gen_ea8ft7_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.85
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    }
+   ]
+  },
+  {
+   "id": "ilie_tribuna",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "Shoes",
+     "kind": "cloth",
+     "map": "outfit_shoes02.jpg",
+     "normal": null,
+     "tint": "#ffffff",
+     "roughness": 0.55
+    },
+    {
+     "slot": "BaggyJeans",
+     "kind": "cloth",
+     "map": "gen_qeb27i.jpg",
+     "normal": "gen_qeb27i_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "JeansLegs",
+     "kind": "cloth",
+     "map": "gen_1kyo980.jpg",
+     "normal": "gen_1kyo980_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.9
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "FatigueShirt",
+     "kind": "cloth",
+     "map": "gen_15bi00s.jpg",
+     "normal": "gen_15bi00s_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.88
+    },
+    {
+     "slot": "OpenRacingJacket",
+     "kind": "cloth",
+     "map": "gen_ixntk2.jpg",
+     "normal": "gen_ixntk2_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.61
+    },
+    {
+     "slot": "Gloves",
+     "kind": "cloth",
+     "map": "gen_1jnh5vn.jpg",
+     "normal": "gen_1jnh5vn_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.38
+    },
+    {
+     "slot": "NeckScarfSilk",
+     "kind": "cloth",
+     "map": "gen_124o9yj.jpg",
+     "normal": "gen_124o9yj_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.5
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
+    }
+   ]
+  },
+  {
+   "id": "ilie_vacanta",
+   "slots": [
+    {
+     "slot": "Skin",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Limbs",
+     "kind": "skin",
+     "map": "ilie_skin.jpg",
+     "normal": "ilie_skin_n.png"
+    },
+    {
+     "slot": "Teeth",
+     "kind": "teeth",
+     "map": "teeth_teeth_base.jpg"
+    },
+    {
+     "slot": "Eyes",
+     "kind": "eye",
+     "map": "eyes_darkbrown.jpg"
+    },
+    {
+     "slot": "Fuzz",
+     "kind": "fuzz",
+     "map": "ilie_fuzz.png"
+    },
+    {
+     "slot": "LooseShortsFabric",
+     "kind": "cloth",
+     "map": "gen_kp4wd3.jpg",
+     "normal": "gen_kp4wd3_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.95
+    },
+    {
+     "slot": "Trim",
+     "kind": "trim"
+    },
+    {
+     "slot": "Short-SleeveResortShirt",
+     "kind": "cloth",
+     "map": "gen_1qjyzkk.jpg",
+     "normal": "outfit_male_casualsuit03_normal.png",
+     "tint": "#ffffff",
+     "roughness": 0.86
+    },
+    {
+     "slot": "SneakerLeather",
+     "kind": "cloth",
+     "map": "gen_930rwv.jpg",
+     "normal": "gen_930rwv_n.png",
+     "tint": "#ffffff",
+     "roughness": 0.85
+    },
+    {
+     "slot": "Hair",
+     "kind": "hair",
+     "map": "hair_short01_dye.png",
+     "tint": "#4b4038"
+    },
+    {
+     "slot": "Cornea",
+     "kind": "cornea"
     }
    ]
   }

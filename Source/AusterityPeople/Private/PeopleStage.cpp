@@ -2,6 +2,7 @@
 
 #include "AusterityBody.h"
 #include "AusterityCrowd.h"
+#include "AusterityEvents.h"
 #include "AusterityLog.h"
 #include "AusterityPerson.h"
 #include "AusterityPlayer.h"
@@ -22,6 +23,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "DynamicRHI.h"
+#include "RenderTimer.h"
 #include "UnrealClient.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(PeopleStage)
@@ -124,6 +127,7 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	if (bAll || Name.Contains(TEXT("moves"))) Moves();
 	if (bAll || Name.Contains(TEXT("player"))) OnFoot();
 	if (bAll || Name.Contains(TEXT("fight"))) Brawl();
+	if (bAll || Name.Contains(TEXT("clothes"))) Clothes();
 	if (bAll || Name.Contains(TEXT("talk"))) Talk();
 	if (bAll || Name.Contains(TEXT("nerves"))) Nerves();
 	if (bAll || Name.Contains(TEXT("stairwell"))) Stairwell();
@@ -226,6 +230,10 @@ void UPeopleStage::Brawl()
 {
 	const auto Us = [this] { return Player(); };
 	static TWeakObjectPtr<AAusterityPerson> Them;
+	static TSet<FName> Feats;
+	Then([this] {
+		if (UAusterityEvents* Events = UAusterityEvents::Get(this)) Events->On(TEXT("feat")).AddWeakLambda(this, [](const FAusterityEvent& Event) { Feats.Add(Event.Id); });
+	});
 	Then([this, Us] {
 		if (!Us()) return;
 		Us()->PlaceOnFoot(FVector(0, 1500, 0), 0);
@@ -271,7 +279,7 @@ void UPeopleStage::Brawl()
 			Play();
 		}, 0.9f);
 		Then([this, Us] { if (Us()) Look(Us()->GetActorLocation() + FVector(150, 330, 40), Us()->GetActorLocation() + FVector(40, 0, 30), 50); }, 0.12f, FString(Each.Value) + TEXT("-side"));
-		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.04f, Each.Value);
+		Then([this, Us] { Play(); if (Us()) Us()->Trigger(true); }, 0.09f, Each.Value);
 		Then([Us] { if (Us()) { Us()->Trigger(false); Us()->Aim(false); } }, 0.5f);
 	}
 	Then([this, Us] { if (Us()) { Us()->Draw(EAusterityWeapon::Spanner); Look(FVector(120, 1130, 150), FVector(120, 1500, 105), 62); if (Them.IsValid()) Them->Destroy(); Them = Person(TEXT("militia"), FVector(180, 1500, 0), 180); } }, 0.6f);
@@ -279,6 +287,34 @@ void UPeopleStage::Brawl()
 	Then([this, Us] { if (Us()) { Us()->Hurt(200, FVector(-1, 0, 0), nullptr); Check(Us()->IsDown(), TEXT("goes down at nothing left")); } }, 1.2f, TEXT("fight-fallen"));
 	Then([] {}, 1.6f);
 	Then([this, Us] { if (Us()) Check(!Us()->IsDown() && Us()->Health() > 99, TEXT("gets up again")); Clear(); });
+	Then([this] {
+		for (const TCHAR* Each : {TEXT("combo"), TEXT("parry"), TEXT("pulse"), TEXT("scatter"), TEXT("arc")})
+			Check(Feats.Contains(Each), *FString::Printf(TEXT("the medals hear of %s"), Each));
+	});
+}
+
+void UPeopleStage::Clothes()
+{
+	const auto Us = [this] { return Player(); };
+	Then([this, Us] {
+		if (!Us()) return;
+		Us()->Draw(EAusterityWeapon::Fists);
+		Us()->PlaceOnFoot(FVector::ZeroVector, 180);
+		Look(FVector(-330, -70, 128), FVector(0, 0, 92), 38);
+	}, 0.8f);
+	for (const TCHAR* Each : {TEXT("cojoc"), TEXT("salopeta"), TEXT("trening"), TEXT("tribuna"), TEXT("palton"), TEXT("vacanta"), TEXT("munte")})
+	{
+		const FName Id = Each;
+		Then([this, Us, Id] {
+			UAusterityEvents::Send(this, TEXT("player.outfit"), Id, 1);
+			const USkeletalMesh* Mesh = Us() ? Us()->Body()->GetSkeletalMeshAsset() : nullptr;
+			Check(Mesh && Mesh->GetName() == TEXT("SK_ilie_") + Id.ToString(), *FString::Printf(TEXT("puts on %s"), *Id.ToString()));
+		}, 1.1f, FString::Printf(TEXT("clothes-%s"), Each));
+	}
+	Then([this, Us] {
+		UAusterityEvents::Send(this, TEXT("player.outfit"), TEXT("courier"), 1);
+		Check(Us() && Us()->Body()->GetSkeletalMeshAsset()->GetName() == TEXT("SK_ilie"), TEXT("and is a courier again"));
+	}, 1.1f, TEXT("clothes-courier"));
 }
 
 void UPeopleStage::Talk()
@@ -461,12 +497,27 @@ void UPeopleStage::Town()
 	const auto Us = [this] { return Player(); };
 	static FVector Home;
 	Then([this, Us] { Check(Us() != nullptr, TEXT("the player is in the world")); if (Us()) Home = Us()->GetActorLocation(); }, 6, TEXT("town-start"));
-	Then([this] { const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>(); UE_LOG(LogAusterity, Display, TEXT("[stage] %d in the crowd, %d people"), Crowd ? Crowd->Num() : 0, Crowd ? Crowd->Everybody().Num() : 0); Times.Reset(); bMeasure = true; }, 5);
-	Then([this] {
-		bMeasure = false;
-		Times.Sort();
-		if (Times.Num()) UE_LOG(LogAusterity, Display, TEXT("[stage] frames %d, median %.2f ms, 95%% %.2f ms, worst %.2f ms"), Times.Num(), Times[Times.Num() / 2], Times[Times.Num() * 95 / 100], Times.Last());
-	});
+	Then([this] { const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>(); UE_LOG(LogAusterity, Display, TEXT("[stage] %d in the crowd, %d people"), Crowd ? Crowd->Num() : 0, Crowd ? Crowd->Everybody().Num() : 0); });
+	// The same view with everybody, with nobody and with everybody again. Other work on the machine shows up as a difference between the first and the last.
+	const auto Measure = [this](const TCHAR* With) {
+		Then([this] { for (TArray<float>& T : Times) T.Reset(); bMeasure = true; }, 5);
+		Then([this, With] {
+			bMeasure = false;
+			for (TArray<float>& T : Times) T.Sort();
+			const auto Half = [this](int32 I) { return Times[I].Num() ? Times[I][Times[I].Num() / 2] : 0.f; };
+			if (Times[0].Num()) UE_LOG(LogAusterity, Display, TEXT("[stage] %s: %d frames, median %.2f ms, 95%% %.2f ms, worst %.2f ms, game %.2f, render %.2f, GPU %.2f"), With, Times[0].Num(), Half(0), Times[0][Times[0].Num() * 95 / 100], Times[0].Last(), Half(1), Half(2), Half(3));
+		});
+	};
+	const auto Size = [](int32 Many) { if (IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"))) Crowd->Set(Many); };
+	Measure(TEXT("crowd"));
+	Then([this, Size] {
+		Size(0);
+		if (const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>())
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) if (P.IsValid() && P->bPasserBy) P->Destroy();
+	}, 2);
+	Measure(TEXT("nobody"));
+	Then([Size] { Size(72); }, 14);
+	Measure(TEXT("crowd again"));
 	// Whoever is nearest and busy with this, seen from in front.
 	const auto Visit = [this](EAusterityDuty Duty, int32 Which, const TCHAR* Picture) {
 		Then([this, Duty, Which] {
@@ -490,7 +541,23 @@ void UPeopleStage::Town()
 	Visit(EAusterityDuty::Shop, 0, TEXT("shop"));
 	Visit(EAusterityDuty::Sit, 0, TEXT("sit"));
 	Visit(EAusterityDuty::Sweep, 0, TEXT("sweep"));
+	// The centre has shops below and offices above. Flats with balconies stand further out.
+	for (int32 I = 0; I < 12; ++I)
+		Then([this, Us] {
+			Home = FVector(33600, -92500, 0);
+			if (Us()) Us()->PlaceOnFoot(Home, -90);
+			Play();
+		}, 1);
+	Then([] {}, 4, TEXT("town-flats"));
+	Then([this] {
+		int32 Above = 0;
+		if (const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>())
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) Above += P.IsValid() && P->Duty == EAusterityDuty::Watch;
+		Check(Above > 0, TEXT("somebody leans out of a balcony"));
+		Look(Home + FVector(300, 600, 170), Home + FVector(0, -2900, 1500), 50);
+	}, 0.6f, TEXT("town-block"));
 	Visit(EAusterityDuty::Watch, 0, TEXT("balcony"));
+	Visit(EAusterityDuty::Watch, 3, TEXT("balcony-far"));
 	Then([Us] { if (Us()) Us()->Move(FVector2D(0, 1), false); }, 0.1f);
 	Then([this] { Play(); }, 2.0f, TEXT("town-walk"));
 	Then([Us] { if (Us()) Us()->Move(FVector2D::ZeroVector, false); });
@@ -499,7 +566,11 @@ void UPeopleStage::Town()
 void UPeopleStage::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (bMeasure) Times.Add(Dt * 1000);
+	if (bMeasure)
+	{
+		const float Now[] = {Dt * 1000, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())};
+		for (int32 I = 0; I < 4; ++I) Times[I].Add(Now[I]);
+	}
 	if (Steps.IsEmpty()) return;
 	if (Step < 0)
 	{

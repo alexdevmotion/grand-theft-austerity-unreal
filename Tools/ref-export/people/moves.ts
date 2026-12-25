@@ -472,7 +472,7 @@ const standing: Clip = {
     stand(out)
     side(out, 'Arm', [1.5 * breath + 2 * w, 0, 3 + 1.2 * w], [1.5 * breath - 2 * w, 0, 3 - 1.2 * w])
     side(out, 'ForeArm', [12 + 3 * w + Math.sin(a), 0, 0], [12 - 3 * w, 0, 0])
-    fingers(out, 16)
+    fingers(out, 11)
     return { bones: out, root: { x: 0.034 * w, y: -0.006 * Math.abs(w), ground: true }, plant: { Left: 1, Right: 1 } }
   },
 }
