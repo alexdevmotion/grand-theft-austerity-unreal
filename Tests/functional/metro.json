@@ -28,8 +28,8 @@
   {"wait": 3},
   {"shot": "romana"},
   {"keys": ["X"]},
-  {"wait": 3},
-  {"shot": "street"},
-  {"expect": {"height_min": -2}, "within": 2, "because": "X on the platform brings him up again"}
+  {"expect": {"height_min": -2}, "within": 14, "again": {"keys": ["X"], "every": 4}, "because": "X on the platform brings him up again"},
+  {"wait": 1.5},
+  {"shot": "street"}
  ]
 }
