@@ -1,0 +1,95 @@
+// Hora tramvaielor on the tambal at Sala Palatului. The tune and the timing come from
+// src/life/concert.ts and concert-score.json.
+namespace austerity_sim
+
+const BEAT: f64 = 0.5
+const COUNT_IN: f64 = 2.0
+const NOTES_IN_ALL: u32 = 60
+/// Bass and the four lanes: Dm, A7, Gm, C7, Dm/A, Bb.
+const CHORDS: [[u32; 5]; 6] = [
+    [50, 57, 62, 65, 69],
+    [45, 55, 61, 64, 69],
+    [43, 58, 62, 67, 70],
+    [48, 58, 60, 64, 67],
+    [45, 57, 62, 65, 69],
+    [46, 58, 62, 65, 70]
+]
+/// Chord and lanes of the four quavers in a bar, one hex digit each from the right: 0 rest,
+/// 1 A, 2 S, 3 D, 4 Space.
+const BARS: [(u32, u32); 40] = [
+    (0, 0x0001), (4, 0x0002), (0, 0x0003), (4, 0x0004), (0, 0x0003), (4, 0x0002), (0, 0x0001), (4, 0x0004),
+    (0, 0x0201), (5, 0x0003), (1, 0x0302), (1, 0x0004), (1, 0x0203), (1, 0x0001), (0, 0x0302), (4, 0x0004),
+    (0, 0x0302), (4, 0x0102), (0, 0x0201), (4, 0x0004), (0, 0x0203), (4, 0x0203), (0, 0x0201), (2, 0x0004),
+    (1, 0x2001), (1, 0x0300), (1, 0x2003), (1, 0x0400), (0, 0x2003), (3, 0x0100), (5, 0x2001), (1, 0x0400),
+    (0, 0x0201), (3, 0x0403), (1, 0x0203), (5, 0x0004), (0, 0x0201), (1, 0x0203), (0, 0x0301), (0, 0x0004)
+]
+
+fn quaver(place: u32) -> u32 { (BARS[(place / 4).to_u64()].1 >> (4 * (place % 4))) & 15 }
+/// The note after `from` quavers, and the quaver it is on. 160 when the tune is over.
+fn note_from(from: u32) -> u32 {
+    let place = from
+    while place < 160 && quaver(place) == 0 { place += 1 }
+    place
+}
+fn note_at(place: u32) -> AusNote {
+    let chord = CHORDS[BARS[(place / 4).to_u64()].0.to_u64()]
+    let lane = quaver(place) - 1
+    AusNote {
+        lane, pitch: chord[(lane + 1).to_u64()], bass: chord[0],
+        time: COUNT_IN + place.to_f64() * 0.5 * BEAT, ..AusNote.zero()
+    }
+}
+fn concert_note(index: u32) -> AusNote {
+    let place = note_from(0)
+    for _ in 0..index { place = note_from(place + 1) }
+    note_at(place)
+}
+
+fn concert_new() -> AusConcertState { AusConcertState { total: NOTES_IN_ALL, ..AusConcertState.zero() } }
+fn AusConcertState.count(mut s: AusConcertState) {
+    let share = 100.0 * (s.hits.to_f64() - 0.5 * s.slips.to_f64()) / s.total.to_f64()
+    s.percent = std.f64.max(0.0, nearest(share)).to_u32()
+}
+fn AusConcertState.advance(mut s: AusConcertState, to: f64, mut e: AusEvents) {
+    s.time = std.f64.min(AUS_CONCERT_SECONDS, std.f64.max(s.time, to))
+    while s.index < s.total {
+        let note = concert_note(s.index)
+        if s.time - note.time <= AUS_NOTE_WINDOW { break }
+        s.index += 1
+        s.streak = 0
+        e.add(AUS_EV_NOTE, AUS_NOTE_MISS.to_i32(), note.lane.to_i32(), AUS_NOTE_WINDOW)
+    }
+}
+fn concert_step(mut s: AusConcertState, to: f64, mut e: AusEvents) {
+    if s.finished == 1 { return }
+    s.advance(to, mut e)
+    s.count()
+    if s.time < AUS_CONCERT_SECONDS { return }
+    s.finished = 1
+    s.prize = if s.percent == 100 { 135 } else if s.percent >= 85 { 100 } else if s.percent >= 65 { 60 }
+        else if s.percent >= 45 { 30 } else { 0 }
+    e.add(AUS_EV_CONCERT, s.prize, s.percent.to_i32(), s.time)
+}
+fn concert_tap(mut s: AusConcertState, lane: u32, at: f64, mut e: AusEvents) {
+    if s.finished == 1 { return }
+    s.advance(at, mut e)
+    let last = concert_note(s.total - 1)
+    if s.time < COUNT_IN - AUS_NOTE_WINDOW || s.time > last.time + AUS_NOTE_WINDOW { return }
+    let note = concert_note(if s.index < s.total { s.index } else { s.total - 1 })
+    let off = s.time - note.time
+    if s.index >= s.total || note.lane != lane || -off > AUS_NOTE_WINDOW {
+        s.slips += 1
+        s.streak = 0
+        s.count()
+        e.add(AUS_EV_NOTE, AUS_NOTE_WRONG.to_i32(), lane.to_i32(), 0.0)
+        return
+    }
+    let perfect = std.f64.abs(off) <= AUS_NOTE_PERFECT_WINDOW
+    if perfect { s.perfect += 1 }
+    s.hits += 1
+    s.index += 1
+    s.streak += 1
+    if s.streak > s.best_streak { s.best_streak = s.streak }
+    s.count()
+    e.add(AUS_EV_NOTE, (if perfect { AUS_NOTE_PERFECT } else { AUS_NOTE_GOOD }).to_i32(), lane.to_i32(), off)
+}

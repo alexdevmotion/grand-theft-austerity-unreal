@@ -718,3 +718,250 @@ pub fn AusShiftView.zero() -> AusShiftView {
         reserved: [0.0; 2]
     }
 }
+
+pub fn AusPressState.zero() -> AusPressState {
+    AusPressState {
+        size: std.mem.size_of<AusPressState>().to_u32()
+        version: AUS_ABI_VERSION
+        row: 0
+        letters: 0
+        strikes: 0
+        reserved_flags: 0
+        limit: 0.0
+        left: 0.0
+        elapsed: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusBoardState.zero() -> AusBoardState {
+    AusBoardState {
+        size: std.mem.size_of<AusBoardState>().to_u32()
+        version: AUS_ABI_VERSION
+        tiles: [0; 12]
+        selected: 0
+        turns: 0
+        live: 0
+        sockets: 0
+        done: 0
+        reserved_flags: 0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusRunInput.zero() -> AusRunInput {
+    AusRunInput {
+        size: std.mem.size_of<AusRunInput>().to_u32()
+        version: AUS_ABI_VERSION
+        ready: 0
+        moving: 0
+        served: 0
+        stars: 0
+        goal: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusRunState.zero() -> AusRunState {
+    AusRunState {
+        size: std.mem.size_of<AusRunState>().to_u32()
+        version: AUS_ABI_VERSION
+        job: 0
+        index: 0
+        started: 0
+        result: 0
+        time: 0.0
+        limit: 0.0
+        penalty: 0.0
+        tips: 0.0
+        tape: 0.0
+        splits: [0.0; 5]
+        reserved: [0.0; 4]
+    }
+}
+
+pub fn AusJobsState.zero() -> AusJobsState {
+    AusJobsState {
+        size: std.mem.size_of<AusJobsState>().to_u32()
+        version: AUS_ABI_VERSION
+        done: 0
+        found: 0
+        best: [0.0; 5]
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusPace.zero() -> AusPace {
+    AusPace {
+        size: std.mem.size_of<AusPace>().to_u32()
+        version: AUS_ABI_VERSION
+        x: 0.0
+        y: 0.0
+        yaw: 0.0
+        reserved: 0.0
+    }
+}
+
+pub fn AusSundayInput.zero() -> AusSundayInput {
+    AusSundayInput {
+        size: std.mem.size_of<AusSundayInput>().to_u32()
+        version: AUS_ABI_VERSION
+        driving: 0
+        family: 0
+        stars: 0
+        reserved_flags: 0
+        moved: 0.0
+        speed: 0.0
+        slip: 0.0
+        load: 0.0
+        car_health: 0.0
+        goal: 0.0
+        reserved: [0.0; 2]
+    }
+}
+
+pub fn AusSundayState.zero() -> AusSundayState {
+    AusSundayState {
+        size: std.mem.size_of<AusSundayState>().to_u32()
+        version: AUS_ABI_VERSION
+        phase: 0
+        route: 0
+        flowing: 0
+        clean: 0
+        ahead: 0
+        low: 0
+        age: 0.0
+        litres: 0.0
+        remaining: 0.0
+        metres: 0.0
+        car_health: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusSundayBill.zero() -> AusSundayBill {
+    AusSundayBill {
+        size: std.mem.size_of<AusSundayBill>().to_u32()
+        version: AUS_ABI_VERSION
+        fee: 0
+        fuel: 0
+        clean: 0
+        family: 0
+        net: 0
+        budget: 0
+    }
+}
+
+pub fn AusNightInput.zero() -> AusNightInput {
+    AusNightInput {
+        size: std.mem.size_of<AusNightInput>().to_u32()
+        version: AUS_ABI_VERSION
+        driving: 0
+        in_van: 0
+        van_runs: 0
+        busy: 0
+        stars: 0
+        hits: 0
+        speed: 0.0
+        goal: 0.0
+        away: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusNightState.zero() -> AusNightState {
+    AusNightState {
+        size: std.mem.size_of<AusNightState>().to_u32()
+        version: AUS_ABI_VERSION
+        event: 0
+        result: 0
+        started: 0
+        stage: 0
+        lit: 0
+        count: 0
+        time: 0.0
+        wait: 0.0
+        reserved: [0.0; 4]
+    }
+}
+
+pub fn AusLamp.zero() -> AusLamp {
+    AusLamp {
+        size: std.mem.size_of<AusLamp>().to_u32()
+        version: AUS_ABI_VERSION
+        right: 0.0
+        up: 0.0
+        ahead: 0.0
+    }
+}
+
+pub fn AusPassState.zero() -> AusPassState {
+    AusPassState {
+        size: std.mem.size_of<AusPassState>().to_u32()
+        version: AUS_ABI_VERSION
+        course: 0
+        sectors: 0
+        done: 0
+        valid: 0
+        wrong: 0
+        medal: 0
+        start: 0.0
+        end: 0.0
+        next: 0.0
+        s: 0.0
+        high: 0.0
+        countdown: 0.0
+        seconds: 0.0
+        penalty: 0.0
+        away: 0.0
+        tape: [0; 24]
+        best: [0; 24]
+        reserved: [0.0; 4]
+    }
+}
+
+pub fn AusPaceNote.zero() -> AusPaceNote {
+    AusPaceNote {
+        size: std.mem.size_of<AusPaceNote>().to_u32()
+        version: AUS_ABI_VERSION
+        present: 0
+        number: 0
+        voice: 0
+        turn: 0
+        bend: 0
+        reserved_flags: 0
+        at: 0.0
+        distance: 0.0
+    }
+}
+
+pub fn AusConcertState.zero() -> AusConcertState {
+    AusConcertState {
+        size: std.mem.size_of<AusConcertState>().to_u32()
+        version: AUS_ABI_VERSION
+        index: 0
+        total: 0
+        hits: 0
+        perfect: 0
+        slips: 0
+        streak: 0
+        best_streak: 0
+        finished: 0
+        percent: 0
+        prize: 0
+        time: 0.0
+        reserved: [0.0; 3]
+    }
+}
+
+pub fn AusNote.zero() -> AusNote {
+    AusNote {
+        size: std.mem.size_of<AusNote>().to_u32()
+        version: AUS_ABI_VERSION
+        lane: 0
+        pitch: 0
+        bass: 0
+        reserved_flags: 0
+        time: 0.0
+    }
+}
