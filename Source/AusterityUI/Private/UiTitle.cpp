@@ -605,6 +605,9 @@ namespace
 			// What the keys are for.
 			const float My = 734, Each = Inner / FMath::Max(1, Modes.Num());
 			Ui.Text(Pad, My - 8, TEXT("SCOPUL DEPLASĂRII"), Caps(14));
+			const UAusteritySave* Save = Stage->Save();
+			const double Best = Save && Modes.IsValidIndex(Mode) && Modes[Mode] == TEXT("Pursuit") ? UiJson::Num(Save->Section(EAusteritySlot::Profile, TEXT("garage")), *FString::Printf(TEXT("escape%d"), Cars[Shown].Style)) : 0;
+			Ui.Text(Pad + Inner - 14, My - 8, Best > 0 ? FString::Printf(TEXT("Best escape %.1f s"), Best) : FString(TEXT("Your story stays as it is")), Typed(16).Right());
 			for (int32 At = 0; At < Modes.Num(); ++At)
 			{
 				const float Mx = Pad + Each * At;
