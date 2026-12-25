@@ -138,6 +138,8 @@ namespace
 	/** "sites.brief", "story.dacia", "contacts.mara" or "stations.control" in Data/world/anchors.json. */
 	TSharedPtr<FJsonObject> Anchor(const FString& Dotted)
 	{
+		// Without this, no name finds the whole file, which has no x, and everything moves to the middle of the map.
+		if (Dotted.IsEmpty()) return nullptr;
 		static TSharedPtr<FJsonObject> Anchors = AusterityData::Load(TEXT("world/anchors.json"));
 		TArray<FString> Parts;
 		Dotted.ParseIntoArray(Parts, TEXT("."));
