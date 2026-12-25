@@ -15,8 +15,8 @@ type Kind = keyof typeof cell
 const names = ['render', 'brick', 'metal', 'light', 'ash', 'canvas', 'fabric', 'fabric', 'beacon', 'wood', 'boarding', 'vertical', 'frost', 'shingle', 'conifer', 'conifer', 'wallpaper', 'textile', 'cable', 'shopfront', 'neon', 'floodlit']
 /** Nothing walks on, or bumps into, these. */
 const soft = /^(cable|conifer|fabric|light|beacon|neon|glow|sign|glass)|__m$/
-// The story spawns the last three itself, because they change with its stage.
-const skipped = /^Punct termic$|^Ministry barricade$|\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
+// The story spawns Punct termic, the barricade and the valves itself, because they change with its stage.
+const skipped = /^Punct termic$|^Vana · |^Ministry barricade$|\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
 /** Fairground rides turn, so each moving part is a mesh of its own, placed by rides.json. */
 const rides: Record<string, string> = { 'Roata Mare / spițe': 'ride_wheel', 'Roata Mare / nacelă': 'ride_cabin', 'Carusel / alb': 'ride_horse_1', 'Carusel / roib': 'ride_horse_2', 'Luna Park / scaune': 'ride_swing' }
 /** The regions the story walks through. Same rule as `near` in build_world.py. */
