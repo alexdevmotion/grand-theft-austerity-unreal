@@ -116,6 +116,7 @@ void UAusterityStory::Begin()
 	Arrival.Start(this, Home.At, [this, Home] {
 		Rules.Reset();
 		Coda.Reset(false);
+		Epilogue = 0;
 		State()->SetMoney(FStoryScript::Get().StartingLei);
 		State()->SetHeat(0);
 		Yellow = StoryWorld::SpawnCar(this, 0, FStoryPlaces::Get().Read(TEXT("story"), TEXT("dacia")).Transform());
@@ -356,6 +357,7 @@ void UAusterityStory::Trace(float Seconds)
 
 void UAusterityStory::PlayCoda(float Seconds)
 {
+	Epilogue = FMath::Max(0.f, Epilogue - Seconds);
 	if (Coda.IsDone() || Rules.State.stage != AUS_STAGE_FREE) return;
 	const FVector Landing = FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At;
 	const FVector Door = Landing + AusterityAxes::FromRef(2.2, 0, 0);
@@ -391,6 +393,7 @@ void UAusterityStory::PlayCoda(float Seconds)
 		FAusterityLine Line = FStoryScript::Get().Shut;
 		Line.SpeakerActor = Set->OpenWindow(false);
 		SayLine(Line);
+		Epilogue = 10;
 		bSaveDue = true;
 		break;
 	}
@@ -805,7 +808,10 @@ void UAusterityStory::UpdateObjective()
 	const uint32 Now = Rules.State.stage;
 	const FStoryBeat& Beat = Script.Beat(Now, Rules.State.supply);
 	FAusterityObjective Next;
-	const TOptional<FAusterityObjective> Errand = IsRestricted() ? TOptional<FAusterityObjective>() : Life()->Errand(Rules.State.stage != AUS_STAGE_FREE);
+	// Coming home at the end, the shop next door does not take the card before both windows have shouted.
+	const FVector Landing = FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At;
+	const bool bHomecoming = Epilogue > 0 || (!Coda.IsDone() && FVector::Dist2D(StoryWorld::Where(this), Landing) < 15000);
+	const TOptional<FAusterityObjective> Errand = IsRestricted() ? TOptional<FAusterityObjective>() : Life()->Errand(Rules.State.stage != AUS_STAGE_FREE || bHomecoming);
 	Next.Id = Stage();
 	Next.Act = Script.Acts.IsValidIndex(Beat.Act) ? Script.Acts[Beat.Act] : FString();
 	Next.Title = Beat.Title;
@@ -883,6 +889,7 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 	State()->SetMoney(FMath::Clamp(StoryJson::Number(Saved, TEXT("lei"), FStoryScript::Get().StartingLei), 0.0, 1e6));
 	bFlowing = Rules.State.stage == AUS_STAGE_FREE;
 	Coda.Reset(StoryJson::Flag(Saved, TEXT("coda")));
+	Epilogue = 0;
 
 	// The Dacia first: another car may have been parked on its old place.
 	const FTransform Kerb = Places.Read(TEXT("story"), TEXT("dacia")).Transform();
