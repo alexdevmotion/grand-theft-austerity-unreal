@@ -21,6 +21,9 @@ namespace Streets
 		double weight = 1;
 	};
 
+	Shape tramShape();
+	Shape busShape();
+
 	/** Anything on the road that this class does not drive: people, the player, patrols, wrecks. */
 	struct Obstacle
 	{
@@ -78,6 +81,8 @@ namespace Streets
 
 		double blocked = 0, honked = 0, anger = 0, swerve = 0, dwell = 0, standing = 0;
 		int nextStop = -1;
+		/** The stop a bus is on its way to, in StreetMap::busStops. */
+		int target = -1;
 		/** Passing a parked car through the other lane until this distance along the link. */
 		double passUntil = -1;
 		double laneWait = 0;
@@ -94,6 +99,8 @@ namespace Streets
 		bool dead = false;
 		/** Held still on purpose: a stop, an open door, an accident being argued about. */
 		bool held = false;
+		/** The Miliția on their rounds, in the traffic and by its rules. */
+		bool patrol = false;
 		bool redCounted = false;
 
 		double nose() const { return shape.length * 0.5; }
@@ -102,7 +109,7 @@ namespace Streets
 
 	struct TrafficStats
 	{
-		int redLights = 0, collisions = 0, recycled = 0, horns = 0, laneChanges = 0, passes = 0;
+		int redLights = 0, collisions = 0, recycled = 0, horns = 0, laneChanges = 0, passes = 0, tramCalls = 0, busCalls = 0;
 		double metres = 0, longestWait = 0, agentSeconds = 0, speedSum = 0;
 	};
 
@@ -120,6 +127,7 @@ namespace Streets
 		double radius = 330;
 		int population = 120;
 		int trams = 2;
+		int buses = 0;
 		Vec focus;
 		double time = 0;
 		/** 0 dry to 1 heavy rain: longer gaps and gentler braking. */
@@ -163,6 +171,7 @@ namespace Streets
 			bool parked = false;
 			bool person = false;
 			bool player = false;
+			bool bus = false;
 			double side = 0, half = 0, length = 0;
 		};
 
@@ -193,8 +202,12 @@ namespace Streets
 		bool passThrough(int i, const Lead& lead);
 		double clearTime(const Agent& a, double metres) const;
 
-		bool spawnOne(bool initial);
+		bool spawnOne(bool initial, const Shape* only = nullptr);
 		void spawnTrams();
+		void spawnBus(bool initial);
+		/** The next stop of a bus: along its line when it has just called somewhere. */
+		void sendBus(Agent& a);
+		double callAt(Agent& a, const Stop& stop, int index, double want, double dwell);
 		void retire(double dt);
 		void countCollisions();
 		double collisionWait = 0;

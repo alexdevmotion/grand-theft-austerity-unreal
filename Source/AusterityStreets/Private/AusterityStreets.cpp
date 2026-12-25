@@ -10,9 +10,27 @@
 #include "StreetsCheck.h"
 #include "StreetsView.h"
 #include "StreetsYard.h"
+#include "Trouble.h"
+
+#if PLATFORM_MAC
+#include <time.h>
+#endif
 
 DECLARE_STATS_GROUP(TEXT("Austerity streets"), STATGROUP_AusterityStreets, STATCAT_Advanced);
 DECLARE_CYCLE_STAT(TEXT("Streets tick"), STAT_AusterityStreetsTick, STATGROUP_AusterityStreets);
+
+namespace
+{
+	/** Time this thread has worked, ms. Other programs on the machine do not count. */
+	double WorkMs()
+	{
+#if PLATFORM_MAC
+		return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) * 1e-6;
+#else
+		return FPlatformTime::Seconds() * 1000;
+#endif
+	}
+}
 
 UAusterityStreets* UAusterityStreets::Get(const UObject* WorldContext)
 {
@@ -67,9 +85,9 @@ void UAusterityStreets::Tick(float Dt)
 	if (!bRunning || Dt <= 0) return;
 	SCOPE_CYCLE_COUNTER(STAT_AusterityStreetsTick);
 	TRACE_CPUPROFILER_EVENT_SCOPE(AusterityStreets);
-	const double Before = FPlatformTime::Seconds();
+	const double Before = WorkMs();
 	Impl->Tick(Dt);
-	if (Check) Check->Tick(*Impl, Dt, (FPlatformTime::Seconds() - Before) * 1000);
+	if (Check) Check->Tick(*Impl, Dt, WorkMs() - Before);
 }
 
 void UAusterityStreets::SetYear(int32 Year)
@@ -83,7 +101,7 @@ void UAusterityStreets::SetYear(int32 Year)
 
 void UAusterityStreets::SetBlackout(bool bOut)
 {
-	if (bRunning) Impl->Traffic.blackout = bOut;
+	if (bRunning) Impl->Trouble->CutPower(bOut);
 }
 
 bool UAusterityStreets::IsBlackout() const { return bRunning && Impl->Traffic.blackout; }

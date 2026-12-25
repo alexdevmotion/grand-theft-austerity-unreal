@@ -1,5 +1,8 @@
 #include "StreetMap.h"
 
+#include <algorithm>
+#include <functional>
+
 #include <map>
 #include <queue>
 
@@ -143,6 +146,8 @@ namespace Streets
 			link.from = number(t["from"]);
 			link.to = number(t["to"]);
 			link.end = number(t["node"]);
+			// A bend names no junction, but the lanes know where they meet.
+			if (link.end < 0) link.end = links[link.from].end;
 			if (link.curve.pts.size() < 2)
 			{
 				// A bend in a road without a junction. The lanes meet.
@@ -241,6 +246,52 @@ namespace Streets
 		{
 			for (int i = 0; i < 2; i++) links[lasts[i]].next.push_back(firsts[1 - i]);
 			for (int last : lasts) tramStops.push_back({ last, links[last].curve.length - 1 });
+		}
+	}
+
+	void StreetMap::addBuses(const Json& transit)
+	{
+		busStops.clear();
+		std::vector<std::vector<int>> before(links.size());
+		for (size_t i = 0; i < links.size(); i++)
+			for (const int n : links[i].next) before[n].push_back(static_cast<int>(i));
+		for (const Json& entry : transit["buses"].items)
+		{
+			BusStop b;
+			b.line = entry["line"].integer();
+			b.at = fromRef(entry["bay"]["x"].num(), entry["bay"]["y"].num(), entry["bay"]["z"].num());
+			double s = 0;
+			int link = nearest(b.at, -entry["bay"]["yaw"].num(), 30, &s);
+			if (link < 0 || links[link].turn) continue;
+			while (links[link].outer >= 0) link = links[link].outer;
+			// Clear of the crossings at both ends.
+			const double length = links[link].curve.length;
+			if (length < 44) continue;
+			b.stop = { link, clamp(links[link].curve.project(b.at, 0, length), 22, length - 20) };
+			b.away.assign(links.size(), 1e9f);
+			std::vector<std::pair<float, int>> open{ { 0, link } };
+			b.away[link] = 0;
+			while (!open.empty())
+			{
+				std::pop_heap(open.begin(), open.end(), std::greater<>());
+				const auto [far, at] = open.back();
+				open.pop_back();
+				if (far > b.away[at]) continue;
+				const auto reach = [&](int l, float d)
+				{
+					if (d >= b.away[l]) return;
+					b.away[l] = d;
+					open.push_back({ d, l });
+					std::push_heap(open.begin(), open.end(), std::greater<>());
+				};
+				for (const int l : before[at])
+					if (!links[l].tram && links[l].kind != Turn::UTurn) reach(l, far + static_cast<float>(links[l].curve.length) + (links[l].turn ? 12 : 0));
+				// Changing lanes takes a while and some luck.
+				if (!links[at].turn)
+					for (const int l : { links[at].inner, links[at].outer })
+						if (l >= 0) reach(l, far + 45);
+			}
+			busStops.push_back(std::move(b));
 		}
 	}
 
