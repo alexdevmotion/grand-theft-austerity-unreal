@@ -34,8 +34,9 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 ### Rules, jobs and night events
 
-- The motorcade, the outer circuit, the video run and the rally have not been driven to their prize in the packaged city yet. The book of jobs, the lost tapes and the PECO delivery have not been played there from start to end either. The table in `parity/jobs.md` says how far each one got.
+- The motorcade, the outer circuit, the video run and the rally have not been driven to their prize in the packaged city yet. The lost tapes and the PECO delivery have not been played there from start to end either. The table in `parity/jobs.md` says how far each one got.
 - The packaged game crashed once during the rally, at a check in the engine's scene culling; `parity/jobs.md` has the details.
+- An event pinned in the book of jobs sets the marker and the route, but its card is missing from the screen; the original shows one.
 - No person has judged whether the time limits still feel fair with the new driving.
 - Many gear ratios and tyre values are estimates, marked as such in the data of each car.
 - The rally's ghost is a solid glowing car; the original's is see-through with scan lines.
@@ -90,6 +91,8 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 ### Metro, mountains and coast
 
+- The volleyball court has no net and no lines yet. The match itself works.
+- The bears' fur is smoother than in the original.
 - Volleyball and sitting in the metro borrow other moves. The bow's right hand does not hold the string.
 - Metro passengers are simple figures, not the cast.
 - Dana and Mircea have the bodies of other people from the cast.
