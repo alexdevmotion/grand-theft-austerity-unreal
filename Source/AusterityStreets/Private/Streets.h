@@ -75,7 +75,7 @@ private:
 		bool bPerson = false;
 	};
 	TArray<FOther> Others;
-	double NextSurvey = 0;
+	double NextSurvey = 0, NextHum = 0;
 	/** Meshes of every car in the mix, so the first of a kind does not stop the game. */
 	TSharedPtr<FStreamableHandle> Showroom;
 	bool bFilled = false;
@@ -95,6 +95,8 @@ private:
 	void SwapBodies();
 	void DriveBodies(double Dt);
 	void MoveCoaches();
+	/** Trams and buses are drawn without an actor, so their sound needs to be told where they are. */
+	void Hum();
 	bool GiveBack(int32 Slot, FStreetBody& Body);
 	void OnTakeover(const FAusterityEvent& Event);
 	void OnDriverOut(const FAusterityEvent& Event);
