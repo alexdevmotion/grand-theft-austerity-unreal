@@ -158,7 +158,8 @@ private:
 	float Wading = 0, Stranded = 0, Gulp = 0, Drying = 0;
 	/** The last dry places, oldest first. */
 	TArray<FTransform> Ashore;
-	float Mending = 0, LastMend = -10;
+	float Mending = 0, LastMend = -10, Seated = 0;
+	bool bEyesIn = false;
 	float Thump = 0, Rattle = 0;
 	uint64 LargeMotor = 0, SmallMotor = 0;
 	float LastHit = -10;
