@@ -70,6 +70,9 @@ void UAusterityStory::Deinitialize()
 	{
 		Shared->OnPanelAction.RemoveAll(this);
 		Shared->OnStars.RemoveAll(this);
+		// The state outlives the level. A paper left open would keep every later one shut.
+		Shared->ClosePanel(TEXT("{\"result\":\"cancel\"}"));
+		Shared->bPlayerLocked = false;
 	}
 	Super::Deinitialize();
 }

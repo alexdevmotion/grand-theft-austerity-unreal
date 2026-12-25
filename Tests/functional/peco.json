@@ -42,7 +42,7 @@
   {"shot": "7-fuel"},
   {"keys": ["E"]},
   {"wait": 1},
-  {"drive": {"via": [[313, 988]], "speed": 60}, "seconds": 260},
+  {"drive": {"via": [[313, 988]], "speed": 60, "halt": true}, "seconds": 260},
   {"shot": "8-village"},
   {"expect": {"speed_max": 5}, "within": 8, "because": "the car stands at the gate"},
   {"keys": ["E"]},
