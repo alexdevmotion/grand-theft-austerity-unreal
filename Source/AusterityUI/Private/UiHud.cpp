@@ -154,6 +154,8 @@ void FUiHud::OnLine(const FAusterityLine& Next)
 
 void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 {
+	// The medal has a plate of its own, with the same number on it.
+	if (Name == TEXT("toast") && Event.Text.Contains(TEXT("   /   Achievement  "))) return;
 	if (Name == TEXT("toast") && JobAge < 0.5f)
 	{
 		// The job's own notice says what it was, how it went and whether that is a record.
@@ -183,7 +185,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	else if (Name == TEXT("medal"))
 	{
 		if (!Medals.Num()) MedalAge = 0;
-		Medals.AddUnique(Event.Id);
+		if (!Medals.ContainsByPredicate([&Event](const FMedal& Each) { return Each.Id == Event.Id; })) Medals.Add({Event.Id, int32(Event.Value)});
 	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
 	else if (Name == TEXT("player.detained")) Verdict = FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), Chase > 0 ? FString::Printf(TEXT("%.2f s"), Chase) : FString()};
@@ -999,9 +1001,13 @@ void FUiHud::PaintMedal(FUi& Ui)
 {
 	if (!Medals.Num()) return;
 	FString Title;
+	int32 All = 0;
 	for (const UiJson::FObject& Group : UiMenu::List(TEXT("medals")))
 		for (const UiJson::FObject& Medal : UiJson::List(Group, TEXT("medals")))
-			if (UiJson::Str(Medal, TEXT("id")) == Medals[0].ToString()) Title = UiJson::Str(Medal, TEXT("title"));
+		{
+			++All;
+			if (UiJson::Str(Medal, TEXT("id")) == Medals[0].Id.ToString()) Title = UiJson::Str(Medal, TEXT("title"));
+		}
 	const float In = UiMath::EaseOut(FMath::Min(1.f, MedalAge / 0.45f)), Out = 1 - UiMath::Ramp(MedalAge, 4.6f, 5.1f);
 	const FUiText Style = Head(34, UiInk::Cream);
 	const float Width = FMath::Clamp(Ui.Measure(Title, Style) + 172, 380.f, 760.f);
@@ -1016,8 +1022,9 @@ void FUiHud::PaintMedal(FUi& Ui)
 	Ui.Box(8, 8, Width - 16, Tall - 16, Ink(0x3d1512));
 	Ui.WashDown(8, 8, Width - 16, 34, Ink(0x000000, 0.5f), Ink(0x000000, 0));
 	Ui.Glow(66, Tall / 2, 74, Ink(0xffcb68, 0.55f));
-	Ui.Sprite(FName(TEXT("medal_") + Medals[0].ToString()), 66, Tall / 2, 88, 88);
-	Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), Caps(14, Ink(0xffe0a0)));
+	Ui.Sprite(FName(TEXT("medal_") + Medals[0].Id.ToString()), 66, Tall / 2, 88, 88);
+	const float Said = Ui.Text(128, 42, TEXT("MEDALIE NOUĂ"), Caps(14, Ink(0xffe0a0)));
+	if (Medals[0].Nth > 0) Ui.Text(128 + Said + 14, 42, FString::Printf(TEXT("ACHIEVEMENT %d OF %d"), Medals[0].Nth, All), Caps(12, Ink(0xffe0a0, 0.7f)));
 	Ui.Fit(128, 78, Width - 152, Title, Style);
 	Ui.Pop();
 	Ui.PopFade();
