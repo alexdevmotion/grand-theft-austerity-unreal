@@ -166,7 +166,7 @@ bool FAusterityUiStripTest::RunTest(const FString&)
 	return true;
 }
 
-/** The camcorder is the wage of one street job, and Story writes down which ones are done. */
+/** The camcorder is the prize for 198.9 km/h, and Story writes that down with the jobs. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiCamcorderTest, "Austerity.UI.Camcorder", Quick)
 bool FAusterityUiCamcorderTest::RunTest(const FString&)
 {
@@ -175,10 +175,10 @@ bool FAusterityUiCamcorderTest::RunTest(const FString&)
 	UAusteritySave* Save = Scratch.Get<UAusteritySave>();
 	const auto Done = [&](const TCHAR* Json) { Save->SetSection(EAusteritySlot::Profile, TEXT("plan"), UiJson::Parse(Json).ToSharedRef()); };
 	FUiTape Tape;
-	Done(TEXT(R"({"archive": {"done": ["press"], "best": {}}})"));
-	TestFalse(TEXT("nothing to film with"), Tape.Toggle(Stage));
 	Done(TEXT(R"({"archive": {"done": ["press", "video"], "best": {}}})"));
-	TestTrue(TEXT("on after the tapes job"), Tape.Toggle(Stage) && Tape.IsOn());
+	TestFalse(TEXT("nothing to film with"), Tape.Toggle(Stage));
+	Done(TEXT(R"({"archive": {"done": ["press", "viteza"], "best": {}}})"));
+	TestTrue(TEXT("on after 198.9 km/h"), Tape.Toggle(Stage) && Tape.IsOn());
 	TestTrue(TEXT("and off again"), Tape.Toggle(Stage) && !Tape.IsOn());
 	return true;
 }

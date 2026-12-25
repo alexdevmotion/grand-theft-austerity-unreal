@@ -586,6 +586,11 @@ bool UUiStage::Hotkey(const FKey& Key)
 	if (Is(TEXT("camcorder")) && Tape.Toggle(*this))
 	{
 		UAusterityEvents::Send(this, TEXT("cue"), TEXT("shutter"));
+		FAusterityEvent Notice;
+		Notice.Name = TEXT("toast");
+		Notice.Text = Tape.IsOn() ? TEXT("REC   /   VHS-C") : TEXT("Live feed");
+		Notice.Value = 1.25;
+		UAusterityEvents::Send(this, Notice);
 		return true;
 	}
 	if (Is(TEXT("pause"))) { Show(UiPages::Pause()); return true; }
