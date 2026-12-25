@@ -282,6 +282,8 @@ AActor* StoryActors::SpawnPerson(UWorld* World, FName Person, const FTransform& 
 	return SpawnFrom(World, TEXT("/Script/AusterityPeople.AusterityPerson"), AAusterityStandInPerson::StaticClass(), At, [&](AActor* Body) {
 		if (FNameProperty* Field = FindFProperty<FNameProperty>(Body->GetClass(), TEXT("Person"))) Field->SetPropertyValue_InContainer(Body, Double(Person));
 		else UE_LOG(LogAusterity, Error, TEXT("%s has no Person"), *Body->GetClass()->GetName());
+		// One of the many wears the light mesh and any coat.
+		if (Person.ToString().StartsWith(TEXT("crowd-"))) Fill(Body, TEXT("bPasserBy"), TEXT("True"));
 		Fill(Body, TEXT("Outfit"), Outfit);
 		Fill(Body, TEXT("Seed"), FString::FromInt(Seed));
 		Fill(Body, TEXT("Task"), Task);

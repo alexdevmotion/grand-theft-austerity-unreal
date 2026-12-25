@@ -171,6 +171,9 @@ void UAusterityNight::Clear()
 	for (AActor* Each : Set)
 		if (Each) Each->Destroy();
 	Set.Reset();
+	for (const FFan& Fan : Fans)
+		if (Fan.Body.IsValid()) Fan.Body->Destroy();
+	Fans.Reset();
 	bOpen = false;
 }
 
@@ -544,6 +547,40 @@ void UAusterityNight::TickRing(float Seconds)
 
 // ---- Motorcade ----
 
+/** Three on each of the six stands. A few always shout, most of them after a good blow. */
+void UAusterityNight::TickFans()
+{
+	const FVector Middle = Venue(TEXT("fight"))->Goal.At;
+	const double Off = Metres(Middle);
+	if (Off > 70)
+	{
+		for (const FFan& Fan : Fans)
+			if (Fan.Body.IsValid()) Fan.Body->Destroy();
+		return Fans.Reset();
+	}
+	static const int32 Stands[] = { 1, 3, 4, 5, 6, 7 };
+	if (Off < 58 && Fans.Num() < 3 * UE_ARRAY_COUNT(Stands))
+	{
+		// One in a frame. Two rows of the original's five places, and other ones on each stand.
+		const int32 Index = Fans.Num(), Stand = Index / 3, Place = (Stand * 2 + Index % 3 * 2) % 5 - 2;
+		const double Yaw = Stands[Stand] * UE_DOUBLE_PI / 4, X = 1.33 * Place, Z = Place % 2 ? -11.6 : -10.64;
+		FFan& Fan = Fans.AddDefaulted_GetRef();
+		Fan.At = Middle + AusterityAxes::FromRef(X * FMath::Cos(Yaw) + Z * FMath::Sin(Yaw), Place % 2 ? 0.945 : 0.58, Z * FMath::Cos(Yaw) - X * FMath::Sin(Yaw));
+		AActor* Body = StoryActors::SpawnPerson(GetWorld(), FName(*FString::Printf(TEXT("crowd-%d"), Index % 10)), FTransform((Middle - Fan.At).GetSafeNormal2D().Rotation(), Fan.At));
+		if (IAusterityPerson* Person = Cast<IAusterityPerson>(Body)) Person->LookAt(StoryWorld::Player(this));
+		Fan.Body = Body;
+	}
+	const IAusterityPerson* Rival = Cast<IAusterityPerson>(Opponent.Get());
+	const bool bCheering = Running == TEXT("fight") && ((Rival && Rival->IsDown()) || Now - LastBlow < 0.6);
+	for (int32 I = 0; I < Fans.Num(); I++)
+	{
+		IAusterityPerson* Person = Cast<IAusterityPerson>(Fans[I].Body.Get());
+		if (!Person || Person->IsDown() || Now < Fans[I].Next || !(I % 4 == 0 || (bCheering && I % 3))) continue;
+		Fans[I].Next = Now + FMath::FRandRange(2.2, 3.8);
+		Person->PlayGesture(I % 2 ? TEXT("clap") : TEXT("cheer"), 2);
+	}
+}
+
 void UAusterityNight::TickHeist()
 {
 	const IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Prize.Get());
@@ -673,6 +710,7 @@ void UAusterityNight::Tick(float Seconds)
 	if (!bOpen) return;
 	Now += Seconds;
 	if (!bKeysBound) BindKeys();
+	TickFans();
 	if (Running == TEXT("fight")) TickRing(Seconds);
 	else if (Running == TEXT("heist")) TickHeist();
 	else if (Running == TEXT("gallery")) TickGallery();

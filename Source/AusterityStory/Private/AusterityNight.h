@@ -107,6 +107,14 @@ private:
 	bool bParried = false, bStruck = false;
 	double NextGuard = 0, NextStep = 0, NextCard = 0;
 	double OwnHealth = 100;
+	/** Who watches from the stands. They are there while the player is near. */
+	struct FFan
+	{
+		FVector At;
+		TWeakObjectPtr<AActor> Body;
+		double Next = 0;
+	};
+	TArray<FFan> Fans;
 
 	// The van
 	TWeakObjectPtr<AActor> Prize;
@@ -141,6 +149,7 @@ private:
 	void Finish(bool bWon, const FString& Why = FString());
 
 	void TickRing(float Seconds);
+	void TickFans();
 	void HearRing(const AusEvents& Events);
 	void StageRound(int32 Round);
 	void Hit(bool bPowerful);
