@@ -45,6 +45,7 @@ Without them the station is on the dial and plays its music bed. It skips the ex
 | Tools, emitters, signal pistol, string bag and broom in `SourceArt/People/Props` | Made for the original game and this project | `Tools/ref-export/people/props.mts` |
 
 To rebuild the people, clone Ara 3D Gen at that revision into `$PEOPLE_STUDIO/src`, run its `npm run setup-assets`, make a Python environment with Pillow and NumPy in `$PEOPLE_STUDIO/venv`, install Blender 5.3 and run `Tools/ref-export/people/export.sh`.
+A packaged game leaves them out even when they are imported, because `Config/DefaultGame.ini` never cooks `/Game/Audio/Recorder`. Remove that line once the owner confirms the remake.
 
 ## Register of missing recordings
 
