@@ -991,7 +991,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	{
 		FCollisionQueryParams Except(SCENE_QUERY_STAT(HarnessRoad), false, Actor);
 		if (const AActor* Player = PlayerActor()) Except.AddIgnoredActor(Player);
-		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody));
+		// Trams move as WorldDynamic, people as Pawn.
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
 		for (double Ahead = 450; Ahead < 900 + FMath::Max(Speed, 0.0) * 170; Ahead += 250)
 		{
 			const FTransform At = PathAt(Along + Ahead, Total);
@@ -1020,6 +1021,10 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		Target = FMath::Min(Target, FMath::Sqrt(Corner * Corner + 2 * 3.5 * FMath::Max(0.0, Ahead / 100 - 4)));
 	}
 	if (!bRoom) Target = FMath::Min(Target, 3.0);
+	// "halt" comes to rest at the end of the path instead of passing it.
+	const TSharedPtr<FJsonObject>* How = nullptr;
+	if (Step->TryGetObjectField(TEXT("drive"), How) && (*How)->HasField(TEXT("halt")))
+		Target = FMath::Min(Target, 1.2 + FMath::Sqrt(5 * FMath::Max(0.0, (Total - 500 - Along) / 100)));
 	FAusterityDriveInput Input;
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);
