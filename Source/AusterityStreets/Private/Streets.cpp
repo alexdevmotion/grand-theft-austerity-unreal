@@ -363,6 +363,24 @@ void FStreets::MoveCoaches()
 	}
 }
 
+void FStreets::Hum()
+{
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextHum) return;
+	NextHum = Now + 0.2;
+	for (const Agent& A : Traffic.agents)
+	{
+		if (!A.active || (A.shape.kind != Kind::Tram && A.shape.kind != Kind::Bus) || dist2(A.pose.at, Traffic.focus) > 120 * 120) continue;
+		FAusterityEvent Event;
+		Event.Name = TEXT("mover");
+		Event.Id = FName(TEXT("street"), A.serial);
+		Event.Value = A.v;
+		Event.Location = StreetUnits::To(A.pose.at) + FVector(0, 0, 100);
+		Event.Text = A.shape.kind == Kind::Tram ? TEXT("tram") : TEXT("bus");
+		UAusterityEvents::Send(World, Event);
+	}
+}
+
 void FStreets::DriveBodies(double Dt)
 {
 	int32 Taken = INDEX_NONE;
@@ -514,6 +532,7 @@ void FStreets::Tick(float Dt)
 	SwapBodies();
 	DriveBodies(Dt);
 	MoveCoaches();
+	Hum();
 	if (bTraffic)
 	{
 		Trouble->Tick(FMath::Min(Dt, 0.1f));

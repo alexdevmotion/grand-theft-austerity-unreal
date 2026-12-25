@@ -67,7 +67,7 @@ void FAusterityStreet::Watch(AActor* Actor)
 		Car.TraceAt = FMath::FRand() * 0.2f;
 		Cars.Add(Car);
 	}
-	for (FName Kind : { FName(TEXT("tram")), FName(TEXT("metro")), FName(TEXT("helicopter")), FName(TEXT("cablecar")) })
+	for (FName Kind : { FName(TEXT("tram")), FName(TEXT("bus")), FName(TEXT("metro")), FName(TEXT("helicopter")), FName(TEXT("cablecar")) })
 		if (Actor->ActorHasTag(FName(TEXT("Audio:") + Kind.ToString()))) Move(Actor->GetFName(), Kind, Actor->GetActorLocation(), 0, Actor);
 }
 
@@ -96,6 +96,13 @@ int32 FAusterityStreet::Engines() const
 {
 	int32 Count = 0;
 	for (const FCar& Car : Cars) Count += Car.Mine.IsValid() + Car.Theirs.IsValid();
+	return Count;
+}
+
+int32 FAusterityStreet::Rolling() const
+{
+	int32 Count = 0;
+	for (const auto& [Key, M] : Movers) Count += M.Voice != 0;
 	return Count;
 }
 
@@ -385,10 +392,10 @@ void FAusterityStreet::Rails(float Dt)
 		}
 		M.Before = M.At;
 		if (M.Kind == TEXT("helicopter")) continue;
-		const bool bMetro = M.Kind == TEXT("metro"), bCable = M.Kind == TEXT("cablecar");
+		const bool bMetro = M.Kind == TEXT("metro"), bCable = M.Kind == TEXT("cablecar"), bBus = M.Kind == TEXT("bus");
 		const float Range = bMetro ? 80 : 55;
 		const double Metres = Rig.Ears.Metres(M.At);
-		if (Metres > Range || M.Speed < 0.3f)
+		if (Metres > Range || (M.Speed < 0.3f && !bBus))
 		{
 			if (M.Voice) Rig.Voices.Stop(M.Voice, 0.5f);
 			M.Voice = 0;
@@ -397,7 +404,7 @@ void FAusterityStreet::Rails(float Dt)
 		if (!Rig.Voices.IsPlaying(M.Voice))
 		{
 			FAusterityPlay Play;
-			Play.Cue = bCable ? TEXT("passCable") : bMetro ? TEXT("m2Drive") : TEXT("rail");
+			Play.Cue = bBus ? TEXT("dieselIdle") : bCable ? TEXT("passCable") : bMetro ? TEXT("m2Drive") : TEXT("rail");
 			Play.FadeIn = 0.4f;
 			Play.Fall = EAusterityFall::Siren;
 			Play.Range = Range;
@@ -406,6 +413,13 @@ void FAusterityStreet::Rails(float Dt)
 			M.Voice = Rig.Voices.Play(Play);
 		}
 		Rig.Voices.Move(M.Voice, M.At);
+		if (bBus)
+		{
+			// Four gears: the note climbs in each and falls back at the change.
+			const float Gear = M.Speed / 4.2f, Climb = Gear < 4 ? FMath::Frac(Gear) : 0.6f;
+			Rig.Voices.Set(M.Voice, 0.2f + 0.16f * FMath::Min(1.f, M.Speed / 6), 0.82f + (Gear < 1 ? 0.6f * Climb : 0.24f + 0.36f * Climb), 0.25f);
+			continue;
+		}
 		Rig.Voices.Set(M.Voice, bCable ? 0.26f : bMetro ? 0.4f : 0.16f, bCable ? 1 : bMetro ? 0.7f + M.Speed * 0.022f : 0.31f + M.Speed * 0.03f, 0.15f);
 		if (bCable) continue;
 		// Welds every 7.5 m on the street, every 12.5 m underground.

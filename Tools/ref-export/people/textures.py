@@ -87,10 +87,30 @@ def fuzz(person, slots):
     return save(atlas, f'{person}_fuzz.png'), used
 
 
+IRIS = {'blackbrown': '#3a2a22', 'darkbrown': '#4d3527', 'brown': '#6b4a31', 'brownlight': '#8a6a45',
+        'blue': '#5c6d7a', 'bluegreen': '#61736f', 'green': '#616a52', 'grey': '#6f787a'}
+
+
+def eye(name, out):
+    """The studio's irises are either flat or neon. Colour the one with the finest fibres instead."""
+    fibres = np.asarray(Image.open(source / 'eyes_grey.png').convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 255
+    y, x = np.mgrid[0:1024, 0:1024].astype(np.float32) / 1024
+    lit = linear(fibres).mean(2, keepdims=True)
+    for u, v in ((.706, .296), (.293, .7015)):
+        r = np.hypot(x - u, y - v)[..., None] / .118
+        inside = np.clip((1.02 - r) / .07, 0, 1)
+        # A warmer, lighter ring round the pupil and a dark rim.
+        tint = linear(rgb(IRIS[name])) * (1 + .55 * np.exp(-((r - .5) / .16) ** 2) * np.array([1.12, 1, .8], np.float32)) * np.clip(1.5 - r ** 6, .45, 1)
+        fibres = fibres * (1 - inside) + srgb(np.clip(lit / .34, 0, 1.6) * tint) * inside
+    save(fibres, out)
+
+
 def copy(name, mode='RGB', limit=2048):
     name = name.replace('/', '_')
     out = Path(name).stem + ('.png' if mode == 'RGBA' or '_n.' in name or '_normal' in name else '.jpg')
-    if not (target / out).exists():
+    if Path(name).stem.removeprefix('eyes_') in IRIS:
+        eye(Path(name).stem.removeprefix('eyes_'), out)
+    elif not (target / out).exists():
         image = Image.open(source / name).convert(mode)
         size = min(limit, 2 ** round(np.log2(max(image.size))))
         save(np.asarray(image.resize((size, size), Image.LANCZOS), np.float32) / 255, out)

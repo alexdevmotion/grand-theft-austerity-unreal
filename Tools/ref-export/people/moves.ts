@@ -460,7 +460,25 @@ const haul: Clip = gesture('haul', 'Haul somebody out', 1.6, (t) => {
   return { bones, Left: collar(1), Right: collar(-1), root: { z: -0.12 * pull } }
 }, false, 0.2, 0.3)
 
+/** Standing about: the weight goes from one leg to the other, with three breaths on the way. */
+const standing: Clip = {
+  id: 'idle', name: 'Stand', category: 'Idle & stance', duration: 10, loop: true,
+  sample: (t) => {
+    const w = at([0, 1.3, 4.7, 6.1, 8.8, 10], t)([0, 1, 1, -1, -1, 0]), breath = Math.sin((t / 10) * TAU * 3), a = (t / 10) * TAU
+    const look = at([0, 1.5, 3, 4.4, 5.8, 7.4, 8.8, 10], t), out: Bones = {
+      Hips: [0, 2.5 * w, 3.4 * w], Spine: [1 + 0.8 * breath, -1.5 * w, -2.6 * w], Spine1: [0, -0.8 * w, -1.2 * w], Spine2: [1.2 * breath, 0, -0.6 * w],
+      Neck: [0, 0, 0.5 * w], Head: [look([1, 3, 0, 2, 4, -1, 2, 1]), look([0, 9, 7, -3, -10, -8, 4, 0]), 0.9 * w],
+    }
+    stand(out)
+    side(out, 'Arm', [1.5 * breath + 2 * w, 0, 3 + 1.2 * w], [1.5 * breath - 2 * w, 0, 3 - 1.2 * w])
+    side(out, 'ForeArm', [12 + 3 * w + Math.sin(a), 0, 0], [12 - 3 * w, 0, 0])
+    fingers(out, 16)
+    return { bones: out, root: { x: 0.034 * w, y: -0.006 * Math.abs(w), ground: true }, plant: { Left: 1, Right: 1 } }
+  },
+}
+
 export const MOVES: Clip[] = [
+  standing,
   ...boxing, ...spanner, sprint, wade, flee, stop, cover, crouchWalk, ...work, dragged, haul,
   stairs('stairs_up', 'Climb stairs', 1.0, { thigh: [52, 40, 22, 6, -8, 10, 46, 60], knee: [-58, -44, -26, -12, -20, -70, -92, -74], foot: [8, 6, 6, 8, -18, -6, 8, 12], lean: 12, bob: 0.018 }, 0.34),
   stairs('stairs_down', 'Go down stairs', 0.92, { thigh: [20, 16, 16, 24, 22, 14, 30, 28], knee: [-10, -18, -34, -62, -74, -58, -42, -18], foot: [-16, 4, 18, 28, 6, -8, -18, -24], lean: -2, bob: 0.02 }, -0.37),

@@ -223,6 +223,7 @@ namespace
 				Fly((Region + (Key == EKeys::Gamepad_DPad_Right ? 1 : UE_ARRAY_COUNT(Regions) - 1)) % UE_ARRAY_COUNT(Regions));
 				return true;
 			}
+			if (Key == EKeys::B || Key == EKeys::Gamepad_RightThumbstick) { Stage->AskStory(TEXT("plan.open"), TEXT("plan")); return true; }
 			if (Key == EKeys::Gamepad_FaceButton_Top || Key == EKeys::H) { FlyTo(Here, 620); return true; }
 			// The key that opened it closes it.
 			if (const UAusterityControls* Keys = Stage->Controls(); Keys && !bPad)
@@ -312,6 +313,7 @@ namespace
 				{TEXT("=H|Y"), TEXT("Where am I?")},
 				{TEXT("=1–4|D-pad"), TEXT("Regions")},
 				{TEXT("=Tab|RB"), bTransit ? TEXT("Streets") : TEXT("Buses and metro")},
+				{TEXT("=B|R3"), TEXT("Jobs")},
 				BackOut()}, Copy(19, UiInk::Cream));
 			Ui.PopFade();
 		}
