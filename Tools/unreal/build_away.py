@@ -17,16 +17,16 @@ ART = 'SourceArt/Away/'
 THIS = 'Tools/unreal/build_away.py'
 # The exporter squeezes bright paint into a byte. This undoes it, and the importer's own curve.
 PAINT = ('float3 l = select(V.rgb <= .04045, V.rgb / 12.92, pow((V.rgb + .055) / 1.055, 2.4));'
-         'float3 paint = pow(max(l, 0), 2.2) * 2; float gloss = V.a;')
+         'float3 paint = pow(max(l, 0), 2.2) * 2;')
 
 
 def painted(name, skinned=False, **more):
     g = Graph(MATERIALS + '/' + name, used_with_skeletal_mesh=skinned, used_with_nanite=not skinned, **more)
-    out = g.hlsl(PAINT + 'Rough = lerp(.92, .24, saturate(gloss * 1.15)); Metal = smoothstep(.62, .9, gloss) * .85;'
+    colour = g.node(unreal.MaterialExpressionVertexColor)
+    out = g.hlsl(PAINT + 'Rough = lerp(.92, .24, saturate(Gloss * 1.15)); Metal = smoothstep(.62, .9, Gloss) * .85;'
                  'return saturate(paint * Tint.rgb) * Dim;',
-                 {'V': g.node(unreal.MaterialExpressionVertexColor), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dim': g.scalar('Dim', 1)},
+                 {'V': colour, 'Gloss': (colour, 'A'), 'Tint': g.vector('Tint', (1, 1, 1, 1)), 'Dim': g.scalar('Dim', 1)},
                  {'Base': 3, 'Rough': 1, 'Metal': 1})
-    # The skinned importer keeps the colour's channels apart, so take all four together.
     g.out(P.MP_BASE_COLOR, out['Base'])
     g.out(P.MP_ROUGHNESS, out['Rough'])
     g.out(P.MP_METALLIC, out['Metal'])
@@ -115,9 +115,9 @@ def bring(name, folder, see_through=(), blocks=()):
         if not isinstance(mesh, unreal.StaticMesh):
             continue
         if any(k in key for k in see_through):
-            settings = mesh.get_editor_property('nanite_settings')
-            settings.set_editor_property('enabled', False)
-            mesh.set_editor_property('nanite_settings', settings)
+            nanite = mesh.get_editor_property('nanite_settings')
+            nanite.set_editor_property('enabled', False)
+            mesh.set_editor_property('nanite_settings', nanite)
             library.save_loaded_asset(mesh, only_if_is_dirty=False)
         if key in blocks or blocks == 'all':
             solid(mesh)
@@ -137,10 +137,12 @@ def main():
     if stale(bear + '/bear', ART + 'bear.glb', THIS):
         made = import_glb(ART + 'bear.glb', bear, skeletal=True, nanite=False)
         assign(made, lambda slot: MATERIALS + '/M_AwaySkin')
-        say('bear', {k: v.get_class().get_name() for k, v in made.items()})
-        for k, v in made.items():
-            if isinstance(v, unreal.SkeletalMesh):
-                say('bear mesh', k, v.get_bounds().box_extent, v.get_bounds().origin)
+        for v in made.values():
+            if isinstance(v, unreal.SkeletalMesh) and v.get_name() != 'bear':
+                library.rename_asset(v.get_path_name().split('.')[0], bear + '/bear')
+        library.save_directory(bear, only_if_is_dirty=True)
+        stamp(bear + '/bear', ART + 'bear.glb', THIS)
+        say('bear', library.list_assets(bear, recursive=False))
     say('away content is ready')
 
 

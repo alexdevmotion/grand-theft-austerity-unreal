@@ -320,7 +320,13 @@ bool FPeoplePortraitsTest::RunTest(const FString&)
 	Look.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::Lumen;
 	Look.ReflectionMethod = EReflectionMethod::Lumen;
 
-	int32 Taken = 0;
+	int32 Taken = 0, Asked = 0;
+	const auto Save = [&](const FString& Name) {
+		TArray<FColor> Pixels;
+		Plate->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);
+		for (FColor& Pixel : Pixels) Pixel.A = 255;
+		Taken += FImageUtils::SaveImageByExtension(*(FPaths::ProjectSavedDir() / TEXT("People/portrait-") + Name + TEXT(".png")), FImageView(Pixels.GetData(), Plate->SizeX, Plate->SizeY));
+	};
 	const auto Picture = [&](const FString& Name, const FVector& From, const FVector& To, float Field, float Before) {
 		Yard.Tick(Before);
 		Lens->SetWorldLocationAndRotation(From, (To - From).Rotation());
@@ -334,13 +340,35 @@ bool FPeoplePortraitsTest::RunTest(const FString&)
 			FlushRenderingCommands();
 			if (I == 4) FAssetCompilingManager::Get().FinishAllCompilation();
 		}
-		TArray<FColor> Pixels;
-		Plate->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);
-		for (FColor& Pixel : Pixels) Pixel.A = 255;
-		Taken += FImageUtils::SaveImageByExtension(*(FPaths::ProjectSavedDir() / TEXT("People/portrait-") + Name + TEXT(".png")), FImageView(Pixels.GetData(), Plate->SizeX, Plate->SizeY));
+		Save(Name);
 	};
+	if (Who == TEXT("all") || Who.Contains(TEXT("eyes")))
+	{
+		// What he sees of himself: hands perhaps, never his own face.
+		Yard.Ilie->PlaceOnFoot(FVector(-3000, 0, 0), 0);
+		Yard.Ilie->SetFirstPerson(true);
+		for (const bool bRun : {false, true})
+		{
+			Yard.Hands->SetControlRotation(FRotator(bRun ? -14 : -50, 0, 0));
+			Yard.Go(0.8f, bRun);
+			if (!bRun) Yard.Ilie->Move(FVector2D::ZeroVector, false);
+			for (int32 I = 0; I < 12; ++I)
+			{
+				Yard.Tick(YardFrame);
+				FMinimalViewInfo View;
+				Yard.Ilie->CalcCamera(YardFrame, View);
+				Lens->SetWorldLocationAndRotation(View.Location, View.Rotation);
+				Lens->FOVAngle = View.FOV;
+				World->SendAllEndOfFrameUpdates();
+				Lens->CaptureScene();
+				FlushRenderingCommands();
+			}
+			Save(bRun ? TEXT("eyes-run") : TEXT("eyes-down"));
+			++Asked;
+		}
+		Yard.Ilie->SetFirstPerson(false);
+	}
 	const auto Sharp = [](UAusterityBody* Body) { Body->SetForcedLOD(1); Body->SetTextureForceResidentFlag(true); };
-	int32 Asked = 0;
 	for (const FAusterityCastMember& M : FAusterityCastMember::All())
 	{
 		if (Who != TEXT("all") && !Who.Contains(M.Id.ToString())) continue;

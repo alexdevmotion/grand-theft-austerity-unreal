@@ -235,8 +235,11 @@ void AAusterityCoast::Row(float Dt)
 		// Flat on the water once his feet leave the sand, and rolling from arm to arm.
 		const double Flat = Ease((Now.afloat - 0.1) / 0.5);
 		Look->SetRelativeLocationAndRotation(FMath::Lerp(FVector(0, 0, -72 - 95 * FMath::Clamp(Now.afloat * 2, 0.0, 1.0)), FVector(-88, 0, -74 + 2.5 * Pulse), Flat), FRotator(-80 * Flat, 0, 9 * Flat * Pulse));
-		if (Person && Now.effort > 0.12 && !bAsked) Cast<IAusterityPerson>(Body)->PlayGesture(TEXT("climb"), 3600);
-		bAsked = Now.effort > 0.12;
+		// The arms start over with every cycle, because J is judged by the same clock.
+		const bool bStrokes = Now.effort > 0.12;
+		if (Person && bStrokes && (!bAsked || Now.phase < LastPhase)) Cast<IAusterityPerson>(Body)->PlayGesture(bFast ? TEXT("swim_crawl") : TEXT("swim_breast"), 2.6f);
+		bAsked = bStrokes;
+		LastPhase = Now.phase;
 	}
 	// Without a hand on the mouse the view swings round behind the bow.
 	if (bBoat || (bGuided && Now.effort > 0.1))

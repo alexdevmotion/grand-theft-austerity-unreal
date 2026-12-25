@@ -14,7 +14,7 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Patrol numbers | `src/streets/traffic.ts` | verified in library against the original | `militia.c` |
 | Roadblock timing, sight, arrest pressure of one unit | `src/streets/{dispatch,intercept,traffic}.ts` | verified in library by their numbers. Driving to the marks is for the engine | `militia.c` |
 | Officers' pistols | `src/combat/patrol-fire.ts` | verified in library, step for step against the original over random officers | `militia.c`, `original/militia.mjs` |
-| Driving model: engine, clutch, gearbox, differentials, combined-slip tyres, load transfer, hills, 12 surfaces, aquaplaning, damage, keyboard ramps | new model, replaces `src/motor.ts` | verified in library on the reference chassis, not yet in the game | `vehicles.c` |
+| Driving model: engine, clutch, gearbox, differentials, combined-slip tyres, load transfer, hills, 12 surfaces, aquaplaning, damage, keyboard ramps | new model, replaces `src/motor.ts` | verified in library on the reference chassis. In the game it moves every car the player drives, see `drive.md` | `vehicles.c` |
 | Vehicle data: 31 cars and the Ministry van. `facts`, `estimated` and `tuned` are separate, with sources | `src/fleet.ts`, `docs/fleet.md` | verified in library: every car parks, launches, stops, turns and nears its documented top speed. Many ratios are estimates | `vehicles.c` |
 | Recorded drives: standing start, wrong gear uphill, hill restart, keyboard escape, puddle, split braking, snow climbs, 930 lift-off, loaded DAC. Same result at 30, 60 and 120 fps | new | verified in library | `replay.c`, `tapes/`, `traces/` |
 | Player combat: combo, heavy, spanner sweep, guard, parry, counter, dodge, belt, charges, health, down and rescue | `src/action.ts`, `src/combat/{signal,hunting}.ts` | verified in library, step for step against the original over random buttons | `fight.c`, `original/fight.mjs` |
@@ -40,4 +40,4 @@ Proof for every row is `Tests/sim/run.sh` unless stated. A rule is `verified` he
 | Metro trains: timetable, position, doors. Sea swell | `src/metro/line.ts`, `src/litoral/waters.ts` | verified in library against the original | `city.c`, `original/city.mjs` |
 | 48 achievements and the order they are earned in | `src/achievements/profile.ts` | verified in library over 2400 looks at 40 ledgers | `city.c`, `original/city.mjs` |
 | Movement on foot | `src/action.ts` | not in this library. The people area owns it | |
-| Way home from the coast | `src/litoral` | missing | |
+| Way home from the coast | `src/litoral` | not in this library. The away area owns it, see `away.md` | |

@@ -51,6 +51,11 @@ for name in "${names[@]}"; do
   esac
   start=$SECONDS; code=0
   Tools/ue exec python3 -c "$guard" "$seconds" "$binary" "${args[@]}" > "$dir/game.log" 2>&1 || code=$?
+  # A packaged game always exits with 0, so ask the result.
+  case $name in
+    story:*) grep -q 'Playthrough PASSED' "$dir/unreal.log" 2>/dev/null || code=1 ;;
+    *) grep -q '"passed": true' "$dir/result.json" 2>/dev/null || code=1 ;;
+  esac
   if [ $code = 0 ]; then echo "$build" > "$dir/passed"; word=pass; else word=FAIL; failed=1; fi
   why=$(grep -hE 'Fatal error|Assertion failed|Playthrough: |FAILED' "$dir/log.txt" "$dir/unreal.log" 2>/dev/null | sed -E 's/^\[[^]]*\]\[[ 0-9]*\]//' | awk '!s[$0]++' | head -3 | cut -c1-200)
   printf '%-4s %-20s %4d s  exit %-3s %s\n' $word "$name" $((SECONDS - start)) $code "$([ $word = pass ] || echo "$why" | tr '\n' ' ')" | tee "$dir/line"

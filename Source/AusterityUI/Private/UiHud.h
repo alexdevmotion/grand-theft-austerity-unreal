@@ -70,7 +70,12 @@ public:
 	float ReceiptAge = 0, ReceiptFor = 0;
 
 	/** Achievements waiting for their moment, and how long the first has been shown. */
-	TArray<FName> Medals;
+	struct FMedal
+	{
+		FName Id;
+		int32 Nth = 0;
+	};
+	TArray<FMedal> Medals;
 	float MedalAge = 0;
 
 	/** How a chase or a night event ended, stamped on the case file. */
