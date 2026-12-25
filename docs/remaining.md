@@ -31,6 +31,7 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 ## Technical
 
 - `lldb` finds the lines of the Blood sources, but no breakpoint was hit, because Developer Mode is off on the Mac that built this. `sudo DevToolsSecurity -enable` switches it on.
+- The packaged game crashed once in play, in the engine's background update of the culling grid. `r.SceneCulling.Async.Update=0` now runs that update in line. Nobody has played long enough to say that it is cured.
 - Apple Silicon only. The pinned Blood compiler and the build script have no Windows or Intel version.
 - The app is signed to run locally. It is not notarised, so another Mac shows a warning before the first start.
 - The moves are not `UAnimSequence` assets, so Sequencer and Persona cannot open them. [People](parity/people.md) says why.

@@ -27,14 +27,15 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - „S-a dat apă!” and „Închide, că se duce!” are two processed synthetic voices, not actors.
 - The lines of the four new systems and of the places you visit after the ending are captions without a recording.
 - Neighbours without a model of their own share a body with somebody else in the cast.
-- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, the stages work one by one, and both endings have been played from the Ministry gate to the last shout, with most of the two long drives skipped and the wanted stars cleared.
+- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, every stage but shaking off the Milicia has been played, one by one, and both endings have been played from the Ministry gate to the last shout, with most of the two long drives skipped and the wanted stars cleared.
 - The four new systems were played by scripts that move Ilie between places, not by a person who has to find them.
 - The new rules have no balance test: nobody has judged whether the valve, the brake fault or the power cut are clear or fun.
 - The queues, apartment 16, Unirea, the circus, the savings book, Ignat and the family portrait are tested by their rules and papers, not yet played in the finished city.
 
 ### Rules, jobs and night events
 
-- Not every job and night event has been played to its prize in the packaged city yet; the table in `parity/jobs.md` says which.
+- The motorcade, the outer circuit, the video run and the rally have not been driven to their prize in the packaged city yet. The book of jobs, the lost tapes and the PECO delivery have not been played there from start to end either. The table in `parity/jobs.md` says how far each one got.
+- The packaged game crashed once during the rally, at a check in the engine's scene culling; `parity/jobs.md` has the details.
 - No person has judged whether the time limits still feel fair with the new driving.
 - Many gear ratios and tyre values are estimates, marked as such in the data of each car.
 - The rally's ghost is a solid glowing car; the original's is see-through with scan lines.
@@ -62,7 +63,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 ### People, movement and combat
 
 - There is no swimwear, so people on the beach and in the water wear street clothes.
-- Crawl and breaststroke are their own moves now, but nobody has seen them in the water yet.
+- Crawl and breaststroke are their own moves now, but Ilie lies too high in the water and keeps his backpack on.
 - Rowing borrows the driving pose: the hands follow the oars and the body leans with them, but the knees do not bend (not seen in a picture yet).
 - In the metro Ilie sits in the ordinary chair pose, nobody has checked it on a train seat, and there is no pose for holding a pole.
 - Volleyball and the dance borrow punches, pushes and cheers.
@@ -146,7 +147,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 - Ilie vaults low walls and climbs onto high ones, where the original only lets him jump.
 - When he stands still behind a bonnet or a low wall and an officer aims at him, he ducks by himself and the shot stops there (an automatic test proves it for a wall, a bonnet has not been tried).
-- Up to 72 passers-by are around you instead of 32, and some of them queue, sit, look at stalls or sweep.
+- Up to 72 passers-by are around you instead of 32, spread over the streets with a few in any one view, and some of them queue, sit, look at stalls or sweep.
 - Passers-by remember for five minutes who hit them, while the original's calm down after a few seconds.
 - Faces, eyes, lashes and hair were reworked for close-ups.
 - The second punch of a combination is a cross instead of a hook, while speeds, timings, guard, parry and dodge keep the original's numbers.
