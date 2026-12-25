@@ -1,5 +1,6 @@
 #include "UiHud.h"
 
+#include "AusterityControls.h"
 #include "AusterityData.h"
 #include "AusterityEvents.h"
 #include "AusteritySettings.h"
@@ -10,7 +11,6 @@
 #include "UiAtlas.h"
 #include "UiMenu.h"
 #include "UiPages.h"
-#include "UiPrint.h"
 #include "UiRoute.h"
 
 using namespace UiPrint;
@@ -206,13 +206,17 @@ void FUiHud::Survey()
 	Boarding = Door;
 
 	Militia.Reset();
+	bCornered = false;
 	if (Stars > 0)
 		for (TActorIterator<APawn> It(Player->GetWorld()); It; ++It)
 		{
 			const IAusterityVehicle* Car = Cast<IAusterityVehicle>(*It);
 			const IAusterityPerson* Person = Car ? nullptr : Cast<IAusterityPerson>(*It);
 			const bool bOfficer = Car ? Car->VehicleStatus().Driver == EAusterityDriver::Militia : Person && Person->PersonId().ToString().StartsWith(TEXT("milit"));
-			if (bOfficer && FVector::Dist2D(It->GetActorLocation(), Body->GetActorLocation()) < 16000) Militia.Add(UiAtlas::FromWorld(It->GetActorLocation()));
+			const double Away = FVector::Dist2D(It->GetActorLocation(), Body->GetActorLocation());
+			if (!bOfficer || Away >= 16000) continue;
+			Militia.Add(UiAtlas::FromWorld(It->GetActorLocation()));
+			bCornered |= !Car && Away < 700;
 		}
 
 	District = UiAtlas::District(Here);
@@ -220,12 +224,19 @@ void FUiHud::Survey()
 	Pin = UiRoute::Pin();
 	const bool bGoal = Pin.IsSet() || Objective.bHasMarker;
 	Route = bGoal ? UiRoute::Find(Here, Pin ? *Pin : UiAtlas::FromWorld(Objective.Marker)) : TArray<FVector2f>();
+
+	const TArray<UiPrint::FHint> Now = Useful();
+	if (Now != Keys)
+	{
+		Keys = Now;
+		KeysAge = 0;
+	}
 	if (Ride) bInCockpit = FVector::Dist(Eye, Ride->GetActorLocation()) < 190 && Ride->GetComponentsBoundingBox(true).ExpandBy(-10).IsInside(Eye);
 }
 
 void FUiHud::Tick(float Seconds)
 {
-	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge}) *Each += Seconds;
+	for (float* Each : {&ObjectiveAge, &SolvedAge, &StarsAge, &LeiAge, &PromptAge, &ToastAge, &LineAge, &SoundAge, &ReceiptAge, &HealthAge, &MedalAge, &DrawnAge, &BoardingAge, &StationAge, &KeysAge}) *Each += Seconds;
 	if (Stars) Chase += Seconds;
 	if (Verdict && (Verdict->Age += Seconds) > Verdict->For) Verdict.Reset();
 	if (Medals.Num() && MedalAge > 5.2f)
@@ -257,12 +268,42 @@ void FUiHud::Tick(float Seconds)
 	}
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
+	if (!State->bPlayerLocked && !State->HasPanel()) (bDriving ? Driven : Walked) += Seconds;
 	if (Player->PlayerCameraManager) Heading = Player->PlayerCameraManager->GetCameraRotation().Yaw;
 	if ((NextLook -= Seconds) <= 0)
 	{
 		NextLook = 0.12f;
 		Survey();
 	}
+}
+
+/** What the hands or the wheel can do here, and nothing a player already knows. */
+TArray<UiPrint::FHint> FUiHud::Useful() const
+{
+	const UAusterityState* State = Stage->State();
+	if (!State || State->bPlayerLocked || State->HasPanel()) return {};
+	if (bDriving)
+	{
+		const bool bPad = UAusterityControls::Get(Stage)->IsPad();
+		const float Speed = FMath::Abs(Vehicle.SpeedKmh);
+		if (Vehicle.Condition < 94 && Speed < 4.5f) return {{TEXT("call"), TEXT("Hold to repair")}, {TEXT("vehicle"), TEXT("Get out")}};
+		if (Driven < 12) return {{bPad ? TEXT("throttle") : TEXT("drive_forward"), TEXT("Drive")}, {bPad ? TEXT("brake") : TEXT("drive_back"), TEXT("Brake")}, {TEXT("steer"), TEXT("Steer")}, {TEXT("handbrake"), TEXT("Handbrake")}};
+		if (Driven < 24) return {{TEXT("view"), TEXT("View")}, {TEXT("radio"), TEXT("Radio")}, {TEXT("horn"), TEXT("Horn")}};
+		if (Speed < 4.5f) return {{TEXT("vehicle"), TEXT("Get out")}};
+		return {};
+	}
+	const FName Held = Hands.Held;
+	const UiPrint::FHint Stow = {TEXT("draw"), TEXT("Stow")};
+	if (Held == TEXT("signal")) return Hands.Cells > 0 || !Hands.Size ? TArray<UiPrint::FHint>{{TEXT("strike"), TEXT("Flare")}, {TEXT("aim"), TEXT("Aim")}, Stow} : TArray<UiPrint::FHint>{Stow};
+	if (Held == TEXT("bow")) return {{TEXT("strike"), TEXT("Loose")}, {TEXT("aim"), TEXT("Full draw")}, Stow};
+	if (Held == TEXT("spray")) return {{TEXT("strike"), TEXT("Spray")}, {TEXT("recharge"), TEXT("Shake")}, Stow};
+	if (Held == TEXT("spanner")) return {{TEXT("strike"), TEXT("Swing")}, {TEXT("heavy"), TEXT("Sweep")}, {TEXT("guard"), TEXT("Guard")}, Stow};
+	if (Held != TEXT("fists")) return {{TEXT("strike"), TEXT("Shoot")}, {TEXT("aim"), TEXT("Aim")}, {TEXT("recharge"), TEXT("Recharge")}, Stow};
+	if (bCornered) return {{TEXT("strike"), TEXT("Strike")}, {TEXT("heavy"), TEXT("Heavy")}, {TEXT("guard"), TEXT("Guard")}, {TEXT("dodge"), TEXT("Dodge")}};
+	const IAusterityVehicle* Car = Cast<IAusterityVehicle>(Hands.Car.Get());
+	if (Car && Car->VehicleStatus().Driver == EAusterityDriver::Nobody && Car->VehicleStatus().Condition < 94) return {{TEXT("call"), TEXT("Hold to repair")}};
+	if (Walked < 12) return {{TEXT("move"), TEXT("Walk")}, {TEXT("sprint"), TEXT("Sprint")}, {TEXT("jump"), TEXT("Jump")}, {TEXT("map"), TEXT("Map")}};
+	return {};
 }
 
 /** Where the marker belongs on the glass this frame. */
@@ -313,6 +354,7 @@ void FUiHud::Paint(FUi& Ui)
 		if (bDriving) PaintStation(Ui);
 		if (!bDriving) PaintHands(Ui);
 		PaintPrompt(Ui);
+		PaintKeys(Ui);
 		if (Verdict) PaintVerdict(Ui);
 		else PaintToast(Ui);
 		PaintMedal(Ui);
@@ -600,6 +642,21 @@ void FUiHud::PaintPrompt(FUi& Ui)
 	};
 	Row(TEXT("interact"), Prompt, PromptAge);
 	Row(TEXT("vehicle"), Boarding, BoardingAge);
+}
+
+/** A quiet line of keys along the bottom. Anyone who speaks comes first. */
+void FUiHud::PaintKeys(FUi& Ui)
+{
+	constexpr float For = 9;
+	if (Keys.IsEmpty() || KeysAge > For || LineAge < LineFor || SoundAge < 2.6f) return;
+	const FUiText Style = FUiText(EUiFace::Body, 19, Ink(0xe6dcc6)).Haloed(0.8f);
+	// A key without a button on this pad is not worth a gap.
+	TArray<UiPrint::FHint> Shown = Keys;
+	if (Ui.Controls) Shown.RemoveAll([&](const UiPrint::FHint& Each) { return !Each.Key.StartsWith(TEXT("=")) && Ui.Controls->Glyph(FName(Each.Key)).IsEmpty(); });
+	if (Shown.IsEmpty()) return;
+	Ui.PushFade(FMath::Min(UiMath::Ramp(KeysAge, 0.1f, 0.4f), 1 - UiMath::Ramp(KeysAge, For - 0.8f, For)));
+	UiPrint::Hints(Ui, Ui.W / 2, Ui.H - Edge - 16, Shown, Style, EUiAlign::Centre);
+	Ui.PopFade();
 }
 
 /** What is in your hands. The whole belt shows for a moment after a change. */
