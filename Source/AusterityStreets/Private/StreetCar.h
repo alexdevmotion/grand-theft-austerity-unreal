@@ -38,6 +38,7 @@ struct FStreetCar
 	void Place(const Streets::Pose& Where, double Speed) const;
 	void Flag(FName Property, bool bOn) const;
 	void Indicate(int32 Side) const;
+	void Hazards() const;
 
 	/** Steer the rear axle through a point and hold a speed. `Push` is the wanted acceleration, m/s2. */
 	void Drive(const Streets::Vec& Aim, double Wish, double Push, double Base, double Dt);

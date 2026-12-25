@@ -24,6 +24,8 @@ public:
 	void Tick();
 	void Clear();
 	bool Owns(const AActor* Actor) const;
+	/** The lot changed: look again. */
+	void Refresh() { Gathered = { 1e9, 1e9, 0 }; }
 	/** A car the player has taken. It stays wherever they leave it while anybody could notice. */
 	void Adopt(AActor* Car) { Abandoned.AddUnique(Car); }
 	int32 RealCars() const { return Real.Num(); }

@@ -15,6 +15,8 @@ namespace Streets
 		uint32_t paint = 0;
 		/** Driven off. */
 		bool gone = false;
+		/** Standing in the road after an accident. */
+		bool wreck = false;
 	};
 
 	class Parking
@@ -34,6 +36,8 @@ namespace Streets
 		/** Reads both from Data/world: anchors, transit, landmarks, props and lamps. */
 		void mind(const Json& anchors, const Json& transit, const Json& landmarks, const Json& props, const Json& lamps);
 		void lay(const StreetMap& map, const Walls& walls, const std::vector<Shape>& fleet, uint32_t seed);
+		/** One more car. Returns its index. */
+		int add(const Parked& car);
 		/** Indices of the cars within a distance. */
 		void near(const Vec& p, double range, std::vector<int>& out) const;
 

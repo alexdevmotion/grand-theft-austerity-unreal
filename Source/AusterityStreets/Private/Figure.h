@@ -17,7 +17,7 @@ class AAusterityStreetFigure : public APawn, public IAusterityPerson
 public:
 	AAusterityStreetFigure();
 
-	/** Cast id: "militia" wears the uniform. Same property name as AAusterityPerson. */
+	/** Cast id: "militian" wears the uniform. Same property name as AAusterityPerson. */
 	UPROPERTY() FName Person = TEXT("commuter");
 
 	virtual void BeginPlay() override;

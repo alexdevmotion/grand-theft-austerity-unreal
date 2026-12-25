@@ -205,7 +205,7 @@ void AAusterityStreetsView::ShowParked(const std::vector<Parked>& Cars, const st
 	Flush(Still);
 }
 
-void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip)
+void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip, bool bLamps)
 {
 	for (int32 I = 0; I < static_cast<int32>(Traffic.agents.size()); ++I)
 	{
@@ -221,7 +221,7 @@ void AAusterityStreetsView::Show(const Traffic& Traffic, const TSet<int32>& Skip
 			const auto Lamp = [&](double X, double Y, double W, double H) {
 				return FTransform(FQuat::Identity, FVector(X, Side * Y, Height) * 100, FVector(0.03, W, H)) * Car;
 			};
-			HeadLamps.Places.Add(Lamp(S.length * 0.5 + 0.01, S.width * 0.34, 0.15, 0.1));
+			if (bLamps) HeadLamps.Places.Add(Lamp(S.length * 0.5 + 0.01, S.width * 0.34, 0.15, 0.1));
 			if (A.braking) BrakeLamps.Places.Add(Lamp(-S.length * 0.5 - 0.01, S.width * 0.38, 0.2, 0.1));
 		}
 	}

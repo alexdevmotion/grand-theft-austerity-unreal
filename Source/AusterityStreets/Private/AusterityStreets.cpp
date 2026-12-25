@@ -10,6 +10,7 @@
 #include "StreetsCheck.h"
 #include "StreetsView.h"
 #include "StreetsYard.h"
+#include "Trouble.h"
 
 DECLARE_STATS_GROUP(TEXT("Austerity streets"), STATGROUP_AusterityStreets, STATCAT_Advanced);
 DECLARE_CYCLE_STAT(TEXT("Streets tick"), STAT_AusterityStreetsTick, STATGROUP_AusterityStreets);
@@ -83,7 +84,7 @@ void UAusterityStreets::SetYear(int32 Year)
 
 void UAusterityStreets::SetBlackout(bool bOut)
 {
-	if (bRunning) Impl->Traffic.blackout = bOut;
+	if (bRunning) Impl->Trouble->CutPower(bOut);
 }
 
 bool UAusterityStreets::IsBlackout() const { return bRunning && Impl->Traffic.blackout; }

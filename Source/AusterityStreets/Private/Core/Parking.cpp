@@ -106,13 +106,20 @@ namespace Streets
 						car.shape = *shape;
 						car.paint = paint;
 						if (blocked({ car.pose.at, car.pose.yaw, shape->length, shape->width })) continue;
-						cells[key(car.pose.at.x, car.pose.at.y)].push_back(static_cast<int>(cars.size()));
-						cars.push_back(car);
+						add(car);
 					}
 					s += random.range(9, 34);
 				}
 			}
 		}
+	}
+
+	int Parking::add(const Parked& car)
+	{
+		const int index = static_cast<int>(cars.size());
+		cells[key(car.pose.at.x, car.pose.at.y)].push_back(index);
+		cars.push_back(car);
+		return index;
 	}
 
 	void Parking::near(const Vec& p, double range, std::vector<int>& out) const

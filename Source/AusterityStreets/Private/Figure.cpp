@@ -49,7 +49,7 @@ void AAusterityStreetFigure::BeginPlay()
 	static const TCHAR* const Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
 	static const TCHAR* const Ball = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	static const TCHAR* const Tube = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
-	const bool bUniform = Person == TEXT("militia");
+	const bool bUniform = Person == TEXT("militian");
 	const FLinearColor Cloth = bUniform ? FLinearColor(0.035f, 0.055f, 0.12f) : FLinearColor(0.16f, 0.12f, 0.08f);
 	const FLinearColor Skin(0.6f, 0.38f, 0.27f), White(0.8f, 0.8f, 0.78f), Black(0.01f, 0.01f, 0.012f);
 	Part(Body, Tube, FVector(0, 0, 118), FVector(27, 40, 60), Cloth);

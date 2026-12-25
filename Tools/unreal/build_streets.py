@@ -1,4 +1,6 @@
-"""Everything the streets draw: `Tools/ue py Tools/unreal/build_streets.py [--force]`.
+"""Everything the streets draw. The editor has to be able to render, because this compiles materials:
+
+    Tools/ue run -ExecutePythonScript="Tools/unreal/build_streets.py" -unattended -RenderOffscreen
 
 Lamp, beam and coachwork materials, the tram and the bus from SourceArt/Streets, and one light mesh per car for distant
 traffic, thinned out of the finished cars with Blender. Each step is skipped while its sources are unchanged.

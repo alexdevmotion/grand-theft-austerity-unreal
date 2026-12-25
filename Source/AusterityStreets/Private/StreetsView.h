@@ -22,7 +22,7 @@ public:
 
 	void Setup(const Streets::Traffic& Traffic);
 	/** `Skip` marks slots that a real car stands in for. */
-	void Show(const Streets::Traffic& Traffic, const TSet<int32>& Skip);
+	void Show(const Streets::Traffic& Traffic, const TSet<int32>& Skip, bool bLamps);
 	/** The cars at the kerb. Only called when they change. */
 	void ShowParked(const std::vector<Streets::Parked>& Cars, const std::vector<int>& Which);
 

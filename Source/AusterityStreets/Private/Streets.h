@@ -10,6 +10,7 @@
 class AAusterityCoach;
 class AAusterityStreetsView;
 class FPatrols;
+class FTrouble;
 class UWorld;
 
 /** A lane slot with a real car standing in for it. */
@@ -41,6 +42,7 @@ struct FStreets
 	/** Solid stand-ins for whatever is near without being a real car, by slot. */
 	TMap<int32, TWeakObjectPtr<AAusterityCoach>> Coaches;
 	TUniquePtr<FPatrols> Patrols;
+	TUniquePtr<FTrouble> Trouble;
 	Streets::District District = Streets::District::City;
 	int32 Year = 2039;
 	bool bTraffic = true;

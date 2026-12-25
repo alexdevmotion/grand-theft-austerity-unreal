@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 [ -f Source/ThirdParty/AusteritySim/lib/libausterity_sim.a ] || Tools/build-sim.sh
 out=Saved/Streets/tests
 mkdir -p "$out"
-for name in soak parking pursuit; do
+for name in soak parking incidents pursuit; do
   clang++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Wno-missing-field-initializers \
     -ISource/AusterityStreets/Private -ISource/ThirdParty/AusteritySim/include -ITests/streets \
     Source/AusterityStreets/Private/Core/*.cpp "Tests/streets/$name.cpp" \
@@ -13,5 +13,6 @@ for name in soak parking pursuit; do
 done
 "$out/soak" .
 "$out/parking" .
+"$out/incidents" .
 "$out/pursuit" .
 [ "${1:-}" != sweep ] || "$out/pursuit" . sweep

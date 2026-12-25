@@ -146,6 +146,8 @@ namespace Streets
 			link.from = number(t["from"]);
 			link.to = number(t["to"]);
 			link.end = number(t["node"]);
+			// A bend names no junction, but the lanes know where they meet.
+			if (link.end < 0) link.end = links[link.from].end;
 			if (link.curve.pts.size() < 2)
 			{
 				// A bend in a road without a junction. The lanes meet.

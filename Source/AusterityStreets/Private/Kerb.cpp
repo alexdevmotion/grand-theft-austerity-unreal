@@ -69,6 +69,13 @@ void FKerb::Tick()
 			It.RemoveCurrent();
 			continue;
 		}
+		if (Spot.gone)
+		{
+			// Somebody came for the wreck.
+			Car->Destroy();
+			It.RemoveCurrent();
+			continue;
+		}
 		if (Car == Player || Vehicle->VehicleStatus().Driver != EAusterityDriver::Nobody)
 		{
 			// Somebody drove it away. It only matters if a neighbour saw it.
@@ -125,6 +132,7 @@ void FKerb::Tick()
 	FStreetCar Held;
 	Held.Actor = Car;
 	Held.Stop();
+	if (Spot.wreck) Held.Hazards();
 	FReal& Entry = Real.Add(Best);
 	Entry.Actor = Car;
 	Entry.Left = Car->GetActorLocation();

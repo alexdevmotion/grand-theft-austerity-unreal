@@ -237,7 +237,7 @@ void FPatrols::MoveUnits(double Dt)
 				if (Body.Car.IsValid()) Body.Car.Car()->SetDriver(EAusterityDriver::Militia, nullptr);
 				Body.Car.Launch(P.speed);
 			}
-			else Body.Person = StreetPeople::Spawn(World, TEXT("militia"), StreetUnits::To(P.pose.at), FMath::RadiansToDegrees(P.pose.yaw));
+			else Body.Person = StreetPeople::Spawn(World, TEXT("militian"), StreetUnits::To(P.pose.at), FMath::RadiansToDegrees(P.pose.yaw));
 		}
 		if (P.motor()) DriveUnit(I, Dt);
 		else WalkUnit(I, Dt);
@@ -307,7 +307,7 @@ void FPatrols::Eject(const FTransform& Door, bool bOfficer)
 	Runner.Yaw = Away;
 	Runner.Stun = 0.7;
 	Runner.Left = 14;
-	Runner.Actor = StreetPeople::Spawn(World, bOfficer ? FName(TEXT("militia")) : FName(TEXT("commuter")), StreetUnits::To(At), FMath::RadiansToDegrees(Away));
+	Runner.Actor = StreetPeople::Spawn(World, bOfficer ? FName(TEXT("militian")) : FName(TEXT("commuter")), StreetUnits::To(At), FMath::RadiansToDegrees(Away));
 	UAusterityEvents::Send(World, TEXT("traffic"), TEXT("shout"), 0, Door.GetLocation(), Runner.Actor.Get());
 }
 

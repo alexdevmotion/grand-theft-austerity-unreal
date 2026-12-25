@@ -57,11 +57,18 @@ void FStreetCar::Flag(FName Property, bool bOn) const
 	if (const FBoolProperty* Found = FindFProperty<FBoolProperty>(Actor->GetClass(), Property)) Found->SetPropertyValue_InContainer(Actor.Get(), bOn);
 }
 
-void FStreetCar::Indicate(int32 Side) const
+namespace
 {
-	if (const FEnumProperty* Found = FindFProperty<FEnumProperty>(Actor->GetClass(), TEXT("Indicator")))
-		Found->GetUnderlyingProperty()->SetIntPropertyValue(Found->ContainerPtrToValuePtr<void>(Actor.Get()), static_cast<uint64>(Side < 0 ? 1 : Side > 0 ? 2 : 0));
+	/** Off, left, right, hazard. */
+	void SetIndicator(AActor* Actor, uint64 Value)
+	{
+		if (const FEnumProperty* Found = FindFProperty<FEnumProperty>(Actor->GetClass(), TEXT("Indicator")))
+			Found->GetUnderlyingProperty()->SetIntPropertyValue(Found->ContainerPtrToValuePtr<void>(Actor), Value);
+	}
 }
+
+void FStreetCar::Indicate(int32 Side) const { SetIndicator(Actor.Get(), Side < 0 ? 1 : Side > 0 ? 2 : 0); }
+void FStreetCar::Hazards() const { SetIndicator(Actor.Get(), 3); }
 
 void FStreetCar::Stop() const
 {

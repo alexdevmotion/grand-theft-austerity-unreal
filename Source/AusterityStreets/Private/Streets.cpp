@@ -12,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Patrols.h"
 #include "StreetsView.h"
+#include "Trouble.h"
 
 using namespace Streets;
 
@@ -85,6 +86,8 @@ bool FStreets::Load()
 		UAusterityEvents::Send(World, TEXT("traffic"), Id, A.shape.style, At, Source);
 	};
 	SetFleet();
+	Trouble = MakeUnique<FTrouble>(World, *this);
+	Trouble->Load();
 	Patrols = MakeUnique<FPatrols>(World, *this);
 	if (!Patrols->Load()) Patrols.Reset();
 	return true;
@@ -98,6 +101,7 @@ void FStreets::SetFleet()
 	Traffic.population = Fixed > 0 ? Fixed : FleetData["population"][TCHAR_TO_UTF8(Names[static_cast<int32>(District)])].integer(160);
 	Traffic.trams = District == Streets::District::City || District == Streets::District::Period ? 2 : 0;
 	Traffic.buses = District == Streets::District::City || District == Streets::District::Period ? FleetData["buses"].integer(3) : 0;
+	if (Trouble) Trouble->Clear();
 	if (bTraffic) Kerb.Load(static_cast<uint32>(Year));
 	Traffic.density = [this](const Link& L) {
 		const std::string& Name = Map.classes.empty() || L.tram ? std::string() : Map.classes[L.cls].name;
@@ -199,7 +203,7 @@ void FStreets::CollectObstacles(const AActor* Player)
 	{
 		const AActor* Actor = Other.Actor.Get();
 		if (!Actor || Actor == Player) continue;
-		if (!IsTraffic(Actor) && !(Patrols && Patrols->Owns(Actor))) Add(Actor, Other.bPerson, Next++);
+		if (!IsTraffic(Actor) && !(Patrols && Patrols->Owns(Actor)) && !Trouble->Owns(Actor)) Add(Actor, Other.bPerson, Next++);
 	}
 }
 
@@ -297,6 +301,7 @@ void FStreets::DriveBodies(double Dt)
 		{
 			Car.Drive(A.aim, A.wish, A.a, A.shape.base, Dt);
 			Car.Indicate(A.indicator);
+			Car.Flag(TEXT("bHeadlamps"), Trouble->Night > 0.12f || Traffic.rain > 0.5);
 		}
 		else if (Status.Driver == EAusterityDriver::Player) Taken = Entry.Key;
 		else A.dead = true;
@@ -322,6 +327,7 @@ void FStreets::Clear()
 	for (auto& Entry : Coaches)
 		if (Entry.Value.IsValid()) Entry.Value->Destroy();
 	Coaches.Reset();
+	if (Trouble) Trouble->Clear();
 	Kerb.Clear();
 	if (Patrols) Patrols->Clear();
 	const double Time = Traffic.time;
@@ -347,6 +353,8 @@ void FStreets::Tick(float Dt)
 	}
 	CollectObstacles(Player);
 	if (Patrols) Patrols->AddToTraffic();
+	else Traffic.sirens.clear();
+	if (bTraffic) Trouble->Block(FMath::Min(Dt, 0.1f), Player);
 	if (bTraffic && !bFilled)
 	{
 		bFilled = true;
@@ -365,14 +373,18 @@ void FStreets::Tick(float Dt)
 	SwapBodies();
 	DriveBodies(Dt);
 	MoveCoaches();
-	if (bTraffic) Kerb.Tick();
+	if (bTraffic)
+	{
+		Trouble->Tick(FMath::Min(Dt, 0.1f));
+		Kerb.Tick();
+	}
 	if (Patrols) Patrols->Tick(FMath::Min(Dt, 0.1f), Player);
 
 	if (AAusterityStreetsView* Picture = View.Get())
 	{
 		TSet<int32> Skip;
 		for (const auto& Entry : Bodies) Skip.Add(Entry.Key);
-		Picture->Show(Traffic, Skip);
+		Picture->Show(Traffic, Skip, Trouble->Night > 0.12f || Traffic.rain > 0.5);
 		if (Pictured != Kerb.Version)
 		{
 			Pictured = Kerb.Version;
