@@ -258,6 +258,8 @@ def masters(white, flat, sample):
     g = Graph('M_Person_Teeth')
     g.out('BASE_COLOR', g.code('return M * V * T;', M=(g.map('Map', white), 'RGB'), V=g.node('VertexColor'), T=g.colour('Tint', (.75, .72, .68))))
     g.out('ROUGHNESS', g.scalar('Roughness', .28))
+    # The dark back of the mouth must not mirror the sky.
+    g.out('SPECULAR', g.code('return .35 * saturate(V.r * 1.6 - .12);', 1, V=g.node('VertexColor')))
     made['teeth'] = g.finish()
 
     for name, metal in (('Trim', 0), ('Metal', 1)):
@@ -292,7 +294,12 @@ return ring * ring * (.62 + .38 * n) * Fade * .34;''', 1, UV=g.node('TextureCoor
 
     # One painted sheet for the crowd copy of a person.
     g = Graph('M_Person_Crowd', two_sided=True)
-    c, r = weather(g, (g.map('Map', white), 'RGB'), g.scalar('Roughness', .78))
+    # Each passer-by brings his own colours for what is worn above and below the belt. The painted light and dark stay.
+    own = {f'{name}': g.node('VectorParameter', parameter_name=name, default_value=unreal.LinearColor(1, 1, 1, 0),
+                             use_custom_primitive_data=True, primitive_data_index=index) for name, index in (('Above', 0), ('Below', 4))}
+    base = g.code('float3 c = M; float l = dot(c, float3(.3, .59, .11)); c = lerp(c, l * A.rgb, V.r * AOn); return lerp(c, l * B.rgb, V.g * BOn);',
+                  M=(g.map('Map', white), 'RGB'), V=g.node('VertexColor'), A=own['Above'], AOn=(own['Above'], 'A'), B=own['Below'], BOn=(own['Below'], 'A'))
+    c, r = weather(g, base, g.scalar('Roughness', .78))
     g.out('BASE_COLOR', c)
     g.out('ROUGHNESS', r)
     g.out('SPECULAR', g.scalar('Specular', .3))
@@ -479,7 +486,8 @@ def dress(made, specs):
 
 def main():
     start = time.time()
-    cast = json.load(open(os.path.join(ROOT, 'Data/people/cast.json')))['people']
+    table = json.load(open(os.path.join(ROOT, 'Data/people/cast.json')))
+    cast = table['people'] + table['wardrobe']
     picked = [p for p in cast if (not args or p['id'] in args) and os.path.exists(os.path.join(ART, f"{p['id']}.glb"))]
     # The registry has not scanned the engine's folders yet, so load these by path.
     white, flat = (unreal.load_object(None, p) for p in ('/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture', '/Engine/EngineMaterials/DefaultNormal.DefaultNormal'))

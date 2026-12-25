@@ -101,10 +101,8 @@ for m, raw in enumerate(names):
         uv[corner, 0] = x + np.clip(uv[corner, 0], 0, 1) * size
         uv[corner, 1] = 1 - (y + (1 - np.clip(uv[corner, 1], 0, 1)) * size)
 
-    if name in ('Skin', 'Mouth'):
+    if name == 'Skin':
         k = slot('Skin', kind='skin', map=tex['skin'], normal=tex['skin_n'])
-        if name == 'Mouth':
-            paint([.3, .22, .22])
     elif name == 'Skin details':
         drop |= faces
         continue
@@ -118,11 +116,15 @@ for m, raw in enumerate(names):
         paint(tint)
     elif name == 'Hair':
         k = slot('Hair', kind='hair', map=maps['map'], tint=spec['color'])
-    elif name in ('Teeth', 'Tongue'):
+    elif name in ('Teeth', 'Tongue', 'Mouth'):
         k = slot('Teeth', kind='teeth', map='teeth_teeth_base.jpg')
         if name == 'Tongue':
             uv[corner] = (.5, .02)
             paint([.42, .13, .12])
+        elif name == 'Mouth':
+            # The hollow behind the teeth. Nothing shades it in the game, so it is dark by itself.
+            uv[corner] = (.5, .02)
+            paint([.07, .014, .012])
         else:
             paint([.8, .74, .66])
     elif name.startswith('patch_'):
@@ -288,6 +290,26 @@ for s in (-1, 1):
             v.co = v.co + by
             for k in shapes:
                 v[k] = v[k] + by
+# Under a closed coat the thighs come through the cloth at every step. Nobody sees how thin they are in there.
+coat = [f for f in bm.faces if table[f.material_index]['slot'] == 'Overcoat']
+if coat:
+    hem = min(v.co.z for f in coat for v in f.verts)
+    thighs = {v for f in bm.faces if any(w in table[f.material_index]['slot'] for w in ('Trousers', 'Jeans', 'Pants')) for v in f.verts}
+    for v in thighs:
+        deep = max(0, min(1, (v.co.z - hem - .03) / .12)) * max(0, min(1, (B['Hips'][1] + .02 - v.co.z) / .08))
+        by = v.normal * -.034 * deep
+        v.co = v.co + by
+        for k in shapes:
+            v[k] = v[k] + by
+# The studio's teeth sit high for these faces: only the lower row ever showed, like an underbite. Lower both.
+jaw = bm.verts.layers.shape['jawOpen']
+for v in {v for f in bm.faces if f.material_index == slots['Teeth'] for v in f.verts}:
+    row = colour[v.index, 0]
+    if row > .1:
+        drop = -.0054 if (v[jaw] - v.co).length < .004 else -.0056 if row > .5 else -.003
+        v.co.z += drop
+        for k in shapes:
+            v[k] = v[k] + Vector((0, 0, drop))
 col = bm.verts.layers.float_color['Color']
 deform = bm.verts.layers.deform.verify()
 uvl = bm.loops.layers.uv.active
