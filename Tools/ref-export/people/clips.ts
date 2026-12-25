@@ -37,7 +37,9 @@ function relax(bone: string, q: Q, name: string): Q {
   if (!side || !HANGING.has(name)) return q
   // A swinging arm already crosses the body a little.
   const hang = /^(walk|stairs|strafe)/.test(name) ? 7 : name === 'run' || name === 'sprint' ? 6 : 11
-  const angle = (((side[2] === 'Shoulder' ? DROP : hang) * Math.PI) / 360) * (side[1] === 'Left' ? 1 : -1)
+  // The wrist stays straight, so the fingers point down and not at the thigh.
+  const turn = side[2] === 'Shoulder' ? DROP : side[2] === 'Hand' ? hang - 13 : hang
+  const angle = ((turn * Math.PI) / 360) * (side[1] === 'Left' ? 1 : -1)
   return qmul([Math.sin(angle), 0, 0, Math.cos(angle)], q)
 }
 const SETS = { m: 'ilie', f: 'mara' }
@@ -56,7 +58,9 @@ for (const [set, id] of Object.entries(SETS)) {
   const jobs = [...Object.entries(LIBRARY).map(([name, from]) => ({ name, clip: clipById.get(from)! })), ...MOVES.map((clip) => ({ name: clip.id, clip }))]
   for (const { name, clip } of jobs) {
     if (!clip) throw new Error(`no clip for ${name}`)
-    const { frames } = animator.bake(clip, FPS)
+    // An empty hand hangs with the thumb against the fingers, not spread as if it held a glass.
+    const calm = HANGING.has(name) ? { ...clip, sample: (t: number) => { const s = clip.sample(t); return { ...s, thumbs: { Left: 0.5, Right: 0.5, ...s.thumbs } } } } : clip
+    const { frames } = animator.bake(calm, FPS)
     const data = new Int16Array(frames.length * (3 + keep.length * 4))
     let at = 0, previous: Q[] = []
     for (const f of frames) {

@@ -273,6 +273,21 @@ if rim:
         for k in shapes:
             v[k] = v[k] + by
     print('NECK', info['id'], len(rim))
+# The rig stands with its arms out. Once they hang, the outer deltoid is pushed up into a football shoulder, so take some off.
+bm.normal_update()
+shapes = [bm.verts.layers.shape[k.name] for k in me.shape_keys.key_blocks]
+for s in (-1, 1):
+    joint = B['LeftArm' if s > 0 else 'RightArm']
+    joint, outward = Vector((joint[0], -joint[2], joint[1])), Vector((.75 * s, 0, .66))
+    if (joint.x > 0) != (s > 0):
+        outward.x = -outward.x
+    for v in bm.verts:
+        d = (v.co - joint).length
+        if d < .24:
+            by = v.normal * -.021 * math.exp(-(d / .095) ** 2) * max(0, v.normal.dot(outward))
+            v.co = v.co + by
+            for k in shapes:
+                v[k] = v[k] + by
 col = bm.verts.layers.float_color['Color']
 deform = bm.verts.layers.deform.verify()
 uvl = bm.loops.layers.uv.active
