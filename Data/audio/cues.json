@@ -16519,6 +16519,48 @@
    "licence": "Project original",
    "source": "Synthesis made for the remake",
    "uses": []
+  },
+  "codaWater": {
+   "id": "codaWater",
+   "file": "SourceArt/Audio/coda/codaWater.wav",
+   "asset": "/Game/Audio/Cues/coda/codaWater",
+   "bank": "coda",
+   "speaker": "O fereastră de la etajul 3",
+   "text": "S-a dat apă!",
+   "english": "The water’s on!",
+   "duration": 1.42,
+   "loop": null,
+   "channels": 1,
+   "lufs": -17.0,
+   "category": "dialogue",
+   "group": "voices",
+   "priority": 100,
+   "level": 0.9,
+   "trigger": "story:coda",
+   "origin": "gemini",
+   "licence": "Project original",
+   "source": "Google Gemini Flash TTS, generated for the original game, turned into a shout with WORLD by Tools/audio/shout.py"
+  },
+  "codaShut": {
+   "id": "codaShut",
+   "file": "SourceArt/Audio/coda/codaShut.wav",
+   "asset": "/Game/Audio/Cues/coda/codaShut",
+   "bank": "coda",
+   "speaker": "O fereastră de la etajul 1",
+   "text": "Închide, că se duce!",
+   "english": "Turn it off before it runs out!",
+   "duration": 1.725,
+   "loop": null,
+   "channels": 1,
+   "lufs": -17.0,
+   "category": "dialogue",
+   "group": "voices",
+   "priority": 100,
+   "level": 0.9,
+   "trigger": "story:coda",
+   "origin": "piper",
+   "licence": "Project original",
+   "source": "Piper ro_RO-mihai (CC0-1.0 dataset), turned into a shout with WORLD by Tools/audio/shout.py"
   }
  }
 }
