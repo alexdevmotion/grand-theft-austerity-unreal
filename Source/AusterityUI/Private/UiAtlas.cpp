@@ -39,6 +39,7 @@ namespace
 				Stop.Name = UiJson::Str(Each, TEXT("name"), Stop.Label);
 				Stop.Mark = FName(UiJson::Str(Each, TEXT("mark"), TEXT("star")));
 				Stop.At = FVector2f(UiJson::Num(Each, TEXT("x")), UiJson::Num(Each, TEXT("z")));
+				Stop.From = UiJson::Num(Each, TEXT("zoom"));
 				Stop.Zoom = UiJson::Num(Each, TEXT("zoom")) > 2.2 ? 1 : 0;
 			}
 		}

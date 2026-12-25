@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "UiAtlas.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiPrint.h"
 #include "UiRoute.h"
@@ -65,7 +66,7 @@ void FUiHud::Open()
 	});
 	if (UAusterityEvents* Events = UAusterityEvents::Get(Stage))
 	{
-		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt")})
+		for (const TCHAR* Each : {TEXT("toast"), TEXT("receipt"), TEXT("story.news"), TEXT("map.pin")})
 			Events->On(Each).AddSP(Self, &FUiHud::OnEvent, FName(Each));
 		for (const TPair<FName, FString>& Each : Captions()) Events->On(Each.Key).AddSP(Self, &FUiHud::OnEvent, Each.Key);
 	}
@@ -117,6 +118,8 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		ReceiptFor = Event.Value > 0 ? Event.Value : 7;
 		Stage->Cue(TEXT("paper"));
 	}
+	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
+	else if (Name == TEXT("map.pin")) UiRoute::SetPin(UiAtlas::FromWorld(Event.Location));
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
 	{
 		// Your own horn needs no caption.

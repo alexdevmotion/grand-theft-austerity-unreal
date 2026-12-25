@@ -49,7 +49,7 @@ Without them the station is on the dial and plays its music bed. It skips the ex
 | --- | --- | --- |
 | Barlow and Barlow Condensed | SIL OFL 1.1 | `@fontsource/barlow` and `@fontsource/barlow-condensed`, as shipped with the original game |
 | Courier Prime, Mansalva, Inter | SIL OFL 1.1 | The matching `@fontsource` packages of the original game. Licence texts are in `Data/ui/fonts` |
-| Key art, medals, icons, vehicle prints and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
+| Key art, medals, icons, maps and television pictures in `SourceArt/UI/art` | Made for the original game | Baked from the original's own code and artwork by `Tools/ref-export/ui/bake.mjs` |
 | Map sheets in `SourceArt/UI/art` | Made for the original game | Drawn from the original's street data by the same script |
 | Paper, ration cards, stamps, Bakelite and tape in `SourceArt/UI/art` | Made for this project | Drawn by `SourceArt/UI/art.html` |
 

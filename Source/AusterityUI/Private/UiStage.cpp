@@ -13,8 +13,12 @@
 #include "GameFramework/PlayerController.h"
 #include "GameMapsSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "UiGallery.h"
+#include "UiGraphics.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiRoot.h"
 
@@ -49,6 +53,7 @@ void UUiStage::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UAusteritySettings>();
 	Library = NewObject<UUiArt>(this);
 	if (UAusterityState* Shared = State()) Shared->OnPanel.AddUObject(this, &UUiStage::OnPanel);
+	if (UAusteritySettings* Live = Settings()) Live->OnChanged.AddUObject(this, &UUiStage::OnPreferences);
 }
 
 void UUiStage::Deinitialize()
@@ -83,6 +88,7 @@ void UUiStage::Attach(APlayerController* Player)
 	// A level change may have cleared the viewport.
 	Client->RemoveViewportWidgetContent(Root.ToSharedRef());
 	Client->AddViewportWidgetContent(Root.ToSharedRef(), 100);
+	if (Settings()) OnPreferences(Settings()->Current());
 	Session = NAME_None;
 	if (const AGameModeBase* Mode = Player ? Player->GetWorld()->GetAuthGameMode() : nullptr)
 		Session = FName(UGameplayStatics::ParseOption(Mode->OptionsString, TEXT("Start")));
@@ -93,6 +99,8 @@ void UUiStage::Attach(APlayerController* Player)
 	Hud->Open();
 	Travelling = -1;
 	if (Session == TEXT("title")) Show(UiPages::Title());
+	// Automated runs start on the pavement. -UiOpening shows it to them as well.
+	else if (Session == TEXT("story") && (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("UiOpening")))) Show(UiMenu::Opening());
 	Settle();
 	if (UiGallery::Run(*this)) FPlatformMisc::RequestExit(false);
 }
@@ -205,6 +213,12 @@ void UUiStage::Travel(const FString& Options)
 	Settle();
 }
 
+void UUiStage::OnPreferences(const FAusterityPreferences& Now)
+{
+	// Automated runs keep the window they were given.
+	UiGraphics::Apply(Now, !FApp::IsUnattended() && !GIsEditor);
+}
+
 void UUiStage::OnPanel(FName Panel, const FString& Model)
 {
 	Show(UiPages::Panel(Panel, Model));
@@ -215,6 +229,7 @@ void UUiStage::OnPanel(FName Panel, const FString& Model)
 void UUiStage::Tick(float Seconds)
 {
 	Clock += Seconds;
+	Frame = FMath::Lerp(Frame, Seconds, Frame > 0 ? 0.05f : 1.f);
 	if (Travelling >= 0)
 	{
 		Travelling += Seconds;
@@ -289,6 +304,9 @@ void UUiStage::Paint(FUi& Ui)
 		if (&Each == Front && Each.AutoFocus() && !Each.Items.ContainsByPredicate([&](const FUiItem& Item) { return Item.Id == Each.Focus; }))
 			Each.Focus = FirstOf(Each);
 	}
+	if (Hud && !bHud && Front && Front->ShowsSubtitles()) Hud->PaintSubtitle(Ui);
+	if (Settings() && Settings()->Current().bFrameRate && Frame > 0)
+		Ui.Text(Ui.W - 24, 24, FString::Printf(TEXT("%.0f fps   %.1f ms"), 1 / Frame, Frame * 1000), FUiText(EUiFace::Typed, 17, UiInk::Cream).Right().Haloed());
 }
 
 void UUiStage::PaintCard(FUi& Ui, float Alpha)

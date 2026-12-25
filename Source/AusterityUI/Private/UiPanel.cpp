@@ -166,8 +166,8 @@ float FUiPanel::PaintHead(FUi& Ui, float X, float Y, float Width, float Size, bo
 	}
 	if (bEnglish && !TitleEnglish.IsEmpty())
 	{
-		if (bDraw) Ui.Text(X + 1, Y + Used + 16, TitleEnglish, Copy(18, Fade(UiInk::Print, 0.68f)));
-		Used += 26;
+		if (bDraw) Ui.Text(X + 1, Y + Used + 21, TitleEnglish, Copy(18, Fade(UiInk::Print, 0.68f)));
+		Used += 31;
 	}
 	return Used;
 }

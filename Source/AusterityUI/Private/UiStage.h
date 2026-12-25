@@ -14,6 +14,7 @@ class UAusteritySave;
 class UAusteritySettings;
 class UAusterityState;
 class UUiStage;
+struct FAusterityPreferences;
 
 /** One page of the interface: a menu, a paper on the table, the map. */
 class FUiScreen : public TSharedFromThis<FUiScreen>
@@ -50,6 +51,9 @@ public:
 	virtual bool IsOpaque() const { return false; }
 	virtual bool Pauses() const { return false; }
 	virtual bool ShowsHud() const { return false; }
+	/** Without the rest of the HUD, for pages that play while somebody speaks. */
+	virtual bool ShowsSubtitles() const { return false; }
+	virtual void PaintSubtitle(FUi& Ui) {}
 	/** Panels belong to Story, which locks the player itself. */
 	virtual bool Locks() const { return true; }
 	/** Focus the first item when nothing has the focus. */
@@ -95,6 +99,8 @@ public:
 	bool IsTravelling() const { return Travelling >= 0; }
 
 	void Cue(FName Sound, float Volume = 1);
+	/** Call it when a page changes its mind about pausing, locking or covering the world. */
+	void Settle();
 
 	// For the pages.
 	UAusterityState* State() const;
@@ -130,6 +136,8 @@ private:
 	TSharedPtr<FUiInput> Input;
 	TArray<TSharedRef<FUiScreen>> Screens;
 	double Clock = 0;
+	/** Smoothed seconds per frame, for the counter. */
+	float Frame = 0;
 	FVector2f Pointer = FVector2f(-1e6f, -1e6f);
 	bool bPointing = false;
 	FName Dragging;
@@ -145,10 +153,10 @@ private:
 	int32 TravelFrames = 0;
 	FString TravelTo;
 
-	void Settle();
 	void Move(FIntPoint Direction);
 	bool Hotkey(const FKey& Key);
 	const FUiItem* Under(const FUiScreen& Screen, FVector2f At) const;
 	void OnPanel(FName Panel, const FString& Model);
+	void OnPreferences(const FAusterityPreferences& Now);
 	void PaintCard(FUi& Ui, float Alpha);
 };

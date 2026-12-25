@@ -712,6 +712,645 @@
      "seq": 3
     }
    }
+  },
+  "pipes0": {
+   "panel": "pipes",
+   "rev": 3,
+   "cancel": true,
+   "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+   "title": "Cine e de acord bate în țeavă",
+   "titleEnglish": "If you agree, bang on the pipe",
+   "speaker": "Tanti Anica Toderescu",
+   "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+   "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+   "choices": [],
+   "print": {
+    "floor": 0,
+    "note": 0,
+    "floors": [
+     {
+      "label": "Etajul 1",
+      "state": "asking",
+      "code": [
+       0,
+       1
+      ],
+      "character": "cast iron, bright",
+      "hz": [
+       293.66,
+       440.0
+      ]
+     },
+     {
+      "label": "Etajul 2",
+      "state": "waiting",
+      "code": [
+       1,
+       1,
+       0
+      ],
+      "character": "painted steel, damped",
+      "hz": [
+       261.63,
+       392.0
+      ]
+     },
+     {
+      "label": "Etajul 3",
+      "state": "waiting",
+      "code": [
+       0,
+       0,
+       1,
+       0
+      ],
+      "character": "long riser, hollow",
+      "hz": [
+       220.0,
+       329.63
+      ]
+     }
+    ],
+    "pipes": [
+     {
+      "side": 0,
+      "title": "Tur",
+      "detail": "Left pipe"
+     },
+     {
+      "side": 1,
+      "title": "Retur",
+      "detail": "Right pipe"
+     }
+    ],
+    "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+    "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+    "last": {
+     "side": 0,
+     "ok": true,
+     "seq": 1
+    }
+   },
+   "then": {
+    "panel": "pipes",
+    "rev": 4,
+    "cancel": true,
+    "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+    "title": "Cine e de acord bate în țeavă",
+    "titleEnglish": "If you agree, bang on the pipe",
+    "speaker": "Tanti Anica Toderescu",
+    "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+    "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+    "choices": [],
+    "print": {
+     "floor": 0,
+     "note": 1,
+     "floors": [
+      {
+       "label": "Etajul 1",
+       "state": "asking",
+       "code": [
+        0,
+        1
+       ],
+       "character": "cast iron, bright",
+       "hz": [
+        293.66,
+        440.0
+       ]
+      },
+      {
+       "label": "Etajul 2",
+       "state": "waiting",
+       "code": [
+        1,
+        1,
+        0
+       ],
+       "character": "painted steel, damped",
+       "hz": [
+        261.63,
+        392.0
+       ]
+      },
+      {
+       "label": "Etajul 3",
+       "state": "waiting",
+       "code": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "character": "long riser, hollow",
+       "hz": [
+        220.0,
+        329.63
+       ]
+      }
+     ],
+     "pipes": [
+      {
+       "side": 0,
+       "title": "Tur",
+       "detail": "Left pipe"
+      },
+      {
+       "side": 1,
+       "title": "Retur",
+       "detail": "Right pipe"
+      }
+     ],
+     "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+     "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+     "last": {
+      "side": 0,
+      "ok": true,
+      "seq": 2
+     }
+    }
+   },
+   "pose": 0.22
+  },
+  "pipes1": {
+   "panel": "pipes",
+   "rev": 3,
+   "cancel": true,
+   "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+   "title": "Cine e de acord bate în țeavă",
+   "titleEnglish": "If you agree, bang on the pipe",
+   "speaker": "Tanti Anica Toderescu",
+   "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+   "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+   "choices": [],
+   "print": {
+    "floor": 1,
+    "note": 0,
+    "floors": [
+     {
+      "label": "Etajul 1",
+      "state": "signed",
+      "code": [
+       0,
+       1
+      ],
+      "character": "cast iron, bright",
+      "hz": [
+       293.66,
+       440.0
+      ]
+     },
+     {
+      "label": "Etajul 2",
+      "state": "asking",
+      "code": [
+       1,
+       1,
+       0
+      ],
+      "character": "painted steel, damped",
+      "hz": [
+       261.63,
+       392.0
+      ]
+     },
+     {
+      "label": "Etajul 3",
+      "state": "waiting",
+      "code": [
+       0,
+       0,
+       1,
+       0
+      ],
+      "character": "long riser, hollow",
+      "hz": [
+       220.0,
+       329.63
+      ]
+     }
+    ],
+    "pipes": [
+     {
+      "side": 0,
+      "title": "Tur",
+      "detail": "Left pipe"
+     },
+     {
+      "side": 1,
+      "title": "Retur",
+      "detail": "Right pipe"
+     }
+    ],
+    "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+    "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+    "last": {
+     "side": 0,
+     "ok": true,
+     "seq": 1
+    }
+   },
+   "then": {
+    "panel": "pipes",
+    "rev": 4,
+    "cancel": true,
+    "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+    "title": "Cine e de acord bate în țeavă",
+    "titleEnglish": "If you agree, bang on the pipe",
+    "speaker": "Tanti Anica Toderescu",
+    "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+    "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+    "choices": [],
+    "print": {
+     "floor": 1,
+     "note": 1,
+     "floors": [
+      {
+       "label": "Etajul 1",
+       "state": "signed",
+       "code": [
+        0,
+        1
+       ],
+       "character": "cast iron, bright",
+       "hz": [
+        293.66,
+        440.0
+       ]
+      },
+      {
+       "label": "Etajul 2",
+       "state": "asking",
+       "code": [
+        1,
+        1,
+        0
+       ],
+       "character": "painted steel, damped",
+       "hz": [
+        261.63,
+        392.0
+       ]
+      },
+      {
+       "label": "Etajul 3",
+       "state": "waiting",
+       "code": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "character": "long riser, hollow",
+       "hz": [
+        220.0,
+        329.63
+       ]
+      }
+     ],
+     "pipes": [
+      {
+       "side": 0,
+       "title": "Tur",
+       "detail": "Left pipe"
+      },
+      {
+       "side": 1,
+       "title": "Retur",
+       "detail": "Right pipe"
+      }
+     ],
+     "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+     "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+     "last": {
+      "side": 1,
+      "ok": true,
+      "seq": 2
+     }
+    }
+   },
+   "pose": 0.14
+  },
+  "pipes2": {
+   "panel": "pipes",
+   "rev": 3,
+   "cancel": true,
+   "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+   "title": "Cine e de acord bate în țeavă",
+   "titleEnglish": "If you agree, bang on the pipe",
+   "speaker": "Tanti Anica Toderescu",
+   "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+   "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+   "choices": [],
+   "print": {
+    "floor": 2,
+    "note": 0,
+    "floors": [
+     {
+      "label": "Etajul 1",
+      "state": "signed",
+      "code": [
+       0,
+       1
+      ],
+      "character": "cast iron, bright",
+      "hz": [
+       293.66,
+       440.0
+      ]
+     },
+     {
+      "label": "Etajul 2",
+      "state": "signed",
+      "code": [
+       1,
+       1,
+       0
+      ],
+      "character": "painted steel, damped",
+      "hz": [
+       261.63,
+       392.0
+      ]
+     },
+     {
+      "label": "Etajul 3",
+      "state": "asking",
+      "code": [
+       0,
+       0,
+       1,
+       0
+      ],
+      "character": "long riser, hollow",
+      "hz": [
+       220.0,
+       329.63
+      ]
+     }
+    ],
+    "pipes": [
+     {
+      "side": 0,
+      "title": "Tur",
+      "detail": "Left pipe"
+     },
+     {
+      "side": 1,
+      "title": "Retur",
+      "detail": "Right pipe"
+     }
+    ],
+    "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+    "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+    "last": {
+     "side": 0,
+     "ok": true,
+     "seq": 1
+    }
+   },
+   "then": {
+    "panel": "pipes",
+    "rev": 4,
+    "cancel": true,
+    "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+    "title": "Cine e de acord bate în țeavă",
+    "titleEnglish": "If you agree, bang on the pipe",
+    "speaker": "Tanti Anica Toderescu",
+    "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+    "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+    "choices": [],
+    "print": {
+     "floor": 2,
+     "note": 1,
+     "floors": [
+      {
+       "label": "Etajul 1",
+       "state": "signed",
+       "code": [
+        0,
+        1
+       ],
+       "character": "cast iron, bright",
+       "hz": [
+        293.66,
+        440.0
+       ]
+      },
+      {
+       "label": "Etajul 2",
+       "state": "signed",
+       "code": [
+        1,
+        1,
+        0
+       ],
+       "character": "painted steel, damped",
+       "hz": [
+        261.63,
+        392.0
+       ]
+      },
+      {
+       "label": "Etajul 3",
+       "state": "asking",
+       "code": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "character": "long riser, hollow",
+       "hz": [
+        220.0,
+        329.63
+       ]
+      }
+     ],
+     "pipes": [
+      {
+       "side": 0,
+       "title": "Tur",
+       "detail": "Left pipe"
+      },
+      {
+       "side": 1,
+       "title": "Retur",
+       "detail": "Right pipe"
+      }
+     ],
+     "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+     "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+     "last": {
+      "side": 0,
+      "ok": true,
+      "seq": 2
+     }
+    }
+   },
+   "pose": 0.7
+  },
+  "pipes3": {
+   "panel": "pipes",
+   "rev": 3,
+   "cancel": true,
+   "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+   "title": "Cine e de acord bate în țeavă",
+   "titleEnglish": "If you agree, bang on the pipe",
+   "speaker": "Tanti Anica Toderescu",
+   "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+   "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+   "choices": [],
+   "print": {
+    "floor": 1,
+    "note": 0,
+    "floors": [
+     {
+      "label": "Etajul 1",
+      "state": "signed",
+      "code": [
+       0,
+       1
+      ],
+      "character": "cast iron, bright",
+      "hz": [
+       293.66,
+       440.0
+      ]
+     },
+     {
+      "label": "Etajul 2",
+      "state": "asking",
+      "code": [
+       1,
+       1,
+       0
+      ],
+      "character": "painted steel, damped",
+      "hz": [
+       261.63,
+       392.0
+      ]
+     },
+     {
+      "label": "Etajul 3",
+      "state": "waiting",
+      "code": [
+       0,
+       0,
+       1,
+       0
+      ],
+      "character": "long riser, hollow",
+      "hz": [
+       220.0,
+       329.63
+      ]
+     }
+    ],
+    "pipes": [
+     {
+      "side": 0,
+      "title": "Tur",
+      "detail": "Left pipe"
+     },
+     {
+      "side": 1,
+      "title": "Retur",
+      "detail": "Right pipe"
+     }
+    ],
+    "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+    "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+    "last": {
+     "side": 0,
+     "ok": true,
+     "seq": 1
+    }
+   },
+   "then": {
+    "panel": "pipes",
+    "rev": 4,
+    "cancel": true,
+    "issuer": "Blocul 32  /  Scara B  /  Casa scării",
+    "title": "Cine e de acord bate în țeavă",
+    "titleEnglish": "If you agree, bang on the pipe",
+    "speaker": "Tanti Anica Toderescu",
+    "text": "Ăștia vor semnătură electronică. La noi, cine e de acord bate în țeavă. Hai, dă semnalul!",
+    "english": "They want an electronic signature. Here, if you agree, you bang on the pipe. Go on, give the signal!",
+    "choices": [],
+    "print": {
+     "floor": 1,
+     "note": 0,
+     "floors": [
+      {
+       "label": "Etajul 1",
+       "state": "signed",
+       "code": [
+        0,
+        1
+       ],
+       "character": "cast iron, bright",
+       "hz": [
+        293.66,
+        440.0
+       ]
+      },
+      {
+       "label": "Etajul 2",
+       "state": "asking",
+       "code": [
+        1,
+        1,
+        0
+       ],
+       "character": "painted steel, damped",
+       "hz": [
+        261.63,
+        392.0
+       ]
+      },
+      {
+       "label": "Etajul 3",
+       "state": "waiting",
+       "code": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "character": "long riser, hollow",
+       "hz": [
+        220.0,
+        329.63
+       ]
+      }
+     ],
+     "pipes": [
+      {
+       "side": 0,
+       "title": "Tur",
+       "detail": "Left pipe"
+      },
+      {
+       "side": 1,
+       "title": "Retur",
+       "detail": "Right pipe"
+      }
+     ],
+     "consent": "Canal 0 cere acordul tuturor celor filmați. Blocul semnează. Bazinul n-a fost întrebat.",
+     "consentEnglish": "Channel 0 needs consent from everyone on film. The block is signing. The pool was not asked.",
+     "last": {
+      "side": 0,
+      "ok": false,
+      "seq": 2
+     }
+    },
+    "message": "Ai chemat liftul. Mai încearcă o dată.",
+    "messageEnglish": "You called the lift. Try again.",
+    "messageTone": "bad"
+   },
+   "pose": 0.3
   }
  },
  "receipt": {
