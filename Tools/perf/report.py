@@ -93,7 +93,7 @@ def table(run, summary, result, machine, load):
     build = f"{'packaged' if result['packaged'] else 'EDITOR, not a measurement'} {result['configuration']}"
     lines = [f"### {result['name']} · {machine.get('when', '')} · {place}", '',
              f"{build} build, output {result['width']}x{result['height']}, power: {machine.get('power', '?')} ({machine.get('power_mode', '?')} mode), "
-             f"screen {'locked' if machine.get('locked') else 'unlocked'}.", '']
+             f"screen {({True: 'locked', False: 'unlocked'}).get(machine.get('locked'), 'state unknown')}.", '']
     if load:
         mean = lambda key: statistics.fmean(float(row[key]) for row in load)
         lines += [f"Other load during the run, in percent of one core (this Mac has {machine.get('cores', '?')}): Defender {mean('defender_cpu'):.0f}, "

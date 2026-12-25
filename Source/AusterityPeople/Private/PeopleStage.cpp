@@ -104,8 +104,8 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	}
 	ADirectionalLight* Sun = World.SpawnActor<ADirectionalLight>(FVector(0, 0, 900), FRotator(-34, 148, 0));
 	Sun->SetMobility(EComponentMobility::Movable);
-	Sun->GetComponent()->SetIntensity(6);
-	Sun->GetComponent()->SetLightColor(FLinearColor(1, 0.93f, 0.84f));
+	Sun->GetLightComponent()->SetIntensity(6);
+	Sun->GetLightComponent()->SetLightColor(FLinearColor(1, 0.93f, 0.84f));
 	AActor* Air = World.SpawnActor<AActor>();
 	USkyAtmosphereComponent* Atmosphere = NewObject<USkyAtmosphereComponent>(Air);
 	Air->SetRootComponent(Atmosphere);

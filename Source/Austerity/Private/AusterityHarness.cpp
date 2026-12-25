@@ -530,6 +530,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	}
 
 	const double Seconds = Number(S, TEXT("seconds"), Number(S, TEXT("wait"), Number(S, TEXT("hold"), 0)));
+	// The picture is taken at the end of a frame. Stay until then, or the next step's jump would be in it.
+	if (S.HasField(TEXT("shot")) && Seconds <= 0 && (bFirst || FScreenshotRequest::IsScreenshotRequested())) return false;
 
 	// Keeps the car whole for the length of a step, to measure a run through street furniture.
 	if (S.HasField(TEXT("repair")))
