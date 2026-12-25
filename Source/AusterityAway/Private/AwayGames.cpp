@@ -4,6 +4,7 @@
 #include "AwayKit.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -13,6 +14,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundBase.h"
+
+namespace
+{
+	/** From a townsperson's middle to the feet, cm. */
+	constexpr double Tall = 90;
+}
 
 /** His body does what the game says until GiveBack. */
 void AAusterityCoast::Lend(ACharacter& Body, const TCHAR* What)
@@ -46,15 +53,9 @@ void AAusterityCoast::Serve()
 	Match.Emplace();
 	FMemory::Memzero(Stroke);
 	Lend(*Body, TEXT("volley"));
-	const TCHAR* const Names[] = { TEXT(""), TEXT("ema"), TEXT("nicu"), TEXT("ana") };
 	for (int32 I = 1; I < 4; I++)
 	{
-		if (!Team[I]) Team[I] = AwayKit::Person(GetWorld(), Names[I], TEXT("Stand"), OnCourt(Match->State.player_x[I], Match->State.player_y[I]), I < 2 ? 0 : 180);
-		if (ACharacter* Friend = Cast<ACharacter>(Team[I]))
-		{
-			Friend->GetCharacterMovement()->DisableMovement();
-			Friend->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		}
+		if (!Team[I]) Team[I] = AwayKit::Person(GetWorld(), Mates[I], TEXT("Stand"), OnCourt(Match->State.player_x[I], Match->State.player_y[I]), I < 2 ? 0 : 180);
 	}
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController()) Player->SetControlRotation(FRotator(-11, 0, 0));
 	AwayKit::Cue(this, TEXT("whistle"));
@@ -101,15 +102,30 @@ void AAusterityCoast::Play(float Dt)
 	const AusVolleyState& Now = Match->State;
 	for (int32 I = 0; I < 4; I++)
 	{
-		ACharacter* Mate = I ? Cast<ACharacter>(Team[I]) : Body;
+		AActor* Mate = I ? Team[I].Get() : Body;
 		if (!Mate) continue;
-		const FVector Feet = OnCourt(Now.player_x[I], Now.player_y[I], Now.player_jump[I]);
-		const FVector Was = Mate->GetActorLocation(), Next = Feet + FVector(0, 0, Mate->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2);
+		const FVector Feet = OnCourt(Now.player_x[I], Now.player_y[I]);
+		const double Jump = Now.player_jump[I] * 100;
 		// Everybody faces the net, and the ball when it is theirs.
 		const FVector Eye = OnCourt(Now.ball[0], Now.ball[1]) - Feet;
 		const float Net = I < 2 ? 0 : 180, Turn = FMath::Clamp(FMath::FindDeltaAngleDegrees(Net, float(Eye.Rotation().Yaw)), -50.f, 50.f);
-		Mate->SetActorLocationAndRotation(Next, FRotator(0, Net + (Eye.Size2D() > 60 ? Turn : 0), 0), false, nullptr, ETeleportType::TeleportPhysics);
-		Mate->GetCharacterMovement()->Velocity = ((Next - Was) * FVector(1, 1, 0) / FMath::Max(Dt, 0.004f)).GetClampedToMaxSize(800);
+		const FRotator Facing(0, Net + (Eye.Size2D() > 60 ? Turn : 0), 0);
+		const FVector Was = Mate->GetActorLocation();
+		if (I == 0)
+		{
+			const FVector Next = Feet + FVector(0, 0, Jump + Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2);
+			Body->SetActorLocationAndRotation(Next, Facing, false, nullptr, ETeleportType::TeleportPhysics);
+			Body->GetCharacterMovement()->Velocity = ((Next - Was) * FVector(1, 1, 0) / FMath::Max(Dt, 0.004f)).GetClampedToMaxSize(800);
+		}
+		else
+		{
+			// A townsperson moves the legs for an errand. The place is the rules' own.
+			const FVector Next(Feet.X, Feet.Y, Was.Z), Way = (Next - Was) * FVector(1, 1, 0);
+			if (Now.player_speed[I] > 0.4 && !Way.IsNearlyZero(0.1))
+				if (IAusterityPerson* Walks = Cast<IAusterityPerson>(Mate)) Walks->WalkTo(Next + Way.GetSafeNormal() * Now.player_speed[I] * 60, Now.player_speed[I] > 1.8);
+			Mate->SetActorLocationAndRotation(Next, Facing, false, nullptr, ETeleportType::TeleportPhysics);
+			if (USkeletalMeshComponent* Look = AwayKit::Seen(*Mate)) Look->SetRelativeLocation(FVector(0, 0, Jump - Tall));
+		}
 		if (Stroke[I] == Now.player_stroke[I]) continue;
 		Stroke[I] = Now.player_stroke[I];
 		if (IAusterityPerson* Actor = Cast<IAusterityPerson>(Mate))
@@ -165,12 +181,7 @@ void AAusterityCoast::Whistle()
 	Ball->SetWorldLocation(OnCourt(2.6, 1.4, 0.11));
 	AwayBoard::Hide(this);
 	for (const TObjectPtr<AActor>& One : Team)
-		if (ACharacter* Friend = Cast<ACharacter>(One.Get()))
-		{
-			Friend->GetCharacterMovement()->Velocity = FVector::ZeroVector;
-			Friend->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-			Friend->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-		}
+		if (USkeletalMeshComponent* Look = One ? AwayKit::Seen(*One) : nullptr) Look->SetRelativeLocation(FVector(0, 0, -Tall));
 	if (ACharacter* Body = AwayKit::Walker(this)) GiveBack(*Body, Shore, ShoreYaw);
 }
 
@@ -272,6 +283,7 @@ void AAusterityCoast::ShowDance()
 		Taps = 0;
 		LastTap.Reset();
 		LastTone.Reset();
+		UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 1);
 		// The steps are judged against the song, so it starts here and not in a bed that may be halfway through.
 		if (USoundBase* Tune = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/summer/summerRing.summerRing")))
 			if (UAudioComponent* Played = UGameplayStatics::SpawnSound2D(this, Tune, 0.8f)) Played->ComponentTags.Add(TEXT("Dance"));
@@ -332,6 +344,7 @@ void AAusterityCoast::ShowDance()
 		ShowDance();
 	}, [this] {
 		Dance.Reset();
+		UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 0);
 		for (TObjectIterator<UAudioComponent> It; It; ++It)
 			if (It->GetWorld() == GetWorld() && It->ComponentHasTag(TEXT("Dance"))) It->FadeOut(0.4f, 0);
 	});
@@ -366,7 +379,8 @@ void AAusterityCoast::Step(float Dt)
 		return;
 	}
 	if (!Board->IsOpen()) return Dance.Reset();
-	Song += Dt;
+	// The song does not wait for a slow frame.
+	Song += GetWorld()->GetDeltaSeconds();
 	uint32 Graded = 0, Before = 0;
 	for (const uint32 Grade : Dance->State.grades) Before += Grade != 0;
 	Dance->Step(Song);
@@ -388,6 +402,7 @@ void AAusterityCoast::Step(float Dt)
 	const bool bWon = Now.percent >= 65, bPrize = bWon && Book->Trip().dance < 65;
 	Board->Close();
 	Dance.Reset();
+	UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 0);
 	Book->Act(this, AUS_TRIP_DANCE, int32(Now.percent), 0, TEXT("Disco Ring · concurs"));
 	if (bWon) Report(TEXT("ringDance"));
 	Done(TEXT("discoteca"), bWon ? TEXT("Regii ringului") : TEXT("Ora de bronz"), FString::Printf(TEXT("%u perfect · %u on beat · %u in a row. %s"), Now.perfect, Now.good, Now.best_streak,

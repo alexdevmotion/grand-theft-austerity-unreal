@@ -321,6 +321,7 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 	else if (Name == TEXT("life.radio")) P.Places.Wireless(Id);
 	else if (Name == TEXT("life.blackout")) P.Places.Blackout(Value > 0);
 	else if (Name == TEXT("life.circus")) P.Places.Circus(Value > 0);
+	else if (Name == TEXT("life.dance")) P.Places.Dance(Value > 0);
 	else if (Name == TEXT("thunder") || Name == TEXT("weather.lightning")) P.Street.Thunder(Event.Location);
 	else if (Name == TEXT("mix")) Shared.Mix->SetSlider(Id, Value);
 	else if (Name == TEXT("mover")) P.Street.Move(Id, Event.Text.IsEmpty() ? Id : FName(Event.Text), At, Value, Source);

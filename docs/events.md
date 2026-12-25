@@ -97,6 +97,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
+| `pursuit.launch` | | | The five cars on the garage's starting grid set off, because the player did. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
 | `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
 | `player.heal` | | Health to add | Food, supper and the village table. |
@@ -106,6 +107,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
 | `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
 | `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
+| `life.dance` | `ring` | 1 starts, 0 ends | The half minute at Disco Ring brings its own copy of the song, in step with the arrows. The bed `disco` should be quiet meanwhile. |
 | `metro.enter` | | Station, 0 to 3 | Takes Ilie down the stairs of a station, for tests and menus. He pays the leu. |
 | `metro.board` | `pipera`, `imgb` | Station, 0 to 3 | The doors have shut and he is on the train. |
 | `metro.arrive`, `metro.alight` | | Station, 0 to 3 | His train has stopped there, and he has stepped onto the platform. |

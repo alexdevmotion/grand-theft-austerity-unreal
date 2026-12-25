@@ -203,6 +203,45 @@ def beanie(fit, colour):
     fit.skinned(grid)
 
 
+def flatcap(fit, colour):
+    """Tweed: a low crown drawn forward and stitched down to a short stiff peak."""
+    around, deep = 96, 22
+    ways = cap_ways(.050, -.012, around, deep)
+    r = fit.hull(ways, .006, 60)
+    grid = []
+    for d in range(-1, deep):
+        k = max(d, 0)
+        t = k / (deep - 1)
+        row = []
+        for a in range(around):
+            u = 2 * math.pi * a / around
+            ahead = max(0, math.cos(u))
+            fleck = .82 + .3 * noise.noise(Vector(ways[k, a]) * 60) + .06 * math.cos(a * math.pi / 2)
+            p = fit.centre + ways[k, a] * (r[k, a] + .013 * math.sin(math.pi * min(1, t * 1.5)) ** .7 - (.008 if d < 0 else 0))
+            # The cloth over the forehead hangs towards the peak, and the top is pressed flat.
+            p = p + np.array([0, -.006 * t * t, .020 * ahead ** 1.5 * math.sin(math.pi * min(1, t * 1.7 + .12))])
+            row.append(fit.vert(p, [c * fleck for c in colour], .93))
+        grid.append(row)
+    fit.skinned(grid)
+    for thick, flip in ((.0, False), (-.0035, True)):
+        rows = []
+        for i in range(6):
+            t = i / 5
+            row = []
+            for n in range(25):
+                s = (n / 24 - .5) * 2
+                a = s * 58 / 360 * around
+                at = float(np.interp(a % around, range(around + 1), [*r[0], r[0][0]]))
+                way = cap_ways(.050, -.012, 1, 2)[0, 0]
+                u = math.radians(58) * s
+                flat = np.array([math.sin(u), 0, math.cos(u)])
+                out = at * math.hypot(way[0], way[2]) - .004 + .046 * (1 - abs(s) ** 2.4) * t
+                p = fit.centre + flat * out + np.array([0, way[1] * at + .003 - .015 * t * (1 - .3 * s * s) + thick, 0])
+                row.append(fit.vert(p, [c * .8 for c in colour], .9))
+            rows.append(row)
+        fit.skinned(rows, loop=False, flip=flip)
+
+
 def caciula(fit, colour):
     """Sheepskin: tall, soft and curly."""
     around, deep = 84, 22
@@ -288,6 +327,6 @@ def peaked(fit, colour):
 
 def build(info, bm, faces, slots, col, deform, uvl, groups, blender):
     fit = Fitting(info, bm, slots, col, deform, uvl, groups, blender)
-    {'kerchief': kerchief, 'beanie': beanie, 'caciula': caciula, 'peaked': peaked}[info['head']](fit, rgb(info.get('headColor') or '#4a4038'))
+    {'kerchief': kerchief, 'beanie': beanie, 'caciula': caciula, 'flatcap': flatcap, 'peaked': peaked}[info['head']](fit, rgb(info.get('headColor') or '#4a4038'))
     fit.outward()
     fit.flatten_hair()

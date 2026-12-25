@@ -2,17 +2,24 @@
 #include "AusterityData.h"
 #include "AusteritySave.h"
 #include "AusteritySettings.h"
+#include "AusterityState.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "UiAtlas.h"
 #include "UiGraphics.h"
+#include "UiMenu.h"
+#include "UiPages.h"
 #include "UiPrint.h"
 #include "UiRoute.h"
+#include "UiStage.h"
+#include "Widgets/SVirtualWindow.h"
 
 #if WITH_AUTOMATION_TESTS
 
@@ -40,6 +47,40 @@ namespace
 			Game->RemoveFromRoot();
 		}
 		template <typename T> T* Get() const { return Game->GetSubsystem<T>(); }
+	};
+
+	/** The interface with nobody in front of it: pages are painted into a list that is thrown away, keys go in by hand. */
+	struct FDesk
+	{
+		FScratch Scratch;
+		UUiStage* Stage = Scratch.Get<UUiStage>();
+		UAusterityState* State = Scratch.Get<UAusterityState>();
+		FVector2D Size = FVector2D(1920, 1080);
+		TArray<UiJson::FObject> Heard;
+
+		FDesk()
+		{
+			State->OnPanelAction.AddLambda([this](FName, const FString& Json) { Heard.Add(UiJson::Parse(Json)); });
+		}
+		void Look() const
+		{
+			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(Size);
+			FSlateWindowElementList Glass(Window);
+			FUi Ui(FGeometry::MakeRoot(Size, FSlateLayoutTransform()), Glass, 0, Stage->Art(), Stage->Controls());
+			Stage->Paint(Ui);
+		}
+		void Wait(float Seconds) const
+		{
+			for (float Left = Seconds; Left > 0; Left -= 0.1f) { Stage->Tick(0.1f); Look(); }
+		}
+		void Press(const FKey& Key) const
+		{
+			Stage->KeyDown(Key, false);
+			Stage->KeyUp(Key);
+			Look();
+		}
+		FString Act() const { return Heard.Num() ? UiJson::Str(Heard.Last(), TEXT("act")) : FString(); }
+		FString Id() const { return Heard.Num() ? UiJson::Str(Heard.Last(), TEXT("id")) : FString(); }
 	};
 }
 
@@ -111,6 +152,152 @@ bool FAusterityUiMapTest::RunTest(const FString&)
 		const UiAtlas::FSheet& Sheet = UiAtlas::Best(Each.At, 0);
 		const FVector2f In = (Each.At - Sheet.Corner) / Sheet.Span;
 		TestTrue(*FString::Printf(TEXT("%s is on the paper"), *Each.Label), In.X >= 0 && In.Y >= 0 && In.X <= 1 && In.Y <= 1);
+	}
+	return true;
+}
+
+/** Plays Story's half of docs/panels.md against every panel in SourceArt/UI/proofs.json. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiPanelsTest, "Austerity.UI.Panels", Quick)
+bool FAusterityUiPanelsTest::RunTest(const FString&)
+{
+	FString Json;
+	if (!FFileHelper::LoadFileToString(Json, *(FPaths::ProjectDir() / TEXT("SourceArt/UI/proofs.json")))) return true;
+	const UiJson::FObject Panels = UiJson::Obj(UiJson::Parse(Json), TEXT("panels"));
+	if (!TestTrue(TEXT("models to try"), Panels->Values.Num() > 20) || !FSlateApplication::IsInitialized()) return false;
+	// What a console without rows says to a key.
+	struct FTry { const TCHAR* Panel; FKey Key; const TCHAR* Act; };
+	const FTry Tries[] = {
+		{TEXT("pipes"), EKeys::Left, TEXT("tap")}, {TEXT("pipes"), EKeys::D, TEXT("tap")}, {TEXT("pipes"), EKeys::Gamepad_RightShoulder, TEXT("tap")},
+		{TEXT("tuner"), EKeys::E, TEXT("lock")}, {TEXT("tuner"), EKeys::Gamepad_FaceButton_Bottom, TEXT("lock")},
+		{TEXT("shift"), EKeys::A, TEXT("pass")}, {TEXT("shift"), EKeys::Gamepad_RightShoulder, TEXT("return")},
+		{TEXT("press"), EKeys::SpaceBar, TEXT("strike")},
+		{TEXT("rhythm"), EKeys::SpaceBar, TEXT("hit")}, {TEXT("dance"), EKeys::Up, TEXT("hit")},
+		{TEXT("typewriter"), EKeys::P, TEXT("type")},
+		{TEXT("switchboard"), EKeys::Right, TEXT("focus")}, {TEXT("switchboard"), EKeys::E, TEXT("turn")},
+		{TEXT("chess"), EKeys::Up, TEXT("focus")}, {TEXT("chess"), EKeys::E, TEXT("square")}, {TEXT("chess"), EKeys::H, TEXT("hint")},
+		{TEXT("cinema_tuning"), EKeys::Left, TEXT("track")},
+	};
+	for (const auto& Each : Panels->Values)
+	{
+		const FString Name(Each.Key);
+		const UiJson::FObject Model = Each.Value->AsObject();
+		const FName Panel(UiJson::Str(Model, TEXT("panel")));
+		const auto Say = [&](const TCHAR* What) { return FString::Printf(TEXT("%s: %s"), *Name, What); };
+		FDesk Desk;
+		int32 Results = 0;
+		const auto Open = [&](const UiJson::FObject& Now)
+		{
+			Desk.State->OpenPanel(Panel, UiJson::Write(Now.ToSharedRef()), FAusterityPanelResult::CreateLambda([&Results](const FString&) { ++Results; }));
+		};
+		Open(Model);
+		if (!TestTrue(*Say(TEXT("opens")), Desk.Stage->IsOpen(TEXT("panel")))) continue;
+		// The key that ended the last scene is still down.
+		Desk.Look();
+		Desk.Stage->KeyDown(EKeys::E, true);
+		Desk.Press(EKeys::E);
+		TestEqual(*Say(TEXT("a key already down says nothing")), Desk.Heard.Num(), 0);
+		for (const FVector2D& Size : {FVector2D(3024, 1964), FVector2D(2560, 1080), FVector2D(1280, 1024), FVector2D(1920, 1080)}) { Desk.Size = Size; Desk.Wait(0.3f); }
+		TestEqual(*Say(TEXT("nothing is said by itself")), Desk.Heard.Num(), 0);
+
+		const TArray<UiJson::FObject> Rows = UiJson::List(Model, TEXT("choices"));
+		if (Rows.Num() && UiJson::Flag(Model, TEXT("arm")))
+		{
+			Desk.Press(EKeys::E);
+			TestEqual(*Say(TEXT("waits for the arrows")), Desk.Heard.Num(), 0);
+			Desk.Press(EKeys::Down);
+			Desk.Press(EKeys::E);
+			TestEqual(*Say(TEXT("answers after them")), Desk.Act(), FString(TEXT("choose")));
+		}
+		static const FKey Digits[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
+		for (int32 At = 0; At < Rows.Num() && At < 9; ++At)
+		{
+			Desk.Heard.Reset();
+			Desk.Press(Digits[At]);
+			if (UiJson::Flag(Rows[At], TEXT("enabled"), true)) TestEqual(*Say(TEXT("a number picks its row")), Desk.Id(), UiJson::Str(Rows[At], TEXT("id")));
+			else TestEqual(*Say(TEXT("a closed row is not sent")), Desk.Heard.Num(), 0);
+			TestTrue(*Say(TEXT("one action for one press")), Desk.Heard.Num() <= 1);
+		}
+		for (const FTry& Try : Tries)
+		{
+			if (Name != Try.Panel) continue;
+			Desk.Heard.Reset();
+			Desk.Press(Try.Key);
+			TestEqual(*Say(*FString::Printf(TEXT("%s is heard once"), *Try.Key.ToString())), Desk.Heard.Num(), 1);
+			TestEqual(*Say(*Try.Key.ToString()), Desk.Act(), FString(Try.Act));
+		}
+		for (const FKey& Out : {EKeys::Escape, EKeys::Gamepad_FaceButton_Right})
+		{
+			// The concert plays its third string on that button.
+			if (Out == EKeys::Gamepad_FaceButton_Right && (Name == TEXT("rhythm") || Name == TEXT("typewriter"))) continue;
+			Desk.Heard.Reset();
+			Desk.Press(Out);
+			TestEqual(*Say(*FString::Printf(TEXT("%s leaves only where Story allows it"), *Out.ToString())), Desk.Act(), FString(UiJson::Flag(Model, TEXT("cancel")) ? TEXT("cancel") : TEXT("")));
+		}
+		TestTrue(*Say(TEXT("only Story closes it")), Desk.Stage->IsOpen(TEXT("panel")) && !Results);
+		if (const UiJson::FObject Then = UiJson::Obj(Model, TEXT("then")); Then && Then->Values.Num())
+		{
+			Desk.State->UpdatePanel(UiJson::Write(Then.ToSharedRef()));
+			Desk.Wait(1);
+		}
+		Desk.State->ClosePanel(TEXT("{\"result\":\"test\"}"));
+		Desk.Wait(0.6f);
+		TestTrue(*Say(TEXT("and then it is gone")), !Desk.Stage->HasPage() && Results == 1);
+	}
+	return true;
+}
+
+/** Everything that can be clicked can be reached with the arrows or the pad's cross alone. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiReachTest, "Austerity.UI.Reach", Quick)
+bool FAusterityUiReachTest::RunTest(const FString&)
+{
+	if (!FSlateApplication::IsInitialized()) return false;
+	struct FPage { const TCHAR* Name; TFunction<TSharedRef<FUiScreen>()> Make; };
+	const FPage Pages[] = {
+		{TEXT("title"), [] { return UiPages::Title(); }},
+		{TEXT("outings"), [] { return UiPages::Chooser(TEXT("lifeMenu")); }},
+		{TEXT("night"), [] { return UiPages::Chooser(TEXT("nightMenu")); }},
+		{TEXT("jobs"), [] { return UiPages::Chooser(TEXT("streetJobs")); }},
+		{TEXT("medals"), [] { return UiMenu::Medals(); }},
+		{TEXT("ask"), [] { return UiMenu::Ask(TEXT("Start over?"), TEXT("Body"), TEXT("Yes"), nullptr); }},
+		{TEXT("pause"), [] { return UiPages::Pause(); }},
+		{TEXT("picture"), [] { return UiPages::Settings(); }},
+		{TEXT("sound"), [] { return UiPages::Settings(TEXT("sound")); }},
+		{TEXT("subtitles"), [] { return UiPages::Settings(TEXT("subtitles")); }},
+		{TEXT("comfort"), [] { return UiPages::Settings(TEXT("comfort")); }},
+		{TEXT("driving"), [] { return UiPages::Settings(TEXT("driving")); }},
+		{TEXT("controls"), [] { return UiPages::Settings(TEXT("controls")); }},
+		{TEXT("album"), [] { return UiPages::Album(); }},
+	};
+	const FKey Ways[] = {EKeys::Down, EKeys::Up, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_DPad_Left};
+	for (const FPage& Page : Pages)
+	{
+		FDesk Desk;
+		const TSharedRef<FUiScreen> Screen = Page.Make();
+		Desk.Stage->Show(Screen);
+		Desk.Wait(1.5f);
+		if (!TestTrue(*FString::Printf(TEXT("%s: something has the focus"), Page.Name), !Screen->Focus.IsNone())) continue;
+		TSet<FName> Seen;
+		const auto Note = [&] { for (const FUiItem& Item : Screen->Items) if (Item.bEnabled) Seen.Add(Item.Id); };
+		Note();
+		TArray<FName> Reached = {Screen->Focus};
+		for (int32 At = 0; At < Reached.Num() && At < 400; ++At)
+			for (const FKey& Way : Ways)
+			{
+				Screen->Focus = Reached[At];
+				Desk.Wait(0.2f);
+				const FUiItem* From = Screen->Items.FindByPredicate([&](const FUiItem& Item) { return Item.Id == Reached[At]; });
+				// Sideways changes a setting, and nothing here should touch the console.
+				if (!From || (From->bAdjust && Way.IsGamepadKey())) continue;
+				Desk.Press(Way);
+				Note();
+				Reached.AddUnique(Screen->Focus);
+			}
+		for (const FName Each : Seen) TestTrue(*FString::Printf(TEXT("%s: %s can be reached"), Page.Name, *Each.ToString()), Reached.Contains(Each));
+		AddInfo(FString::Printf(TEXT("%s: %d of %d"), Page.Name, Reached.Num(), Seen.Num()));
+		Screen->Focus = Reached[0];
+		Desk.Press(EKeys::Gamepad_FaceButton_Right);
+		Desk.Wait(0.6f);
+		if (FCString::Strcmp(Page.Name, TEXT("title"))) TestFalse(*FString::Printf(TEXT("%s: B goes back"), Page.Name), Desk.Stage->Top() == &Screen.Get());
 	}
 	return true;
 }

@@ -32,13 +32,6 @@ namespace
 		return Words;
 	}
 
-	/** How far a repair is, 0 to 1. The field arrives with the garage's own branch. */
-	template <typename TStatus> float Mended(const TStatus& Status)
-	{
-		if constexpr (requires { Status.Repair; }) return Status.Repair;
-		else return 0;
-	}
-
 	// The vehicles are not a dependency, so what their status leaves out is asked by property name.
 	FString Edition(const AActor* Car)
 	{
@@ -360,7 +353,7 @@ void FUiHud::Tick(float Seconds)
 		if (!Stars || Filter->Age > 40 || Filter->Metres > Filter->Nearest + 30) Filter.Reset();
 	}
 	const IAusterityVehicle* OnJacks = Cast<IAusterityVehicle>(Patient.Get());
-	Repair = OnJacks ? Mended(OnJacks->VehicleStatus()) : 0;
+	Repair = OnJacks ? OnJacks->VehicleStatus().Repair : 0;
 	if (State->Hands.Held != Hands.Held) DrawnAge = 0;
 	Hands = State->Hands;
 	SightFade = FMath::FInterpConstantTo(SightFade, !bDriving && Hands.bAiming && Objective.Id != TEXT("night") ? 1.f : 0.f, Seconds, 6);
@@ -903,12 +896,17 @@ void FUiHud::PaintKeys(FUi& Ui)
 {
 	constexpr float For = 9;
 	if (Keys.IsEmpty() || KeysAge > For || KeysAge < 0 || LineAge < LineFor || SoundAge < 2.6f) return;
-	const FUiText Style = FUiText(EUiFace::Body, 19, Ink(0xe6dcc6)).Haloed(0.8f);
+	const FUiText Style = FUiText(EUiFace::Body, 19, UiInk::Cream);
 	// A key without a button on this pad is not worth a gap.
 	TArray<UiPrint::FHint> Shown = Keys;
 	if (Ui.Controls) Shown.RemoveAll([&](const UiPrint::FHint& Each) { return !Each.Key.StartsWith(TEXT("=")) && Ui.Controls->Glyph(FName(Each.Key)).IsEmpty(); });
 	if (Shown.IsEmpty()) return;
 	Ui.PushFade(FMath::Min(UiMath::Ramp(KeysAge, 0.1f, 0.4f), 1 - UiMath::Ramp(KeysAge, For - 0.8f, For)));
+	// Snow and wet paving are as pale as the letters.
+	Ui.PushFade(0);
+	const float Wide = UiPrint::Hints(Ui, Ui.W / 2, 0, Shown, Style, EUiAlign::Centre) + 44;
+	Ui.PopFade();
+	Ui.Round((Ui.W - Wide) / 2, Ui.H - Edge - 38, Wide, 44, 22, Ink(0x0f1a1d, 0.62f));
 	UiPrint::Hints(Ui, Ui.W / 2, Ui.H - Edge - 16, Shown, Style, EUiAlign::Centre);
 	Ui.PopFade();
 }

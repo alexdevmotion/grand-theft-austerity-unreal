@@ -88,7 +88,7 @@ Tools/ue py Tools/unreal/build_vehicles.py [slug ...] [--force] [--materials]
 Tools/ue py Tools/unreal/showroom.py daewoo-tico:wet dacia1300-scarab:crash --views=front34,cockpit
 Tools/ue game /Game/Vehicles/Showroom/Showroom -RenderOffscreen "-ExecCmds=Austerity.Shots Saved/showroom.json"
 
-# The last three in one go, with the pictures in Saved/Shots. No names imports the whole fleet, "-" imports nothing.
+# The last three in one go and in one editor slot, with the pictures in Saved/Shots and the logs in Saved/look. No names imports the whole fleet, "-" imports nothing.
 Tools/blender/vehicles/look.sh "daewoo-tico" "daewoo-tico:wet --views=front34,cockpit"
 ```
 

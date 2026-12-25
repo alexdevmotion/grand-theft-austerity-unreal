@@ -35,6 +35,7 @@ AAusterityPlayer::AAusterityPlayer(const FObjectInitializer& Initializer)
 	bUseControllerRotationYaw = false;
 	GetCapsuleComponent()->InitCapsuleSize(Radius, HalfHeight);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	SetSolid(true);
 	Figure = CastChecked<UAusterityBody>(GetMesh());
 	Figure->SetRelativeLocation(FVector(0, 0, -HalfHeight));
 	Figure->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
@@ -89,6 +90,8 @@ void AAusterityPlayer::BeginPlay()
 	{
 		Events->On(TEXT("player.warm")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Warm(Event.Value); });
 		Events->On(TEXT("player.heal")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { if (!IsDown()) Life = FMath::Clamp(Life + float(Event.Value), 1.f, 100.f); });
+		// Trying something on looks the same as wearing it. The shop sends the old clothes back when he leaves without paying.
+		Events->On(TEXT("player.outfit")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Wear(Event.Id); });
 		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { bHandsFull = Event.Value > 0; bAim = false; if (bHandsFull) Draw(EAusterityWeapon::Fists); });
 		Events->On(TEXT("player.view")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
 			if (Event.Value > 0 && !ViewBefore) ViewBefore = bFirstPerson;
@@ -104,9 +107,16 @@ void AAusterityPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
-		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.equip"), TEXT("player.hands"), TEXT("player.view")}) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.outfit"), TEXT("player.equip"), TEXT("player.hands"), TEXT("player.view")}) Events->On(Name).RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
+}
+
+void AAusterityPlayer::Wear(FName Next)
+{
+	Outfit = Next;
+	Figure->Wear(Next);
+	Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
 }
 
 void AAusterityPlayer::PossessedBy(AController* NewController)
@@ -400,7 +410,8 @@ void AAusterityPlayer::Landed(const FHitResult& Hit)
 
 void AAusterityPlayer::SetSolid(bool bSolid)
 {
-	GetCapsuleComponent()->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// No physics body: it would stop a car dead before the crowd's watch can tell him he has been hit.
+	GetCapsuleComponent()->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
 }
 
 void AAusterityPlayer::Steps(float Dt)
@@ -546,6 +557,7 @@ void AAusterityPlayer::SaveState(FJsonObject& Out) const
 {
 	Out.SetNumberField(TEXT("health"), IsDown() ? 100 : Life);
 	Out.SetStringField(TEXT("person"), Person.ToString());
+	if (!Outfit.IsNone()) Out.SetStringField(TEXT("outfit"), Outfit.ToString());
 	Out.SetNumberField(TEXT("wet"), Figure->Wet);
 	Out.SetNumberField(TEXT("snow"), Figure->Snow);
 	Out.SetNumberField(TEXT("warm"), FMath::Max(0.f, WarmLeft));
@@ -571,6 +583,9 @@ void AAusterityPlayer::LoadState(const FJsonObject& In)
 		Person = FName(*Id);
 		Shade->SetSkeletalMeshAsset(Figure->GetSkeletalMeshAsset());
 	}
+	Id.Reset();
+	In.TryGetStringField(TEXT("outfit"), Id);
+	Wear(Id.IsEmpty() ? NAME_None : FName(*Id));
 	Figure->Wet = Number(TEXT("wet"), 0, 0, 1);
 	Figure->Snow = Number(TEXT("snow"), 0, 0, 1);
 	WarmLeft = Number(TEXT("warm"), 0, 0, 600);

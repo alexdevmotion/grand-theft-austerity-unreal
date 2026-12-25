@@ -8,6 +8,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
@@ -150,7 +151,7 @@ namespace AwayKit
 		return Part;
 	}
 
-	AActor* Person(UWorld* World, FName Id, const TCHAR* Duty, const FVector& Ground, float Yaw)
+	AActor* Person(UWorld* World, FName Id, const TCHAR* Duty, const FVector& Ground, float Yaw, bool bPasserBy)
 	{
 		UClass* Class = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityPerson"));
 		if (!Class) return nullptr;
@@ -162,8 +163,17 @@ namespace AwayKit
 		};
 		Fill(TEXT("Person"), Id.ToString());
 		Fill(TEXT("Duty"), Duty);
+		if (bPasserBy) Fill(TEXT("bPasserBy"), TEXT("True"));
 		Somebody->FinishSpawning(At);
 		return Somebody;
+	}
+
+	USkeletalMeshComponent* Seen(const AActor& Somebody)
+	{
+		TInlineComponentArray<USkeletalMeshComponent*> Parts(&Somebody);
+		for (USkeletalMeshComponent* Part : Parts)
+			if (Part->GetClass()->GetName() == TEXT("AusterityBody")) return Part;
+		return nullptr;
 	}
 
 	void Bind(UObject* Owner, const TCHAR* Action, TFunction<void()> Do)

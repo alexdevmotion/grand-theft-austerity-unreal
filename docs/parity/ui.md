@@ -1,6 +1,6 @@
 # Interface parity
 
-Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery=<dir> -UiOnly=<page> -UiSizes=1920x1080`: the real Slate pages, drawn with the models in `SourceArt/UI/proofs.json`. A row is `partial` until it has been used with live input in the running game, which `Tests/functional/interface.json` does for the pages in its list. `Austerity.UI.*` tests the presets, the saved settings, key swaps and the street route.
+Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery=<dir> -UiOnly=<page> -UiSizes=1920x1080`: the real Slate pages, drawn with the models in `SourceArt/UI/proofs.json`. A row is `partial` until it has been used with live input in the running game, which `Tests/functional/interface.json` does for the pages in its list. `Austerity.UI.*` tests the presets, the saved settings, key swaps and the street route. `Austerity.UI.Panels` plays Story's half of docs/panels.md against every panel with keyboard and pad. `Austerity.UI.Reach` walks 14 menu pages with the arrows and the pad's cross alone and finds every row.
 
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Guard, dodge and counter cues, blow results, bar over the opponent, which side they are on, corners of the boxing match | `src/combat/hud.ts` | partial | Gallery `hud5`, `hud6`, `hud7`. Works from `action` and `bout` |
 | Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
 | Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | partial | Gallery `hud3`, `hud4` |
-| Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. The sheet needs `VehicleStatus().Repair` from `drive` |
+| Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. |
 | Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | `/Game/UI/Workshop/M_Tape`, Y after the tapes job |
 | Floor plan of the dispatch office on the mini-map | `src/cartography.ts` | partial | Gallery `hud5` |
 | Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |

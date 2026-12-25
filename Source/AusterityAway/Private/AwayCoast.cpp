@@ -61,6 +61,7 @@ void AAusterityCoast::BeginPlay()
 	Lamp = Hidden(TEXT("/Game/Away/Coast/lamp.lamp"));
 	for (UStaticMeshComponent* Part : { Mark.Get(), Ring.Get(), Lamp.Get() }) Part->SetCastShadow(false);
 	Team.SetNum(4);
+	Populate();
 	for (const FStop& One : Counters)
 	{
 		const FName Id = One.Id;
@@ -163,11 +164,16 @@ void AAusterityCoast::Tick(float Dt)
 	if (Swim) Row(Dt);
 	if (!bInside)
 	{
-		if (bWas) AwayBoard::Hide(this);
+		if (bWas)
+		{
+			AwayBoard::Hide(this);
+			Folk->Clear();
+		}
 		return;
 	}
 	if (!bWas) NextNotice = Clock + 9;
 	Announce();
+	Mingle(Dt);
 	if (!IsBusy())
 	{
 		Wade();
@@ -336,16 +342,19 @@ FAwayForm AAusterityCoast::Form(FName Which)
 			// The song itself comes from the pole nearest to him, for as long as it lasts.
 			const AActor* Who = AwayKit::Traveller(this);
 			const FVector* Pole = Algo::MinElementBy(Speakers, [Who](const FVector& At) { return Who ? FVector::DistSquared(At, Who->GetActorLocation()) : 0.0; });
-			if (AActor* Horn = Pole ? GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform(*Pole)) : nullptr)
-			{
-				USceneComponent* Point = NewObject<USceneComponent>(Horn);
-				Horn->SetRootComponent(Point);
-				Point->RegisterComponent();
-				Horn->SetActorLocation(*Pole);
-				Horn->SetLifeSpan(93);
-				FTimerHandle Later;
-				GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(Horn, [Horn] { Horn->Tags.Add(TEXT("Audio:relay")); }), 5, false);
-			}
+			// Audio looks at an actor once, when it appears, so the horn comes with its tag after Gelu has spoken.
+			FTimerHandle Later;
+			if (Pole)
+				GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, At = *Pole] {
+					AActor* Horn = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform(At));
+					if (!Horn) return;
+					Horn->Tags.Add(TEXT("Audio:relay"));
+					USceneComponent* Point = NewObject<USceneComponent>(Horn);
+					Horn->SetRootComponent(Point);
+					Point->RegisterComponent();
+					Horn->SetActorLocation(At);
+					Horn->SetLifeSpan(88);
+				}), 5, false);
 			NextNotice = Clock + 110;
 		});
 		Net();
