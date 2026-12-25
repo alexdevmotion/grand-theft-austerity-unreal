@@ -117,7 +117,7 @@ def build_meshes():
         alias = os.path.join(ROOT, 'Saved/import', 'region__' + f)
         os.makedirs(os.path.dirname(alias), exist_ok=True)
         shutil.copyfile(os.path.join(REGIONS, f), alias)
-        meshes = import_glb(alias, folder, save=False, nanite=False, cards=32, field=.55 if near(f) or f == 'metro.glb' else .12)
+        meshes = import_glb(alias, folder, save=False, nanite=False, cards=32, field=.03 if f.startswith(('ground', 'mountain', 'pass')) else .55 if near(f) or f == 'metro.glb' else .05)
         for name, mesh in meshes.items():
             if isinstance(mesh, unreal.StaticMesh):
                 solid(mesh, name)
