@@ -106,6 +106,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
 | `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
 | `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
+| `life.dance` | `ring` | 1 starts, 0 ends | The half minute at Disco Ring brings its own copy of the song, in step with the arrows. The bed `disco` should be quiet meanwhile. |
 | `metro.enter` | | Station, 0 to 3 | Takes Ilie down the stairs of a station, for tests and menus. He pays the leu. |
 | `metro.board` | `pipera`, `imgb` | Station, 0 to 3 | The doors have shut and he is on the train. |
 | `metro.arrive`, `metro.alight` | | Station, 0 to 3 | His train has stopped there, and he has stepped onto the platform. |

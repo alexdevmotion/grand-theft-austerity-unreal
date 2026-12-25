@@ -283,6 +283,7 @@ void AAusterityCoast::ShowDance()
 		Taps = 0;
 		LastTap.Reset();
 		LastTone.Reset();
+		UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 1);
 		// The steps are judged against the song, so it starts here and not in a bed that may be halfway through.
 		if (USoundBase* Tune = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/Cues/summer/summerRing.summerRing")))
 			if (UAudioComponent* Played = UGameplayStatics::SpawnSound2D(this, Tune, 0.8f)) Played->ComponentTags.Add(TEXT("Dance"));
@@ -343,6 +344,7 @@ void AAusterityCoast::ShowDance()
 		ShowDance();
 	}, [this] {
 		Dance.Reset();
+		UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 0);
 		for (TObjectIterator<UAudioComponent> It; It; ++It)
 			if (It->GetWorld() == GetWorld() && It->ComponentHasTag(TEXT("Dance"))) It->FadeOut(0.4f, 0);
 	});
@@ -377,7 +379,8 @@ void AAusterityCoast::Step(float Dt)
 		return;
 	}
 	if (!Board->IsOpen()) return Dance.Reset();
-	Song += Dt;
+	// The song does not wait for a slow frame.
+	Song += GetWorld()->GetDeltaSeconds();
 	uint32 Graded = 0, Before = 0;
 	for (const uint32 Grade : Dance->State.grades) Before += Grade != 0;
 	Dance->Step(Song);
@@ -399,6 +402,7 @@ void AAusterityCoast::Step(float Dt)
 	const bool bWon = Now.percent >= 65, bPrize = bWon && Book->Trip().dance < 65;
 	Board->Close();
 	Dance.Reset();
+	UAusterityEvents::Send(this, TEXT("life.dance"), TEXT("ring"), 0);
 	Book->Act(this, AUS_TRIP_DANCE, int32(Now.percent), 0, TEXT("Disco Ring · concurs"));
 	if (bWon) Report(TEXT("ringDance"));
 	Done(TEXT("discoteca"), bWon ? TEXT("Regii ringului") : TEXT("Ora de bronz"), FString::Printf(TEXT("%u perfect · %u on beat · %u in a row. %s"), Now.perfect, Now.good, Now.best_streak,

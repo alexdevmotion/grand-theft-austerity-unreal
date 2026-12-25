@@ -151,7 +151,7 @@ void AAusterityMountain::Survey(Away::Point Who)
 	for (int32 I = 0; I < int32(AUS_BEAR_PACK); I++)
 	{
 		AusBearState& State = Pack.Bears[I];
-		if (!State.awake)
+		if (!State.awake || !Bears[I])
 		{
 			Free.Add(I);
 			continue;
@@ -327,7 +327,7 @@ void AAusterityMountain::Threats() const
 		for (int32 I = 0; I < int32(AUS_BEAR_PACK); I++)
 		{
 			const AusBearState& State = Pack.Bears[I];
-			if (!State.awake || State.dead || (State.mood != AUS_BEAR_WARN && State.mood != AUS_BEAR_CHARGE)) continue;
+			if (!State.awake || State.dead || !Bears[I] || (State.mood != AUS_BEAR_WARN && State.mood != AUS_BEAR_CHARGE)) continue;
 			const FVector To = Bears[I]->GetActorLocation() - Who->GetActorLocation();
 			Out.Add({ float(FRotator::NormalizeAxis(To.Rotation().Yaw - Player->GetControlRotation().Yaw)), float(FMath::Clamp(1.15 - To.Size2D() / 5600, 0.25, 1.0)), State.mood == AUS_BEAR_CHARGE });
 		}
