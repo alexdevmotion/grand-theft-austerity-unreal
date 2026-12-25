@@ -574,7 +574,9 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (bFirst)
 		{
 			if ((*Inner)->TryGetArrayField(TEXT("path"), List)) for (const auto& Point : *List) Path.Add(Triple(Point->AsArray()));
-			const TSharedPtr<FJsonObject> Place = Anchor(Text(**Inner, TEXT("to")));
+			// No name is not a place: an empty one would find the root of the file and send everyone to (0, 0).
+			const FString To = Text(**Inner, TEXT("to"));
+			const TSharedPtr<FJsonObject> Place = To.IsEmpty() ? nullptr : Anchor(To);
 			if (Place) Path.Add(AusterityAxes::FromRef(Number(*Place, TEXT("x"), 0) + Number(**Inner, TEXT("dx"), 0), Number(*Place, TEXT("y"), 0),
 				Number(*Place, TEXT("z"), 0) + Number(**Inner, TEXT("dz"), 0)));
 			if (Path.IsEmpty()) { Fail(TEXT("nowhere to walk to")); return true; }
