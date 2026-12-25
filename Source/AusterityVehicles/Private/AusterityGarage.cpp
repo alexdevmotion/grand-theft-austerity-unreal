@@ -267,6 +267,8 @@ void UAusterityGarage::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Events->On(TEXT("session.start")).AddUObject(this, &UAusterityGarage::OnSession);
 		Events->On(TEXT("player.detained")).AddUObject(this, &UAusterityGarage::OnDetained);
+		// The clock of an escape starts with the first press of the throttle.
+		Events->On(TEXT("pursuit.launch")).AddWeakLambda(this, [this](const FAusterityEvent&) { Began = GetWorld()->GetTimeSeconds(); });
 		for (const TCHAR* Name : TurntableEvents) Events->On(Name).AddUObject(this, &UAusterityGarage::OnShow);
 	}
 	if (FString Folder; FParse::Value(FCommandLine::Get(), TEXT("Atelier="), Folder))
@@ -287,7 +289,7 @@ void UAusterityGarage::Deinitialize()
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
 		Events->On(TEXT("session.start")).RemoveAll(this);
-		Events->On(TEXT("player.detained")).RemoveAll(this);
+		for (const TCHAR* Name : { TEXT("player.detained"), TEXT("pursuit.launch") }) Events->On(Name).RemoveAll(this);
 		for (const TCHAR* Name : TurntableEvents) Events->On(Name).RemoveAll(this);
 	}
 	if (UAusterityState* State = UAusterityState::Get(this)) State->OnStars.Remove(Stars);
@@ -414,6 +416,8 @@ void UAusterityGarage::OnDetained(const FAusterityEvent& Event)
 	Car->Tow(StartPlace);
 	Seat(*Car);
 	Toast(this, TEXT("Detained   /   The neighbours paid your fine"), 4);
+	// The stars go out with the arrest. That is no escape.
+	bChased = false;
 	UAusterityEvents::Send(this, TEXT("pursuit.calm"), TEXT("detained"), 9);
 	State->SetHeat(Mode == EAusterityGarageDrive::Pursuit ? 5 : 0);
 	bChased = Mode == EAusterityGarageDrive::Pursuit;
