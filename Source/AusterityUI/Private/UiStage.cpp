@@ -139,6 +139,16 @@ void UUiStage::CloseAll()
 	for (const TSharedRef<FUiScreen>& Each : TArray<TSharedRef<FUiScreen>>(Screens)) Close(&Each.Get());
 }
 
+void UUiStage::AskStory(const TCHAR* Name, FName Id)
+{
+	CloseAll();
+	Cue(TEXT("paper"));
+	FAusterityEvent Event;
+	Event.Name = Name;
+	Event.Id = Id;
+	UAusterityEvents::Send(this, Event);
+}
+
 bool UUiStage::IsOpen(FName Name) const
 {
 	return Screens.ContainsByPredicate([Name](const TSharedRef<FUiScreen>& Each) { return !Each->bLeaving && Each->Name() == Name; });
