@@ -34,7 +34,7 @@ private:
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Stand;
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Meter;
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Barrier;
-	UPROPERTY() TObjectPtr<AAusterityStoryProp> Console;
+	UPROPERTY() TObjectPtr<AAusterityStoryProp> Room;
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Wheels[2];
 	UPROPERTY() TArray<TObjectPtr<AAusterityStoryProp>> Lamps;
 	UPROPERTY() TObjectPtr<AAusterityStoryProp> Windows[2];

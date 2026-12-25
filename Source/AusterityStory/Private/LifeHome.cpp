@@ -86,6 +86,12 @@ FLifeForm UAusterityLife::WriteHome(FName For)
 		Out.Text = Book.Packed ? TEXT("Tu ești, Ilie? Ai grijă cum pășești. N-a mai venit nimeni să schimbe becul pe scară.")
 			: Supply ? TEXT("Am scos dopul de la cadă să văd dacă se duce. Se duce. Mai vine, nu?")
 			: TEXT("Mi-am pus încă un pulover. Caloriferul e tot rece. Dacă-ți rămâne o porție, bate la mine.");
+		if (bCampaign && Book.Repair == 3 && !Book.Packed)
+		{
+			const FAusterityLine Told = AskAboutRiser();
+			Out.Text = Told.Text;
+			Out.English = Told.English;
+		}
 		if (Book.Packed) Out.Row(TEXT("Poftă bună!"), TEXT("Share the hot meal"), TEXT("+2 oranges"), [this] { Share(); });
 		else Out.Add(ToStove);
 		Out.Add(ToTv);
