@@ -15,7 +15,7 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 - **The campaign without help.** The script that played the city ending needed eight runs from checkpoint to checkpoint, one shortened drive, and the police called off after the invoice and before the gate. The block ending has only been played from the gate on.
 - **Mist on the windscreen.** At night in the rain, with a cold engine, it is thick and blocky. A better glass is built and not in the game yet.
 - **Motorcade, outer circuit, the rally with your own ghost, video copies.** Built and tested by their rules. No run has reached the prize in the packaged game.
-- **The rally on the pass and volleyball.** The last runs stopped before the end.
+- **The rally on the pass.** The scripted driver got stuck before the finish.
 - **The paper at the coast** keeps asking for the summer pass after it is bought.
 - **Traffic for ten minutes.** Red lights, collisions and jams were counted without the engine. In the game it ran for a few minutes at a time.
 - The areas' own lists: [story](parity/story.md), [night and jobs](parity/jobs.md), [away](parity/away.md), [interface](parity/ui.md), [people](parity/people.md).

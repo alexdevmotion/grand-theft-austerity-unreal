@@ -27,7 +27,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - „S-a dat apă!” and „Închide, că se duce!” are two processed synthetic voices, not actors.
 - The lines of the four new systems and of the places you visit after the ending are captions without a recording.
 - Neighbours without a model of their own share a body with somebody else in the cast.
-- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, every stage but shaking off the Milicia has been played, one by one, and both endings have been played from the Ministry gate to the last shout, with most of the two long drives skipped and the wanted stars cleared.
+- The campaign has not been played from start to end in one piece with a player's keys and stick. A script that moves Ilie between the places plays both endings whole. With the inputs alone, the city ending was reached from the bill in eight runs that each went on from the last checkpoint. Five long drives were cut to their last 45 m and the wanted stars were cleared twice, so losing the Milicia is unproven. The block ending was played this way from the Ministry gate on.
 - The four new systems were played by scripts that move Ilie between places, not by a person who has to find them.
 - The new rules have no balance test: nobody has judged whether the valve, the brake fault or the power cut are clear or fun.
 - The queues, apartment 16, Unirea, the circus, the savings book, Ignat and the family portrait are tested by their rules and papers, not yet played in the finished city.

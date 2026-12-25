@@ -25,7 +25,7 @@ All pictures come from the running game. [More, next to the original](docs/compa
 | **București ’89** | Six starts, queues, the factory, Ignat, the savings book, the bus. The shift, the riser, the queue and the family portrait were played in the packaged game, the rest is tested by its rules and papers. |
 | **New in the remake** | A riser repaired in 1989 and found in 2039, a heating network that answers, notices and laundry that remember, a yellow Dacia that needs care. |
 | **After dark** | The boxing ring, the sound check and the Protocol garage were played to the end in the packaged game. The motorcade, the circuit and most street jobs are built, but not played to their prize yet. |
-| **Away** | The mountain with bears, bow, spray, cable car and chalet, the coast with hotel, chess, disco, boats and swimming, and the metro with its lost property were played in the packaged game. The rally on the pass has not been finished yet. |
+| **Away** | The mountain with bears, bow, spray, cable car and chalet, the coast with hotel, chess, disco, boats, swimming and volleyball, and the metro with its lost property were played in the packaged game. The rally on the pass starts and drives, but no run has crossed its finish line. |
 | **Sound** | 577 recordings that may be published. Another 58 from *Ce ne enervează* stay out until their use here is confirmed. |
 | **Speed** | **Not at 60 fps yet.** Offscreen at 3024x1964 the five valid segments average 39 to 58 fps with 1% lows of 23 to 34. Driving at high speed, destruction and the cockpit at night have no valid measurement, and nothing has been verified on the display. [Performance](docs/performance.md) has the numbers. |
 
