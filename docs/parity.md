@@ -21,12 +21,12 @@ A feature counts as done when it is verified or playable.
 | [People, movement and combat](parity/people.md) | 0 | 12 | 0 | 6 | 1 |
 | [Traffic and the Miliția](parity/streets.md) | 11 | 8 | 0 | 0 | 0 |
 | [City, coast and mountains as places](parity/world.md) | 0 | 15 | 0 | 1 | 0 |
-| [Metro, Transfăgărășan, Costinești](parity/away.md) | 7 | 17 | 0 | 12 | 0 |
+| [Metro, Transfăgărășan, Costinești](parity/away.md) | 7 | 19 | 0 | 10 | 0 |
 | [Interface](parity/ui.md) | 0 | 31 | 0 | 1 | 0 |
 | [Sound](parity/audio.md) | 5 | 9 | 0 | 0 | 0 |
 | [Rules in Blood](parity/sim.md) | 35 | 0 | 0 | 2 | 0 |
 | [Packaging, performance and tests](parity/qa.md) | 0 | 2 | 0 | 4 | 1 |
-| **Total** | **74** | **119** | **25** | **41** | **4** |
+| **Total** | **74** | **121** | **25** | **39** | **4** |
 
 <!-- end of counts -->
 
