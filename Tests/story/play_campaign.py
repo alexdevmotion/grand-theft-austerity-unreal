@@ -31,6 +31,7 @@ def play(run, first, skipped, seed, calm):
     def add(s, i): list_.append(s); origin.append(i)
     if first:
         add({'wait': 3}, first)
+        if calm: add({'stars': 0}, first); add({'wait': 3}, first)
         # Two chapters begin while the car is still moving. Then it starts where the drive would have ended.
         stage = dict(marks).get(first - 1)
         if stage in ('alex', 'petition'):
@@ -68,16 +69,21 @@ def play(run, first, skipped, seed, calm):
                 for i, _ in marks:
                     if i > passed and steps[i].get('because') == m[1].strip(): passed = i; break
         seen = len(lines)
-        if late and time.time() > late or time.time() - began > data['limit'] + 200: game.terminate(); game.wait(20)
+        if late and time.time() > late or time.time() - began > data['limit'] + 200: 
+            game.terminate()
+            try: game.wait(30)
+            except subprocess.TimeoutExpired: game.kill(); game.wait()
     text = open(log, errors='replace').read()
     if failed is None and '[harness] PASSED' not in text: failed = (None, 'the game ended before the script')
     return failed, passed, out
 
 first, skipped, seed, tried, run, calm = 0, set(), None, {}, 1, False
-# A fourth argument is the save folder of an earlier attempt, a fifth its stage. "--short" plays only the last 45 m of every drive.
-rest = [a for a in sys.argv[4:] if a != '--short']
+# A fourth argument is the save folder of an earlier attempt, a fifth its stage or the number of the step to go on with. "--short" plays only the last 45 m of every drive,
+# "--calm" clears the stars whenever he gets in or out.
+rest = [a for a in sys.argv[4:] if not a.startswith('--')]
 if '--short' in sys.argv: skipped = set(drives)
-if len(rest) == 2: seed, first = rest[0], next(i for i, name in marks if name == rest[1]) + 1
+calm = '--calm' in sys.argv
+if len(rest) == 2: seed, first = rest[0], int(rest[1]) if rest[1].isdigit() else next(i for i, name in marks if name == rest[1]) + 1
 while run < 12:
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
     failed, passed, out = play(run, first, skipped, seed, calm)
@@ -86,7 +92,7 @@ while run < 12:
     say(f'  failed at step {step}: {why}' + (f' | {json.dumps(steps[step], ensure_ascii=False)[:160]}' if step is not None else ''))
     where = [re.sub(r'.*Story: at ', '', l) for l in open(out + '/unreal.log', errors='replace') if 'Story: at ' in l]
     if where: open(f'{OUT}/positions-{run}.txt', 'w').writelines(where[-44:])
-    if step is None or passed < 0: break
+    if step is None or passed < 0 or passed < first - 1 and run > 1: break
     tried[step] = tried.get(step, 0) + 1
     if step in drives: skipped.add(step)
     elif tried[step] > 2: say('  failed three times, stops here'); break
