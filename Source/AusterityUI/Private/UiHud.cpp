@@ -420,6 +420,16 @@ void FUiHud::Aim(FUi& Ui)
 		Next.bEdge = true;
 		Next.Turn = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	}
+	// Never under the slip or the round map: out by the shorter way.
+	const FBox2f Taken[] = {SlipBox, FBox2f(FVector2f(0, Ui.H - 330), FVector2f(Edge + 224, Ui.H))};
+	for (const FBox2f& Each : Taken)
+	{
+		const FBox2f Clear = Each.ExpandBy(FVector2f(48, 48));
+		if (!Clear.IsInside(Next.At)) continue;
+		const float Across = Clear.Max.X - Next.At.X, Along = Each.Min.Y > 0 ? Clear.Min.Y - Next.At.Y : Clear.Max.Y - Next.At.Y;
+		if (Across < FMath::Abs(Along)) Next.At.X += Across;
+		else Next.At.Y += Along;
+	}
 	Mark = Next;
 }
 
@@ -471,6 +481,7 @@ void FUiHud::Paint(FUi& Ui)
 /** The job, on a slip torn from the block's own pad. */
 void FUiHud::PaintObjective(FUi& Ui)
 {
+	SlipBox = FBox2f(FVector2f(-99), FVector2f(-98));
 	const auto Slip = [&](const FString& Act, const FString& Title, const FString& Hint, float Progress, float Struck, float Shift, float Alpha)
 	{
 		if (Alpha <= 0 || Title.IsEmpty()) return;
@@ -482,6 +493,7 @@ void FUiHud::PaintObjective(FUi& Ui)
 		const TArray<FString> Lines = Ui.Wrap(Big, Inner + 2, Name);
 		const float Height = 52 + Lines.Num() * 37 + (HintHeight ? HintHeight + 8 : 0) + (Progress >= 0 ? 36 : 0) + (Struck > -9 ? 52 : 6);
 		const float Width = Inner + 44;
+		SlipBox = FBox2f(FVector2f::ZeroVector, FVector2f(Edge + Width, Edge + Height));
 		Ui.PushFade(Alpha);
 		Ui.Push(Edge + Shift, Edge - 6, Ui.bReducedMotion ? 0 : -0.5f + Shift * 0.012f);
 		Sheet(Ui, 0, 0, Width, Height, 3, 0.97f, Ink(0xf5ecd8));

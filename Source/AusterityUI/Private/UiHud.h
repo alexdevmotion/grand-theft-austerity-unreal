@@ -136,6 +136,8 @@ private:
 	float JobAge = 100;
 	/** Seconds spent on foot and at a wheel. The first few come with the basics. */
 	float Walked = 0, Driven = 0;
+	/** Where the slip lay last frame, so the marker can keep clear of it. */
+	FBox2f SlipBox = FBox2f(FVector2f(-99), FVector2f(-98));
 	/** The slip steps aside while something is aimed. */
 	float SightFade = 0;
 	/** An officer on foot is close enough to hit. */
