@@ -256,8 +256,8 @@ bool FDrivePasserTest::RunTest(const FString&)
 	Car->SetDriver(EAusterityDriver::Civilian, nullptr);
 	FAusterityDriveInput Go;
 	Go.Throttle = 0.7f;
-	Car->SetDriveInput(Go);
-	Yard.Tick(20, [&] { return Car->VehicleStatus().SpeedKmh > 45; });
+	// Traffic tells its cars what to do in every frame. The crowd seats a driver on the way, and a new driver starts with the pedals up.
+	Yard.Tick(20, [&] { Car->SetDriveInput(Go); return Car->VehicleStatus().SpeedKmh > 45; });
 	const float Before = Car->VehicleStatus().SpeedKmh;
 	TestTrue(TEXT("The Dacia is moving"), Before > 45);
 	// Too close to jump clear.
@@ -267,6 +267,7 @@ bool FDrivePasserTest::RunTest(const FString&)
 	float Slowest = Before;
 	for (float Gone = 0; Gone < 1; Gone += Frame)
 	{
+		Car->SetDriveInput(Go);
 		Yard.Step();
 		Slowest = FMath::Min(Slowest, Car->VehicleStatus().SpeedKmh);
 	}
