@@ -106,10 +106,12 @@ void AAusterityMountain::Tick(float Dt)
 			AwayBoard::Threats(this, {});
 			AwayBoard::Hide(this);
 			Load->SetVisibility(false);
+			Folk->Clear();
 		}
 		if (Race) Retire(TEXT("A.C.R.   /   Stage abandoned"));
 		return;
 	}
+	Folk->Tick(Who->GetActorLocation(), Clock);
 	Prowl(Dt);
 	Hunt(Dt);
 	Fly(Dt);

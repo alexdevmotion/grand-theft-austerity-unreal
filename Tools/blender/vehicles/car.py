@@ -441,6 +441,8 @@ def body(b):
             b.part('Interior', 'cabin').add(piece)
         else:
             b.at(owner(b, p, zones)).add(piece)
+    if rig:
+        haul.weatherstrips(b)
     interior_mirror(b)
     printed(b, hinge, zones)
 

@@ -45,16 +45,17 @@ def take(names, count):
 
 
 EDITORS = ['slot0', 'slot1']
+TESTS = ['slot2']
 
 
 def slots(verb, heavy):
     """Compiles have one lane, landings another so they never wait behind them. Editors and games share two slots, because each takes 8 to 12 GB and a third sends 36 GB into swap.
-    A heavy job takes everything."""
+    Automated tests are lighter and have a lane of their own. A heavy job takes everything."""
     if heavy:
-        return take(['build'], 1) + take(['build-land'], 1) + take(EDITORS, len(EDITORS))
+        return take(['build'], 1) + take(['build-land'], 1) + take(TESTS, 1) + take(EDITORS, len(EDITORS))
     if verb == 'build':
         return take(['build-land' if os.environ.get('AUSTERITY_LANDING') and not FORGE.exists() else 'build'], 1)
-    return take(EDITORS, 1)
+    return take(TESTS if verb == 'test' else EDITORS, 1)
 
 
 def forge(run):

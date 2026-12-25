@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "AusteritySimulation.h"
 #include "AwayDesk.h"
+#include "AwayFolk.h"
 #include "Core/Pass.h"
 #include "GameFramework/Actor.h"
 #include "AwayMountain.generated.h"
@@ -102,6 +103,8 @@ private:
 
 	// ---- Desks ----
 	TOptional<FAusteritySimDesk> Panou;
+	/** Whoever is behind the counters, and the two hikers until they are found. */
+	TOptional<FAwayFolk> Folk;
 	void Desks();
 	void Open(FName Which);
 	void Stamp(FName Which);
