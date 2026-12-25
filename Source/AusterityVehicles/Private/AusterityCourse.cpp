@@ -456,6 +456,8 @@ FAusterityDriveInput AAusterityCourse::Drive(const FRun& Run, float Dt)
 	const bool bTape = Kind == TEXT("tape") || (Job->bReplay && Tape.Num());
 	if (bTape)
 	{
+		// The first key counts too: a hill start pushes the lever on the first frame.
+		if (Clock <= 0) Out.Shift = Tape[0].Input.Shift;
 		// Several shifts between two frames must all reach the gearbox.
 		while (TapeAt + 1 < Tape.Num() && Tape[TapeAt + 1].Time <= Clock)
 		{
