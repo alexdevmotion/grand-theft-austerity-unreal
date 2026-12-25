@@ -1,0 +1,294 @@
+{
+ "space": "ref-m-yup-negz",
+ "about": "Fotoclub assignments. pin is where to stand, at is the middle of the façade, span its size. Slots 0 to 7 are București, 12 to 19 mountains and sea, 8 to 11 the four personal frames.",
+ "subjects": [
+  {
+   "id": "press",
+   "name": "Casa Scînteii",
+   "where": "Take the bus to Casa Scînteii",
+   "slot": 0,
+   "pin": [
+    0,
+    -995.5
+   ],
+   "at": [
+    0,
+    38,
+    -1105
+   ],
+   "span": 79,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "arch",
+   "name": "Arcul de Triumf",
+   "where": "Take the bus to Arcul de Triumf",
+   "slot": 1,
+   "pin": [
+    -11.5,
+    -843.5
+   ],
+   "at": [
+    0,
+    21,
+    -903
+   ],
+   "span": 24,
+   "depth": 9,
+   "range": 109
+  },
+  {
+   "id": "committee",
+   "name": "Piața Palatului",
+   "where": "Take the bus to Piața Palatului",
+   "slot": 2,
+   "pin": [
+    -995.5,
+    0
+   ],
+   "at": [
+    -1091,
+    16,
+    0
+   ],
+   "span": 35,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "concert",
+   "name": "Sala Palatului",
+   "where": "Take the bus to Sala Palatului",
+   "slot": 3,
+   "pin": [
+    -995.5,
+    -292
+   ],
+   "at": [
+    -1053,
+    15,
+    -292
+   ],
+   "span": 34,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "hotel",
+   "name": "Hotel Intercontinental",
+   "where": "Take the bus to Hotel Intercontinental",
+   "slot": 4,
+   "pin": [
+    995.5,
+    -104
+   ],
+   "at": [
+    1094,
+    39,
+    -104
+   ],
+   "span": 74,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "theatre",
+   "name": "Teatrul Național",
+   "where": "Take the bus to Teatrul Național",
+   "slot": 5,
+   "pin": [
+    995.5,
+    82
+   ],
+   "at": [
+    1059,
+    16,
+    82
+   ],
+   "span": 35,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "unirea",
+   "name": "Magazinul Unirea",
+   "where": "Take the bus to Magazinul Unirea",
+   "slot": 6,
+   "pin": [
+    0,
+    995.5
+   ],
+   "at": [
+    0,
+    15,
+    1048
+   ],
+   "span": 37,
+   "depth": 12,
+   "range": 211
+  },
+  {
+   "id": "village",
+   "name": "Satul Nou",
+   "where": "Take the bus to Satul Nou",
+   "slot": 7,
+   "pin": [
+    302,
+    995.5
+   ],
+   "at": [
+    301.5,
+    4.1,
+    1030
+   ],
+   "span": 10,
+   "depth": 2.8,
+   "range": 58
+  },
+  {
+   "id": "semnal",
+   "name": "Semnal de Tabără",
+   "where": "Costinești · South of the obelisk",
+   "slot": 12,
+   "pin": [
+    1048,
+    947
+   ],
+   "at": [
+    1064,
+    6.1,
+    936
+   ],
+   "span": 13.5,
+   "depth": 4,
+   "range": 95
+  },
+  {
+   "id": "epava",
+   "name": "E. Evangelia",
+   "where": "Costinești · North beach",
+   "slot": 13,
+   "pin": [
+    1074,
+    764
+   ],
+   "at": [
+    1197,
+    8.5,
+    749
+   ],
+   "span": 71,
+   "depth": 22,
+   "range": 236
+  },
+  {
+   "id": "forum",
+   "name": "Hotel Forum",
+   "where": "Costinești · South beach",
+   "slot": 14,
+   "pin": [
+    1057,
+    1066
+   ],
+   "at": [
+    1014,
+    16.4,
+    1052
+   ],
+   "span": 39.5,
+   "depth": 16,
+   "range": 195
+  },
+  {
+   "id": "radio",
+   "name": "Radio Vacanța",
+   "where": "Costinești · By the beach studio",
+   "slot": 15,
+   "pin": [
+    1037,
+    854
+   ],
+   "at": [
+    1033,
+    2.85,
+    844
+   ],
+   "span": 6.8,
+   "depth": 3.2,
+   "range": 45
+  },
+  {
+   "id": "fulger",
+   "name": "Purtătorul fulgerului",
+   "where": "Vidraru · Above the dam",
+   "slot": 16,
+   "pin": [
+    -1448.95,
+    -970.99
+   ],
+   "at": [
+    -1432,
+    75.5,
+    -992
+   ],
+   "span": 15,
+   "depth": 2,
+   "range": 120
+  },
+  {
+   "id": "cabana",
+   "name": "Cabana Bâlea Lac",
+   "where": "Bâlea Lac · In the forecourt",
+   "slot": 17,
+   "pin": [
+    -1690,
+    -1839.6
+   ],
+   "at": [
+    -1696,
+    243.6,
+    -1870
+   ],
+   "span": 23,
+   "depth": 14,
+   "range": 160
+  },
+  {
+   "id": "cascada",
+   "name": "Cascada Bâlea",
+   "where": "Below the falls · River bend",
+   "slot": 18,
+   "pin": [
+    -1072,
+    -2240
+   ],
+   "at": [
+    -1064,
+    101.5,
+    -2147
+   ],
+   "span": 77,
+   "depth": 5,
+   "range": 235
+  },
+  {
+   "id": "streza",
+   "name": "Clopotnița din Streza",
+   "where": "Cârțișoara · Church square",
+   "slot": 19,
+   "pin": [
+    -794.37,
+    -1518.84
+   ],
+   "at": [
+    -819.2,
+    29.5,
+    -1486.48
+   ],
+   "span": 22,
+   "depth": 5,
+   "range": 140
+  }
+ ]
+}

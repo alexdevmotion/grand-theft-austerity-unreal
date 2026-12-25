@@ -111,3 +111,12 @@ An actor that wants a continuous sound carries the tag `Audio:<bed>`, where the 
 ## Vehicle surfaces
 
 Audio reads the road from the physical material's name: `asphalt` `concrete` `cobble` `gravel` `dirt` `grass` `mud` `sand` `snow` `water` `metal` `wood`. Anything else is asphalt.
+
+## From the interface
+
+| Name | Id | Value | Notes |
+| --- | --- | --- | --- |
+| `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
+| `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
+
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing`, `outing:<id>`, `night:<id>` (`fight` `heist` `gallery` `circuit`), `job:<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

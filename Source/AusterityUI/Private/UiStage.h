@@ -14,6 +14,7 @@ class UAusteritySave;
 class UAusteritySettings;
 class UAusterityState;
 class UUiStage;
+struct FAusterityPreferences;
 
 /** One page of the interface: a menu, a paper on the table, the map. */
 class FUiScreen : public TSharedFromThis<FUiScreen>
@@ -43,6 +44,9 @@ public:
 	virtual void Wheel(float Notches) { Scroll -= Notches * 90; }
 	/** Mouse dragged with the left button, in design units. */
 	virtual void Drag(FVector2f By) {}
+	/** Takes the mouse away from the pointer: movement goes to Look, as in the game itself. */
+	virtual bool TakesMouse() const { return false; }
+	virtual void Look(FVector2f Delta) {}
 	/** Sticks, once a frame. X is right and Y is up. */
 	virtual void Sticks(FVector2f Left, FVector2f Right, float Seconds) {}
 
@@ -50,6 +54,9 @@ public:
 	virtual bool IsOpaque() const { return false; }
 	virtual bool Pauses() const { return false; }
 	virtual bool ShowsHud() const { return false; }
+	/** Without the rest of the HUD, for pages that play while somebody speaks. */
+	virtual bool ShowsSubtitles() const { return false; }
+	virtual void PaintSubtitle(FUi& Ui) {}
 	/** Panels belong to Story, which locks the player itself. */
 	virtual bool Locks() const { return true; }
 	/** Focus the first item when nothing has the focus. */
@@ -95,6 +102,8 @@ public:
 	bool IsTravelling() const { return Travelling >= 0; }
 
 	void Cue(FName Sound, float Volume = 1);
+	/** Call it when a page changes its mind about pausing, locking or covering the world. */
+	void Settle();
 
 	// For the pages.
 	UAusterityState* State() const;
@@ -116,7 +125,8 @@ public:
 	bool KeyDown(const FKey& Key, bool bRepeat);
 	void KeyUp(const FKey& Key);
 	bool Analog(const FKey& Key, float Value);
-	void PointerMoved(FVector2f At);
+	/** True when nobody else should see the movement. */
+	bool PointerMoved(FVector2f At, FVector2f Delta);
 	bool PointerDown(FVector2f At, const FKey& Button);
 	bool PointerUp(const FKey& Button);
 	bool Wheel(float Notches);
@@ -130,6 +140,8 @@ private:
 	TSharedPtr<FUiInput> Input;
 	TArray<TSharedRef<FUiScreen>> Screens;
 	double Clock = 0;
+	/** Smoothed seconds per frame, for the counter. */
+	float Frame = 0;
 	FVector2f Pointer = FVector2f(-1e6f, -1e6f);
 	bool bPointing = false;
 	FName Dragging;
@@ -137,6 +149,7 @@ private:
 	FVector2f Left = FVector2f::ZeroVector, Right = FVector2f::ZeroVector;
 	float StickWait = 0;
 	bool bModal = false;
+	bool bLooking = false;
 	bool bLocked = false;
 	bool bPaused = false;
 	/** View is a shift while it is held, and the map when it is only tapped. */
@@ -145,10 +158,10 @@ private:
 	int32 TravelFrames = 0;
 	FString TravelTo;
 
-	void Settle();
 	void Move(FIntPoint Direction);
 	bool Hotkey(const FKey& Key);
 	const FUiItem* Under(const FUiScreen& Screen, FVector2f At) const;
 	void OnPanel(FName Panel, const FString& Model);
+	void OnPreferences(const FAusterityPreferences& Now);
 	void PaintCard(FUi& Ui, float Alpha);
 };
