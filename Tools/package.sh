@@ -5,6 +5,8 @@
 #     --clean                        regenerate all content and cook from nothing (default: only what changed)
 #     --partial                      package even when an area's content fails, and still end with an error
 #     --no-content                   cook the content that is already in Content/
+#     --alone                        cook with the whole machine to itself instead of one slot
+# COOK_WORKERS=6 sets how many shader compilers run. Each takes up to 1 GB.
 #     --shipping                     Shipping instead of Development
 #     --out DIR                      where the app goes (default Packages/)
 #     --no-launch                    skip the launch test
@@ -14,12 +16,13 @@ cd "$(dirname "$0")/.."
 root=$PWD
 UE_ROOT=${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}
 
-clean=0; partial=0; content=1; broken=; config=Development; out=$root/Packages; launch=1; verify=
+clean=0; partial=0; content=1; alone=; broken=; config=Development; out=$root/Packages; launch=1; verify=
 while [ $# -gt 0 ]; do
   case $1 in
     --clean) clean=1 ;;
     --partial) partial=1 ;;
     --no-content) content=0 ;;
+    --alone) alone=--heavy ;;
     --shipping) config=Shipping ;;
     --out) out=$2; shift ;;
     --no-launch) launch=0 ;;
@@ -31,13 +34,14 @@ done
 
 logs=$root/Saved/Logs/package; mkdir -p "$logs"
 fail() { echo "[package] FAILED: $*" >&2; exit 1; }
+errors() { sed $'s/\x1b\\[[0-9;]*m//g' "$1" | grep -E "$2" | sort -u | head -30 || true; }
 step() { echo "[package] $(date +%H:%M:%S) $*"; }
 
 if [ -z "$verify" ]; then
   if [ -x Tools/build-sim.sh ]; then step "Blood library"; Tools/build-sim.sh > "$logs/sim.log" 2>&1 || { tail -30 "$logs/sim.log"; fail "Tools/build-sim.sh"; }; fi
   # The editor cooks, so its modules must match the source.
   step "editor modules"
-  Tools/ue build AusterityEditor Development > "$logs/editor.log" 2>&1 || { grep -E 'error:|Error:' "$logs/editor.log" | head -20; fail "editor build, see $logs/editor.log"; }
+  Tools/ue build AusterityEditor Development > "$logs/editor.log" 2>&1 || { errors "$logs/editor.log" 'error:|Error:|will cause problems|will not be staged'; fail "editor build, see $logs/editor.log"; }
   if [ $content = 1 ]; then
     step "content"
     only=(--changed); [ $clean = 1 ] && only=()
@@ -46,17 +50,16 @@ if [ -z "$verify" ]; then
   [ -e Content/Maps/Romania.umap ] || fail "no map, run Tools/build-content.sh"
 
   step "compile $config"
-  Tools/ue build Austerity $config > "$logs/game.log" 2>&1 || { grep -E 'error:|Error:|Undefined symbols' -A4 "$logs/game.log" | head -30; fail "game build, see $logs/game.log"; }
+  Tools/ue build Austerity $config > "$logs/game.log" 2>&1 || { errors "$logs/game.log" 'error:|Error:|Undefined symbols|referenced from|will cause problems|will not be staged'; fail "game build, see $logs/game.log"; }
   step "cook, stage and sign"
-  # A first cook compiles every shader and needs the whole machine. Later ones only touch what changed.
-  heavy=; iterate=(-iterate)
-  [ -d Saved/Cooked/Mac ] || heavy=--heavy
-  if [ $clean = 1 ]; then heavy=--heavy; iterate=(-clean); fi
+  iterate=(-iterate); [ $clean = 1 ] && iterate=(-clean)
+  idle=$(( $(sysctl -n hw.ncpu) - ${COOK_WORKERS:-6} )); [ $idle -gt 0 ] || idle=1
   mkdir -p "$out"
-  Tools/ue $heavy exec "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$root/Austerity.uproject" -platform=Mac \
+  Tools/ue $alone exec "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$root/Austerity.uproject" -platform=Mac \
     -clientconfig=$config -nop4 -utf8output -unattended -skipbuild -cook -stage -pak -iostore -package -archive -archivedirectory="$out" \
+    -AdditionalCookerOptions="-ini:Engine:[DevOptions.Shaders]:ShaderCompilerCoreCountThreshold=999,[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=$idle" \
     "${iterate[@]}" > "$logs/uat.log" 2>&1 || {
-      grep -E 'Error:|error:|BUILD FAILED|ERROR:' "$logs/uat.log" | sort -u | head -30; fail "BuildCookRun, see $logs/uat.log"; }
+      errors "$logs/uat.log" 'Error:|error:|BUILD FAILED|ERROR:'; fail "BuildCookRun, see $logs/uat.log"; }
   # A cook can succeed while saying that something is missing.
   grep -E 'LogCook: (Error|Warning)|LogMaterial: .*(Failed to compile|error)|LogLinker: Warning.*(Failed|Can.t find)|LogInit: Error' "$logs/uat.log" | sort -u > "$logs/cook-problems.txt" || true
   [ -s "$logs/cook-problems.txt" ] && { echo "[package] cook warnings ($(wc -l < "$logs/cook-problems.txt" | tr -d ' ')), first 10:"; head -10 "$logs/cook-problems.txt"; }

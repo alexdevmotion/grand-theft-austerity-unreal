@@ -209,10 +209,6 @@
 			"Enabled": true
 		},
 		{
-			"Name": "XInputDevice",
-			"Enabled": true
-		},
-		{
 			"Name": "ComputeFramework",
 			"Enabled": true
 		},
