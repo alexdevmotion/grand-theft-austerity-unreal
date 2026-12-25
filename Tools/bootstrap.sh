@@ -40,10 +40,7 @@ if [ "$free" -ge 40 ]; then ok "$free GB free"; else missing "40 GB of free disk
 
 step() { echo; echo "$(date +%H:%M:%S) $*"; }
 step "Large files"
-git lfs install --local > /dev/null
-git lfs pull
-pointers=$(git lfs ls-files | awk '$2 == "-"' | wc -l | tr -d ' ')
-[ "$pointers" = 0 ] || { echo "$pointers files are still LFS pointers"; exit 1; }
+Tools/get-art.sh
 
 step "Gameplay rules (Blood)"
 Tools/build-sim.sh --fetch

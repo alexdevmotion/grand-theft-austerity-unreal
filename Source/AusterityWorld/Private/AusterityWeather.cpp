@@ -260,10 +260,10 @@ void AAusterityWeather::Apply()
 	Moon->SetVisibility(Dark > .05f);
 	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * DuskCalm.GetValueOnGameThread();
 	Air->SetOtherAbsorptionScale(.001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk));
-	Air->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm));
+	Air->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(.96f, 1, .7f), Calm));
 	Ambient->SetIntensity(FMath::Lerp(SkyFill.GetValueOnGameThread(), .8f, NightNow));
 	// Blue skylight on grey concrete reads violet next to all the red. Take the edge off it.
-	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm));
+	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.95f, 1, .76f), Calm));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
 	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
