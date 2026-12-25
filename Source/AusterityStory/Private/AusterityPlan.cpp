@@ -172,7 +172,10 @@ bool UAusterityPlan::QuickStart(FName Id)
 	Hero.Yaw = At->Office.Yaw;
 	Kerb.Yaw = Heading;
 	if (!At->bCar) Kerb = { At->Office.At + AusterityAxes::FromRef(5.7, 0, 6), 180 };
-	Life()->Visit(Hero, Kerb, Suggested(Id), At->bCar, [this, Id](AActor* Vehicle) {
+	// Another car may have been picked in the garage.
+	const FURL& Url = GetWorld()->URL;
+	const TCHAR* Picked = Id == FName(Url.GetOption(TEXT("Outing="), TEXT(""))) ? Url.GetOption(TEXT("Style="), nullptr) : nullptr;
+	Life()->Visit(Hero, Kerb, Picked && At->bCar ? FMath::Clamp(FCString::Atoi(Picked), 0, 31) : Suggested(Id), At->bCar, [this, Id](AActor* Vehicle) {
 		Lent = Vehicle;
 		Track(Id);
 	});
