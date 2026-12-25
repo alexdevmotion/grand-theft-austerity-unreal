@@ -44,7 +44,7 @@ extern "C" {
 /* Bumped only when an existing struct changes. Every struct's `version` must equal it. */
 #define AUS_ABI_VERSION 1u
 /* Bumped when functions, structs or constants are added. */
-#define AUS_ABI_MINOR 1u
+#define AUS_ABI_MINOR 2u
 /* The call did its work. */
 #define AUS_OK 1
 /* Blood trapped (overflow, bounds, NULL or overlapping pointers). Nothing was written. */
@@ -632,6 +632,35 @@ AUS_CHECK(sizeof(AusEvents) == 784, "AusEvents layout");
 #define AUS_EV_PART 85u
 /* Eight parts done. a: lei for AUS_POCKET_WORK, b: 1 for a perfect shift. */
 #define AUS_EV_SHIFT 86u
+/* A letter at the typewriter. a: AUS_KEY_*, b: line from 0. */
+#define AUS_EV_KEY 90u
+/* A switchboard tile was turned. a: sockets lit now, b: how many were before. */
+#define AUS_EV_TILE 91u
+/* A street job starts its clock. a: AUS_JOB_*. value: seconds it may take. */
+#define AUS_EV_RUN 92u
+/* A checkpoint, a copy delivered or a stop served. a: from 0, b: 1 if it was the last. value:
+ * seconds so far. The rally compares it with aus_job_split. */
+#define AUS_EV_RUN_GATE 93u
+/* The run is over without pay. a: AUS_LOST_*. */
+#define AUS_EV_RUN_LOST 94u
+/* A job is finished. a: AUS_JOB_*. value: the score for aus_jobs_file. */
+#define AUS_EV_JOB 95u
+/* The job went into the plan: save it. a: lei for AUS_POCKET_PAY, b: 1 a new best, 2 also the
+ * last of the five. value: the score as recorded. */
+#define AUS_EV_JOB_FILED 96u
+/* Something for the archive was found the first time. a: AUS_FOUND_*, b: tapes so far. value:
+ * 1 when it opened Radio 89,9. */
+#define AUS_EV_FOUND 97u
+/* The petrol run moved on. a: AUS_SUNDAY_*. value depends on it. */
+#define AUS_EV_SUNDAY 100u
+/* A night event moved on. a: AUS_NIGHT_* step, b: AUS_EVENT_*. value: seconds so far. */
+#define AUS_EV_NIGHT 101u
+/* The mountain rally moved on. a: AUS_PASS_*, b and value depend on it. */
+#define AUS_EV_PASS 102u
+/* A note on the tambal. a: AUS_NOTE_*, b: lane. value: seconds off, early below 0. */
+#define AUS_EV_NOTE 103u
+/* The tune is over. a: lei for AUS_POCKET_PAY, b: percent. */
+#define AUS_EV_CONCERT 104u
 
 /* ---- Story ---- */
 
@@ -1606,6 +1635,446 @@ typedef struct AusShiftView {
 } AusShiftView;
 AUS_CHECK(sizeof(AusShiftView) == 96, "AusShiftView layout");
 
+/* ---- Planul cincinal ---- */
+
+#define AUS_JOB_PRESS 0u
+#define AUS_JOB_POWER 1u
+#define AUS_JOB_VIDEO 2u
+#define AUS_JOB_TAXI 3u
+#define AUS_JOB_RALLY 4u
+#define AUS_JOB_COUNT 5u
+#define AUS_KEY_RIGHT 0u
+#define AUS_KEY_WRONG 1u
+/* The word is complete. */
+#define AUS_KEY_LINE 2u
+/* Out of time: the word starts again. */
+#define AUS_KEY_CENSORED 3u
+/* Left the car, or a chase or mission began. */
+#define AUS_LOST_CANCELLED 1u
+#define AUS_LOST_TIME 2u
+#define AUS_LOST_TAPE 3u
+/* Arg of aus_jobs_find: a tape 0 to 7, or one of these. */
+#define AUS_FOUND_ORANGES 8u
+#define AUS_FOUND_SPEED 9u
+#define AUS_FOUND_PROTOCOL 10u
+#define AUS_FOUND_ANNEX 11u
+#define AUS_TAPE_COUNT 8u
+/* A gate counts within this distance, m. The taxi bay is 9 m. */
+#define AUS_GATE_RADIUS 12.0
+#define AUS_TAXI_RADIUS 9.0
+/* Passengers get in and out below this speed, m/s. */
+#define AUS_TAXI_SPEED 1.8
+
+/* Three censored words on the front page: PAINE, CURENT and LIBERTATE without the accents.
+ * The clock of a word starts with its first right letter. */
+typedef struct AusPressState {
+    uint32_t size;
+    uint32_t version;
+    /* Word from 0, 3 when done, and letters right so far. */
+    uint32_t row;
+    uint32_t letters;
+    uint32_t strikes;
+    uint32_t reserved_flags;
+    /* Seconds for this word, and seconds left, 0 while it waits. */
+    double limit;
+    double left;
+    double elapsed;
+    double reserved[3];
+} AusPressState;
+AUS_CHECK(sizeof(AusPressState) == 72, "AusPressState layout");
+
+/* Twelve tiles in rows of four. Current comes in on the left of tile 4 and must leave on the
+ * right of tiles 3, 7 and 11. */
+typedef struct AusBoardState {
+    uint32_t size;
+    uint32_t version;
+    /* Open sides of each tile: 1 up, 2 right, 4 down, 8 left. */
+    uint32_t tiles[12];
+    uint32_t selected;
+    uint32_t turns;
+    /* Bit per tile with current, and per socket: lift, kitchen, television. */
+    uint32_t live;
+    uint32_t sockets;
+    uint32_t done;
+    uint32_t reserved_flags;
+    double reserved[2];
+} AusBoardState;
+AUS_CHECK(sizeof(AusBoardState) == 96, "AusBoardState layout");
+
+typedef struct AusRunInput {
+    uint32_t size;
+    uint32_t version;
+    /* In the driver's seat, and no chase, mission or event began. */
+    uint32_t ready;
+    /* The driver presses the throttle or the brake, or the car does 2 m/s: this starts the clock. */
+    uint32_t moving;
+    /* Taxi, for one step: everyone for this stop is out or in and the door is shut. At each stop
+     * the last passenger leaves first, then the next one gets in. Ask with the horn. */
+    uint32_t served;
+    int32_t stars;
+    /* Car to the current gate, m. */
+    double goal;
+    double reserved[3];
+} AusRunInput;
+AUS_CHECK(sizeof(AusRunInput) == 56, "AusRunInput layout");
+
+/* The video, taxi and rally jobs. */
+typedef struct AusRunState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_JOB_*. */
+    uint32_t job;
+    /* Gate or stop ahead. Video: 3 means lose the Militia. */
+    uint32_t index;
+    uint32_t started;
+    /* 0 going on, 1 finished, else 1 + AUS_LOST_*. */
+    uint32_t result;
+    double time;
+    double limit;
+    /* Taxi: lei off the tip for damage. Tip as it stands. */
+    double penalty;
+    double tips;
+    /* Video: percent of the tape that is still good. */
+    double tape;
+    /* Seconds at each gate passed. */
+    double splits[5];
+    double reserved[4];
+} AusRunState;
+AUS_CHECK(sizeof(AusRunState) == 136, "AusRunState layout");
+
+/* The plan's file: survives a new campaign. */
+typedef struct AusJobsState {
+    uint32_t size;
+    uint32_t version;
+    /* Bit per AUS_JOB_* done, and per AUS_FOUND_* found. */
+    uint32_t done;
+    uint32_t found;
+    /* Seconds, turns of the switchboard, or lei for the taxi. 0 before the first. */
+    double best[5];
+    double reserved[3];
+} AusJobsState;
+AUS_CHECK(sizeof(AusJobsState) == 80, "AusJobsState layout");
+
+/* Where the state's car is in the rally. Unreal axes, m and radians. */
+typedef struct AusPace {
+    uint32_t size;
+    uint32_t version;
+    double x;
+    double y;
+    double yaw;
+    double reserved;
+} AusPace;
+AUS_CHECK(sizeof(AusPace) == 40, "AusPace layout");
+
+/* ---- Duminica pe sosea ---- */
+
+#define AUS_SUNDAY_NONE 0u
+/* Phases of AusSundayState. */
+#define AUS_SUNDAY_QUEUE 1u
+#define AUS_SUNDAY_PUMP 2u
+#define AUS_SUNDAY_DRIVE 3u
+/* Further steps in AUS_EV_SUNDAY. The plate is for the other Sunday. value: 1 if it is odd. */
+#define AUS_SUNDAY_WRONG_DAY 4u
+/* Ilie's turn at the pump. value: litres the trip needs. */
+#define AUS_SUNDAY_TURN 5u
+#define AUS_SUNDAY_FLOW 6u
+/* At least five litres. value: litres so far. */
+#define AUS_SUNDAY_MINIMUM 7u
+/* Off he goes. value: litres in the tank. */
+#define AUS_SUNDAY_LEAVE 8u
+/* 1.5 L left. */
+#define AUS_SUNDAY_LOW 9u
+/* No charge for these three: left the car or it broke down, stars, no fuel left. */
+#define AUS_SUNDAY_CANCELLED 10u
+#define AUS_SUNDAY_INTERRUPTED 11u
+#define AUS_SUNDAY_EMPTY 12u
+/* Pass value to AUS_POCKET_SUNDAY. */
+#define AUS_SUNDAY_DELIVERED 13u
+/* Satul Nou, for even plates. */
+#define AUS_ROUTE_VILLAGE 0u
+/* Casa Scinteii, for odd plates. */
+#define AUS_ROUTE_PRESS 1u
+/* How close to the parcel's address, m, and how slow, m/s. */
+#define AUS_SUNDAY_RADIUS 13.0
+#define AUS_SUNDAY_SPEED 2.0
+
+typedef struct AusSundayInput {
+    uint32_t size;
+    uint32_t version;
+    /* In the car that joined the queue, and it still runs. */
+    uint32_t driving;
+    /* The Dacia from Dad's savings book. */
+    uint32_t family;
+    int32_t stars;
+    uint32_t reserved_flags;
+    /* Since the last step, m. */
+    double moved;
+    double speed;
+    /* Sideways angle of the car, radians. */
+    double slip;
+    /* Engine load, 0 to 1. */
+    double load;
+    /* 0 to 100. */
+    double car_health;
+    /* To the address, m. */
+    double goal;
+    double reserved[2];
+} AusSundayInput;
+AUS_CHECK(sizeof(AusSundayInput) == 88, "AusSundayInput layout");
+
+/* The queue at PECO, the pump and the delivery. */
+typedef struct AusSundayState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_SUNDAY_NONE, _QUEUE, _PUMP or _DRIVE. */
+    uint32_t phase;
+    /* AUS_ROUTE_*. */
+    uint32_t route;
+    uint32_t flowing;
+    /* No visible damage since the start, for the bonus. */
+    uint32_t clean;
+    /* Cars ahead of Ilie. */
+    uint32_t ahead;
+    uint32_t low;
+    /* Seconds since he joined. */
+    double age;
+    double litres;
+    double remaining;
+    double metres;
+    double car_health;
+    double reserved[3];
+} AusSundayState;
+AUS_CHECK(sizeof(AusSundayState) == 96, "AusSundayState layout");
+
+typedef struct AusSundayBill {
+    uint32_t size;
+    uint32_t version;
+    /* Lei: fee, fuel at 9 a litre, no scratches, Dad's Dacia, and what is left. */
+    int32_t fee;
+    int32_t fuel;
+    int32_t clean;
+    int32_t family;
+    int32_t net;
+    /* Litres the trip needs without hurry. */
+    int32_t budget;
+} AusSundayBill;
+AUS_CHECK(sizeof(AusSundayBill) == 32, "AusSundayBill layout");
+
+/* ---- Night events ---- */
+
+/* Take the Ministry van and lose the patrols. */
+#define AUS_EVENT_MOTORCADE 0u
+/* Fifteen floating speakers in three banks. */
+#define AUS_EVENT_SOUND_CHECK 1u
+/* One lap of the ring road through 32 gates. */
+#define AUS_EVENT_CIRCUIT 2u
+/* Steps in AUS_EV_NIGHT. The clock starts. */
+#define AUS_NIGHT_START 0u
+/* In the van: AUS_EV_STARS follows with 4. */
+#define AUS_NIGHT_SEATED 1u
+/* A gate passed or a bank cleared. */
+#define AUS_NIGHT_GATE 2u
+/* value: seconds. Pay aus_night_prize. */
+#define AUS_NIGHT_WON 3u
+#define AUS_NIGHT_LOST 4u
+/* Walked or drove away before it counted. */
+#define AUS_NIGHT_LEFT 5u
+#define AUS_CIRCUIT_GATES 32u
+/* Metres from a gate, and from the steelworks to get clear. */
+#define AUS_CIRCUIT_RADIUS 11.5
+#define AUS_MOTORCADE_CLEAR 650.0
+
+typedef struct AusNightInput {
+    uint32_t size;
+    uint32_t version;
+    uint32_t driving;
+    /* Motorcade: the car he drives is the van, and the van still runs. */
+    uint32_t in_van;
+    uint32_t van_runs;
+    /* Between street and seat, fallen or knocked down. */
+    uint32_t busy;
+    int32_t stars;
+    /* Sound check: speakers lit in this step. */
+    uint32_t hits;
+    double speed;
+    /* To the van, the stand or the next gate, m. */
+    double goal;
+    /* From the steelworks, m. */
+    double away;
+    double reserved[3];
+} AusNightInput;
+AUS_CHECK(sizeof(AusNightInput) == 80, "AusNightInput layout");
+
+typedef struct AusNightState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_EVENT_*. */
+    uint32_t event;
+    /* 0 going on, else AUS_NIGHT_WON, _LOST or _LEFT. */
+    uint32_t result;
+    /* Motorcade: in the van. Circuit: under way. */
+    uint32_t started;
+    /* Gate ahead or bank on show, from 0. */
+    uint32_t stage;
+    /* Speakers lit in this bank, of 3, 5 and 7, and in all. */
+    uint32_t lit;
+    uint32_t count;
+    double time;
+    /* Seconds before the next bank rises. */
+    double wait;
+    double reserved[4];
+} AusNightState;
+AUS_CHECK(sizeof(AusNightState) == 80, "AusNightState layout");
+
+/* A speaker of the sound check, from the stand, m. It lights when a shot passes within
+ * 1.18 m of its middle, 1.35 m for the scatter emitter. Arc jumps to the nearest dark one in
+ * the clear within 5.7 m, twice. */
+typedef struct AusLamp {
+    uint32_t size;
+    uint32_t version;
+    double right;
+    double up;
+    double ahead;
+} AusLamp;
+AUS_CHECK(sizeof(AusLamp) == 32, "AusLamp layout");
+
+/* ---- The mountain rally ---- */
+
+#define AUS_COURSE_DAM 0u
+#define AUS_COURSE_TUNNEL 1u
+#define AUS_COURSE_HAIRPINS 2u
+#define AUS_COURSE_FULL 3u
+#define AUS_COURSE_COUNT 4u
+#define AUS_MAX_SECTORS 24u
+/* Steps in AUS_EV_PASS. The flag drops. */
+#define AUS_PASS_GO 0u
+/* b: sector from 0. value: hundredths of a second against the best, 0 without one. */
+#define AUS_PASS_SPLIT 1u
+/* b: AUS_MEDAL_*. value: lei for AUS_POCKET_PAY. */
+#define AUS_PASS_FINISH 2u
+/* Off the road or 29 m behind his best: turn round. */
+#define AUS_PASS_WRONG 3u
+#define AUS_MEDAL_BRONZE 1u
+#define AUS_MEDAL_SILVER 2u
+#define AUS_MEDAL_GOLD 3u
+#define AUS_TURN_LEFT (-1)
+#define AUS_TURN_STRAIGHT 0
+#define AUS_TURN_RIGHT 1
+#define AUS_BEND_EASY 0u
+#define AUS_BEND_MEDIUM 1u
+#define AUS_BEND_TIGHT 2u
+#define AUS_BEND_HAIRPIN 3u
+/* The dam, the tunnel, a village or the finish. */
+#define AUS_BEND_LANDMARK 4u
+
+/* One course of the A.C.R. on the Transfagarasan. `s` is metres along the road centreline from
+ * the start of the pass. */
+typedef struct AusPassState {
+    uint32_t size;
+    uint32_t version;
+    /* AUS_COURSE_*. */
+    uint32_t course;
+    uint32_t sectors;
+    /* Sectors done. */
+    uint32_t done;
+    /* On the road and in order. */
+    uint32_t valid;
+    uint32_t wrong;
+    /* AUS_MEDAL_* once finished. */
+    uint32_t medal;
+    double start;
+    double end;
+    /* Next time control, m. */
+    double next;
+    double s;
+    /* Furthest point reached in order. */
+    double high;
+    double countdown;
+    double seconds;
+    double penalty;
+    /* Seconds off the road. */
+    double away;
+    /* Hundredths at each time control, and those of the best run. Write `best` after
+     * aus_pass_begin. Copy `tape` over the record if aus_pass_better says so. */
+    uint32_t tape[24];
+    uint32_t best[24];
+    double reserved[4];
+} AusPassState;
+AUS_CHECK(sizeof(AusPassState) == 328, "AusPassState layout");
+
+/* What the co-driver says. Say `voice` once for each `number`. */
+typedef struct AusPaceNote {
+    uint32_t size;
+    uint32_t version;
+    /* 0 when there is nothing to say. */
+    uint32_t present;
+    /* Number of the note on the road, 34 for the finish. */
+    uint32_t number;
+    /* Line to say, 0 to 25, in the order of `paceLines` in the original's src/carpati/notes.ts:
+     * passLeftShort, passRightShort, passLeftLong, passRising, passRightCloses, passDam,
+     * passRightOpen, passLeftTight, passRightLong, passRightTight, passLeftCloses, passLongOpen,
+     * passLeftOpen, passTunnel, passPortal, passSummit, passDownhill, passBrakeLeft,
+     * passBrakeRight, passKeepLeft, passKeepRight, passLeftEasy, passRightEasy, passLower,
+     * passVillage, passFinish. */
+    uint32_t voice;
+    /* AUS_TURN_*. */
+    int32_t turn;
+    /* AUS_BEND_*. */
+    uint32_t bend;
+    uint32_t reserved_flags;
+    double at;
+    double distance;
+} AusPaceNote;
+AUS_CHECK(sizeof(AusPaceNote) == 48, "AusPaceNote layout");
+
+/* ---- Hora tramvaielor ---- */
+
+#define AUS_NOTE_PERFECT 0u
+#define AUS_NOTE_GOOD 1u
+/* Nobody played it. */
+#define AUS_NOTE_MISS 2u
+/* The wrong key, or no note near. */
+#define AUS_NOTE_WRONG 3u
+/* Seconds either side of a note that count, and that are perfect. */
+#define AUS_NOTE_WINDOW 0.22
+#define AUS_NOTE_PERFECT_WINDOW 0.098
+/* Whole tune with the count-in and the last chord, s. Two beats a bar, 120 a minute. */
+#define AUS_CONCERT_SECONDS 44.0
+
+typedef struct AusConcertState {
+    uint32_t size;
+    uint32_t version;
+    /* Next note. */
+    uint32_t index;
+    uint32_t total;
+    uint32_t hits;
+    uint32_t perfect;
+    uint32_t slips;
+    uint32_t streak;
+    uint32_t best_streak;
+    uint32_t finished;
+    /* Hits less half of the slips, of all notes, 0 to 100. */
+    uint32_t percent;
+    /* Lei: 135 for 100, 100 from 85, 60 from 65, 30 from 45. */
+    int32_t prize;
+    double time;
+    double reserved[3];
+} AusConcertState;
+AUS_CHECK(sizeof(AusConcertState) == 80, "AusConcertState layout");
+
+typedef struct AusNote {
+    uint32_t size;
+    uint32_t version;
+    /* 0 A, 1 S, 2 D, 3 Space. */
+    uint32_t lane;
+    /* MIDI pitches. */
+    uint32_t pitch;
+    uint32_t bass;
+    uint32_t reserved_flags;
+    double time;
+} AusNote;
+AUS_CHECK(sizeof(AusNote) == 32, "AusNote layout");
+
 /* ---- Library ---- */
 
 /* AUS_ABI_VERSION of the linked library. Compare it with the header once at startup. */
@@ -1759,6 +2228,90 @@ int32_t aus_shift_decide(AusShiftState *state, uint32_t verdict, AusEvents *even
 /* Only while the panel is open and the game runs: a pause costs no part. */
 int32_t aus_shift_step(AusShiftState *state, AusEvents *events, double dt);
 int32_t aus_shift_view(const AusShiftState *state, AusShiftView *view);
+
+/* ---- Planul cincinal ---- */
+
+int32_t aus_press_init(AusPressState *state);
+/* A letter key, as ASCII from 65 for A. Anything else is ignored. */
+int32_t aus_press_type(AusPressState *state, uint32_t letter, AusEvents *events);
+int32_t aus_press_step(AusPressState *state, AusEvents *events, double dt);
+/* `replay` is 1 when the job is done already: a harder board. */
+int32_t aus_board_init(uint32_t replay, AusBoardState *state);
+/* Turn a tile a quarter clockwise. -1 turns the selected one. */
+int32_t aus_board_turn(AusBoardState *state, int32_t tile, AusEvents *events);
+/* Move the selection by columns and rows. It wraps. */
+int32_t aus_board_move(AusBoardState *state, int32_t columns, int32_t rows);
+/* The video, taxi or rally job. The clock waits for the first press of a pedal. */
+int32_t aus_run_begin(uint32_t job, AusRunState *state);
+int32_t aus_run_input_init(AusRunInput *input);
+int32_t aus_run_step(AusRunState *state, const AusRunInput *input, AusEvents *events, double dt);
+/* The car lost this much of its 100 points. */
+int32_t aus_run_damage(AusRunState *state, double loss);
+/* Seconds of the state's car at rally gate 0 to 4, or -1. */
+double aus_job_split(uint32_t gate);
+/* The state's car at this moment of the rally, until 58.8 s. It is a ghost: no collision. */
+int32_t aus_job_pace(double time, AusPace *pace);
+int32_t aus_jobs_init(AusJobsState *state);
+/* Answer to AUS_EV_JOB: pay and record. */
+int32_t aus_jobs_file(AusJobsState *state, uint32_t job, double score, AusEvents *events);
+/* A lost tape, 0 to 7, or a secret, AUS_FOUND_*. */
+int32_t aus_jobs_find(AusJobsState *state, uint32_t what, AusEvents *events);
+/* Call on a loaded file. */
+int32_t aus_jobs_restore(AusJobsState *state);
+
+/* ---- Duminica pe sosea ---- */
+
+/* Join the queue. `odd` is 1 for an odd last digit on the plate. The wrong Sunday gives
+ * AUS_SUNDAY_WRONG_DAY and an idle state. */
+int32_t aus_sunday_begin(uint32_t route, uint32_t odd, double car_health, AusSundayState *state, AusEvents *events);
+int32_t aus_sunday_input_init(AusSundayInput *input);
+/* E: next place in the line, start or stop the pump, hand over the parcel. */
+int32_t aus_sunday_act(AusSundayState *state, const AusSundayInput *input, AusEvents *events);
+int32_t aus_sunday_step(AusSundayState *state, const AusSundayInput *input, AusEvents *events, double dt);
+int32_t aus_sunday_bill(const AusSundayState *state, uint32_t family, AusSundayBill *bill);
+/* Where the cars in the line stand after `age` seconds, m past the end of the line. `place`:
+ * 0 to 2 the cars ahead, which drive off after the pump at 18, and 3 for Ilie. */
+double aus_sunday_lane(uint32_t place, double age);
+/* Call on a loaded trip. An impossible one becomes idle, without a charge. */
+int32_t aus_sunday_restore(AusSundayState *state);
+/* Lei for a day with one of the old cars, by style: Dacia 1100, Estafette, Aro 10, Maluch and
+ * the Papuc at PECO. -1 for a car that is not for hire. */
+int32_t aus_hire_price(int32_t style, int32_t savings);
+
+/* ---- Night events ---- */
+
+/* AUS_EVENT_*. The ring has its own rules: aus_bout_begin. */
+int32_t aus_night_begin(uint32_t event, AusNightState *state);
+int32_t aus_night_input_init(AusNightInput *input);
+int32_t aus_night_step(AusNightState *state, const AusNightInput *input, AusEvents *events, double dt);
+/* Lei for winning, each time. */
+int32_t aus_night_prize(uint32_t event);
+/* Speaker `index` of bank `stage` at AusNightState.time. */
+int32_t aus_night_lamp(uint32_t stage, uint32_t index, double time, AusLamp *lamp);
+
+/* ---- The mountain rally ---- */
+
+/* The car stands at `start`, 3.18 m right of the centreline, for the 3.25 s countdown. */
+int32_t aus_pass_begin(uint32_t course, AusPassState *state);
+/* `s` and `off`: the nearest point on the centreline, metres along it and away from it. Hold
+ * the car while countdown is above 0. */
+int32_t aus_pass_step(AusPassState *state, double s, double off, AusEvents *events, double dt);
+/* Back on the road for five seconds: put the car at the new `s`, 3.18 m right of the centreline. */
+int32_t aus_pass_reset(AusPassState *state);
+/* 1 if a finished run beats `best`: keep its `tape`. */
+int32_t aus_pass_better(const AusPassState *state);
+int32_t aus_pass_note(const AusPassState *state, double speed, AusPaceNote *note);
+
+/* ---- Hora tramvaielor ---- */
+
+int32_t aus_concert_init(AusConcertState *state);
+/* Note `index` of the tune, for the strip on screen. */
+int32_t aus_concert_note(uint32_t index, AusNote *note);
+/* A key goes down. Read `time` from the music that is playing at that moment, so a slow frame
+ * cannot make a good note late. */
+int32_t aus_concert_tap(AusConcertState *state, uint32_t lane, double time, AusEvents *events);
+/* Every frame, with the time of the music. It never runs backwards. */
+int32_t aus_concert_step(AusConcertState *state, double time, AusEvents *events);
 
 /* ---- Blood runtime ---- */
 

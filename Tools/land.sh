@@ -1,7 +1,10 @@
 #!/bin/sh
-# Rebase, build, smoke-test and fast-forward main. One landing at a time.
+# Check a branch and queue it for the next train. The lead merges every queued branch, builds once and moves main.
+#   Tools/land.sh "Subject"            commit if needed, check, queue
+#   Tools/land.sh --direct "Subject"   rebase, build, smoke-test and move main yourself, one landing at a time
 set -eu
 cd "$(dirname "$0")/.."
+direct=; if [ "${1:-}" = --direct ]; then direct=1; shift; fi
 subject=${1:-}
 lock="$HOME/.cache/austerity-locks/land"; mkdir -p "$(dirname "$lock")"
 branch=$(git rev-parse --abbrev-ref HEAD)
@@ -14,6 +17,17 @@ if [ -n "$(git status --porcelain)" ]; then
   fi
   git add -A
   git commit -q -m "$subject" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
+fi
+if git diff main... -- . ':!Tools/land.sh' | grep -qE '^\+.*(SecurityToken|BEGIN [A-Z ]*PRIVATE KEY|gh[opsu]_[A-Za-z0-9]{20}|/Users/[a-z])'; then
+  echo "This branch adds a token, a key or an absolute home path:"
+  git diff main... -- . ':!Tools/land.sh' | grep -nE '^\+.*(SecurityToken|BEGIN [A-Z ]*PRIVATE KEY|gh[opsu]_[A-Za-z0-9]{20}|/Users/[a-z])' | cut -c1-160 | head
+  exit 1
+fi
+if [ -z "$direct" ]; then
+  git merge-base --is-ancestor main HEAD || git merge -q --no-edit main || { git merge --abort; echo "Conflict with main: run 'git merge main', resolve, then queue again"; exit 1; }
+  git update-ref "refs/queue/$branch" HEAD
+  echo "Queued $(git rev-parse --short HEAD) from $branch for the next train. Keep working, nothing to wait for."
+  exit 0
 fi
 until mkdir "$lock" 2>/dev/null; do
   owner=$(cat "$lock/pid" 2>/dev/null || true)
