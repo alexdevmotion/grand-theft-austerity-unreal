@@ -6,6 +6,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -17,6 +18,8 @@ namespace
 	}
 	/** A little less than the player's own 32, or somebody who leans on a wall has no way out. */
 	constexpr double Body = 31;
+	/** The highest step on the way to a door, centimetres. */
+	constexpr double Climb = 45;
 	/** Less than this in so many seconds is no headway, centimetres. */
 	constexpr double Headway = 40, Patience = 1.5;
 	/** After so long on foot there is time for one more way at most. */
@@ -38,7 +41,7 @@ FAusterityTransfer::FAusterityTransfer(AAusterityCar& InCar, AActor* InPerson, b
 {
 	const UAusterityState* State = UAusterityState::Get(&Car);
 	const APawn* Walker = Cast<APawn>(InPerson);
-	bOwn = bEntering && !bOccupied && State && State->StoryVehicle.Get() == &Car && Walker && Walker->IsPlayerControlled();
+	bOwn = bEntering && !bOccupied && State && State->StoryVehicle.Get() == &Car && Walker && Cast<APlayerController>(Walker->GetController());
 }
 
 FTransform FAusterityTransfer::World(double X, double Y, double Z, double Yaw) const
@@ -94,11 +97,14 @@ bool FAusterityTransfer::DoorClear(int32 At, bool bCountPeople, double Slack) co
 bool FAusterityTransfer::PathFree(const FVector& From, const FVector& To) const
 {
 	const FTransform Pose = Car.GetActorTransform();
-	const auto Foot = [&](const FVector& Local) { return Pose.TransformPositionNoScale(FVector(Local.X, Local.Y, GroundUnder(Local) + 98)); };
+	const double Low = GroundUnder(From), High = GroundUnder(To);
+	// The top of a concrete barrier is no ground to walk on.
+	if (High - Low > Climb) return false;
+	const auto Foot = [&](const FVector& Local, double Ground) { return Pose.TransformPositionNoScale(FVector(Local.X, Local.Y, Ground + 98)); };
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(AusterityDoorPath), false, Person.Get());
 	Query.AddIgnoredActor(Driver.Get());
 	TArray<FHitResult> Hits;
-	Car.GetWorld()->SweepMultiByObjectType(Hits, Foot(From), Foot(To), FQuat::Identity, Solid, FCollisionShape::MakeCapsule(Body, 62), Query);
+	Car.GetWorld()->SweepMultiByObjectType(Hits, Foot(From, Low), Foot(To, High), FQuat::Identity, Solid, FCollisionShape::MakeCapsule(Body, 62), Query);
 	return !Hits.ContainsByPredicate([](const FHitResult& Hit) { return Blocks(Hit.GetComponent()); });
 }
 
