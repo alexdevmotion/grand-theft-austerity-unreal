@@ -26,11 +26,12 @@ Traces and pictures go to `Saved/Streets`.
 | Power cuts: dead signals, junctions taken in turn | `docs/city.md` | playable | `-StreetsBlackout`, `Tests/streets/incidents.cpp` |
 | Heat from witnessed acts, stars, search, blue stars | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. In the game: `chase-7-3.csv`, escaped through the search |
 | Officers on the beat and patrol cars in traffic | `docs/militia.md` | playable | `Tests/streets/beat.cpp`: 9 places, someone on the beat 99% of the time, all join a chase |
-| Formation of five, ramming, boxing in, arrest | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. In the game at five stars: ARO caught after 36 s, 930 after 79 s, a Tico that stops after 29 s (`chase-*.csv`) |
-| Escapes | `docs/militia.md` | verified | In the game at five stars: Tico 86 s and 1.1 km, DAC 108 s. On the Romania map at three stars: Tico 27 s |
-| Roadblocks with a gap, called on the radio | `docs/militia.md` | playable | `run.sh sweep`: set up in every four- and five-star chase. In the game one was set up and passed |
-| Shots with a warning | `src/combat/patrol-fire.ts` | playable | `Tests/streets/pursuit.cpp`, `chase-7-5.csv` |
-| Helicopter with a searchlight from four stars | `docs/militia.md` | playable | `Tools/blender/streets/coaches.py`, `Private/Helicopter.cpp` |
-| Taking an occupied car, a patrol car or the van | `docs/militia.md` | partial | `-StreetsTake=car,patrol,van`: the occupied car works, the other two are written and not proven |
+| Formation of five, ramming, boxing in, arrest | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. On the Romania map at five stars: ARO caught after 29 s, DAC after 29 s, 930 after 44 s, a Tico that stops after 32 s (`chase-*.csv`) |
+| Five cars waiting on the grid for the garage's hardest mode | `src/garage.ts` | playable | `Tests/streets/pursuit.cpp`: they stand for 25 s and go when the player does |
+| Escapes | `docs/militia.md` | verified | On the Romania map: Tico at three stars 31 s and 0.4 km, at five stars 61 s and 0.8 km with 26 units after it |
+| Roadblocks with a gap, called on the radio | `docs/militia.md` | playable | `run.sh sweep`: set up in every four- and five-star chase. On the Romania map in the chases with the Tico, the ARO and the 930 (`roadblock.png`) |
+| Shots with a warning | `src/combat/patrol-fire.ts` | playable | `Tests/streets/pursuit.cpp`. On the Romania map 6 to 9 in a five-star chase |
+| Helicopter with a searchlight from four stars | `docs/militia.md` | playable | `Tools/blender/streets/coaches.py`, `Private/Helicopter.cpp`, `helicopter.png` |
+| Taking an occupied car, a patrol car or the van | `docs/militia.md` | partial | `-StreetsTake=car,patrol,van`: an occupied car and a patrol car on the Romania map. The van's doorway was blocked; mended and not proven yet |
 | Detention, release and the point to try again from | `docs/militia.md`, `src/checkpoint.ts` | verified | `player.detained` is answered by the story with `pursuit.calm`: log of `-StreetsChase=15,5` |
-| 60 cars around AFI inside 2.5 ms | the brief | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.6 to 0.96 ms a frame, worst 4 ms after loading |
+| 60 cars around AFI inside 2.5 ms | the brief | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.7 to 1.25 ms a frame with a chase on, worst 6 ms after loading |
