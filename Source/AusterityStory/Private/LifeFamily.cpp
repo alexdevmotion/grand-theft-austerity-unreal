@@ -8,6 +8,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -145,6 +146,13 @@ bool FLifeFamily::Use()
 	FTransform Show = At(306.42, 1011.049, 0.754);
 	Show.AddToTranslation(FVector(0, 0, FMath::Max(4.0, Parked.GetLocation().Z)));
 	PlaceCar(Red, Show);
+	// As in the original, Dad sees the car as it left the factory. A state without damage is a car without a scratch.
+	Dents = MakeShared<FJsonObject>();
+	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(Red))
+	{
+		Body->SaveState(*Dents);
+		Body->LoadState(*MakeShared<FJsonObject>());
+	}
 	Father = StoryActors::SpawnPerson(World, TEXT("tata"), At(303.563, 1009.383, 0.844), TEXT("tata"), 43, TEXT("chat"));
 	Lens = World->SpawnActor<ACameraActor>();
 	if (UCameraComponent* Camera = Lens.IsValid() ? Lens->GetCameraComponent() : nullptr) Camera->SetConstraintAspectRatio(false);
@@ -195,6 +203,8 @@ void FLifeFamily::Finish()
 	UAusterityEvents::Send(&Life, TEXT("family"), TEXT("photograph"), 0);
 	if (Father.IsValid()) Father->Destroy();
 	PlaceCar(Car.Get(), Parked);
+	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(Car.Get()); Body && Dents.IsValid()) Body->LoadState(*Dents);
+	Dents.Reset();
 	UWorld* World = Life.GetWorld();
 	if (APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr)
 		if (APawn* Pawn = StoryWorld::Player(&Life)) Controller->SetViewTarget(Pawn);
