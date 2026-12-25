@@ -101,7 +101,7 @@ def campaign(block):
     p.keys('One').expect(4, 'the bill sends Ilie to the meter', objective='meter')
     p.at = (-287.6, 227.2); p.walk(site['meter'], 2.0).shot('03-meter').keys('E', hold=1.5)
     p.expect(6, 'the seal breaks and the meter comes loose', objective='load').shot('04-load')
-    p.at = (-287.4, 218); p.walk(p.car, 2.6).keys('E').expect(14, 'the meter is in the car', objective='escape')
+    p.at = (-287.4, 218); p.walk((p.car[0] + 2.3, p.car[1] + 0.8), 0.7).keys('E').expect(14, 'the meter is in the car', objective='escape')
     p.expect(12, 'Ilie is at the wheel', vehicle=True).do(wait=1.5).shot('05-wheel')
     p.drive([site['alex']], 50).expect(5, '180 m from the Ministry the escape is over', objective='alex').shot('06-victoriei')
     p.leave().walk(site['alex'], 1.8, run=True).shot('07-alex').keys('E').opens('meter_register', 'the register opens').do(wait=1).shot('08-register')
@@ -120,10 +120,16 @@ def campaign(block):
     # Nobody stands still at four stars. The signal holds within 55 m.
     for k in (3, 4, 5, 6, 7, 6, 5, 4, 3): p.walk((site['tower'][0] + 24 * math.cos(k * math.pi / 4), site['tower'][1] + 24 * math.sin(k * math.pi / 4)), 2.5, run=True)
     p.expect(60, 'twenty-five seconds on air', objective='gate').shot('18-gate')
-    # Off the southbound lanes, a quarter turn, and straight at the shutter.
+    # Off the southbound lanes, seventy degrees of turn at walking pace, then the last twelve metres straight at the shutter with full throttle.
+    # A quick turn slides past it on the wet road.
     p.enter()
-    turn = [(-293 - 12.6 * math.cos(a), 213.4 + 12.6 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
-    p.drive([(-305.6, 213)], 60, turn + [(-284, 226), (-279, 226)]) if not block else p.drive([(-294.4, 232)], 55)
+    if block: p.drive([(-294.4, 232)], 55)
+    else:
+        a = math.radians(70); arc = lambda t: (-305.6 + 12.6 * (1 - math.cos(t)), 210.3 + 12.6 * math.sin(t))
+        p.drive([(-305.6, 206)], 60)
+        p.do(drive={'path': [pt(q) for q in [(-305.6, 206), *(arc(a * i / 8) for i in range(9)), (-291, 224.4)]], 'speed': 19, 'patience': 30})
+        p.do(drive={'path': [pt(q) for q in [arc(a * 0.75), arc(a), (-286.6, 226), (-277.2, 229.4)]], 'speed': 60, 'patience': 20})
+        p.car = p.at = p.road = (-278, 226); p.facing = (1, 0)
     if block: p.leave().walk((-286.6, 226), 1.8).shot('19-seal').keys('E', hold=1.5)
     p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
     if not block: p.leave()

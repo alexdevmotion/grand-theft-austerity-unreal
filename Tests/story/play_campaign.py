@@ -43,8 +43,9 @@ def play(run, first, skipped, seed, calm):
     for i in range(first, len(steps)):
         if calm and steps[i].get('keys') == ['F']: add({'stars': 0}, i)
         if SEAT and steps[i].get('expect', {}).get('vehicle') is True: add({'take': 0}, i); add({'wait': 1}, i)
-        for s in (end_of(i) if i in skipped else [steps[i]]): add(s, i)
-        if 'drive' in steps[i]:
+        # Drives that follow each other are one drive at several speeds.
+        for s in (end_of(i) if i in skipped and 'drive' not in steps[i - 1] else [steps[i]]): add(s, i)
+        if 'drive' in steps[i] and 'drive' not in steps[i + 1]:
             # Going round in circles is not driving: every drive has its time, and has to end where it should.
             p = steps[i]['drive']['path']; list_[-1] = {**list_[-1], 'seconds': 60 + round(sum(math.dist(a, b) for a, b in zip(p, p[1:])) / 5)}
             add({'shot': f'arrive-{i}'}, i); add({'expect': {'near': {'x': p[-1][0], 'z': p[-1][1], 'radius': 15}}, 'within': 1, 'because': 'the car is where the drive ends'}, i)
@@ -65,7 +66,10 @@ def play(run, first, skipped, seed, calm):
         lines = [l for l in text.splitlines() if '[harness]' in l]
         for l in lines[seen:]:
             m = re.search(r'FAILED step (\d+): (.*)', l)
-            if m and failed is None: failed = (origin[min(int(m[1]), len(origin) - 1)], m[2]); late = time.time() + 6
+            at = origin[min(int(m[1]), len(origin) - 1)] if m else 0
+            # The walk to the driver's side is only a help. The next steps say whether he gets in.
+            if m and steps[min(at + 1, len(steps) - 1)].get('walk', {}).get('to') == 'car': say(f'  {run}: did not reach the driver\'s side, tries from there ({m[2]})'); m = None
+            if m and failed is None: failed = (at, m[2]); late = time.time() + 6
             m = re.search(r'ok: (.*)', l)
             if m and failed is None:
                 for i, _ in marks:
@@ -76,7 +80,7 @@ def play(run, first, skipped, seed, calm):
             game.terminate()
             try: game.wait(30)
             except subprocess.TimeoutExpired: game.kill(); game.wait()
-    text = open(log, errors='replace').read()
+    text = open(log, errors='replace').read() if os.path.exists(log) else ''
     if failed is None and '[harness] PASSED' not in text: failed = (None, 'the game ended before the script')
     return failed, passed, out
 
@@ -90,12 +94,14 @@ calm = '--calm' in sys.argv
 SEAT = '--seat' in sys.argv  # Only for a run that starts far from the car: he is put into the Dacia whenever he should get in.
 if len(rest) == 2: seed, first = rest[0], int(rest[1]) if rest[1].isdigit() else next(i for i, name in marks if name == rest[1]) + 1
 while run < 12:
+    if UNTIL and time.strftime('%H:%M') >= UNTIL: say(f'paused. Go on with {seed} {first}'); failed, step = (None, 'paused'), None; break
     say(f'run {run} from step {first}' + (f' ("{dict(marks).get(first - 1)}")' if first else ''))
     failed, passed, out = play(run, first, skipped, seed, calm)
     if failed is None: say('reached the end'); break
     step, why = failed
     say(f'  failed at step {step}: {why}' + (f' | {json.dumps(steps[step], ensure_ascii=False)[:160]}' if step is not None else ''))
-    where = [re.sub(r'.*Story: at ', '', l) for l in open(out + '/unreal.log', errors='replace') if 'Story: at ' in l]
+    log = out + '/unreal.log'
+    where = [re.sub(r'.*Story: at ', '', l) for l in open(log, errors='replace') if 'Story: at ' in l] if os.path.exists(log) else []
     if where: open(f'{OUT}/positions-{run}.txt', 'w').writelines(where[-44:])
     if why == 'paused':
         seed = f'{OUT}/seed-{run}'; shutil.copytree(out + '/ScriptProgress', seed); say(f'paused. Go on with {seed} {passed + 1}'); break
