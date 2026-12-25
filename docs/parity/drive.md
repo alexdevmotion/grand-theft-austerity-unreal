@@ -9,6 +9,8 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Keyboard: rise, hold, release and countersteer. Pad: curve, dead zone and rumble. Automatic or manual gearbox, four aids | `src/controls.ts`, `src/controller` | playable | `Tests/sim/vehicles.c`, the course on keys in [handling.md](../handling.md). Rumble has not been felt on a real pad |
 | Handling course: 17 sections, two cars, dry and wet, 30, 60 and 120 fps | new | verified | `Tools/ue test Austerity.Measure -Measure=<folder>`, numbers in [course.csv](../handling/course.csv), plots in [handling.md](../handling.md) |
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding`, `Tests/functional/garage-drives.json` |
+| No headway for a second and a half: round the other bumper or to the other door | new | verified | `Austerity.Drive.Barrier`: a barrier at the nose, the passenger's door blocked, a body that cannot move |
+| The player's own empty car seats him within three seconds of the first press, whatever is in the way | new | verified | `Austerity.Drive.Barrier`: walled in, unable to move, and pressing again and again |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
 | With somebody at the driver's door one gets out on the other side | new | verified | `Austerity.Drive.Interrupted`: an officer who waits there, and one who arrives while the door opens |
@@ -39,7 +41,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 
 The vehicle decides where the body is. The body decides how that looks.
 
-1. On `vehicle` (F) the pawn finds the nearest actor with `IAusterityVehicle` and calls `BeginBoarding(this)`. The car stops, picks a door and shows a notice if there is none.
+1. On `vehicle` (F) the pawn finds the nearest actor with `IAusterityVehicle` and calls `BeginBoarding(this)`. The car stops, picks a door and shows a notice if there is none. `State->StoryVehicle` is the player's own car: empty, it never refuses. Calling it again on the way changes nothing.
 2. Every frame `BoardingPose(this, Pose)` returns true while the move runs. In `Stopping` stand still. In `Walking` walk to `Goal` at `Pace` with normal movement. In `Entering`, `Leaving` and `Pulled` put the body at `Pose.Body` without collision and drive the animation with `Progress`, `Seat`, `Hand`, `Grip` and `Haul`.
 3. `IAusterityPassenger::BoardingEnded` says how it ended. On `Seated` the body attaches itself to the vehicle at `Where`, and the player's controller already possesses the car. F in the car starts `Leaving`: the controller goes back to the body as soon as the door opens.
 4. Pressing F again while stopping or walking calls `CancelBoarding`.
