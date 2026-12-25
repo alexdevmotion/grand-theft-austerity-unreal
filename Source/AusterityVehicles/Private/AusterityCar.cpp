@@ -8,6 +8,7 @@
 #include "AusterityEvents.h"
 #include "AusteritySettings.h"
 #include "AusterityState.h"
+#include "AusterityTransfer.h"
 #include "AusterityVehicleWorld.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -89,6 +90,8 @@ void AAusterityCar::SetDriver(EAusterityDriver NewDriver, AActor* DriverActor)
 {
 	Driver = NewDriver;
 	DriverRef = DriverActor;
+	// The crowd can seat a body while somebody is already at the door. That body is the one to pull out.
+	if (Transfer && DriverActor && Transfer->bOccupied && !Transfer->Driver.IsValid()) Transfer->Driver = DriverActor;
 	Drive = FAusterityDriveInput();
 	Keys = FAusterityDriveInput();
 	ParkedFor = 0;

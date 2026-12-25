@@ -344,6 +344,15 @@ void FPatrols::WalkUnit(int32 Unit, double Dt)
 	if (Person) StreetPeople::Stand(Person, StreetUnits::To(P.pose.at), FMath::RadiansToDegrees(P.pose.yaw), StreetUnits::To(Go));
 }
 
+void FPatrols::Park(const Vec& Near, double Yaw, bool bVan)
+{
+	double S = 0;
+	const int Link = Streets.Map.nearest(Near, Yaw, 40, &S);
+	const Pose Post = Link >= 0 ? Streets.Map.links[Link].curve.sample(S + 14) : Pose{ Near + Vec{ 14, 0, 0 }, 0 };
+	Streets.Traffic.clearRoad(Post.at, 12);
+	Force.watch(Post, bVan ? Militia::FirstVan : Militia::FirstCruiser);
+}
+
 void FPatrols::Eject(const FTransform& Door, bool bOfficer, AActor* Body)
 {
 	const Vec At = Walls.slide(StreetUnits::From(Door.GetLocation()), 0.4);

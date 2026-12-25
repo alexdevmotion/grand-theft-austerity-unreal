@@ -4,6 +4,7 @@
 #include "AusterityState.h"
 #include "Camera/CameraActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Figure.h"
 #include "GameFramework/PlayerController.h"
 #include "Patrols.h"
@@ -41,6 +42,17 @@ void FTakeCheck::End(FStreets& Streets, bool bGood, const TCHAR* How)
 	Good += bGood;
 	UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: take %s: %s after %.1f s, style %d, %d stars, %d drivers on the run, driver pulled out %s"), *Kinds[At], How, Time - Since,
 		Vehicle ? Vehicle->VehicleStatus().Style : -1, State ? State->Stars() : -1, Streets.Patrols->RunnerCount(), bPulled ? TEXT("by hand") : TEXT("unseen"));
+	if (!bGood && Vehicle)
+	{
+		// Who stands in the way of the door.
+		FString Crowd;
+		for (TActorIterator<APawn> It(Streets.World); It; ++It)
+		{
+			const double Range = FVector::Dist2D(It->GetActorLocation(), Vehicle->DoorStand(-1).GetLocation());
+			if (*It != Hero.Get() && Range < 450) Crowd += FString::Printf(TEXT(" %s %.1f m%s"), *It->GetName(), Range / 100, It->GetActorEnableCollision() ? TEXT("") : TEXT(" (no collision)"));
+		}
+		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.1f m/s, around the door:%s"), Car->GetVelocity().Size() / 100, *Crowd);
+	}
 	Next(EStep::Done);
 }
 
@@ -72,16 +84,7 @@ bool FTakeCheck::Tick(FStreets& Streets, double Dt, ACameraActor* Camera)
 		State->PlayerOnFoot = Hero.Get();
 		State->PlayerVehicle.Reset();
 		State->SetHeat(0);
-		if (Kinds[At] != TEXT("car"))
-		{
-			// A patrol parked across the street with its crew in it.
-			const Vec Here = StreetUnits::From(Hero->GetActorLocation());
-			double S = 0;
-			const int Link = Streets.Map.nearest(Here, 0, 40, &S);
-			const Pose Post = Link >= 0 ? Streets.Map.links[Link].curve.sample(S + 14) : Pose{ Here + Vec{ 14, 0, 0 }, 0 };
-			Streets.Traffic.clearRoad(Post.at, 12);
-			Streets.Patrols->Force.watch(Post, Kinds[At] == TEXT("van") ? Militia::FirstVan : Militia::FirstCruiser);
-		}
+		if (Kinds[At] != TEXT("car")) Streets.Patrols->Park(StreetUnits::From(Hero->GetActorLocation()), 0, Kinds[At] == TEXT("van"));
 		bPulled = false;
 		Car.Reset();
 		Next(EStep::Look);
