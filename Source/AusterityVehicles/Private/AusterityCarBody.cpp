@@ -128,6 +128,15 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 	if (bStandIn) AddStandIn(Car, Model);
 	const FVector Size = Model.Size * 100;
 	Bonnet = FVector(Eye.X + Size.X * 0.2, 0, FMath::Min(Eye.Z + 4, Size.Z * 0.84));
+	BonnetFall = 0;
+	if (Meshes)
+		for (const FAusterityCarMeshes::FPart& Part : Meshes->Parts)
+			if (Part.Name == TEXT("Bonnet") && Part.Bounds.IsValid)
+			{
+				// At the hinge, a hand above the metal. A short, steep bonnet needs the lens tipped down to stay in the picture.
+				Bonnet = FVector(Part.Pivot.X, 0, Part.Pivot.Z + 13);
+				BonnetFall = FMath::RadiansToDegrees(FMath::Atan2(13 - Part.Bounds.Min.Z, FMath::Max(30.0, Part.Bounds.Max.X)));
+			}
 
 	for (int32 Side = -1; Side <= 1; Side += 2)
 	{
@@ -436,7 +445,8 @@ void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
 	Tell(TEXT("DamageLeft"), D.Left);
 	Tell(TEXT("DamageRight"), D.Right);
 	Tell(TEXT("DamageRoof"), D.Roof);
-	Tell(TEXT("Damage"), D.Worst());
+	// The rest of the paint only gets a few scratches. At full strength they covered the whole car like camouflage.
+	Tell(TEXT("Damage"), D.Worst() * 0.25f);
 	for (const FFragile& Piece : Fragile)
 		if (UStaticMeshComponent* Seen = Part(Piece.Part)) Seen->SetVisibility(!((Piece.bLamp ? D.LampsOut : D.GlassOut) & Piece.Bit));
 	for (int32 End = 0; End < 2; ++End)

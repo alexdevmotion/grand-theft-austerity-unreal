@@ -33,7 +33,7 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 
 ## The course
 
-`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill in fourth, hairpin descent, and high speed with two lane changes.
+`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill, hairpin descent, and high speed with two lane changes.
 
 A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
 

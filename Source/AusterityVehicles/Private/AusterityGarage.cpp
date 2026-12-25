@@ -114,11 +114,15 @@ void AAusterityTurntable::Build()
 		Light->SetAttenuationRadius(2600);
 		Light->SetBarnDoorAngle(88);
 		Light->RegisterComponent();
+		return Light;
 	};
 	Tube(FVector(0, -2.2, 5.5), FRotator(-90, 0, 0), 5.5, 0.5, FLinearColor(1, 0.86f, 0.68f), 1500);
 	Tube(FVector(0, 2.2, 5.5), FRotator(-90, 0, 0), 5.5, 0.5, FLinearColor(1, 0.86f, 0.68f), 1100);
 	Tube(FVector(-7, 6, 2.6), FRotator(-8, -40, 0), 1.4, 2.2, FLinearColor(0.55f, 0.82f, 1), 520);
 	Tube(FVector(7, -7, 2.2), FRotator(-6, 135, 0), 1.4, 1.8, FLinearColor(1, 0.5f, 0.26f), 520);
+	// A lamp over each wall, or the car stands in a black void.
+	for (int32 Side = 0; Side < 4; ++Side)
+		Tube(FRotator(0, Side * 90, 0).RotateVector(FVector(9.5, 0, 6.8)), FRotator(-38, Side * 90, 0), 12, 0.3, FLinearColor(1, 0.86f, 0.68f), 420)->SetCastShadows(false);
 
 	Image = NewObject<UTextureRenderTarget2D>(this, NAME_None, RF_Transient);
 	Image->ClearColor = FLinearColor::Black;
@@ -133,6 +137,10 @@ void AAusterityTurntable::Build()
 	Eye->bCaptureOnMovement = false;
 	Eye->bAlwaysPersistRenderingState = true;
 	Eye->FOVAngle = 34;
+	// A soft light beside the visitor, so the flank that faces them never goes black.
+	URectLightComponent* Fill = Tube(FVector(0, -1.6, 1.4), FRotator(-8, 10, 0), 3, 2, FLinearColor(0.86f, 0.93f, 1), 800);
+	Fill->SetCastShadows(false);
+	Fill->AttachToComponent(Eye, FAttachmentTransformRules::KeepRelativeTransform);
 	FEngineShowFlags& Flags = Eye->ShowFlags;
 	// No weather down here.
 	Flags.SetDirectionalLights(false);
@@ -207,8 +215,7 @@ void AAusterityTurntable::Tick(float Dt)
 	if (const FAusterityCarMeshes* Sheet = Car->Body()->Sheet())
 	{
 		for (const FAusterityCarMeshes::FDoor& Door : Sheet->RearDoors) Car->Body()->OpenPanel(Door.Part, Open);
-		for (const FAusterityCarMeshes::FPart& Part : Sheet->Parts)
-			if (Part.Group == TEXT("panel")) Car->Body()->OpenPanel(Part.Name, Open);
+		// The bonnet and the boot lid stay shut: their meshes have no underside, so an open one is a hole.
 	}
 	const FVector Size = Car->Model().Size * 100;
 	// Every car fills about the same share of the picture, and a lorry still looks like one.
