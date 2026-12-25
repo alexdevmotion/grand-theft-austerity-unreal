@@ -434,6 +434,97 @@ bool FDriveDamageTest::RunTest(const FString&)
 	return true;
 }
 
+/** With a free road behind it, a car must always get away from a kerb: hung across it, after a crash and on three wheels. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveBackOutTest, "Austerity.Drive.BackOut", Flags)
+bool FDriveBackOutTest::RunTest(const FString&)
+{
+	FYard Yard;
+	// A pavement 15 cm high. Its near edge crosses the road at X, square to it or at an angle.
+	const auto Pavement = [&](double X, double Yaw)
+	{
+		AActor* Slab = Yard.Block(FVector::ZeroVector, FVector(4000, 4000, 30));
+		const FVector Way = FRotator(0, Yaw, 0).Vector();
+		Slab->SetActorLocationAndRotation(FVector(X, 0, 0) + Way * 2000, FRotator(0, Yaw, 0));
+		return Slab;
+	};
+	// Three seconds on the brake pedal, which is reverse for a car that stands. Metres it moved.
+	const auto Back = [&](AAusterityCar* Car)
+	{
+		FAusterityDriveInput Pedal;
+		Pedal.Brake = 1;
+		Pedal.bDigital = true;
+		Car->SetDriveInput(Pedal);
+		const FVector From = Car->GetActorLocation(), Behind = -Car->GetActorForwardVector();
+		Yard.Tick(3);
+		return FVector::DotProduct(Car->GetActorLocation() - From, Behind) / 100;
+	};
+	const auto Say = [](const AAusterityCar* Car)
+	{
+		const FAusterityCarFrame& Now = Car->Frame();
+		FString Out = FString::Printf(TEXT("gear %d, %.0f rpm, pitch %.0f, roll %.0f, loads"), Now.Gear, Now.Rpm, Car->GetActorRotation().Pitch, Car->GetActorRotation().Roll);
+		for (int32 Wheel = 0; Wheel < 4; ++Wheel) Out += FString::Printf(TEXT(" %.0f"), Now.Wheels[Wheel].Load);
+		return Out;
+	};
+	for (const int32 Style : {0, 7, 20})
+	{
+		// Standing with the edge under the nose, behind the front wheels, under the seats and in front of the rear wheels.
+		for (const double Edge : {165.0, 100.0, 20.0, -80.0})
+			for (const double Yaw : {0.0, 45.0})
+				for (const int32 Lost : {-1, 0, 1})
+				{
+					AActor* Slab = Pavement(Edge, Yaw);
+					AAusterityCar* Car = Yard.Car(Style, FVector(0, 0, 22));
+					Car->SetDriver(EAusterityDriver::Player, Car);
+					if (Lost >= 0) Car->Damage.LostWheels = 1 << Lost;
+					Yard.Tick(1.2f);
+					const double Moved = Back(Car);
+					TestTrue(FString::Printf(TEXT("%s backs off a kerb %.0f cm ahead of its middle at %.0f degrees, lost wheel %d: %.2f m, %s"),
+						*Car->Model().Name, Edge, Yaw, Lost, Moved, *Say(Car)), Moved > 1.5);
+					Car->Destroy();
+					Slab->Destroy();
+				}
+		// Into the kerb at 45 degrees and close to 50 km/h, on the brakes from four distances, then straight back out.
+		for (const double Room : {250.0, 500.0, 800.0, 1000.0})
+		{
+			AAusterityCar* Car = Yard.Car(Style, FVector(-6000, 0, 0));
+			Car->SetDriver(EAusterityDriver::Player, Car);
+			FAusterityDriveInput Go;
+			Go.Throttle = 1;
+			Car->SetDriveInput(Go);
+			Yard.Tick(12, [&] { return Car->Frame().Velocity.X * 3.6 > 47; });
+			AActor* Slab = Pavement(Car->GetActorLocation().X + Room, 45);
+			Go.Throttle = 0;
+			Go.Brake = 1;
+			Car->SetDriveInput(Go);
+			Yard.Tick(6, [&] { return Car->Frame().Velocity.X < 0.3f; });
+			TestEqual(TEXT("a kerb takes no wheel"), Car->Damage.LostWheels, 0);
+			const double Moved = Back(Car);
+			TestTrue(FString::Printf(TEXT("%s backs out after a kerb %.0f m ahead at 47 km/h: %.2f m, front damage %.2f, %s"),
+				*Car->Model().Name, Room / 100, Moved, Car->Damage.Front, *Say(Car)), Moved > 1.5);
+			Car->Destroy();
+			Slab->Destroy();
+		}
+		// On three wheels it still goes forward too. That is how one gets home.
+		for (const int32 Lost : {0, 1, 2, 3})
+		{
+			AAusterityCar* Car = Yard.Car(Style);
+			Car->SetDriver(EAusterityDriver::Player, Car);
+			Car->Damage.LostWheels = 1 << Lost;
+			Yard.Tick(1);
+			FAusterityDriveInput Go;
+			Go.Throttle = 1;
+			Go.bDigital = true;
+			Car->SetDriveInput(Go);
+			const FVector From = Car->GetActorLocation();
+			Yard.Tick(6);
+			const double Moved = FVector::Dist2D(Car->GetActorLocation(), From) / 100;
+			TestTrue(FString::Printf(TEXT("%s drives without wheel %d: %.1f m in 6 s, %s"), *Car->Model().Name, Lost, Moved, *Say(Car)), Moved > 12);
+			Car->Destroy();
+		}
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveCallTest, "Austerity.Drive.Call", Flags)
 bool FDriveCallTest::RunTest(const FString&)
 {

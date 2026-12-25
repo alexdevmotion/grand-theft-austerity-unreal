@@ -72,7 +72,7 @@ AAusterityPerson::AAusterityPerson()
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0, 0, -HalfHeight));
 	InHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("InHand"));
-	InHand->SetupAttachment(Figure, TEXT("RightHand"));
+	InHand->SetupAttachment(Figure);
 	InHand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	InHand->SetVisibility(false);
 }
@@ -102,6 +102,8 @@ void AAusterityPerson::BeginPlay()
 	Figure->bCrowdDetail = bPasserBy;
 	Figure->bFeet = !bPasserBy;
 	Figure->Become(Look);
+	// There is no hand to ask for before the body is there.
+	InHand->AttachToComponent(Figure, FAttachmentTransformRules::KeepRelativeTransform, TEXT("RightHand"));
 	if (bPasserBy && !bOfficer) Colours();
 	Facing = GetActorRotation().Yaw;
 	DutyYaw = Facing;

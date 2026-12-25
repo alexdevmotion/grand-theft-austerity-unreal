@@ -44,6 +44,8 @@ UInstancedStaticMeshComponent* AAusterityStreetsView::AddComponent(UStaticMesh* 
 	Component->SetCullDistances(0, CullDistance);
 	Component->bDisableCollision = true;
 	Component->SetHasPerInstancePrevTransforms(bMoves);
+	// Distant cars never show dents. Leaving the car paint's vertex offset on would draw their shadows again in every frame.
+	Component->SetEvaluateWorldPositionOffset(false);
 	Component->SetupAttachment(RootComponent);
 	Component->RegisterComponent();
 	Components.Add(Component);

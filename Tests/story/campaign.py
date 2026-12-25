@@ -15,6 +15,22 @@ site = {k: (v['x'], v['z']) for k, v in A['sites'].items()}
 pt = lambda p: [round(p[0], 1), round(p[1], 1)]
 LOT, LANDING = (618, 17), (A['stations']['landing']['x'], A['stations']['landing']['z'])
 
+def inward(way, by=2.6):
+    """Moves a drive off the outer lane, between the two: the car can then go round others without touching the kerb, its trees or its barriers."""
+    dense = [way[0]]
+    for p in way[1:]:
+        q = dense[-1]; n = max(1, int(math.dist(p, q) / 5)) if math.dist(p, q) > 12 else 1
+        dense += [(q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n) for k in range(1, n + 1)]
+    run = [0]
+    for q, p in zip(dense, dense[1:]): run.append(run[-1] + math.dist(q, p))
+    out = []
+    for i, p in enumerate(dense):
+        q, n = dense[max(0, i - 1)], dense[min(len(dense) - 1, i + 1)]
+        d = math.dist(q, n) or 1; ease = lambda s: max(0, min(1, s / 18)) ** 2 * (3 - 2 * max(0, min(1, s / 18)))
+        aside = by * ease(run[i]) * ease(run[-1] - run[i])
+        out.append((p[0] + (n[1] - q[1]) / d * aside, p[1] - (n[0] - q[0]) / d * aside))
+    return out
+
 class Play:
     def __init__(self, about, limit):
         self.head, self.steps, self.at, self.facing, self.car, self.miss = {'about': about, 'limit': limit}, [], (A['story']['hero']['x'], A['story']['hero']['z']), (0, -1), (A['story']['dacia']['x'], A['story']['dacia']['z']), []
@@ -29,9 +45,10 @@ class Play:
         way = w.walk(self.at, goal, floor, near=near or radius * 0.8, margin=margin)
         if way is None: self.miss.append(('walk', self.at, goal)); way = [goal]
         way = way[:-1] + [goal]
+        seconds = round(25 + sum(math.dist(p, q) for p, q in zip([self.at] + way, way)))
         self.at = goal
         base = site['brief']; stops = [pt(p) for p in way[:-1]]
-        return self.do(walk={**({'path': stops} if stops else {}), 'to': 'sites.brief', 'dx': round(goal[0] - base[0], 1), 'dz': round(goal[1] - base[1], 1), 'radius': radius}, seconds=round(20 + sum(math.dist(p, q) for p, q in zip([self.at] + way, way)) / 1.2), **({'run': True} if run else {}))
+        return self.do(walk={**({'path': stops} if stops else {}), 'to': 'sites.brief', 'dx': round(goal[0] - base[0], 1), 'dz': round(goal[1] - base[1], 1), 'radius': radius}, seconds=seconds, **({'run': True} if run else {}))
     def drive(self, goals, speed=50, tail=(), seconds=None):
         way, a, heading = [], self.car, self.facing
         for g in goals:
@@ -39,7 +56,7 @@ class Play:
             if leg is None: self.miss.append(('drive', a, g)); continue
             way += leg if not way else leg[1:]
             a, heading = way[-1], (way[-1][0] - way[-2][0], way[-1][1] - way[-2][1])
-        way += list(tail)
+        way = inward(way) + list(tail)
         out = [way[0]]
         for i, p in enumerate(way[1:-1], 1):           # straight runs need no points in between
             q, n = out[-1], way[i + 1]
@@ -48,12 +65,14 @@ class Play:
         out.append(way[-1])
         self.car = self.at = way[-1]
         n = math.hypot(way[-1][0] - way[-2][0], way[-1][1] - way[-2][1]); self.facing = ((way[-1][0] - way[-2][0]) / n, (way[-1][1] - way[-2][1]) / n)
-        return self.do(drive={'path': [pt(p) for p in out], 'speed': speed}, **({'seconds': seconds} if seconds else {}))
+        # The driver lets go five metres before the end of its path, so a car that has to stop here is led five metres further.
+        if not tail: out[-1] = (out[-1][0] + self.facing[0] * 5, out[-1][1] + self.facing[1] * 5)
+        return self.do(drive={'path': [pt(p) for p in out], 'speed': speed, **({} if tail else {'halt': True})}, **({'seconds': seconds} if seconds else {}))
     def enter(self): 
         self.walk(self.car, 3.4, near=3.0)
-        self.keys('F'); return self.expect(12, 'Ilie gets in', vehicle=True).do(wait=1)
+        self.keys('F'); self.expect(14, 'Ilie gets in', vehicle=True).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; return self.do(wait=1)
     def leave(self): 
-        self.do(wait=1.5).keys('F'); return self.expect(10, 'Ilie gets out', vehicle=False).do(wait=0.6)
+        self.do(wait=1.5).keys('F'); self.expect(14, 'Ilie gets out', vehicle=False).steps[-1]['again'] = {'keys': ['F'], 'every': 6}; return self.do(wait=0.6)
 
 def campaign(block):
     p = Play('The whole campaign on the keyboard, ' + ('Scara B gets the water' if block else 'all of Bucharest gets the water') + ': every walk is walked and every road is driven.', 1800)
@@ -81,10 +100,10 @@ def campaign(block):
     # Nobody stands still at four stars. The signal holds within 55 m.
     for k in (3, 4, 5, 6, 7, 6, 5, 4, 3): p.walk((site['tower'][0] + 24 * math.cos(k * math.pi / 4), site['tower'][1] + 24 * math.sin(k * math.pi / 4)), 2.5, run=True)
     p.expect(60, 'twenty-five seconds on air', objective='gate').shot('18-gate')
-    # Off the southbound lane, a quarter turn, and straight at the shutter.
+    # Off the southbound lanes, a quarter turn, and straight at the shutter.
     p.enter()
-    turn = [(-295.6 - 10 * math.cos(a), 216 + 10 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
-    p.drive([(-305.6, 214)], 60, turn + [(-290, 226), (-284, 226), (-277, 226)]) if not block else p.drive([(-294.4, 232)], 55)
+    turn = [(-293 - 12.6 * math.cos(a), 213.4 + 12.6 * math.sin(a)) for a in [i * math.pi / 16 for i in range(1, 9)]]
+    p.drive([(-305.6, 213)], 60, turn + [(-284, 226), (-277, 226)]) if not block else p.drive([(-294.4, 232)], 55)
     if block: p.leave().walk((-286.6, 226), 1.8).shot('19-seal').keys('E', hold=1.5)
     p.expect(5, 'the seal is off the Ministry', objective='lift').shot('20-open')
     if not block: p.at = p.car = (-284, 226); p.leave(); p.at = (-287, 224)

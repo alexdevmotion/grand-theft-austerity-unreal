@@ -264,7 +264,21 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 		Contact.grade = -FVector::DotProduct(Slope, FlatAhead) / Rise;
 		Contact.camber = -FVector::DotProduct(Slope, FlatSide) / Rise;
 
-		const int32 Result = aus_vehicle_step(&Params, &Input, &Contact, &State, &Output, Dt);
+		// An open differential gives all it has to the wheel that turns most easily. With one front wheel torn off, or
+		// hanging over a kerb, a front-wheel-drive car would stand there with its engine howling. A lost wheel's hub is
+		// held for good, and one in the air is held at walking pace, as a driver does with a touch of the brake.
+		AusVehicleParams Held = Params;
+		for (uint32 Left = 0; Left + 1 < Params.wheel_count; Left += 2)
+		{
+			const bool bLost = (Control.LostWheels >> Left) & 3u;
+			const double A = Contact.wheels[Left].grounded ? Output.wheels[Left].load : 0;
+			const double B = Contact.wheels[Left + 1].grounded ? Output.wheels[Left + 1].load : 0;
+			const bool bLight = FMath::Min(A, B) < 0.25 * FMath::Max(A, B);
+			const double Hold = bLost ? 1 : bLight ? FMath::Clamp(2 - FMath::Abs(Local.X) / 2, 0.0, 1.0) : 0;
+			Held.diff_lock[Left / 2] = FMath::Max(Held.diff_lock[Left / 2], Hold);
+		}
+
+		const int32 Result = aus_vehicle_step(&Held, &Input, &Contact, &State, &Output, Dt);
 		if (Result != AUS_OK && !bWarned)
 		{
 			bWarned = true;

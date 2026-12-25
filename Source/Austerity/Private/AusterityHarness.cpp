@@ -1020,7 +1020,10 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		{
 			const FTransform At = PathAt(Along + Ahead, Total);
 			const FVector Spot(At.TransformPositionNoScale(FVector(0, Aside, 0)).X, At.TransformPositionNoScale(FVector(0, Aside, 0)).Y, Here.Z + 60);
-			if (Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, FCollisionShape::MakeBox(FVector(130, 115, 45)), Except)) return false;
+			const FCollisionShape Box = FCollisionShape::MakeBox(FVector(130, 115, 45));
+			if (Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, Box, Except)) return false;
+			// Beside the lane there may be a tree or a barrier. In the lane the path is known to be clear.
+			if (Aside != 0 && Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), FCollisionObjectQueryParams(ECC_WorldStatic), Box, Except)) return false;
 		}
 		return true;
 	};
@@ -1029,7 +1032,7 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	const double Widest = Bends > 0.35 ? 150 : 480;
 	if (FMath::Abs(Swerve) > Widest) Swerve = 0;
 	bool bRoom = false;
-	for (const double Aside : { Swerve, 0.0, 150.0, -150.0, 270.0, -270.0, 480.0, -480.0 })
+	for (const double Aside : { Swerve, 0.0, -150.0, 150.0, -270.0, 270.0, -480.0, 480.0 })
 		if (FMath::Abs(Aside) <= Widest && Free(Aside)) { Swerve = Aside; bRoom = true; break; }
 	if (bRoom && Swerve != 0 && Free(0)) Swerve = 0;
 	const double Look = 500 + FMath::Max(Speed, 0.0) * 55;
