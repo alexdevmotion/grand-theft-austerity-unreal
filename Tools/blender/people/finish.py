@@ -263,7 +263,9 @@ for f in bm.faces:
         for e in f.edges:
             shared.setdefault(frozenset(map(spot, e.verts)), []).append(e)
 low, high = B['Neck'][1] - .13, B['Neck'][1] + .07
-rim = [e[0] for e in shared.values() if len(e) == 1 and all(low < v.co.z < high and abs(v.co.x) < .13 for v in e[0].verts)]
+# The lips are an open edge too, and on a short neck they come within reach.
+lips = {spot(v) for f in bm.faces if f.material_index == slots['Teeth'] for v in f.verts}
+rim = [e[0] for e in shared.values() if len(e) == 1 and all(low < v.co.z < high and abs(v.co.x) < .13 and spot(v) not in lips for v in e[0].verts)]
 if rim:
     middle = Vector((0, -B['Neck'][2], 0))
     made = [v for v in bmesh.ops.extrude_edge_only(bm, edges=rim)['geom'] if isinstance(v, bmesh.types.BMVert)]
