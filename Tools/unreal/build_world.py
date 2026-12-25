@@ -25,7 +25,7 @@ steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,rides,kit,clutter,
 SURFACES = ['Default', 'Asphalt', 'Paving', 'Concrete', 'Cobbles', 'Gravel', 'Mud', 'Grass', 'Snow', 'Sand', 'Metal', 'Wood', 'Glass', 'Fabric', 'Water', 'Ice', 'Foliage', 'Rock']
 FEEL = {'asphalt': 'Asphalt', 'paint': 'Asphalt', 'groove': 'Asphalt', 'rail': 'Metal', 'land': 'Paving', 'kerb': 'Concrete', 'quay': 'Concrete',
         'metal': 'Metal', 'wood': 'Wood', 'boarding': 'Wood', 'vertical': 'Wood', 'shingle': 'Wood', 'fabric': 'Fabric', 'textile': 'Fabric',
-        'frost': 'Snow', 'conifer': 'Foliage', 'bark': 'Wood', 'lens': 'Glass', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
+        'frost': 'Snow', 'conifer': 'Foliage', 'bark': 'Wood', 'lens': 'Glass', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'cascade': 'Water', 'lake': 'Water', 'sea': 'Water',
         'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock', 'blade': 'Grass', 'leaf': 'Foliage'}
 
 
