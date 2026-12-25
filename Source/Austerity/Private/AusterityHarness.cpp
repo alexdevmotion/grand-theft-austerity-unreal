@@ -1156,8 +1156,13 @@ void UAusterityHarness::Finish()
 	Note(Failures.IsEmpty() ? FString(TEXT("PASSED")) : FString::Printf(TEXT("FAILED with %d problems"), Failures.Num()));
 	FFileHelper::SaveStringArrayToFile(Log, *(OutDir / TEXT("log.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	Stop();
-	// A clean exit writes the last screenshot and flushes the log. The exit code tells the caller.
-	if (QuitWhenDone) FPlatformMisc::RequestExitWithStatus(false, Failures.IsEmpty() ? 0 : 1);
+	// The last screenshot is written a few frames after it is asked for. The exit code tells the caller.
+	if (QuitWhenDone)
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([bPassed = Failures.IsEmpty()](float)
+		{
+			FPlatformMisc::RequestExitWithStatus(false, bPassed ? 0 : 1);
+			return false;
+		}), 1.5f);
 }
 
 void UAusterityHarness::WriteResults()
