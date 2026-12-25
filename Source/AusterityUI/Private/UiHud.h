@@ -2,6 +2,7 @@
 
 #include "AusterityInterfaces.h"
 #include "AusterityState.h"
+#include "UiPrint.h"
 #include "UiStage.h"
 
 struct FAusterityEvent;
@@ -85,6 +86,10 @@ public:
 	FString Station;
 	float StationAge = 100;
 
+	/** The keys that matter right now, as they are bound. Shown for a while after they change. */
+	TArray<UiPrint::FHint> Keys;
+	float KeysAge = 100;
+
 	bool bDriving = false;
 	/** The cockpit has its own dials. */
 	bool bInCockpit = false;
@@ -106,6 +111,10 @@ public:
 
 private:
 	float NextLook = 0;
+	/** Seconds spent on foot and at a wheel. The first few come with the basics. */
+	float Walked = 0, Driven = 0;
+	/** An officer on foot is close enough to hit. */
+	bool bCornered = false;
 	FDelegateHandle Handles[8];
 
 	void Survey();
@@ -128,4 +137,7 @@ private:
 	void PaintWound(FUi& Ui);
 	void PaintVerdict(FUi& Ui);
 	void PaintStation(FUi& Ui);
+	void PaintKeys(FUi& Ui);
+
+	TArray<UiPrint::FHint> Useful() const;
 };

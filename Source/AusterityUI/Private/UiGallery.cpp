@@ -124,6 +124,9 @@ namespace
 		{
 			const bool bWon = Which == 3;
 			Hud->LineFor = 0;
+			Hud->KeysAge = 1;
+			Hud->Keys = bWon ? TArray<UiPrint::FHint>{{TEXT("call"), TEXT("Hold to repair")}, {TEXT("vehicle"), TEXT("Get out")}}
+				: TArray<UiPrint::FHint>{{TEXT("strike"), TEXT("Shoot")}, {TEXT("aim"), TEXT("Aim")}, {TEXT("recharge"), TEXT("Recharge")}, {TEXT("draw"), TEXT("Stow")}};
 			Hud->Prompt = Hud->Boarding = FString();
 			Hud->bDriving = bWon;
 			Hud->Vehicle.SpeedKmh = 88;

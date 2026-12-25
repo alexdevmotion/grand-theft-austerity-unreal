@@ -1,9 +1,12 @@
-"""Import the interface's artwork into /Game/UI/Art. Run with: Tools/ue py Tools/unreal/build_ui.py
+"""Import the interface's artwork into /Game/UI/Art and make the paint of the garage's workshop.
+
+Run with: Tools/ue py Tools/unreal/build_ui.py
 
 Safe to run again: a picture is imported only when its file changed. Fonts are read from Data/ui/fonts as they are.
 The pictures come from Tools/ref-export/ui/bake.mjs.
 """
 import hashlib
+import sys
 from pathlib import Path
 
 import unreal
@@ -57,3 +60,64 @@ for path in library.list_assets(FOLDER, recursive=False):
         library.delete_asset(path)
 
 unreal.log(f'UI art: {done} imported, {kept} unchanged')
+
+
+# One material for everything in the workshop. The set is made of boxes in UiWorkshop.cpp, so it is mapped by its place in the
+# world: Side 0 lays the picture on the floor and Side 1 on a wall that faces the camera.
+WORKSHOP = '''
+float2 At = Side < .5 ? float2(World.y - Origin.y, World.x - Origin.x) : float2(World.y - Origin.y, Origin.z - World.z);
+float2 uv = At / max(1, Tile);
+float3 C = Texture2DSample(Diffuse, DiffuseSampler, uv).rgb;
+float3 N = UnpackNormalMap(Texture2DSample(Bump, BumpSampler, uv));
+float R = Texture2DSample(Rough, RoughSampler, uv).g;
+float Grey = dot(C, float3(.3, .6, .1));
+Base = lerp(Tint.rgb, C * Tint.rgb * 3, Textured);
+// Oil and tyre marks, darker and smoother where they pool.
+float Large = Texture2DSample(Rough, RoughSampler, uv * .17 + .31).g;
+float Oil = Side < .5 ? smoothstep(.45, .8, Large) : 0;
+Base *= lerp(1, .55, Oil * Textured);
+RoughOut = saturate(lerp(Roughness, lerp(Roughness, R, .5), Textured) - .22 * Oil);
+if (Signed > .5)
+{
+	float2 s = At / Span.xy;
+	float Paint = all(s > 0) && all(s < 1) ? Texture2DSample(Sign, SignSampler, s).r : 0;
+	Base = lerp(Base, float3(.72, .62, .44), Paint * .82);
+	RoughOut = lerp(RoughOut, .7, Paint);
+}
+Normal = normalize(lerp(float3(0, 0, 1), N, .8 * Textured));
+return Glow.rgb * Shine;
+'''
+
+
+def workshop():
+    sys.path.insert(0, str(ROOT / 'Tools/unreal'))
+    from graph import Graph, P, S
+    path = '/Game/UI/Workshop/M_Workshop'
+    mark = hashlib.md5(WORKSHOP.encode()).hexdigest()
+    old = library.load_asset(path) if library.does_asset_exist(path) else None
+    if old and library.get_metadata_tag(old, 'Source') == mark:
+        return 'unchanged'
+    world = '/Game/World/Textures/T_concrete'
+    if not library.does_asset_exist(world + '_C'):
+        return 'skipped, build the world first'
+    g = Graph(path)
+    inputs = {'World': g.node(unreal.MaterialExpressionWorldPosition),
+              'Diffuse': g.texture('Diffuse', library.load_asset(world + '_C')), 'Bump': g.texture('Bump', library.load_asset(world + '_N'), S.SAMPLERTYPE_NORMAL),
+              'Rough': g.texture('Rough', library.load_asset(world + '_R'), S.SAMPLERTYPE_MASKS), 'Sign': g.texture('Sign', library.load_asset(FOLDER + '/T_shutter'))}
+    for key, value in {'Tint': (.3, .3, .3, 1), 'Origin': (0, 0, 0, 0), 'Span': (555, 278, 0, 0), 'Glow': (1, .82, .6, 1)}.items():
+        inputs[key] = g.vector(key, value)
+    for key, value in {'Tile': 300, 'Side': 0, 'Textured': 1, 'Roughness': .6, 'Signed': 0, 'Shine': 0}.items():
+        inputs[key] = g.scalar(key, value)
+    r = g.hlsl(WORKSHOP, inputs, {'Emit': 3, 'Base': 3, 'Normal': 3, 'RoughOut': 1}, 'workshop')
+    g.out(P.MP_EMISSIVE_COLOR, r['Emit'])
+    g.out(P.MP_BASE_COLOR, r['Base'])
+    g.out(P.MP_NORMAL, r['Normal'])
+    g.out(P.MP_ROUGHNESS, r['RoughOut'])
+    g.out(P.MP_METALLIC, g.scalar('Metallic', 0))
+    material = g.done()
+    library.set_metadata_tag(material, 'Source', mark)
+    library.save_loaded_asset(material)
+    return 'made'
+
+
+unreal.log('UI workshop: ' + workshop())

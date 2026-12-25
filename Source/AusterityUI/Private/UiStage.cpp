@@ -16,6 +16,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "PipelineStateCache.h"
 #include "UiGallery.h"
 #include "UiGraphics.h"
 #include "UiMenu.h"
@@ -101,6 +102,10 @@ void UUiStage::Attach(APlayerController* Player)
 	Hud->Stage = this;
 	Hud->Open();
 	Travelling = -1;
+	// Automated runs look at the city from their first frame.
+	Arriving = !FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("UiCard")) ? 0.f : -1.f;
+	ArriveFrames = 0;
+	CardFade = Arriving < 0 ? 0 : 1;
 	if (Session == TEXT("title")) Show(UiPages::Title());
 	// Automated runs start on the pavement. -UiOpening shows it to them as well.
 	else if (Session == TEXT("story") && (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("UiOpening")))) Show(UiMenu::Opening());
@@ -175,7 +180,8 @@ void UUiStage::Settle()
 		if (Each->bLeaving) continue;
 		bPause |= Each->Pauses();
 		bLock |= Each->Locks();
-		bOpaque |= Each->IsOpaque();
+		// The last one that covers the window decides.
+		if (Each->IsOpaque()) bOpaque = !Each->ShowsWorld() || IsTravelling();
 	}
 	if (Client) Client->bDisableWorldRendering = bOpaque;
 	UAusterityState* Shared = State();
@@ -260,9 +266,26 @@ void UUiStage::Tick(float Seconds)
 			UGameplayStatics::OpenLevel(Owner->GetWorld(), FName(FPackageName::ObjectPathToPackageName(Map)), true, Options);
 		}
 	}
+	if (Arriving >= 0)
+	{
+		// One long frame says nothing about how long the player has waited.
+		Arriving += FMath::Min(Seconds, 0.1f);
+		++ArriveFrames;
+		const FUiScreen* Cover = Top();
+		const bool bCovered = Cover && Cover->IsOpaque() && !Cover->ShowsWorld();
+		const bool bBusy = !bCovered && (IsAsyncLoading() || PipelineStateCache::NumActivePrecacheRequests() > 0);
+		if (ArriveFrames > (bCovered ? 3 : 12) && Arriving > (bBusy ? 6.f : bCovered ? 0.15f : 0.6f))
+		{
+			UE_LOG(LogAusterity, Log, TEXT("The city was ready after %.1f s and %d frames"), Arriving, ArriveFrames);
+			Arriving = -1;
+		}
+	}
+	else if (CardFade > 0) CardFade = FMath::Max(0.f, CardFade - Seconds / 0.45f);
 	if (Hud) { Hud->Age += Seconds; Hud->Tick(Seconds); }
 	for (const TSharedRef<FUiScreen>& Each : TArray<TSharedRef<FUiScreen>>(Screens))
 	{
+		// Canal 0 does not go on the air behind the card.
+		if (Arriving >= 0) break;
 		Each->Age += Seconds;
 		Each->Tick(Seconds);
 		if (Each->bLeaving) Each->Leaving = IsReduced() ? 1 : FMath::Min(1.f, Each->Leaving + Seconds / LeaveTime);
@@ -320,6 +343,7 @@ void UUiStage::Paint(FUi& Ui)
 			Each.Focus = FirstOf(Each);
 	}
 	if (Hud && !bHud && Front && Front->ShowsSubtitles()) Hud->PaintSubtitle(Ui);
+	if (CardFade > 0) PaintCard(Ui, CardFade);
 	if (Settings() && Settings()->Current().bFrameRate && Frame > 0)
 		Ui.Text(Ui.W - 24, 24, FString::Printf(TEXT("%.0f fps   %.1f ms"), 1 / Frame, Frame * 1000), FUiText(EUiFace::Typed, 17, UiInk::Cream).Right().Haloed());
 }

@@ -1,0 +1,23 @@
+{
+ "about": "A new story as a player starts it: the loading card, the Canal 0 opening, skipped with one key, then Ilie on the pavement. Needs -UiOpening and -UiCard on the command line, because automated runs leave both out.",
+ "limit": 120,
+ "steps": [
+  {"start": "story"},
+  {"shot": "01-card"},
+  {"wait": 1.5},
+  {"shot": "02-opening"},
+  {"wait": 2.5},
+  {"shot": "03-opening"},
+  {"wait": 3.5},
+  {"shot": "04-opening"},
+  {"keys": ["Enter"]},
+  {"wait": 1.5},
+  {"expect": {"objective": "brief"}, "within": 10, "because": "the opening gives the street back"},
+  {"shot": "05-pavement"},
+  {"press": ["W"]},
+  {"expect": {"moved_min": 1}, "within": 5, "because": "the player has the stick back"},
+  {"release": ["W"]},
+  {"wait": 2},
+  {"shot": "06-walking"}
+ ]
+}

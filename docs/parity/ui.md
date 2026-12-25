@@ -8,10 +8,11 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 | Weapon belt, charges, crosshair | `src/combat/hud.ts` | partial | Gallery `hud2`. Needs `UAusterityState::Hands` from the player pawn |
 | Round mini-map with district names, route and militia | `src/cartography.ts` | partial | Gallery `hud0`, `hud1` |
 | Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | partial | Gallery `hud2` |
+| Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |
 | Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
 | Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | partial | Gallery `title`, `ask`, `credits` |
 | Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | partial | Gallery `outings`, `night`, `jobs`. They open `?Start=outing\|night\|job` with `?Outing=<id>` |
-| Garage | `src/garage.ts` | partial | Gallery `garage`. Opens `?Start=garage` with `?Style` and `?Mode` |
+| Garage: Atelier 06 with the real car on the turntable, door, damage, fast cars and classics, logbook notes | `src/garage.ts`, `src/render/depot.ts` | partial | Script `interface`. Opens `?Start=garage` with `?Style` and `?Mode` |
 | Achievements cabinet | `src/achievements` | partial | Gallery `medals`. Reads Profile `medals` |
 | Canal 0 opening and the news after the valves | `src/arrival.ts` | partial | Gallery `opening0` to `opening7`, `news` |
 | Pause | `src/game.ts` | partial | Gallery `pause` |
