@@ -21,6 +21,7 @@ It opens the packaged game in full screen at 3024x1964, plays `Tests/perf/benchm
 - The internal resolution is read from the renderer every frame. It is what is drawn before temporal upscaling to 3024x1964.
 - The run takes every engine slot, so no build runs beside it. `machine.csv` records what else is using the CPU. Microsoft Defender is managed on this Mac and scans files while they are written, so its load is listed with each run.
 - The Mac's free memory, its swap in use and the traffic to and from swap are written next to every frame. When more than 32 MB moves during a segment, the table says "not a result" instead of yes or no.
+- `Tests/perf/costs.json` shows what each system costs. It stands in one busy view and switches off one thing at a time. Use it to decide what to tune. It is not a measurement of the game.
 - Offscreen runs are uncapped, without VSync, to show the headroom. The on-display run uses the settings a player gets.
 
 ## Measurements

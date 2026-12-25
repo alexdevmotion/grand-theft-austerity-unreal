@@ -10,14 +10,15 @@
 #     --exec "a,b"     extra console commands, for comparing settings
 #     --editor         run from the editor build instead. Not a measurement, only to try a route.
 #     --busy           do not take both engine slots, so other work may disturb the numbers
+#     --held           the caller already holds every slot, for several runs in a row
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 route=$1; shift
-app=; out=; display=0; uncapped=0; size=3024x1964; extra=; editor=0; heavy=--heavy
+app=; out=; display=0; uncapped=0; size=3024x1964; extra=; editor=0; heavy=--heavy; held=0
 while [ $# -gt 0 ]; do
   case $1 in
     --app) app=$2; shift ;; --out) out=$2; shift ;; --on-display) display=1 ;; --uncapped) uncapped=1 ;;
-    --size) size=$2; shift ;; --exec) extra=$2; shift ;; --editor) editor=1 ;; --busy) heavy= ;;
+    --size) size=$2; shift ;; --exec) extra=$2; shift ;; --editor) editor=1 ;; --busy) heavy= ;; --held) held=1 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift
@@ -53,7 +54,8 @@ python3 Tools/perf/machine.py describe "$out/machine.json"
 echo "[perf] $route -> $out"
 # The sampler starts inside the lock, so waiting for a slot is not sampled.
 status=0
-Tools/ue $heavy exec /bin/bash -c 'python3 Tools/perf/machine.py sample "$0/machine.csv" & s=$!; "$@"; c=$?; kill $s; exit $c' "$out" "${run[@]}" "${args[@]}" \
+lock=(Tools/ue $heavy exec); [ $held = 0 ] || lock=()
+${lock[@]+"${lock[@]}"} /bin/bash -c 'python3 Tools/perf/machine.py sample "$0/machine.csv" & s=$!; "$@"; c=$?; kill $s; exit $c' "$out" "${run[@]}" "${args[@]}" \
   > "$out/game.log" 2>&1 || status=$?
 [ $status = 0 ] || { echo "[perf] exit code $status"; grep -E '\[harness\]|Fatal|Assertion' "$out/game.log" | tail -15; }
 [ -f "$out/frames.csv" ] || { echo "[perf] no frames were recorded, see $out/game.log"; exit 1; }
