@@ -47,6 +47,13 @@ public:
 
 	FString Prompt;
 	float PromptAge = 0;
+	/** What the vehicle key does here. */
+	FString Boarding;
+	float BoardingAge = 0;
+
+	UAusterityState::FHands Hands;
+	/** Since something else was drawn. */
+	float DrawnAge = 100;
 	FString Toast;
 	float ToastAge = 0, ToastFor = 0;
 
@@ -99,6 +106,7 @@ private:
 	void PaintMap(FUi& Ui);
 	void PaintDials(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
+	void PaintHands(FUi& Ui);
 	void PaintToast(FUi& Ui);
 	void PaintMedal(FUi& Ui);
 	void PaintReceipt(FUi& Ui);

@@ -548,15 +548,8 @@ namespace
 			const TSharedRef<FUiScreen> Keep = AsShared();
 			if (Id == TEXT("resume")) Stage->Close(this);
 			else if (Id == TEXT("map")) Stage->Show(UiPages::Map());
-			else if (Id == TEXT("bag"))
-			{
-				// Story opens it, as with the key.
-				FAusterityEvent Event;
-				Event.Name = TEXT("life.open");
-				Event.Id = TEXT("bag");
-				Stage->Close(this);
-				UAusterityEvents::Send(Stage, Event);
-			}
+			else if (Id == TEXT("bag")) Stage->AskStory(TEXT("life.open"), TEXT("bag"));
+			else if (Id == TEXT("plan")) Stage->AskStory(TEXT("plan.open"), TEXT("plan"));
 			else if (Id == TEXT("photo")) { Stage->Close(this); Stage->Show(UiPages::Photo()); }
 			else if (Id == TEXT("album")) Stage->Show(UiPages::Album());
 			else if (Id == TEXT("checkpoint"))
@@ -582,6 +575,7 @@ namespace
 			TArray<FEntry> List = {
 				{TEXT("resume"), TEXT("Resume"), TEXT("icon_start"), FString()},
 				{TEXT("map"), TEXT("Map"), TEXT("icon_map"), FString()},
+				{TEXT("plan"), TEXT("Jobs, tapes and night events"), TEXT("icon_streetjobs"), FString()},
 				{TEXT("photo"), TEXT("Photo mode"), TEXT("icon_camera"), FString()},
 				{TEXT("album"), TEXT("Fotoclub album"), TEXT("icon_camera"), FString()},
 			};
@@ -589,7 +583,7 @@ namespace
 			if (IsStory() || Stage->Session.ToString().StartsWith(TEXT("outing"))) List.Insert({TEXT("bag"), TEXT("Bag and wallet"), TEXT("icon_bag"), FString()}, 2);
 			if (IsStory() && !Saved.IsEmpty()) List.Add({TEXT("checkpoint"), TEXT("Last checkpoint"), TEXT("icon_new"), UiMenu::StageTitle(Saved)});
 			List.Add({TEXT("title"), IsStory() ? TEXT("Leave to title") : TEXT("End outing"), TEXT("icon_enddrive"), FString()});
-			Rows.Paint(Ui, Left, 266, 610, 72, List);
+			Rows.Paint(Ui, Left, 262, 610, 68, List);
 			PaintOptions(Ui, Left, 830, 640, {
 				{TEXT("achievements"), TEXT("Achievements"), TEXT("icon_achievements")}, {TEXT("controls"), TEXT("Controls"), TEXT("icon_controls")}, {TEXT("settings"), TEXT("Settings"), TEXT("icon_settings")},
 			});
