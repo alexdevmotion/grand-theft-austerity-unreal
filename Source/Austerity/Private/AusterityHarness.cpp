@@ -520,6 +520,10 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 
 	const double Seconds = Number(S, TEXT("seconds"), Number(S, TEXT("wait"), Number(S, TEXT("hold"), 0)));
 
+	// Keeps the car whole for the length of a step, to measure a run through street furniture.
+	if (S.HasField(TEXT("repair")))
+		if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) Car->Repair(float(Number(S, TEXT("repair"), 100)));
+
 	// Keys: "keys": ["W", "LeftShift"], held for "hold" seconds. "press" and "release" span steps.
 	const TArray<TSharedPtr<FJsonValue>>* Keys = nullptr;
 	if (bFirst && S.TryGetArrayField(TEXT("press"), Keys)) for (const auto& Key : *Keys) Press(FKey(*Key->AsString()), true);

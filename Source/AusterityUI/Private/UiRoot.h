@@ -43,4 +43,10 @@ public:
 private:
 	TWeakObjectPtr<UUiStage> Stage;
 	bool Listening() const;
+
+	/** For "Press instead of hold": which keys the game believes are still down, and how far along each is. */
+	enum class EHeld : uint8 { FirstPress, Latched, SecondPress };
+	TMap<FKey, EHeld> Held;
+	/** True when the game must not see this press or release. */
+	bool Latch(const FKey& Key, bool bDown);
 };

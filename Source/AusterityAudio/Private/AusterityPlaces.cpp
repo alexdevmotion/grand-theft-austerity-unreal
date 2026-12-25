@@ -50,7 +50,7 @@ void FAusterityPlaces::Add(FName Name, const FVector& At, AActor* Actor)
 
 void FAusterityPlaces::Watch(AActor* Actor)
 {
-	static const TSet<FString> Movers = { TEXT("tram"), TEXT("metro"), TEXT("helicopter"), TEXT("cablecar") };
+	static const TSet<FString> Movers = { TEXT("tram"), TEXT("bus"), TEXT("metro"), TEXT("helicopter"), TEXT("cablecar") };
 	for (FName Tag : Actor->Tags)
 	{
 		FString Name = Tag.ToString();

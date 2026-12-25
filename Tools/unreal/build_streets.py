@@ -2,7 +2,7 @@
 
     Tools/ue run -ExecutePythonScript="Tools/unreal/build_streets.py" -unattended -RenderOffscreen
 
-Lamp, beam and coachwork materials, the tram and the bus from SourceArt/Streets, and one light mesh per car for distant
+Lamp, beam and coachwork materials, the tram, the bus and the helicopter from SourceArt/Streets, and one light mesh per car for distant
 traffic, thinned out of the finished cars with Blender. Each step is skipped while its sources are unchanged.
 """
 import glob
@@ -27,7 +27,7 @@ COACH = {
     'Cream': ((.50, .44, .33), .42, 0, 0), 'Jade': ((.03, .15, .125), .4, 0, 0), 'Red': ((.29, .02, .016), .4, 0, 0),
     'Dark': ((.02, .021, .023), .7, 0, 0), 'Metal': ((.24, .25, .26), .45, .8, 0), 'Glass': ((.02, .026, .03), .07, 0, .55),
     'Rubber': ((.012, .012, .012), .85, 0, 0), 'Head': ((.9, .85, .7), .2, 0, 14), 'Tail': ((.45, .01, .008), .25, 0, 3),
-    'Board': ((.012, .012, .013), .5, 0, 0),
+    'Board': ((.012, .012, .013), .5, 0, 0), 'Olive': ((.055, .078, .066), .48, 0, 0), 'Orange': ((.6, .22, .04), .5, 0, 0),
 }
 
 
@@ -56,6 +56,21 @@ def beam():
     out = g.hlsl('float along = saturate(.5 - Local.z * .01);\nfloat rim = pow(saturate(abs(dot(normalize(N), V))), 2.2);\n'
                  'return Tint.rgb * Glow * rim * Fade * lerp(1.0, .12, along);', inputs, {'light': 3}, 'beam')
     g.out(P.MP_EMISSIVE_COLOR, out['light'])
+    g.done()
+    stamp(path, 'Tools/unreal/build_streets.py')
+
+
+def blur():
+    """What is left of rotor blades at speed."""
+    path = HOME + '/M_StreetBlur'
+    if not FORCE and not stale(path, 'Tools/unreal/build_streets.py'):
+        return
+    g = Graph(path, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True)
+    out = g.hlsl('float r = length(Local.xy) * .02;\nveil = .13 * smoothstep(.12, .3, r) * (1 - smoothstep(.985, 1, r) * .5) * (.75 + .5 * smoothstep(.9, .97, r));\n'
+                 'return lerp(float3(.012, .013, .015), float3(.2, .09, .02), smoothstep(.92, .96, r) * .5);',
+                 {'Local': g.node(unreal.MaterialExpressionLocalPosition)}, {'light': 3, 'veil': 1}, 'blur')
+    g.out(P.MP_EMISSIVE_COLOR, out['light'])
+    g.out(P.MP_OPACITY, out['veil'])
     g.done()
     stamp(path, 'Tools/unreal/build_streets.py')
 
@@ -100,7 +115,7 @@ return base;
 
 
 def coaches():
-    for name in ('SM_Tram', 'SM_Bus'):
+    for name in ('SM_Tram', 'SM_Bus', 'SM_Helicopter', 'SM_Rotor', 'SM_TailRotor'):
         file = f'SourceArt/Streets/{name}.glb'
         if not FORCE and not stale(f'{HOME}/{name}', file, 'Tools/unreal/build_streets.py'):
             continue
@@ -112,26 +127,30 @@ def coaches():
 def far():
     """Distant cars. They keep the materials of the real one, except glass, which nobody looks through at 60 m."""
     cars = json.load(open(source('Data/vehicles/meshes.json')))['cars']
-    jobs, wanted = [], {}
+    wanted = {}
     for slug, car in cars.items():
         name, glb = 'Cruiser' if slug == 'militia-cruiser' else car['style'], f'SourceArt/Vehicles/{slug}/{slug}.glb'
         if slug.endswith('-prize') or not os.path.exists(source(glb)) or not asset(f"{car['folder']}/{car['parts'][0]['mesh']}"):
             continue
         if FORCE or stale(f'{HOME}/SM_Far_{name}', glb, 'Tools/blender/streets/far.py'):
-            jobs.append(f'{name}={slug}')
             wanted[name] = (slug, car, glb)
     blender = shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
-    if not jobs:
+    if not wanted:
         return
     if not os.path.exists(blender):
         say('no Blender, so distant cars stay boxes')
         return
     out = source('Saved/Streets/far')
-    run = subprocess.run([blender, '-b', '-P', source('Tools/blender/streets/far.py'), '--',
-                          source('Data/vehicles/meshes.json'), source('SourceArt/Vehicles'), out, *jobs], capture_output=True, text=True)
-    for line in run.stdout.splitlines():
-        if line.startswith('far '):
-            say(line)
+    # Thinning takes longer than the import, so whatever is already newer than its car stays.
+    thinned = lambda name: f'{out}/far_{name}.glb'
+    age = lambda file: os.path.getmtime(file) if os.path.exists(file) else 0
+    late = [f'{name}={slug}' for name, (slug, car, glb) in wanted.items() if age(thinned(name)) < max(age(source(glb)), age(source('Tools/blender/streets/far.py')))]
+    if late:
+        run = subprocess.run([blender, '-b', '-P', source('Tools/blender/streets/far.py'), '--',
+                              source('Data/vehicles/meshes.json'), source('SourceArt/Vehicles'), out, *late], capture_output=True, text=True)
+        for line in run.stdout.splitlines():
+            if line.startswith('far '):
+                say(line)
     for style, (slug, car, glb) in wanted.items():
         file, name = f'{out}/far_{style}.glb', f'SM_Far_{style}'
         if not os.path.exists(file):
@@ -152,6 +171,7 @@ def far():
 
 lamp()
 beam()
+blur()
 coachwork()
 coaches()
 far()

@@ -15,13 +15,13 @@ AAusterityHelicopter::AAusterityHelicopter()
 	RootComponent = Hull;
 	Rotor = CreateDefaultSubobject<USceneComponent>(TEXT("Rotor"));
 	Rotor->SetupAttachment(Hull);
-	Rotor->SetRelativeLocation(FVector(0, 0, 178));
+	Rotor->SetRelativeLocation(FVector(-5, 0, 214));
 	Tail = CreateDefaultSubobject<USceneComponent>(TEXT("Tail"));
 	Tail->SetupAttachment(Hull);
-	Tail->SetRelativeLocation(FVector(-640, -24, 60));
+	Tail->SetRelativeLocation(FVector(-834, -34, 158));
 	Search = CreateDefaultSubobject<USpotLightComponent>(TEXT("Search"));
 	Search->SetupAttachment(Hull);
-	Search->SetRelativeLocation(FVector(120, 0, -75));
+	Search->SetRelativeLocation(FVector(262, 0, -145));
 	Search->SetIntensityUnits(ELightUnits::Candelas);
 	Search->SetIntensity(260000);
 	Search->SetOuterConeAngle(8.5f);
@@ -31,7 +31,7 @@ AAusterityHelicopter::AAusterityHelicopter()
 	Search->SetVolumetricScatteringIntensity(4);
 	Beacon = CreateDefaultSubobject<UPointLightComponent>(TEXT("Beacon"));
 	Beacon->SetupAttachment(Hull);
-	Beacon->SetRelativeLocation(FVector(-40, 0, -85));
+	Beacon->SetRelativeLocation(FVector(-874, 0, 304));
 	Beacon->SetLightColor(FLinearColor(1, 0.05f, 0.03f));
 	Beacon->SetAttenuationRadius(1500);
 	Beacon->SetCastShadows(false);
@@ -54,41 +54,46 @@ UStaticMeshComponent* AAusterityHelicopter::Part(USceneComponent* Parent, const 
 	return Mesh;
 }
 
+bool AAusterityHelicopter::Built(USceneComponent* Parent, const TCHAR* Name)
+{
+	UStaticMesh* Found = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Streets/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Found) return false;
+	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this);
+	Mesh->SetStaticMesh(Found);
+	Mesh->SetupAttachment(Parent);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->RegisterComponent();
+	return true;
+}
+
 void AAusterityHelicopter::BeginPlay()
 {
 	Super::BeginPlay();
-	const FLinearColor Blue(0.02f, 0.05f, 0.14f), White(0.75f, 0.76f, 0.75f), Glass(0.02f, 0.03f, 0.035f), Steel(0.12f, 0.12f, 0.12f);
-	Part(Hull, TEXT("Sphere"), FVector(55, 0, 25), FRotator::ZeroRotator, FVector(260, 180, 190), Glass, 0.08f);
-	Part(Hull, TEXT("Sphere"), FVector(-45, 0, 20), FRotator::ZeroRotator, FVector(290, 186, 200), Blue);
-	Part(Hull, TEXT("Cube"), FVector(-40, 0, 8), FRotator::ZeroRotator, FVector(190, 187, 24), White);
-	Part(Hull, TEXT("Cylinder"), FVector(-90, 0, 130), FRotator(90, 0, 0), FVector(70, 70, 150), Steel);
-	Part(Hull, TEXT("Cylinder"), FVector(0, 0, 150), FRotator::ZeroRotator, FVector(24, 24, 70), Steel);
-	// The open lattice of the tail boom.
-	for (const double Side : { -1.0, 0.0, 1.0 })
-		Part(Hull, TEXT("Cylinder"), FVector(-390, Side * 16, Side == 0 ? 78 : 34), FRotator(88, 0, 0), FVector(7, 7, 540), Side == 0 ? Blue : White);
-	for (int32 I = 0; I < 6; ++I)
-		for (const double Side : { -1.0, 1.0 })
-			Part(Hull, TEXT("Cylinder"), FVector(-190 - I * 80, Side * 8, 55), FRotator(I % 2 ? 32 : -32, 0, Side * 20), FVector(4, 4, 58), White);
-	Part(Hull, TEXT("Cube"), FVector(-650, 0, 55), FRotator(18, 0, 0), FVector(50, 5, 110), Blue);
-	for (const double Side : { -1.0, 1.0 })
+	const FLinearColor Olive(0.061f, 0.087f, 0.073f), Dark(0.02f, 0.02f, 0.02f);
+	if (Built(Hull, TEXT("SM_Helicopter")) && Built(Rotor, TEXT("SM_Rotor")) && Built(Tail, TEXT("SM_TailRotor"))) Disc = Part(Rotor, TEXT("Cylinder"), FVector(0, 0, 2), FRotator::ZeroRotator, FVector(1310, 1310, 0.4), Dark);
+	else
 	{
-		Part(Hull, TEXT("Cylinder"), FVector(10, Side * 105, -108), FRotator(90, 0, 0), FVector(7, 7, 330), Steel);
-		for (const double Along : { -70.0, 90.0 }) Part(Hull, TEXT("Cylinder"), FVector(Along, Side * 88, -76), FRotator(0, 0, Side * 28), FVector(6, 6, 76), Steel);
+		// Without Tools/unreal/build_streets.py there is a sign that something is up there.
+		Part(Hull, TEXT("Sphere"), FVector(80, 0, 2), FRotator::ZeroRotator, FVector(560, 236, 224), Olive);
+		Part(Hull, TEXT("Cylinder"), FVector(-540, 0, 75), FRotator(84, 0, 0), FVector(50, 50, 640), Olive);
+		Part(Hull, TEXT("Cube"), FVector(-840, 0, 170), FRotator(16, 0, 0), FVector(80, 13, 230), Olive);
+		for (int32 I = 0; I < 2; ++I) Part(Rotor, TEXT("Cube"), FVector::ZeroVector, FRotator(0, I * 90, 0), FVector(1320, 30, 3), Dark);
 	}
-	for (int32 I = 0; I < 3; ++I)
+	if (Disc)
 	{
-		USceneComponent* Hub = NewObject<USceneComponent>(this);
-		Hub->SetupAttachment(Rotor);
-		Hub->SetRelativeRotation(FRotator(0, I * 120, 0));
-		Hub->RegisterComponent();
-		Part(Hub, TEXT("Cube"), FVector(275, 0, 0), FRotator::ZeroRotator, FVector(530, 30, 3), Steel);
+		// Fast blades are a grey haze.
+		if (UMaterialInterface* Blur = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Streets/M_StreetBlur.M_StreetBlur"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Disc->SetMaterial(0, Blur);
+			Disc->SetCastShadow(false);
+		}
+		else Disc->SetVisibility(false);
 	}
-	for (int32 I = 0; I < 2; ++I) Part(Tail, TEXT("Cube"), FVector::ZeroVector, FRotator(I * 90, 0, 0), FVector(180, 3, 12), Steel);
 	// Where the volumetric fog is off, a faint cone still shows the beam.
 	UMaterialInterface* Haze = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Streets/M_StreetBeam"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (Haze)
 	{
-		Beam = Part(Hull, TEXT("Cone"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(100), White);
+		Beam = Part(Hull, TEXT("Cone"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(100), FLinearColor::White);
 		Beam->SetMaterial(0, Haze);
 		Beam->SetCastShadow(false);
 		Beam->SetAbsolute(true, true, true);
