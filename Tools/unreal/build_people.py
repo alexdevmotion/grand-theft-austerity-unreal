@@ -58,7 +58,7 @@ def texture(file):
     path = f'{HOME}/Textures/{name}'
     source = os.path.join(ART, 'Textures', file)
     normal = name.endswith(('_n', '_normal'))
-    mark = digest(source) + '-2'
+    mark = digest(source) + '-3'
     if fresh(path, mark):
         return library.load_asset(path)
     task = unreal.AssetImportTask()
@@ -75,6 +75,10 @@ def texture(file):
         made.set_editor_property('flip_green_channel', True)
         made.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_CHARACTER_NORMAL_MAP)
     else:
+        # The importer takes blue overalls for a normal map and drops their blue channel.
+        made.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_DEFAULT)
+        made.set_editor_property('srgb', True)
+        made.set_editor_property('flip_green_channel', False)
         made.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_CHARACTER)
         if '_fuzz' in name or 'hair_' in name:
             # Keep strands from thinning out in the distance.
@@ -140,6 +144,14 @@ class Graph:
                 raise RuntimeError(f'{self.m.get_name()}: no pin {out} for {k}')
         return n
 
+    def unshadowed(self, source):
+        """Opacity that leaves no shadow: lashes and brows would put the whole eye in the dark."""
+        node, pin = source
+        n = self.node('ShadowReplace')
+        edit.connect_material_expressions(node, pin, n, 'Default')
+        edit.connect_material_expressions(self.node('Constant', r=0), '', n, 'Shadow')
+        return n, ''
+
     def out(self, prop, source):
         node, pin = source if isinstance(source, tuple) else (source, '')
         if not edit.connect_material_property(node, pin, getattr(unreal.MaterialProperty, 'MP_' + prop)):
@@ -181,21 +193,30 @@ def masters(white, flat, sample):
     c, r = weather(g, base, g.scalar('Roughness', .85))
     g.out('BASE_COLOR', c)
     g.out('ROUGHNESS', r)
-    g.out('NORMAL', (g.map('Normal', flat, True), 'RGB'))
+    # Knits shimmer when their ribs get finer than a pixel, so the relief fades with distance.
+    g.out('NORMAL', g.code('float k = Relief * saturate(1.15 - fwidth(UV.x) * 260); return normalize(float3(N.xy * k, max(N.z, .05)));',
+                           N=(g.map('Normal', flat, True), 'RGB'), Relief=g.scalar('Relief', .75), UV=g.node('TextureCoordinate')))
     g.out('SPECULAR', g.scalar('Specular', .35))
     made['cloth'] = g.finish()
 
     profile = f'{HOME}/Materials/SSP_Person'
     if not library.does_asset_exist(profile):
-        asset = tools.create_asset('SSP_Person', f'{HOME}/Materials', unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
-        library.save_loaded_asset(asset)
+        tools.create_asset('SSP_Person', f'{HOME}/Materials', unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
+    # The default lets red run a centimetre into every shadow, which leaves a burnt edge along the hairline.
+    asset = library.load_asset(profile)
+    spread = asset.get_editor_property('settings')
+    for k, v in dict(scatter_radius=.8, falloff_color=unreal.LinearColor(.8, .44, .37, 1), mean_free_path_distance=1.7,
+                     mean_free_path_color=unreal.LinearColor(.62, .19, .14, 1)).items():
+        spread.set_editor_property(k, v)
+    asset.set_editor_property('settings', spread)
+    library.save_loaded_asset(asset, only_if_is_dirty=False)
     g = Graph('M_Person_Skin', model=model.MSM_SUBSURFACE_PROFILE)
     g.m.set_editor_property('subsurface_profile', library.load_asset(profile))
     vc = g.node('VertexColor')
     colour = g.map('Map', white)
     # Alpha marks what the cold turns red: nose, cheeks, ears, knuckles.
     base = g.code('float3 c = M * V * T; return lerp(c, c * float3(1.12, .66, .62), saturate(A * Cold));', M=(colour, 'RGB'),
-                  V=vc, A=(vc, 'A'), T=g.colour('Tint'), Cold=g.scalar('Cold', .55))
+                  V=vc, A=(vc, 'A'), T=g.colour('Tint'), Cold=g.scalar('Cold', .38))
     # Oily where it flushes, matte on the cheeks, finer than the texture at a distance.
     rough = g.code('return clamp(R + (.42 - dot(M, float3(.3, .5, .2))) * .22 - A * .07, .25, .8);', 1,
                    R=g.scalar('Roughness', .5), M=(colour, 'RGB'), A=(vc, 'A'))
@@ -204,11 +225,11 @@ def masters(white, flat, sample):
     g.out('ROUGHNESS', r)
     g.out('NORMAL', (g.map('Normal', flat, True), 'RGB'))
     g.out('SPECULAR', g.scalar('Specular', .42))
-    g.out('OPACITY', g.scalar('Scatter', .85))
+    g.out('OPACITY', g.scalar('Scatter', .42))
     made['skin'] = g.finish()
 
     g = Graph('M_Person_Eye')
-    g.out('BASE_COLOR', g.code('return M * V * T;', M=(g.map('Map', white), 'RGB'), V=g.node('VertexColor'), T=g.colour('Tint', (.86, .84, .82))))
+    g.out('BASE_COLOR', g.code('return M * V * T;', M=(g.map('Map', white), 'RGB'), V=g.node('VertexColor'), T=g.colour('Tint')))
     g.out('ROUGHNESS', g.scalar('Roughness', .35))
     g.out('SPECULAR', g.scalar('Specular', .3))
     made['eye'] = g.finish()
@@ -221,7 +242,7 @@ def masters(white, flat, sample):
     g.out('OPACITY', g.scalar('Opacity', .03))
     made['cornea'] = g.finish()
 
-    for name, rough, spec in (('Hair', .52, .32), ('Fuzz', .7, .2)):
+    for name, rough, spec in (('Hair', .55, .22), ('Fuzz', .85, .05)):
         g = Graph(f'M_Person_{name}', blend=blend.BLEND_MASKED, two_sided=True, dither_opacity_mask=True)
         colour = g.map('Map', sample)
         base = g.code('return M * V * T;', M=(colour, 'RGB'), V=g.node('VertexColor'), T=g.colour('Tint'))
@@ -229,8 +250,9 @@ def masters(white, flat, sample):
         g.out('BASE_COLOR', c)
         g.out('ROUGHNESS', r)
         g.out('SPECULAR', g.scalar('Specular', spec))
-        g.out('OPACITY_MASK', (colour, 'A'))
-        g.m.set_editor_property('opacity_mask_clip_value', .33)
+        # Lashes are single hairs up close. A higher threshold keeps them from growing into a solid fringe.
+        g.out('OPACITY_MASK', g.unshadowed((colour, 'A')) if name == 'Fuzz' else (colour, 'A'))
+        g.m.set_editor_property('opacity_mask_clip_value', .55 if name == 'Fuzz' else .33)
         made[name.lower()] = g.finish()
 
     g = Graph('M_Person_Teeth')
@@ -297,6 +319,9 @@ def instance(person, spec, masters_by_kind):
         edit.set_material_instance_vector_parameter_value(made, 'Tint', srgb(spec['tint']))
     if spec.get('roughness') is not None:
         edit.set_material_instance_scalar_parameter_value(made, 'Roughness', spec['roughness'])
+    if spec['slot'] == 'Limbs':
+        # Hands have no painted mask for where the cold bites.
+        edit.set_material_instance_scalar_parameter_value(made, 'Cold', .1)
     for key, value in (spec.get('look') or {}).items():
         edit.set_material_instance_scalar_parameter_value(made, key, value)
     edit.update_material_instance(made)

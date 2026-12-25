@@ -152,13 +152,18 @@ void AAusterityPerson::SetDuty(EAusterityDuty Next, float Yaw, float Seconds)
 	FName Pose;
 	switch (Next)
 	{
-	case EAusterityDuty::Wait: Pose = (FName[]){NAME_None, TEXT("phone"), TEXT("cold_wait"), TEXT("read")}[FMath::RandRange(0, 3)]; break;
+	case EAusterityDuty::Wait: Pose = (FName[]){NAME_None, TEXT("collar"), TEXT("cold_wait"), TEXT("read")}[FMath::RandRange(0, 3)]; break;
 	case EAusterityDuty::Shop: Pose = TEXT("browse"); break;
 	case EAusterityDuty::Sit: Pose = TEXT("sit"); break;
 	case EAusterityDuty::Watch: Pose = TEXT("rail"); break;
 	case EAusterityDuty::Shelter: Pose = TEXT("collar"); break;
+	case EAusterityDuty::Sweep: Pose = TEXT("sweep"); break;
 	default: break;
 	}
+	// The newspaper and the broom belong to the job, the shopping comes along.
+	const FName Tool = Pose == TEXT("read") ? FName(TEXT("Paper")) : Pose == TEXT("sweep") ? FName(TEXT("Broom")) : NAME_None;
+	if (!Tool.IsNone()) Hold(Tool, BIG_NUMBER);
+	else if (HoldLeft > 0) HoldLeft = 0.01f;
 	Figure->SetBase(Pose, 0.45f);
 	Figure->bSheltered = Next == EAusterityDuty::Shelter;
 }
@@ -229,6 +234,14 @@ void AAusterityPerson::Hurt(float Damage, const FVector& Direction, AActor* From
 void AAusterityPerson::Struck(float Damage, const FVector& Way, bool bPowerful, AActor* By)
 {
 	if (IsDown() || IsRiding() || Damage <= 0) return;
+	if (Duty == EAusterityDuty::Watch)
+	{
+		// Four floors up nobody waits for a second one. The crowd takes them indoors.
+		Stay = 0.7f;
+		Figure->SetFace(TEXT("hurt"), 1);
+		Figure->Play(TEXT("hit_front"), FAusterityPlay());
+		return;
+	}
 	Attacker = By;
 	Grudge = 300;
 	if (!bSparring) Life = FMath::Max(bHero && !bOfficer ? 1.f : 0.f, Life - Damage);
@@ -236,7 +249,7 @@ void AAusterityPerson::Struck(float Damage, const FVector& Way, bool bPowerful, 
 	Shove(Way);
 	Aiming = 0;
 	if (!Figure->Base().IsNone()) Figure->SetBase(NAME_None, 0.15f);
-	Duty = Duty == EAusterityDuty::Sit || Duty == EAusterityDuty::Watch ? EAusterityDuty::Stand : Duty;
+	if (Duty == EAusterityDuty::Sit) Duty = EAusterityDuty::Stand;
 	Figure->SetFace(TEXT("hurt"), 0.9f);
 	if (Life <= 0)
 	{
@@ -315,9 +328,13 @@ void AAusterityPerson::Sidestep(const FVector& Way)
 
 void AAusterityPerson::Alarm(const FVector& At, float Strength)
 {
-	if (bSparring) return;
-	if (bOfficer || IsDown() || Duty == EAusterityDuty::Watch) return;
+	if (bSparring || bOfficer || IsDown()) return;
 	Danger = At;
+	if (Duty == EAusterityDuty::Watch)
+	{
+		Figure->SetFace(TEXT("worried"), 4);
+		return;
+	}
 	if (Strength < 0.5f)
 	{
 		// Far enough away to stare.
@@ -416,6 +433,8 @@ void AAusterityPerson::Travel(const FVector& Way, float Dt)
 
 void AAusterityPerson::Settle(float Dt)
 {
+	// Balconies are only for show and have nothing to stand on.
+	if (Duty == EAusterityDuty::Watch) return;
 	const FVector Here = GetActorLocation();
 	if ((NextGround -= Dt) <= 0)
 	{
@@ -456,7 +475,7 @@ void AAusterityPerson::Attention(float Dt)
 		const UAusterityState* State = UAusterityState::Get(this);
 		const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 		AActor* Them = Player ? Player->GetPawn() : nullptr;
-		if (Them && FVector::DistSquared(Them->GetActorLocation(), GetActorLocation()) < FMath::Square(bHero || Grudge > 0 ? 900.0 : 420.0)
+		if (Them && FVector::DistSquared(Them->GetActorLocation(), GetActorLocation()) < FMath::Square(Duty == EAusterityDuty::Watch ? 4000.0 : bHero || Grudge > 0 ? 900.0 : 420.0)
 			&& (bHero || Grudge > 0 || (State && State->Stars() > 0) || FMath::FRand() < 0.55f)) Notice = Them;
 	}
 	const AActor* At = Gaze.IsValid() ? Gaze.Get() : Aiming > 0 || (bOfficer && IsHostile()) ? (GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr) : Notice.Get();
@@ -500,9 +519,7 @@ void AAusterityPerson::Fidget(float Dt)
 	}
 	else if (FMath::FRand() < 0.25f && Velocity.Size2D() > 0.5f)
 	{
-		How.Seconds = FMath::FRandRange(5.f, 12.f);
-		How.Part = EAusterityPart::RightArm;
-		Figure->Play(TEXT("phone"), How);
+		Figure->Play(FMath::RandBool() ? TEXT("look_around") : TEXT("collar"), How);
 	}
 }
 
