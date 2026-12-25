@@ -38,6 +38,8 @@ struct FAusterityRadio
 	FString Label() const;
 	EAusterityStation Station() const { return Channel; }
 	bool Tuned() const { return SongVoice != 0; }
+	/** The pocket set is on. */
+	bool Portable() const { return bPortable; }
 	FName Score() const { return Track; }
 	/** Somebody else is playing music here. */
 	float Neighbour = 0;

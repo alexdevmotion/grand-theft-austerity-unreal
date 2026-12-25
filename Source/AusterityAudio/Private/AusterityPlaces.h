@@ -33,7 +33,7 @@ struct FAusterityPlaces
 	void Metro(bool bAboard);
 	void Television(bool bOn);
 	/** What the old radio at home plays, or none. */
-	void Wireless(FName Music);
+	void Wireless(FName Song);
 	void Blackout(bool bOut) { bBlackout = bOut; }
 	int32 Num() const { return Beds.Num(); }
 	int32 Humming() const;
