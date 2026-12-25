@@ -26,7 +26,9 @@ enum class EAusterityDuty : uint8
 	/** Leaning on a balcony rail. */
 	Watch,
 	/** Out of the rain. */
-	Shelter
+	Shelter,
+	/** With a birch broom, on the spot. */
+	Sweep
 };
 
 /**
