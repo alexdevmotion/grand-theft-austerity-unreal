@@ -61,6 +61,7 @@ void AAusterityCoast::BeginPlay()
 	Lamp = Hidden(TEXT("/Game/Away/Coast/lamp.lamp"));
 	for (UStaticMeshComponent* Part : { Mark.Get(), Ring.Get(), Lamp.Get() }) Part->SetCastShadow(false);
 	Team.SetNum(4);
+	Populate();
 	for (const FStop& One : Counters)
 	{
 		const FName Id = One.Id;
@@ -163,11 +164,16 @@ void AAusterityCoast::Tick(float Dt)
 	if (Swim) Row(Dt);
 	if (!bInside)
 	{
-		if (bWas) AwayBoard::Hide(this);
+		if (bWas)
+		{
+			AwayBoard::Hide(this);
+			Folk->Clear();
+		}
 		return;
 	}
 	if (!bWas) NextNotice = Clock + 9;
 	Announce();
+	Mingle(Dt);
 	if (!IsBusy())
 	{
 		Wade();

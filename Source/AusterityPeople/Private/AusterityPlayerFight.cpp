@@ -50,8 +50,11 @@ void AAusterityPlayer::Draw(EAusterityWeapon Next)
 	NextShot = Clock + 0.28f;
 	FAusterityPlay How;
 	How.Part = EAusterityPart::RightArm;
-	How.Rate = 2;
-	How.In = 0.1f;
+	// Only the dip to the pocket. The rest of the move would hold the arm down while he already aims.
+	How.Rate = 2.6f;
+	How.In = 0.08f;
+	How.Out = 0.14f;
+	How.End = 0.9f;
 	Figure->Play(TEXT("put_down"), How);
 	Send(Next == EAusterityWeapon::Spanner ? TEXT("ironDraw") : Next == EAusterityWeapon::Signal ? TEXT("flareDraw") : TEXT("switch"), 0.7f);
 	ShowHeld();
@@ -163,7 +166,11 @@ void AAusterityPlayer::Contact()
 		Send(Fight.bIron ? TEXT("ironHit") : Fight.IsPowerful() ? TEXT("heavy") : TEXT("punch"), Fight.IsPowerful() ? 1 : 0.75f, Where, Hit[I]);
 		Shake = FMath::Max(Shake, Fight.IsPowerful() ? 0.55f : 0.34f);
 	}
-	if (Hit.Num()) return;
+	if (Hit.Num())
+	{
+		if (Fight.Combo == 3 && !Fight.bHeavy) UAusterityEvents::Send(this, TEXT("feat"), TEXT("combo"));
+		return;
+	}
 
 	// Bodywork answers too.
 	FHitResult Wall;
@@ -278,8 +285,14 @@ void AAusterityPlayer::Fire()
 	Kick.In = 0.02f;
 	Figure->Play(TEXT("fire"), Kick);
 
+	bool bTold = false;
 	const auto Land = [&](const FHitResult& At, const FVector& Along, float Damage, float Force, float Dizzy) {
 		AActor* Struck = At.GetActor();
+		if (!bTold && Cast<IAusterityPerson>(Struck))
+		{
+			bTold = true;
+			UAusterityEvents::Send(this, TEXT("feat"), Held == EAusterityWeapon::Scatter ? TEXT("scatter") : Held == EAusterityWeapon::Arc ? TEXT("arc") : TEXT("pulse"));
+		}
 		if (AAusterityPerson* Somebody = Cast<AAusterityPerson>(Struck))
 		{
 			Somebody->Struck(Damage, Along.GetSafeNormal2D() * Force, Force > 5, this);
@@ -452,6 +465,7 @@ void AAusterityPlayer::Hurt(float Damage, const FVector& Direction, AActor* From
 			How.Rate = 1.2f;
 			Figure->Play(TEXT("parry"), How);
 			Send(Held == EAusterityWeapon::Spanner ? TEXT("ironGuard") : TEXT("parry"), 1, FVector::ZeroVector, From);
+			UAusterityEvents::Send(this, TEXT("feat"), TEXT("parry"));
 			Shake = FMath::Max(Shake, 0.4f);
 			if (Attacker)
 			{

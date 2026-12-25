@@ -2,6 +2,7 @@
 
 #include "AusterityNight.h"
 #include "AusterityPlan.h"
+#include "StoryGarage.h"
 
 #include "AusterityAxes.h"
 #include "AusterityControls.h"
@@ -259,9 +260,28 @@ void UAusterityLife::Arrive(const FStoryPose& At, TFunction<void()> Then) { Arri
 
 // ---- Every frame ----
 
+/** How long a repair by the road takes, and why T brings no car now. */
+void UAusterityLife::TellGarage()
+{
+	// The stamped file and a spanner are worth the same seconds as in the original.
+	const double Takes = (UAusterityPlan::Get(this)->File == 3 ? 1.25 : 2.5) * (Running != EMode::Off && Pocket.HasSpanner() ? 0.55 : 1);
+	if (Takes != RepairTime) Send(TEXT("vehicle.repair_time"), NAME_None, RepairTime = Takes);
+	const AAusterityGarage* Yard = Story()->Garage();
+	const FString Rule = UAusterityNight::Get(this)->IsActive() ? TEXT("{cancel}   /   Leave the event to recover a vehicle")
+		: Sunday.Phase() != FLifeSunday::EPhase::None ? TEXT("{cancel}   /   End the PECO run first")
+		: Yard && Yard->IsOnRamps() ? TEXT("Nea Fănică   /   The Dacia is on the ramps") : TEXT("");
+	if (Rule == CallRule) return;
+	CallRule = Rule;
+	FAusterityEvent Event;
+	Event.Name = TEXT("vehicle.call_rule");
+	Event.Text = Rule;
+	UAusterityEvents::Send(this, Event);
+}
+
 void UAusterityLife::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	TellGarage();
 	if (Running == EMode::Off || Arrival.Tick(this, Seconds)) return;
 	if (!bKeysBound) BindKeys();
 	// Each second on the street is a minute on the household clocks. The programme waits while nobody watches it.

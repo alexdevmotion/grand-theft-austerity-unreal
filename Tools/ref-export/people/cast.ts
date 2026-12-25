@@ -2,8 +2,9 @@ import { DEFAULT_PARAMS, yearsToAge, type HumanParams } from '../../src/core/par
 
 /** The remake's cast. Ages, builds, faces and colours follow the original recipe
  * (scripts/people/cast.ts), rebuilt at full detail with separate skin, eyes, lashes, hair and cloth.
- * `kit` names the original's sewn accessories to add, `head` the hat or kerchief made in Blender. */
-export type Person = HumanParams & { id: string; kit?: string; head?: string; headColor?: string; hem?: number }
+ * `kit` names the original's sewn accessories to add, `head` the hat or kerchief made in Blender, `drop` a part of a
+ * garment to leave out. */
+export type Person = HumanParams & { id: string; kit?: string; head?: string; headColor?: string; hem?: number; drop?: string }
 
 const style = (color: string, color2 = '#3e3936', pattern = 'solid') => ({ color, color2, pattern })
 const person = (id: string, name: string, years: number, female: boolean, p: Partial<Person>): Person => ({
@@ -34,30 +35,138 @@ const person = (id: string, name: string, years: number, female: boolean, p: Par
   ...p,
 })
 
+const ILIE: Partial<Person> = {
+  height: 0.53,
+  weight: 0.54,
+  muscle: 0.71,
+  hair: 'short01',
+  hairTint: '#4b4038',
+  facialHair: 'mustache_stubble',
+  beardColor: '#332a25',
+  eyes: 'darkbrown',
+  modifiers: {
+    'chin/chin-width': 0.18,
+    'cheek/cheek-bones': 0.29,
+    'nose/nose-scale-horiz': 0.09,
+    'nose/nose-scale-vert': 0.04,
+    'head/head-scale-horiz': 0.06,
+  },
+}
+const GLOVES = style('#473933', '#2e3534', 'leather')
+
+/** The rack in Data/story/life.json. `ilie` himself wears the courier's jacket. The id after the underscore is the rack's. */
+const wardrobe: Person[] = [
+  person('ilie_cojoc', 'Ilie', 46, false, {
+    ...ILIE,
+    top: 'fatigue_shirt',
+    jacket: 'fur_jacket',
+    bottom: 'baggy_jeans',
+    shoes: 'combat_boots',
+    accessories: ['gloves'],
+    garmentStyles: {
+      fatigue_shirt: style('#6d2f2c', '#4a2322', 'khaki'),
+      fur_jacket: style('#8f5b33', '#e6d2a8', 'leather'),
+      baggy_jeans: style('#2f3340', '#292a30', 'denim'),
+      gloves: GLOVES,
+    },
+  }),
+  person('ilie_salopeta', 'Ilie', 46, false, {
+    ...ILIE,
+    outfit: 'male_worksuit01',
+    shoes: 'shoes02',
+    accessories: ['gloves'],
+    garmentStyles: { gloves: style('#8a6440', '#5c4330', 'leather') },
+  }),
+  person('ilie_trening', 'Ilie', 46, false, {
+    ...ILIE,
+    top: 'fatigue_shirt',
+    jacket: 'racing_jacket_long',
+    drop: 'Racing jacket red panels',
+    bottom: 'baggy_jeans',
+    shoes: 'sneakers',
+    garmentStyles: {
+      fatigue_shirt: style('#e0d5bb', '#cbbf9f', 'solid'),
+      racing_jacket_long: style('#17586b', '#e3d5b4', 'solid'),
+      baggy_jeans: style('#164f60', '#123f4d', 'solid'),
+      sneakers: style('#e8e4d8', '#1c4c5a'),
+    },
+  }),
+  person('ilie_tribuna', 'Ilie', 46, false, {
+    ...ILIE,
+    top: 'fatigue_shirt',
+    jacket: 'racing_jacket_long',
+    drop: 'Racing jacket red panels',
+    bottom: 'baggy_jeans',
+    shoes: 'shoes02',
+    accessories: ['gloves', 'neck_scarf'],
+    garmentStyles: {
+      fatigue_shirt: style('#c9bda6', '#a89a82', 'solid'),
+      racing_jacket_long: style('#5a1f2e', '#d9c9a4', 'solid'),
+      baggy_jeans: style('#343c52', '#2a2f3d', 'denim'),
+      neck_scarf: style('#a3262b', '#ead9b0'),
+      gloves: GLOVES,
+    },
+  }),
+  person('ilie_palton', 'Ilie', 46, false, {
+    ...ILIE,
+    head: 'flatcap',
+    headColor: '#544a41',
+    top: 'suit_shirt_tie',
+    jacket: 'overcoat',
+    bottom: 'suit_trousers',
+    shoes: 'oxfords',
+    accessories: ['gloves', 'neck_scarf'],
+    garmentStyles: {
+      suit_shirt_tie: style('#d9d2c3', '#5d2a2c'),
+      overcoat: style('#3f3a3a', '#2c2828', 'suiting'),
+      suit_trousers: style('#34343a', '#34343a', 'suiting'),
+      neck_scarf: style('#7b3f35', '#c9a06a'),
+      gloves: style('#2b2320', '#2b2320', 'leather'),
+    },
+  }),
+  person('ilie_vacanta', 'Ilie', 46, false, {
+    ...ILIE,
+    top: 'tropical_short_shirt',
+    bottom: 'resort_shorts',
+    shoes: 'sneakers',
+    garmentStyles: {
+      tropical_short_shirt: style('#e9e0c8', '#2f6f73', 'linen'),
+      resort_shorts: style('#3f5f78', '#334d62', 'solid'),
+      sneakers: style('#efece2', '#c94a35'),
+    },
+  }),
+  person('ilie_munte', 'Ilie', 46, false, {
+    ...ILIE,
+    head: 'beanie',
+    headColor: '#8f3328',
+    top: 'fatigue_shirt',
+    jacket: 'racing_jacket_long',
+    drop: 'Racing jacket red panels',
+    bottom: 'baggy_jeans',
+    shoes: 'combat_boots',
+    carry: 'backpack',
+    accessories: ['gloves'],
+    garmentStyles: {
+      fatigue_shirt: style('#7d6a4a', '#5b4c35', 'khaki'),
+      racing_jacket_long: style('#4f6442', '#b9793a', 'solid'),
+      baggy_jeans: style('#574e3c', '#443d2f', 'solid'),
+      backpack: style('#8a7a52', '#4b3626', 'workwear'),
+      gloves: GLOVES,
+    },
+  }),
+]
+
 export const cast: Person[] = [
   person('ilie', 'Ilie', 46, false, {
+    ...ILIE,
     kit: 'Ilie',
-    height: 0.53,
-    weight: 0.54,
-    muscle: 0.71,
-    hair: 'short01',
-    hairTint: '#4b4038',
-    facialHair: 'mustache_stubble',
-    beardColor: '#332a25',
-    eyes: 'darkbrown',
     outfit: 'male_casualsuit05',
     outfitTint: '#ffffff',
     shoes: 'shoes02',
     accessories: ['gloves'],
-    garmentStyles: { gloves: style('#473933', '#2e3534', 'leather') },
-    modifiers: {
-      'chin/chin-width': 0.18,
-      'cheek/cheek-bones': 0.29,
-      'nose/nose-scale-horiz': 0.09,
-      'nose/nose-scale-vert': 0.04,
-      'head/head-scale-horiz': 0.06,
-    },
+    garmentStyles: { gloves: GLOVES },
   }),
+  ...wardrobe,
   person('mara', 'Mara', 31, true, {
     kit: 'Mara',
     hair: 'ponytail01',
