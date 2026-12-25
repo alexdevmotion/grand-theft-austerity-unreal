@@ -31,7 +31,7 @@ private:
 	TFunction<void()> Use;
 };
 
-/** Mission scenery made of plain shapes until art replaces it. */
+/** Mission scenery: models from /Game/Story, and painted shapes for what is too simple to need one. */
 UCLASS(NotBlueprintable, NotPlaceable)
 class AAusterityStoryProp : public AActor
 {
@@ -43,7 +43,17 @@ public:
 	/** Centre and size in centimetres, in the prop's own space. */
 	class UStaticMeshComponent* Part(EShape Shape, const FVector& Centre, const FVector& Size, const FLinearColor& Colour,
 		const FRotator& Turn = FRotator::ZeroRotator, bool bSolid = false);
+	/** SM_`Name` of /Game/Story. Its origin and axes are the ones it was modelled with, the original's. */
+	class UStaticMeshComponent* Model(const TCHAR* Name, const FVector& At = FVector::ZeroVector, const FRotator& Turn = FRotator::ZeroRotator, bool bSolid = false);
+	/** Something nobody sees and nobody walks through. */
+	void Block(const FVector& Centre, const FVector& Size);
+	/** Paint one slot again, and let it shine. */
+	static void Shine(class UStaticMeshComponent* Mesh, const FLinearColor& Colour, float Strength, FName Slot = NAME_None);
 	class UTextRenderComponent* Sign(const FString& Text, const FVector& At, float Yaw, float Height, const FColor& Colour);
+	/** Candela and centimetres. */
+	class UPointLightComponent* Glow(const FVector& At, const FLinearColor& Colour, float Intensity, float Radius);
+	/** A loose ball. */
+	class UStaticMeshComponent* Roll(const FVector& At, float Size, const FLinearColor& Colour);
 	void Show(bool bVisible);
 };
 
@@ -62,8 +72,8 @@ public:
 	virtual FTransform DoorStand(int32 Side) const override;
 	virtual FTransform Seat(int32 Side) const override;
 	virtual void SetDoor(int32, float) override {}
-	virtual void ApplyImpact(const FVector&, const FVector&, float Damage) override { Condition = FMath::Max(0.f, Condition - Damage); }
-	virtual void Repair(float Amount) override { Condition = FMath::Min(100.f, Condition + Amount); }
+	virtual void ApplyImpact(const FVector&, const FVector&, float Damage) override { Condition = FMath::Max(0.f, Condition - Damage * 100); }
+	virtual void Repair(float Amount) override { Condition = FMath::Min(100.f, Condition + Amount * 100); }
 	virtual void SaveState(FJsonObject& Out) const override;
 	virtual void LoadState(const FJsonObject& In) override;
 
@@ -99,8 +109,15 @@ public:
 namespace StoryActors
 {
 	/** The real car or person when its module is loaded, a stand-in otherwise. */
-	AActor* SpawnCar(UWorld* World, int32 Style, const FTransform& At);
-	AActor* SpawnPerson(UWorld* World, FName Person, const FTransform& At);
+	AActor* SpawnCar(UWorld* World, int32 Style, const FTransform& At, const FString& Edition = FString());
+	/** Outfit, seed and task are for people without an entry in the cast. Each is used if the actor has a property of that name. */
+	AActor* SpawnPerson(UWorld* World, FName Person, const FTransform& At, const FString& Outfit = FString(), int32 Seed = 0, const FString& Task = FString());
+	/** The people and vehicles areas are not linked here, so their actors are prepared by property name. */
+	void Fill(AActor* Actor, const TCHAR* Name, const FString& Value);
+	/** The other way round. Empty when there is no such property. */
+	FString Read(const AActor* Actor, const TCHAR* Name);
+	/** Whether a person fits here without standing inside a car or a loose thing. */
+	bool HasRoom(const UWorld* World, const FVector& Ground);
 	/** Height of the ground here, or no value while the level is still loading around it. */
 	TOptional<double> Ground(const UWorld* World, const FVector& At, const TArray<const AActor*>& Ignore = {});
 }

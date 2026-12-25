@@ -1,6 +1,19 @@
 # World
 
+The map is `/Game/Maps/Romania`, made by `Tools/build-world.sh` from what `Tools/ref-export/world.sh` takes out of the original. "Seen" means photographed in the running game with `Austerity.Shots` and looked at. The pictures are in `Saved/Shots`, which is not in Git: `Tools/ue exec` the editor with `-ExecCmds="Austerity.Shots <views.json>"` to take them again.
+
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
-| Anchors, doors, stops, counters | `src/world.ts`, `src/life/places.ts`, `src/plan/districts.ts` and friends | partial | `Data/world/anchors.json`, used once the level exists |
-| Road graph with lanes, turns and signals | `src/streets/roads.ts`, `src/outer*.ts`, `src/carpati/terrain/` | partial | `Data/world/roads.json` |
+| Anchors, doors, stops, counters | `src/world.ts`, `src/life/places.ts`, `src/plan/districts.ts` and friends | playable | `Data/world/anchors.json`. `Tests/functional/escape.json` walks and drives between them |
+| Road graph with lanes, turns and signals | `src/streets/roads.ts`, `src/outer*.ts`, `src/carpati/terrain/` | playable | `Data/world/roads.json`. Carries the traffic in `docs/parity/streets.md` |
+| Fixed collision with a surface under every wheel | `src/world.ts` solids | playable | The picture is its own collision. The original's boxes are in `collision.json` |
+| AFI district, AFI Park 1 lobby and dispatch office | `src/city/`, `src/house.ts` | partial | Seen by day, at dusk and at night |
+| Scara B with stairs and flats | `src/render/life/`, `src/city/` | partial | Built, not looked at yet |
+| TVR, Piața Victoriei, Palatul, the streets between them | `src/city/` | partial | Built, not looked at yet |
+| Four metro stations and their tunnels | `src/city/metro/` | partial | Built, not looked at yet. The order of the four murals is assumed |
+| Luna Park with a wheel, carousel and swings that turn | `src/city/luna-park.ts`, `carousel.ts` | partial | Built, not looked at yet |
+| Transfăgărășan, Bâlea, Vidraru | `src/carpati/`, `src/render/carpati/` | partial | Built, not looked at yet |
+| Litoral and the free port | `src/render/litoral/`, `src/city/freeport.ts` | partial | Built, not looked at yet |
+| Street furniture that gives way by its weight | `src/streets/fall.ts`, `src/render/break-effects.ts` | partial | `Tests/functional/ram-street.json` is written, not passed yet |
+| Weather: dry day, wet dusk, night rain, blackout, mountain after rain, snow | `src/render/weather.ts`, `sky.ts` | partial | Seen in AFI: dry day, wet dusk, night rain |
+| Fires, smoke and litter | `src/render/`, `Data/world/scene.json` | partial | Seen in AFI |

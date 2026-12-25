@@ -14,6 +14,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 
@@ -21,6 +22,8 @@ namespace
 {
 	constexpr int32 SpotCount = 56, PointCount = 20;
 	constexpr float LampReach = 15000;
+
+	TAutoConsoleVariable<int32> LampShadows(TEXT("Austerity.LampShadows"), 5, TEXT("How many of the nearest street lamps cast shadows."));
 
 	UStaticMesh* Mesh(const FString& Path)
 	{
@@ -67,6 +70,10 @@ void AAusterityStreet::BeginPlay()
 	LoadProps();
 	LoadLamps();
 	LoadScatter();
+	LoadClutter();
+	Flush();
+	LoadFires();
+	LoadRides();
 	const auto Make = [this](auto* Light)
 	{
 		Light->SetupAttachment(RootComponent);
@@ -98,24 +105,33 @@ int32 AAusterityStreet::Batch(UStaticMesh* Mesh, FName Kind, bool bCollide)
 {
 	for (int32 I = 0; I < Batches.Num(); I++) if (Batches[I].Loose == Mesh) return I;
 	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
-	C->SetupAttachment(RootComponent);
-	C->SetMobility(EComponentMobility::Movable);
+	// Fixed bodies, so not attached to the movable root. Registered in Flush once the instances are in.
+	C->SetMobility(EComponentMobility::Static);
 	C->SetStaticMesh(Mesh);
 	C->SetCollisionProfileName(bCollide ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
 	C->SetCollisionObjectType(ECC_WorldStatic);
 	C->bSupportRemoveAtSwap = false;
-	C->RegisterComponent();
 	Held.Add(C);
-	return Batches.Add({C, Mesh, Kind, {}});
+	BatchOf.Add(C, Batches.Num());
+	return Batches.Add({C, Mesh, Kind, {}, {}});
 }
 
 void AAusterityStreet::Put(int32 BatchIndex, FName Id, const FTransform& Where)
 {
 	FBatch& B = Batches[BatchIndex];
-	const int32 Item = B.Mesh->AddInstance(Where, true);
-	B.Ids.SetNum(FMath::Max(B.Ids.Num(), Item + 1));
-	B.Ids[Item] = Id;
+	const int32 Item = B.Ids.Add(Id);
+	B.Waiting.Add(Where);
 	if (!Id.IsNone()) Places.FindOrAdd(Id).Add({Id, BatchIndex, Item});
+}
+
+void AAusterityStreet::Flush()
+{
+	for (FBatch& B : Batches)
+	{
+		if (B.Waiting.Num()) B.Mesh->AddInstances(B.Waiting, false, true, false);
+		B.Waiting.Empty();
+		if (!B.Mesh->IsRegistered()) B.Mesh->RegisterComponent();
+	}
 }
 
 void AAusterityStreet::LoadProps()
@@ -192,20 +208,158 @@ void AAusterityStreet::LoadScatter()
 			{
 				// A batch of its own, so that dwarf pines do not share the collision of the tall ones.
 				UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
-				C->SetupAttachment(RootComponent);
-				C->SetMobility(EComponentMobility::Movable);
+				C->SetMobility(EComponentMobility::Static);
 				C->SetStaticMesh(Shapes[I]);
 				C->SetCollisionProfileName(TEXT("NoCollision"));
 				if (G.Far > 0) C->SetCullDistances(G.Far * .8f, G.Far);
 				C->SetCastShadow(FCString::Strcmp(G.Kind, TEXT("tuft")) != 0);
+				C->AddInstances(Where[I], false, true, false);
 				C->RegisterComponent();
-				C->AddInstances(Where[I], false, true);
 				Held.Add(C);
 				continue;
 			}
 			for (int32 K = 0; K < Where[I].Num(); K++) Put(B, FName(TEXT("spruce"), B * 10000 + K + 1), Where[I][K]);
 		}
 	}
+}
+
+/** Scanned things along walls and kerbs. The heavy ones stop or cost a car, the small ones are only there to be seen. */
+void AAusterityStreet::LoadClutter()
+{
+	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/clutter.json"));
+	if (!Data) return;
+	struct FLook { const TCHAR* Kind; float Far; };
+	static const TMap<FString, FLook> Looks = {
+		{TEXT("manhole"), {nullptr, 9000}}, {TEXT("tin"), {nullptr, 3500}}, {TEXT("bottles"), {nullptr, 4500}}, {TEXT("broom"), {nullptr, 7000}}, {TEXT("branches"), {nullptr, 16000}},
+		{TEXT("stone"), {nullptr, 14000}}, {TEXT("jerrycan"), {TEXT("crate"), 9000}}, {TEXT("milk"), {TEXT("crate"), 11000}}, {TEXT("carton"), {TEXT("crate"), 12000}},
+		{TEXT("crate"), {TEXT("crate"), 0}}, {TEXT("box"), {TEXT("crate"), 0}}, {TEXT("trolley"), {TEXT("crate"), 0}}, {TEXT("ladder"), {TEXT("crate"), 0}}, {TEXT("tyre"), {TEXT("barrel"), 0}},
+		{TEXT("barrel"), {TEXT("barrel"), 0}}, {TEXT("drum"), {TEXT("barrel"), 0}}, {TEXT("utility"), {TEXT("cabinet"), 0}}, {TEXT("covered"), {TEXT("wreck"), 0}},
+		{TEXT("stump"), {TEXT("monument"), 0}}, {TEXT("boulder"), {TEXT("monument"), 0}}};
+	for (const auto& [Name, Value] : Data->GetObjectField(TEXT("items"))->Values)
+	{
+		const FString Key(*Name);
+		static const FLook Leaves{nullptr, 5500};
+		const bool bLeaves = Key.StartsWith(TEXT("litter"));
+		const FLook* Look = bLeaves ? &Leaves : Looks.Find(Key);
+		UStaticMesh* M = Look ? Mesh((bLeaves ? TEXT("/Game/World/Trees/") : TEXT("/Game/World/Clutter/")) + Key) : nullptr;
+		if (!M) continue;
+		const int32 B = Batch(M, FName(Look->Kind ? Look->Kind : TEXT("litter")), Look->Kind != nullptr);
+		if (Look->Far > 0) Batches[B].Mesh->SetCullDistances(Look->Far * .8f, Look->Far);
+		if (!Look->Kind) Batches[B].Mesh->SetCastShadow(!bLeaves && Key != TEXT("manhole"));
+		int32 Count = 0;
+		for (const TSharedPtr<FJsonValue>& Row : Value->AsArray())
+		{
+			const TArray<TSharedPtr<FJsonValue>>& R = Row->AsArray();
+			const auto N = [&R](int32 K) { return R[K]->AsNumber(); };
+			const FName Id = Look->Kind ? FName(*FString::Printf(TEXT("%s:%d"), *Key, Count++)) : NAME_None;
+			Put(B, Id, FTransform(FRotator(N(5), AusterityAxes::YawFromRef(N(3)), 0), AusterityAxes::FromRef(FVector(N(0), N(1), N(2))), FVector(N(4))));
+		}
+	}
+}
+
+/** Burning wrecks and drums. */
+void AAusterityStreet::LoadFires()
+{
+	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/scene.json"));
+	if (!Data) return;
+	const auto Make = [this](const TCHAR* Path, float Far)
+	{
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
+		C->SetupAttachment(RootComponent);
+		C->SetStaticMesh(Mesh(Path));
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCastShadow(false);
+		C->SetCullDistances(Far * .85f, Far);
+		C->RegisterComponent();
+		return C;
+	};
+	Flames = Make(TEXT("/Game/World/Weather/fire"), 30000);
+	Smoke = Make(TEXT("/Game/World/Weather/smoke"), 45000);
+	for (const TSharedPtr<FJsonValue>& Row : Data->GetArrayField(TEXT("fires")))
+	{
+		const TSharedPtr<FJsonObject> R = Row->AsObject();
+		const double Size = R->GetNumberField(TEXT("size"));
+		const FName Prop(R->GetStringField(TEXT("prop")));
+		// The small ones burn in oil drums, the big ones in cars.
+		const FTransform At(FRotator::ZeroRotator, AusterityAxes::FromRef(FVector(R->GetNumberField(TEXT("x")), Size < 1 ? .82 : .55, R->GetNumberField(TEXT("z")))), FVector(Size));
+		Fires.Add(Prop, Flames->AddInstance(At, true));
+		Smoke->AddInstance(At, true);
+		FAusterityLamp L;
+		L.At = At.GetLocation() + FVector(0, 0, 70 * Size);
+		L.Colour = FLinearColor(1, .42f, .11f);
+		L.Lumens = 2600 * Size;
+		L.Radius = 1500;
+		L.Shimmer = .55f;
+		L.bMains = false;
+		L.Prop = Prop;
+		Lamps.Add(L);
+	}
+}
+
+/** The big wheel, the carousel and the swings of the Luna Park. */
+void AAusterityStreet::LoadRides()
+{
+	const TSharedPtr<FJsonObject> Data = AusterityData::Load(TEXT("world/rides.json"));
+	if (!Data) return;
+	for (const TSharedPtr<FJsonValue>& Row : Data->GetArrayField(TEXT("rides")))
+	{
+		const TSharedPtr<FJsonObject> R = Row->AsObject();
+		UStaticMesh* M = Mesh(TEXT("/Game/World/Rides/") + R->GetStringField(TEXT("mesh")));
+		if (!M) continue;
+		FRide& Ride = Rides.AddDefaulted_GetRef();
+		Ride.At = AusterityAxes::FromRef(FVector(R->GetNumberField(TEXT("x")), R->GetNumberField(TEXT("y")), R->GetNumberField(TEXT("z"))));
+		Ride.Yaw = R->GetNumberField(TEXT("yaw"));
+		Ride.Spin = R->GetNumberField(TEXT("spin"));
+		Ride.bUpright = R->GetStringField(TEXT("axis")) == TEXT("z");
+		R->TryGetNumberField(TEXT("ring"), Ride.Ring);
+		R->TryGetNumberField(TEXT("radius"), Ride.Radius);
+		const TArray<TSharedPtr<FJsonValue>>* Bob;
+		if (R->TryGetArrayField(TEXT("bob"), Bob)) Ride.Bob = FVector2f((*Bob)[0]->AsNumber(), (*Bob)[1]->AsNumber());
+		for (int32 I = 0; I < FMath::Max(1, Ride.Ring); I++)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+			C->SetupAttachment(RootComponent);
+			C->SetStaticMesh(M);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCullDistance(90000);
+			C->RegisterComponent();
+			Ride.First = I ? Ride.First : Turning.Num();
+			Turning.Add(C);
+		}
+	}
+}
+
+void AAusterityStreet::TurnRides()
+{
+	const APlayerCameraManager* Eye = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	const float T = GetWorld()->GetTimeSeconds();
+	for (const FRide& R : Rides)
+	{
+		// They stop with the mains, and nobody sees them from across the city.
+		if (!Eye || FVector::DistSquared(Eye->GetCameraLocation(), R.At) > FMath::Square(90000.0)) continue;
+		// Turns in the original run the other way round in Unreal's left-handed space.
+		const FQuat Stand(FVector::UpVector, -R.Yaw);
+		const float A = FMath::Fmod(RideClock * R.Spin, 2 * UE_PI);
+		if (!R.Ring)
+		{
+			const FQuat Turn = R.bUpright ? Stand * FQuat(FVector::ForwardVector, A) : FQuat(FVector::UpVector, -A - R.Yaw);
+			Turning[R.First]->SetWorldLocationAndRotation(R.At + FVector(0, 0, 100 * R.Bob.X * FMath::Cos(RideClock * R.Bob.Y)), Turn);
+			continue;
+		}
+		for (int32 I = 0; I < R.Ring; I++)
+		{
+			const float B = A + 2 * UE_PI * I / R.Ring;
+			const FVector Rim = AusterityAxes::FromRef(FVector(FMath::Cos(B), FMath::Sin(B), 0) * R.Radius);
+			Turning[R.First + I]->SetWorldLocationAndRotation(R.At + Stand.RotateVector(Rim), Stand * FQuat(FVector::ForwardVector, .057f * FMath::Sin(1.7f * T + I * .69f)));
+		}
+	}
+}
+
+void AAusterityStreet::Quench(FName Prop)
+{
+	int32 Item;
+	if (!Fires.RemoveAndCopyValue(Prop, Item)) return;
+	for (UInstancedStaticMeshComponent* C : {Flames.Get(), Smoke.Get()}) C->UpdateInstanceTransform(Item, FTransform(FQuat::Identity, FVector(0, 0, -100000), FVector(.01)), true, true, true);
 }
 
 void AAusterityStreet::LoadLamps()
@@ -227,7 +381,7 @@ void AAusterityStreet::LoadLamps()
 			// Tired sodium lamps: no two quite the same.
 			const float Age = FMath::Frac(FMath::Sin(Index * 12.9898f) * 43758.5453f);
 			L.Colour = FMath::Lerp(FLinearColor(1, .43f, .12f), FLinearColor(1, .62f, .3f), Age * Age);
-			L.Lumens = FMath::Lerp(5200.f, 9000.f, Age);
+			L.Lumens = FMath::Lerp(13000.f, 23000.f, Age);
 			L.Shimmer = Age > .96f ? .5f : 0;
 			L.Radius = 2300;
 			L.Cone = 74;
@@ -256,6 +410,9 @@ void AAusterityStreet::LoadLamps()
 void AAusterityStreet::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (const AAusterityWeather* Weather = AAusterityWeather::Get(this)) RideSpeed = FMath::FInterpTo(RideSpeed, Weather->MainsPower() > .5f ? 1.f : 0.f, DeltaSeconds, .4f);
+	RideClock += DeltaSeconds * RideSpeed;
+	TurnRides();
 	VehicleClock -= DeltaSeconds;
 	if (VehicleClock <= 0)
 	{
@@ -289,7 +446,8 @@ void AAusterityStreet::HitProps()
 		const float Mass = Body->IsSimulatingPhysics() ? Body->GetMass() : 1100;
 		for (const FOverlapResult& Hit : Found)
 		{
-			const FBatch* B = Batches.FindByPredicate([&](const FBatch& X) { return X.Mesh == Hit.GetComponent(); });
+			const int32* Known = BatchOf.Find(Hit.GetComponent());
+			const FBatch* B = Known ? &Batches[*Known] : nullptr;
 			if (!B || !B->Ids.IsValidIndex(Hit.ItemIndex)) continue;
 			const FName Id = B->Ids[Hit.ItemIndex];
 			if (Id.IsNone() || Broken.Contains(Id)) continue;
@@ -314,6 +472,7 @@ bool AAusterityStreet::Break(FName Id, FVector Velocity)
 	const TArray<FPlace>* Found = Places.Find(Id);
 	if (!Found || Broken.Contains(Id)) return false;
 	Broken.Add(Id);
+	Quench(Id);
 	for (const FPlace& P : *Found)
 	{
 		FBatch& B = Batches[P.Batch];
@@ -359,6 +518,7 @@ void AAusterityStreet::RestoreBroken(const TArray<FName>& Ids)
 	{
 		if (Broken.Contains(Id)) continue;
 		Broken.Add(Id);
+		Quench(Id);
 		if (const TArray<FPlace>* Found = Places.Find(Id))
 			for (const FPlace& P : *Found)
 			{
@@ -418,6 +578,14 @@ void AAusterityStreet::ShareLights(float DeltaSeconds)
 		};
 		Share(Near[0], Spots, SpotLamp);
 		Share(Near[1], Points, PointLamp);
+		// Near is sorted by now. A lamp keeps its shadow a little longer than it would earn one, so that it does not flicker between two.
+		const int32 Most = LampShadows.GetValueOnGameThread();
+		for (int32 I = 0; I < Spots.Num(); I++)
+		{
+			const int32 Rank = SpotLamp[I] == INDEX_NONE ? MAX_int32 : Near[0].IndexOfByPredicate([&](const FNear& N) { return N.Lamp == SpotLamp[I]; });
+			const bool bShadow = Rank < (Spots[I]->CastShadows ? Most + (Most > 0 ? 2 : 0) : Most);
+			if (bShadow != bool(Spots[I]->CastShadows)) Spots[I]->SetCastShadows(bShadow);
+		}
 	}
 	const float T = GetWorld()->GetTimeSeconds();
 	const auto Drive = [&](auto& Pool, const TArray<int32>& Owner)

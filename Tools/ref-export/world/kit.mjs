@@ -207,6 +207,35 @@ function rain(count, size) {
   return m
 }
 
+/** Wet plane and lime leaves with a few scraps of paper, blown into a strip 2.6 m long. Every leaf is a bent sheet, not a picture of one. */
+function litter(seed, count) {
+  const r = random(seed), m = new Map(), s = section(m, 'leaf')
+  for (let i = 0; i < count; i++) {
+    const paper = r() < 0.05, x = (r() + r() - 1) * 1.3, z = (r() + r() + r() - 1.5) * 0.42, a = r() * 6.283, size = paper ? 0.1 + r() * 0.09 : 0.035 + r() * 0.05
+    const u = [Math.cos(a), 0, Math.sin(a)], v = [-Math.sin(a), 0, Math.cos(a)], curl = paper ? 0.01 : 0.012 + r() * 0.03, base = 0.004 + r() * r() * 0.03, tone = 0.55 + r() * 0.8
+    const c = paper ? paint(0.62 * tone, 0.59 * tone, 0.5 * tone) : r() < 0.3 ? paint(0.3 * tone, 0.15 * tone, 0.045 * tone) : r() < 0.4 ? paint(0.34 * tone, 0.23 * tone, 0.07 * tone) : paint(0.15 * tone, 0.085 * tone, 0.045 * tone)
+    // Outline of half a leaf along its rib, mirrored. Paper is a plain sheet.
+    const half = paper ? [[-1, 0.68], [0, 0.7], [1, 0.67]] : [[-1, 0.03], [-0.45, 0.55], [0.1, 0.62], [0.62, 0.3], [1, 0.02]]
+    const rows = half.map(([l, w]) => [-1, 0, 1].map((side) => {
+      const lift = curl * (Math.abs(side) * w * 1.3 + l * l * (paper ? 0.5 : 1)), p = add(add([x, base + lift, z], u, l * size), v, side * w * size)
+      return s.vertex(p, unit([v[0] * -side * curl * 14, 1, v[2] * -side * curl * 14]), l, side, 0, 0, c)
+    }))
+    for (let k = 0; k + 1 < rows.length; k++) for (const e of [0, 1]) { s.tri(rows[k][e], rows[k][e + 1], rows[k + 1][e + 1]); s.tri(rows[k][e], rows[k + 1][e + 1], rows[k + 1][e]) }
+  }
+  return m
+}
+
+/** Puffs that all start at the origin. The material moves each one from its seeds, so fire and smoke cost no simulation. */
+function puffs(key, count, seed) {
+  const r = random(seed), m = new Map(), s = section(m, key)
+  for (let i = 0; i < count; i++) {
+    const [a, b, c] = [i / count, r(), r()]
+    const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => s.vertex([x * 0.001, y * 0.001, 0], [0, 0, 1], x, y, a, b, [Math.round(c * 255), Math.round(r() * 255), 0, 255]))
+    s.tri(v[0], v[1], v[2]); s.tri(v[0], v[2], v[3])
+  }
+  return m
+}
+
 const out = join(root, 'SourceArt/World/kit')
 mkdirSync(out, { recursive: true })
 async function save(name, models) {
@@ -227,5 +256,5 @@ await save('trees', trees)
 const firs = []
 for (let i = 0; i < 6; i++) { const name = 'spruce_' + (i + 1), [m, base] = spruce(500 + i * 31, 9 + i * 1.7, i > 3 ? 0.55 : 0.08); firs.push([name, m], hull(name, base * 1.3, -0.2, 3)) }
 await save('spruces', firs)
-await save('ground', [1, 2, 3, 4].flatMap((i) => [['rock_' + i, rock(300 + i * 17)], ['tuft_' + i, tuft(700 + i * 13)]]))
-await save('weather', [['rain_box', rain(9000, [28, 16, 28])]])
+await save('ground', [1, 2, 3, 4].flatMap((i) => [['rock_' + i, rock(300 + i * 17)], ['tuft_' + i, tuft(700 + i * 13)], ['litter_' + i, litter(900 + i * 7, 60 + i * 25)]]))
+await save('weather', [['rain_box', rain(9000, [28, 16, 28])], ['fire', puffs('flame', 34, 5)], ['smoke', puffs('smoke', 26, 9)]])

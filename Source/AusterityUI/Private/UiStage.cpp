@@ -13,10 +13,15 @@
 #include "GameFramework/PlayerController.h"
 #include "GameMapsSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "UiGallery.h"
+#include "UiGraphics.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiRoot.h"
+#include "UiRumble.h"
 
 namespace
 {
@@ -47,8 +52,11 @@ void UUiStage::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UAusterityState>();
 	Collection.InitializeDependency<UAusterityControls>();
 	Collection.InitializeDependency<UAusteritySettings>();
+	Collection.InitializeDependency<UAusterityEvents>();
+	UiRumble::Listen(*this);
 	Library = NewObject<UUiArt>(this);
 	if (UAusterityState* Shared = State()) Shared->OnPanel.AddUObject(this, &UUiStage::OnPanel);
+	if (UAusteritySettings* Live = Settings()) Live->OnChanged.AddUObject(this, &UUiStage::OnPreferences);
 }
 
 void UUiStage::Deinitialize()
@@ -83,16 +91,19 @@ void UUiStage::Attach(APlayerController* Player)
 	// A level change may have cleared the viewport.
 	Client->RemoveViewportWidgetContent(Root.ToSharedRef());
 	Client->AddViewportWidgetContent(Root.ToSharedRef(), 100);
+	if (Settings()) OnPreferences(Settings()->Current());
 	Session = NAME_None;
 	if (const AGameModeBase* Mode = Player ? Player->GetWorld()->GetAuthGameMode() : nullptr)
 		Session = FName(UGameplayStatics::ParseOption(Mode->OptionsString, TEXT("Start")));
 	Screens.Reset();
-	bModal = bLocked = bPaused = false;
+	bModal = bLooking = bLocked = bPaused = false;
 	Hud = UiPages::Hud();
 	Hud->Stage = this;
 	Hud->Open();
 	Travelling = -1;
 	if (Session == TEXT("title")) Show(UiPages::Title());
+	// Automated runs start on the pavement. -UiOpening shows it to them as well.
+	else if (Session == TEXT("story") && (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(), TEXT("UiOpening")))) Show(UiMenu::Opening());
 	Settle();
 	if (UiGallery::Run(*this)) FPlatformMisc::RequestExit(false);
 }
@@ -129,6 +140,16 @@ void UUiStage::Close(const FUiScreen* Screen)
 void UUiStage::CloseAll()
 {
 	for (const TSharedRef<FUiScreen>& Each : TArray<TSharedRef<FUiScreen>>(Screens)) Close(&Each.Get());
+}
+
+void UUiStage::AskStory(const TCHAR* Name, FName Id)
+{
+	CloseAll();
+	Cue(TEXT("paper"));
+	FAusterityEvent Event;
+	Event.Name = Name;
+	Event.Id = Id;
+	UAusterityEvents::Send(this, Event);
 }
 
 bool UUiStage::IsOpen(FName Name) const
@@ -170,11 +191,13 @@ void UUiStage::Settle()
 		bPaused = bPause;
 		UGameplayStatics::SetGamePaused(Player, bPause);
 	}
-	if ((Front != nullptr) == bModal) return;
+	const bool bLook = Front && Front->TakesMouse();
+	if ((Front != nullptr) == bModal && bLook == bLooking) return;
 	bModal = Front != nullptr;
-	if (bModal)
+	bLooking = bLook;
+	if (bModal) Player->FlushPressedKeys();
+	if (bModal && !bLooking)
 	{
-		Player->FlushPressedKeys();
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -205,6 +228,12 @@ void UUiStage::Travel(const FString& Options)
 	Settle();
 }
 
+void UUiStage::OnPreferences(const FAusterityPreferences& Now)
+{
+	// Automated runs keep the window they were given.
+	UiGraphics::Apply(Now, !FApp::IsUnattended() && !GIsEditor);
+}
+
 void UUiStage::OnPanel(FName Panel, const FString& Model)
 {
 	Show(UiPages::Panel(Panel, Model));
@@ -215,6 +244,7 @@ void UUiStage::OnPanel(FName Panel, const FString& Model)
 void UUiStage::Tick(float Seconds)
 {
 	Clock += Seconds;
+	Frame = FMath::Lerp(Frame, Seconds, Frame > 0 ? 0.05f : 1.f);
 	if (Travelling >= 0)
 	{
 		Travelling += Seconds;
@@ -255,7 +285,7 @@ void UUiStage::Tick(float Seconds)
 		}
 	}
 	if (APlayerController* Player = Owner.Get(); Player && bModal)
-		Player->SetShowMouseCursor(Front && Front->Name() != TEXT("photo") && !(Controls() && Controls()->IsPad()));
+		Player->SetShowMouseCursor(Front && !bLooking && !(Controls() && Controls()->IsPad()));
 }
 
 void UUiStage::Paint(FUi& Ui)
@@ -289,6 +319,9 @@ void UUiStage::Paint(FUi& Ui)
 		if (&Each == Front && Each.AutoFocus() && !Each.Items.ContainsByPredicate([&](const FUiItem& Item) { return Item.Id == Each.Focus; }))
 			Each.Focus = FirstOf(Each);
 	}
+	if (Hud && !bHud && Front && Front->ShowsSubtitles()) Hud->PaintSubtitle(Ui);
+	if (Settings() && Settings()->Current().bFrameRate && Frame > 0)
+		Ui.Text(Ui.W - 24, 24, FString::Printf(TEXT("%.0f fps   %.1f ms"), 1 / Frame, Frame * 1000), FUiText(EUiFace::Typed, 17, UiInk::Cream).Right().Haloed());
 }
 
 void UUiStage::PaintCard(FUi& Ui, float Alpha)
@@ -325,29 +358,35 @@ const FUiItem* UUiStage::Under(const FUiScreen& Screen, FVector2f At) const
 	return nullptr;
 }
 
-void UUiStage::PointerMoved(FVector2f Desktop)
+bool UUiStage::PointerMoved(FVector2f Desktop, FVector2f Delta)
 {
+	if (bLooking)
+	{
+		if (FUiScreen* Front = Top()) Front->Look(Delta);
+		return true;
+	}
 	const FVector2f At = ToDesign(Desktop);
 	const FVector2f By = bPointing ? At - Pointer : FVector2f::ZeroVector;
 	Pointer = At;
-	if (!bModal) return;
+	if (!bModal) return false;
 	bPointing = true;
 	FUiScreen* Front = Top();
-	if (!Front) return;
+	if (!Front) return false;
 	if (!Dragging.IsNone())
 	{
 		if (const FUiItem* Item = Front->Items.FindByPredicate([&](const FUiItem& Each) { return Each.Id == Dragging; }))
 			Front->Slide(Dragging, FMath::Clamp((At.X - Item->Box.Min.X) / Item->Box.GetSize().X, 0.f, 1.f));
-		return;
+		return false;
 	}
-	if (bDown) { Front->Drag(By); return; }
-	if (By.SizeSquared() < 0.2f) return;
+	if (bDown) { Front->Drag(By); return false; }
+	if (By.SizeSquared() < 0.2f) return false;
 	if (const FUiItem* Item = Under(*Front, At))
 		if (Front->Focus != Item->Id)
 		{
 			Front->Focus = Item->Id;
 			Cue(TEXT("tick"), 0.35f);
 		}
+	return false;
 }
 
 bool UUiStage::PointerDown(FVector2f Desktop, const FKey& Button)
@@ -522,8 +561,6 @@ bool UUiStage::Hotkey(const FKey& Key)
 	if (State() && State()->bPlayerLocked) return false;
 	if (Is(TEXT("map"))) { Show(UiPages::Map()); return true; }
 	if (Is(TEXT("photo"))) { Show(UiPages::Photo()); return true; }
-	if (State() && State()->PlayerVehicle.IsValid()) return false;
-	if (Is(TEXT("bag"))) { Show(UiPages::Bag()); return true; }
-	if (Is(TEXT("bus"))) { Show(UiPages::Buses()); return true; }
+	// The bag and the bus ticket are Story's papers. It listens for those keys itself.
 	return false;
 }

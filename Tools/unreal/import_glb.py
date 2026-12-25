@@ -7,6 +7,7 @@
 Everything about axes lives here: reference (x, y, z) metres becomes Unreal (-z, x, y) centimetres, the same rule as
 AusterityAxes. Run with `Tools/ue py <script>`; scripts in this folder can import this module directly.
 """
+import hashlib
 import os
 import time
 import unreal
@@ -33,7 +34,7 @@ def asset(path):
 def stale(path, *files):
     """True when `path` is missing or was made from a different version of `files`. Call `stamp` after making it."""
     made = asset(path)
-    return made is None or library.get_metadata_tag(made, 'AusteritySource') != _mark(files)
+    return made is None or library.get_metadata_tag(made, 'AusteritySource') not in (_mark(files), _dated(files))
 
 
 def stamp(path, *files):
@@ -44,15 +45,21 @@ def stamp(path, *files):
 
 
 def _mark(files):
+    """By content, so that generated assets stay valid in another worktree or a fresh clone."""
     out = []
     for f in files:
-        s = os.stat(source(f))
-        out.append('%s:%d:%d' % (os.path.basename(f), s.st_size, int(s.st_mtime)))
+        with open(source(f), 'rb') as data:
+            out.append(os.path.basename(f) + ':' + hashlib.md5(data.read()).hexdigest())
     return ' '.join(out)
 
 
+def _dated(files):
+    """The mark of assets made before marks went by content."""
+    return ' '.join('%s:%d:%d' % (os.path.basename(f), s.st_size, int(s.st_mtime)) for f, s in ((f, os.stat(source(f))) for f in files))
+
+
 def pipeline(nanite=True, materials=False, skeletal=False, skeleton=None, physics=False, rotate=True, collision=False,
-             animations=False, cards=12):
+             animations=False, cards=12, field=1.0):
     p = unreal.InterchangeGenericAssetsPipeline()
     p.set_editor_property('use_source_name_for_asset', False)
     if rotate:
@@ -70,6 +77,7 @@ def pipeline(nanite=True, materials=False, skeletal=False, skeleton=None, physic
     mesh.set_editor_property('generate_lightmap_u_vs', False)
     mesh.set_editor_property('collision', collision)
     mesh.set_editor_property('max_lumen_mesh_cards', cards)
+    mesh.set_editor_property('distance_field_resolution_scale', field)
     mesh.set_editor_property('create_physics_asset', physics)
     p.get_editor_property('animation_pipeline').set_editor_property('import_animations', animations)
     both = p.get_editor_property('common_skeletal_meshes_and_animations_properties')
@@ -86,7 +94,8 @@ def import_glb(path, folder, save=True, **options):
     """Import every mesh node of a GLB as its own asset named after the node. Returns {asset name: asset}.
 
     Options: nanite, materials (use the ones in the file; otherwise call `assign`), skeletal, skeleton, physics,
-    animations, collision, rotate, cards (flat pieces Lumen may use to light one mesh).
+    animations, collision, rotate, cards (flat pieces Lumen may use to light one mesh),
+    field (resolution of the distance field, 0 for things too thin to have one).
     """
     start = time.time()
     manager = unreal.InterchangeManager.get_interchange_manager_scripted()
@@ -122,7 +131,7 @@ def _hold(p):
 
 def assign(meshes, choose, save=True):
     """Set the material of every slot from its imported name. `choose(slot)` returns an asset, a path or None."""
-    missing = set()
+    missing, done = set(), []
     cache = {}
     for mesh in meshes.values():
         if not isinstance(mesh, (unreal.StaticMesh, unreal.SkeletalMesh)):
@@ -141,19 +150,25 @@ def assign(meshes, choose, save=True):
                 slot.set_editor_property('material_interface', cache[name])
             out.append(slot)
         mesh.set_editor_property(key, out)
-        if save:
-            library.save_loaded_asset(mesh, only_if_is_dirty=False)
+        done.append(mesh)
+    if save and done:
+        # All at once. One by one, each waits for its own build and opens a progress window.
+        unreal.EditorLoadingAndSavingUtils.save_packages([m.get_outermost() for m in done], False)
     if missing:
         say('no material for', ', '.join(sorted(missing)))
     return missing
 
 
-def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtual=False, size=None):
+def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtual=False, size=None, height=False, stream=True):
     """Import one image as a texture, once per version of the file."""
     name = name or 'T_' + os.path.splitext(os.path.basename(path))[0]
     where = folder + '/' + name
     if not stale(where, path):
-        return asset(where)
+        t = asset(where)
+        if t.get_editor_property('never_stream') == stream and not height:
+            t.set_editor_property('never_stream', not stream)
+            library.save_loaded_asset(t)
+        return t
     task = unreal.AssetImportTask()
     task.set_editor_properties({'filename': source(path), 'destination_path': folder, 'destination_name': name,
                                 'automated': True, 'replace_existing': True, 'save': False})
@@ -161,11 +176,17 @@ def texture(path, folder, srgb=True, normal=False, mask=False, name=None, virtua
     t = asset(where)
     if not t:
         raise RuntimeError('could not import ' + path)
-    t.set_editor_property('srgb', srgb and not normal and not mask)
+    t.set_editor_property('srgb', srgb and not normal and not mask and not height)
     kind = unreal.TextureCompressionSettings
-    t.set_editor_property('compression_settings', kind.TC_NORMALMAP if normal else kind.TC_MASKS if mask else kind.TC_DEFAULT)
+    t.set_editor_property('compression_settings', kind.TC_NORMALMAP if normal else kind.TC_MASKS if mask else kind.TC_DISPLACEMENTMAP if height else kind.TC_DEFAULT)
+    if height:
+        t.set_editor_property('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        t.set_editor_property('never_stream', True)
+        t.set_editor_property('filter', unreal.TextureFilter.TF_NEAREST)
     if normal:
         t.set_editor_property('flip_green_channel', False)
+    # Streaming cannot see how large a texture is drawn when only HLSL samples it, and leaves it blurred.
+    t.set_editor_property('never_stream', not stream or height)
     if virtual:
         t.set_editor_property('virtual_texture_streaming', True)
     if size:

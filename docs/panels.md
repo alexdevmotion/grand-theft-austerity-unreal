@@ -234,6 +234,13 @@ Every counter, desk, kitchen table and noticeboard in București ’89 and after
 
 `slips` is a list of label and value rows under the text.
 
+More prints: `savings` `{"branch": "24", "number": "184 297", "mark": "ÎNSCRIS"}` on `passbook`, `cec` and `draw` is Dad's green book. `stations` (`title`, `band`, `mark` 0 to 1) and `channel` (0 is off) are the dial on `wireless`. `broadcast` also has `segment`, `minute` after 19:00, `dial` 0 to 10 and `blackout`.
+
+On `clothes` a row is chosen twice: the first `choose` is a free fitting and comes back with `selected` on that row, the second pays. Pages added since: `marquee`, `circus`, `concert`, `review`, `evening`, `wardrobe`, `statement`, `passbook`, `cec`, `draw`, `collection`, `article`, `guide`, `postcard`. The book behind the map uses `book-plan`, `book-night`, `book-tapes`, `book-city` and `book-protocol`. Its rows can be `selected` (the pin on the GPS) or have `enabled: false`.
+`panel1989` is the riser cover of Scara B. In 1989 it is a repair in four steps, a plain form. In 2039 it has `print` with `note` (the pencilled text), `card` (what the postcard says), `by` (`anica`, `ilie` or `block`) and `held` once the elbow has been tightened. `text` carries the note and the card together, so a plain form shows everything.
+
+On `clothes` a row is chosen twice: the first `choose` is a free fitting and comes back with `selected` on that row, the second pays. Pages added since: `marquee`, `circus`, `concert`, `review`, `evening`, `wardrobe`, `statement`, `passbook`, `cec`, `draw`, `collection`, `article`, `guide`, `postcard`.
+
 ## `shift`
 
 The factory line. `PanelDial` is the press pointer.
@@ -246,7 +253,7 @@ The factory line. `PanelDial` is the press pointer.
 }
 ```
 
-Actions: `{"act":"pass"}` (A), `{"act":"return"}` (D) on `inspection`, `{"act":"strike"}` (Space) on `press`, `{"act":"cancel"}` leaves without pay. `remaining` is refreshed with each model and runs down in `seconds` seconds. `last` is `{"ok": true, "seq": 3}`.
+Actions: `{"act":"pass"}` (A), `{"act":"return"}` (D) on `inspection`, `{"act":"strike"}` (Space) on `press`, `{"act":"cancel"}` leaves without pay. `remaining` is refreshed with each model and runs down in `seconds` seconds. `last` is `{"ok": true, "seq": 3}`. `moving` is true for the 0.71 s in which the belt brings the next part and no answer counts. On `inspection` `PanelDial` is the time left, 1 to 0.
 
 ## `rhythm`
 
@@ -327,11 +334,11 @@ A tape from the archive, on the television at the crate, or on the wall facing t
 "print": {
   "place": "crate", "number": 1, "label": "LOTO 6/49", "voice": "Tanti Geta",
   "transcript": "În fiecare joi puneam aceleași șase numere…", "transcriptEnglish": "Every Thursday I played…",
-  "tuning": false, "offset": 0
+  "tuning": false, "offset": 0, "found": 3
 }
 ```
 
-`PanelDial` is the playback time in seconds. Actions: `{"act":"track","step":-1}` or `1`, and `{"act":"cancel"}` to eject.
+`found` counts the tapes in the bag, 0 to 8. `PanelDial` is the playback time in seconds. Actions: `{"act":"track","step":-1}` or `1`. To eject, send the choice `eject` or `{"act":"cancel"}`.
 
 ## HUD values that are not panels
 

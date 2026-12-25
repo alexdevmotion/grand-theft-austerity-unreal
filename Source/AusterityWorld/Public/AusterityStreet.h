@@ -49,24 +49,35 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Austerity") bool Break(FName Id, FVector Velocity);
 	UFUNCTION(BlueprintCallable, Category = "Austerity") bool IsBroken(FName Id) const { return Broken.Contains(Id); }
 	const TSet<FName>& BrokenProps() const { return Broken; }
+	/** Every mesh this actor places. Held here so that they load with the level and are packaged with the game. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") TArray<TObjectPtr<UStaticMesh>> Kit;
 	/** For loading a save. Breaks without a sound. */
 	void RestoreBroken(const TArray<FName>& Ids);
 
 private:
 	struct FKind { float Energy; float Mass; };
 	struct FPlace { FName Id; int32 Batch; int32 Item; };
-	struct FBatch { TObjectPtr<UInstancedStaticMeshComponent> Mesh; TObjectPtr<UStaticMesh> Loose; FName Kind; TArray<FName> Ids; };
+	struct FBatch { TObjectPtr<UInstancedStaticMeshComponent> Mesh; TObjectPtr<UStaticMesh> Loose; FName Kind; TArray<FName> Ids; TArray<FTransform> Waiting; };
 
 	int32 Batch(UStaticMesh* Mesh, FName Kind, bool bCollide);
 	void Put(int32 BatchIndex, FName Id, const FTransform& Where);
+	/** Hand every waiting transform to the engine at once. One at a time takes minutes. */
+	void Flush();
 	void LoadProps();
 	void LoadLamps();
 	void LoadScatter();
+	void LoadClutter();
+	void LoadFires();
+	/** A fire goes out when the wreck or drum it burns in is knocked away. */
+	void Quench(FName Prop);
+	void LoadRides();
+	void TurnRides();
 	void HitProps();
 	void ShareLights(float DeltaSeconds);
 	static const FKind& KindOf(FName Kind);
 
 	TArray<FBatch> Batches;
+	TMap<const UPrimitiveComponent*, int32> BatchOf;
 	TMap<FName, TArray<FPlace>> Places;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Held;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Spots;
@@ -75,6 +86,13 @@ private:
 	TArray<FAusterityLamp> Lamps;
 	TArray<int32> SpotLamp, PointLamp;
 	TSet<FName> Broken;
+	TMap<FName, int32> Fires;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Flames;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Smoke;
+	struct FRide { FVector At; float Yaw = 0, Spin = 0; double Radius = 0; int32 Ring = 0, First = 0; FVector2f Bob = FVector2f::ZeroVector; bool bUpright = false; };
+	TArray<FRide> Rides;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Turning;
+	float RideClock = 0, RideSpeed = 1;
 	TArray<TWeakObjectPtr<AActor>> Vehicles;
 	float VehicleClock = 0, LightClock = 0;
 };

@@ -20,4 +20,11 @@ for id in "$@"; do
   blender -b --python-exit-code 1 --python "$root/Tools/blender/people/finish.py" -- "$studio/out" "$art" "$id" | grep -E "FINISHED|Error|line [0-9]+"
 done
 "$python" "$here/textures.py" "$studio/out" "$art" --mask "$@"
+for id in "$@"; do
+  case " vera doru anton ana ema commuter worker tata veta mioara militian " in *" $id "*)
+    blender -b --python-exit-code 1 --python "$root/Tools/blender/people/crowd.py" -- "$studio/out" "$art" "$id" | grep -E "CROWD|Error|line [0-9]+" ;;
+  esac
+done
+(cd "$reference" && npx tsx "$here/props.mts" "$reference" "$art/Props")
+(cd "$reference" && npx tsx "$here/balconies.mts" "$reference" "$root/Data/people/balconies.json")
 "$python" "$here/cast.py" "$studio/out" "$root/Data/people/cast.json"

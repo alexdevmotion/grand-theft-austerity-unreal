@@ -1,6 +1,6 @@
 """Import the exported world and build /Game/Maps/Romania. Safe to run again: unchanged files are skipped.
 
-Run it with Tools/build-world.sh [steps] [regions]. That sets WORLD_STEPS (materials,meshes,props,kit,level) and
+Run it with Tools/build-world.sh [steps] [regions]. That sets WORLD_STEPS (materials,meshes,props,rides,kit,clutter,level) and
 WORLD_REGIONS, which limits the import to region files whose name matches.
 """
 import json
@@ -18,13 +18,13 @@ BASE = '/Game/World'
 MAP = '/Game/Maps/Romania'
 REGIONS = os.path.join(ROOT, 'SourceArt/World/regions')
 only = re.compile(os.environ.get('WORLD_REGIONS', '.'))
-steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,kit,level').split(',')
+steps = os.environ.get('WORLD_STEPS', 'materials,meshes,props,rides,kit,clutter,level').split(',')
 
 SURFACES = ['Default', 'Asphalt', 'Paving', 'Concrete', 'Cobbles', 'Gravel', 'Mud', 'Grass', 'Snow', 'Sand', 'Metal', 'Wood', 'Glass', 'Fabric', 'Water', 'Ice', 'Foliage', 'Rock']
 FEEL = {'asphalt': 'Asphalt', 'paint': 'Asphalt', 'groove': 'Asphalt', 'rail': 'Metal', 'land': 'Paving', 'kerb': 'Concrete', 'quay': 'Concrete',
         'metal': 'Metal', 'wood': 'Wood', 'boarding': 'Wood', 'vertical': 'Wood', 'shingle': 'Wood', 'fabric': 'Fabric', 'textile': 'Fabric',
         'frost': 'Snow', 'conifer': 'Foliage', 'bark': 'Wood', 'lens': 'Glass', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
-        'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock', 'blade': 'Grass'}
+        'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock', 'blade': 'Grass', 'leaf': 'Foliage'}
 
 
 def names_in(path):
@@ -37,7 +37,14 @@ def names_in(path):
 
 
 def files():
-    return sorted(f for f in os.listdir(REGIONS) if f.endswith('.glb') and only.search(f))
+    # The middle of the city first, so that a run cut short is still worth something.
+    return sorted((f for f in os.listdir(REGIONS) if f.endswith('.glb') and only.search(f)), key=lambda f: (f != 'metro.glb', not near(f), not f.startswith('mountain'), f))
+
+
+def near(f):
+    """Is this one of the regions the story walks through?"""
+    at = re.search(r'_(-?\d+)_(-?\d+)\.glb$', f)
+    return bool(at) and f.startswith(('city', 'ground')) and -2 <= int(at[1]) <= 1 and -1 <= int(at[2]) <= 0
 
 
 def physical():
@@ -45,6 +52,9 @@ def physical():
     for i, name in enumerate(SURFACES[1:], 1):
         path = BASE + '/Physics/PM_' + name
         m = asset(path)
+        if m:
+            made[name] = m
+            continue
         if not m:
             folder, short = path.rsplit('/', 1)
             m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(short, folder, unreal.PhysicalMaterial, unreal.PhysicalMaterialFactoryNew())
@@ -70,7 +80,7 @@ def solid(mesh, walkable):
 
 
 def build_materials():
-    sections = {'kerb', 'quay', 'bark', 'lens', 'conifer', 'metal', 'rock', 'blade', 'pass', 'slope', 'lake'}
+    sections = {'leaf', 'kerb', 'quay', 'bark', 'lens', 'conifer', 'metal', 'rock', 'blade', 'pass', 'slope', 'lake'}
     for f in os.listdir(os.path.join(ROOT, 'SourceArt/World/regions')):
         if f.endswith('.glb'):
             sections |= set(names_in(os.path.join(REGIONS, f))[1])
@@ -81,7 +91,7 @@ def build_materials():
     for name in sections:
         m = asset(world_materials.HOME + '/MI_' + name)
         kind = FEEL.get(name.split('__')[0], 'Concrete')
-        if m:
+        if m and m.get_editor_property('phys_material') != feel[kind]:
             m.set_editor_property('phys_material', feel[kind])
             library.save_loaded_asset(m, only_if_is_dirty=False)
 
@@ -102,7 +112,7 @@ def build_meshes():
         if found and not stale(found.get_path_name().split('.')[0], path):
             continue
         # Nanite is switched on together with its fallback settings, so that each mesh is built once.
-        meshes = import_glb(path, folder, save=False, nanite=False, cards=32)
+        meshes = import_glb(path, folder, save=False, nanite=False, cards=32, field=.55 if near(f) or f == 'metro.glb' else .12)
         for name, mesh in meshes.items():
             if isinstance(mesh, unreal.StaticMesh):
                 solid(mesh, name)
@@ -126,6 +136,15 @@ def build_props():
     stamp(folder + '/prop_bin_1', path)
 
 
+def build_rides():
+    """Moving parts of the Luna Park. AAusterityStreet turns them."""
+    path, where = 'SourceArt/World/rides.glb', BASE + '/Rides'
+    if not os.path.exists(os.path.join(ROOT, path)) or not stale(where + '/ride_wheel', path):
+        return
+    assign(import_glb(path, where, save=False, collision=False, field=0.0), material, save=True)
+    stamp(where + '/ride_wheel', path)
+
+
 def build_kit():
     """Lamps, trees and rain from Tools/ref-export/world/kit.mjs."""
     for name, folder, first in (('lamps', 'Lamps', 'lamp_mast'), ('trees', 'Trees', 'tree_1'), ('spruces', 'Trees', 'spruce_1'), ('ground', 'Trees', 'rock_1'), ('weather', 'Weather', 'rain_box')):
@@ -133,7 +152,7 @@ def build_kit():
         where = BASE + '/' + folder
         if not stale(where + '/' + first, path):
             continue
-        meshes = import_glb(path, where, save=False, collision=True, nanite=name != 'weather')
+        meshes = import_glb(path, where, save=False, collision=True, nanite=name != 'weather', field=0.0 if name in ('trees', 'lamps', 'weather') else 1.0)
         meshes = {k: m for k, m in meshes.items() if names_in(os.path.join(ROOT, path))[0].count(k)}
         for m in meshes.values():
             if name != 'weather':
@@ -141,8 +160,28 @@ def build_kit():
                 n = m.get_editor_property('nanite_settings')
                 n.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
                 m.set_editor_property('nanite_settings', n)
+        for k, reach in (('fire', unreal.Vector(130, 130, 260)), ('smoke', unreal.Vector(900, 900, 2000))):
+            if k in meshes:
+                meshes[k].set_editor_property('positive_bounds_extension', reach)
+                meshes[k].set_editor_property('negative_bounds_extension', reach)
         assign(meshes, material, save=True)
         stamp(where + '/' + first, path)
+
+
+def build_clutter():
+    """Photo-scanned things from Tools/ref-export/world/clutter.mjs."""
+    path, where = 'SourceArt/World/clutter/clutter.glb', BASE + '/Clutter'
+    if not stale(where + '/manhole', path):
+        return
+    meshes = import_glb(path, where, save=False, collision=True)
+    looks = world_materials.scanned(sorted({m for m in names_in(os.path.join(ROOT, path))[1] if m != 'collision'}))
+    for mesh in meshes.values():
+        # Leaves and glass keep their area when Nanite merges triangles.
+        n = mesh.get_editor_property('nanite_settings')
+        n.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+        mesh.set_editor_property('nanite_settings', n)
+    assign(meshes, looks.get, save=True)
+    stamp(where + '/manhole', path)
 
 
 def build_level():
@@ -178,13 +217,27 @@ def build_level():
         kind = name.split('_')[0]
         if kind in ('soft', 'paint', 'water', 'ridge'):
             c.set_collision_profile_name('NoCollision')
+            c.set_editor_property('affect_distance_field_lighting', False)
         if kind in ('paint', 'water', 'ground'):
             c.set_editor_property('cast_shadow', kind == 'ground')
         count += 1
+    # The four stations share their running tunnels and island furniture.
+    for i, stop in enumerate(json.load(open(os.path.join(ROOT, 'Data/world/transit.json')))['metro']):
+        o = stop['origin']
+        for part in ('undefined', '2', str(3 + i)):
+            mesh = asset(BASE + '/Regions/metro/metro_' + part)
+            if mesh:
+                a = spawn(unreal.StaticMeshActor, stop['key'] + '_' + part, unreal.Vector(-o['z'] * 100, o['x'] * 100, o['y'] * 100), folder='World/metro')
+                a.static_mesh_component.set_static_mesh(mesh)
+                a.static_mesh_component.set_mobility(unreal.ComponentMobility.STATIC)
+                count += 1
     for kind in ('AusterityWeather', 'AusterityStreet'):
         k = getattr(unreal, kind, None)
         if k:
-            spawn(k, kind)
+            a = spawn(k, kind)
+            if kind == 'AusterityStreet':
+                kit = [library.load_asset(p) for f in ('Props', 'Lamps', 'Trees', 'Clutter', 'Weather', 'Rides') for p in library.list_assets(BASE + '/' + f, recursive=True)]
+                a.set_editor_property('kit', [m for m in kit if isinstance(m, unreal.StaticMesh)]) if hasattr(a, 'kit') else say('compile first: the street actor holds no meshes')
         else:
             say('no class', kind)
     anchors = json.load(open(os.path.join(ROOT, 'Data/world/anchors.json')))

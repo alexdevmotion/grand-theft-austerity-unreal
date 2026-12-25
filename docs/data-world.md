@@ -36,7 +36,7 @@ Poses are `{x, y, z, yaw}`. `y` is the ground.
 
 ## transit.json, landmarks.json, lamps.json
 
-Bus stops with their boarding point and bay, metro landings, the platform layout shared by the four stations (local metres, stairs at +Z), the river's centreline, landmarks with parking poses, and the 864 street lamps in the original's order.
+Bus stops with their boarding point and bay, metro landings, the platform layout shared by the four stations (metres from each station's `origin`, 40 m below its entrance, stairs at +Z), the river's centreline, landmarks with parking poses, and the 864 street lamps in the original's order.
 
 ## collision.json, props.json, scene.json
 
@@ -46,9 +46,11 @@ Bus stops with their boarding point and bay, metro landings, the platform layout
 
 `scene.json` has overhangs that only a camera has to avoid, and the braziers and wreck fires.
 
-## placements.json, scatter.json, lights.json
+## placements.json, scatter.json, lights.json, clutter.json
 
-`placements.json` says where each prop mesh stands, `[prop id, x, y, z, yaw]` per mesh of `SourceArt/World/props.glb`, and lists the city's trees as `[prop id, x, y, z, height, spread]`. `scatter.json` has the spruces, rocks and grass of the mountains as `[x, y, z, yaw, width, height, depth]`. `lights.json` has every lamp under a roof and along the bridges. `AAusterityStreet` reads all three with `lamps.json` when the level starts.
+`placements.json` says where each prop mesh stands, `[prop id, x, y, z, yaw]` per mesh of `SourceArt/World/props.glb`, and lists the city's trees as `[prop id, x, y, z, height, spread]`. `scatter.json` has the spruces, rocks and grass of the mountains as `[x, y, z, yaw, width, height, depth]`. `lights.json` has every lamp under a roof and along the bridges. `clutter.json` has the scanned things in the streets, flats and yards (manholes, barrels, crates, covered cars, boulders) as `[x, y, z, yaw, scale, pitch in degrees]` per mesh of `/Game/World/Clutter`. `AAusterityStreet` reads all four with `lamps.json` and `scene.json` when the level starts.
+
+The fires in `scene.json` burn as `AAusterityStreet` flames, smoke and a flickering lamp. `Quench(Id)` puts one out, and breaking its brazier does so too.
 
 ## The level
 

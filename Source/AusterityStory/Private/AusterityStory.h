@@ -10,6 +10,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "AusterityStory.generated.h"
 
+class AAusterityAftermath;
 class AAusterityCampaignSet;
 class AAusterityStoryPoint;
 struct FAusterityEvent;
@@ -37,6 +38,8 @@ public:
 	bool Continue();
 	bool HasCheckpoint() const;
 	void Checkpoint();
+	/** Write a checkpoint as soon as the frame is done. */
+	void SaveSoon() { bSaveDue = bRunning; }
 
 	/** Put away the campaign, for an outing or the title. */
 	void Stop();
@@ -46,6 +49,8 @@ public:
 	const FStoryRules& Campaign() const { return Rules; }
 	const FStoryCoda& Ending() const { return Coda; }
 	FName Stage() const;
+	/** The mission needs both hands: no shopping, no bus. */
+	bool IsRestricted() const;
 
 	/** E at the marker of this stage. */
 	void Use();
@@ -62,6 +67,7 @@ public:
 	/** Where the campaign wants the player now. */
 	TOptional<FVector> Target() const;
 	AActor* Dacia() const { return Yellow.Get(); }
+	AAusterityAftermath* Aftermath() const { return After; }
 
 	TSharedRef<FJsonObject> Capture() const;
 	void Restore(const FJsonObject& Saved);
@@ -91,6 +97,8 @@ private:
 
 	UPROPERTY() TObjectPtr<AAusterityCampaignSet> Set;
 	UPROPERTY() TObjectPtr<AAusterityStoryPoint> Marker;
+	/** What the ending left on the street. */
+	UPROPERTY() TObjectPtr<AAusterityAftermath> After;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Points;
 	TWeakObjectPtr<AActor> Yellow;
 	/** The car the player drove last. */
@@ -112,9 +120,11 @@ private:
 	void PlaceMarker();
 	void LookAround();
 	void PlayCoda(float Seconds);
+	void ShowAftermath();
 	void BuildSet();
 	void ClearSet();
 
 	UAusterityState* State() const { return UAusterityState::Get(this); }
+	class UAusterityLife* Life() const;
 	double Metres(const TCHAR* Site) const;
 };

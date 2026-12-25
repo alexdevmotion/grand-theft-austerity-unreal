@@ -19,7 +19,13 @@ struct F {
   }
   static float fbm(float2 p) { return noise(p) * .53 + noise(p * 2.17 + 7.3) * .28 + noise(p * 4.41 + 3.1) * .19; }
   static float3 bump(float4 t, float k) { float2 n = (t.rg * 2 - 1) * k; return normalize(float3(n, sqrt(saturate(1 - dot(n, n))))); }
-  static float3 paint(float3 v) { float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4)); return pow(max(l, 0), 2.2) * 2; }
+  // The original lit its walls lavender to fight a warm sky. Real light does not need that, so pale violets go grey and strong colours stay.
+  static float3 paint(float3 v) {
+    float3 l = select(v <= .04045, v / 12.92, pow((v + .055) / 1.055, 2.4)), c = pow(max(l, 0), 2.2) * 2;
+    float high = max(c.r, max(c.g, c.b)), sat = (high - min(c.r, min(c.g, c.b))) / max(high, .001);
+    c.rb -= max(min(c.r, c.b) - c.g, 0) * .9 * (1 - smoothstep(.45, .75, sat));
+    return c;
+  }
   static float2 ripple(float2 p, float t) {
     float2 c = floor(p), f = frac(p); float2 h = float2(hash(c), hash(c + 17.7)); float2 d = f - (.25 + .5 * h);
     float s = frac(t * (1.1 + .4 * h.x) + h.y * 7); float r = length(d); float w = (r - s * .3) * 60;
@@ -298,7 +304,7 @@ float puddle = saturate(wet * 1.4 - .15) * smoothstep(.25, .75, hollow + .35 * (
 puddle = max(puddle, smoothstep(.82, .97, hollow) * .75 * Damp) * smoothstep(.2, .8, Open);
 base *= lerp(1, .5, film * (1 - .4 * puddle));
 base = lerp(base, base * .72, puddle);
-rough = lerp(rough, rough * .45 + .1, film);
+rough = lerp(rough, rough * .24 + .05, film);
 rough = lerp(rough, .025, puddle);
 ao = lerp(ao, 1, puddle);
 float3 still = float3(0, 0, 1);
@@ -322,8 +328,8 @@ ROADSIDE = r'''  // Tyres polish two paths per lane and leave the crown and gutt
   base *= 1 - .5 * oil; rough = lerp(rough, .35, oil * .6);
   // Dried road salt.
   float salt = smoothstep(.5, .8, f.fbm(p * .5 + 9) * .7 + .4 * (1 - track) * fine) * (1 - Wetness) * Salt;
-  base = lerp(base, float3(.44, .44, .42), salt * .34);
-  float low = smoothstep(.56, .66, patchy * .62 + broad * .36 + .10 * gutter + .06 * inPatch - .03);
+  base = lerp(base, float3(.4, .4, .385), salt * .2);
+  float low = smoothstep(.56 - .07 * Wetness, .66 - .05 * Wetness, patchy * .62 + broad * .36 + .10 * gutter + .05 * track + .06 * inPatch - .03);
   float hollow = saturate(low + gutter * smoothstep(.45, .6, mid * .5 + patchy * .5) * .9);
 '''
 
@@ -380,15 +386,15 @@ return saturate(base);
 
 PASS = r'''
   // Mountain road: two lanes, a painted edge and a broken centre line, frost patches and gravel in from the verge.
-  float q = abs(Edge);
-  float track = max(1 - smoothstep(.12, .45, abs(q - 1.86)), 1 - smoothstep(.12, .45, abs(q - 3.95)));
+  float reach_ = abs(Edge);
+  float track = max(1 - smoothstep(.12, .45, abs(reach_ - 1.86)), 1 - smoothstep(.12, .45, abs(reach_ - 3.95)));
   base *= 1 - .13 * track; rough = lerp(rough, rough * .82, track * .7);
   float dash_ = 1 - smoothstep(1.9, 2.05, abs(frac((Depth + 6) / 12) * 12 - 6));
   float worn_ = smoothstep(.34, .52, f.fbm(p * 2.3) * .7 + f.noise(p * 23) * .36);
-  float ink = max(1 - smoothstep(.055, .075, abs(q - 5.43)), dash_ * (1 - smoothstep(.055, .075, q))) * worn_;
+  float ink = max(1 - smoothstep(.055, .075, abs(reach_ - 5.43)), dash_ * (1 - smoothstep(.055, .075, reach_))) * worn_;
   base = lerp(base, float3(.6, .585, .53), ink * .85);
   float3 loose_ = Texture2DSample(StoneC, StoneCSampler, p / 2.7).rgb * .8;
-  float verge = smoothstep(5.75, 6.05, q + .5 * (mid - .5) + .3 * (fine - .5));
+  float verge = smoothstep(5.75, 6.05, reach_ + .5 * (mid - .5) + .3 * (fine - .5));
   base = lerp(base, loose_, verge); rough = lerp(rough, .9, verge); n = normalize(lerp(n, float3(0, 0, 1), verge * .3));
   float gutter = 0; float inPatch_ = inPatch * (1 - verge);
   float low = smoothstep(.56, .66, patchy * .62 + broad * .36 + .1 * track + .06 * inPatch_ - .03);
@@ -406,20 +412,20 @@ SECTIONS = {
     'shingle': ('boards', 1.6, .8, 1, 1, 0, .6, 0, 0), 'conifer': ('forest', 1.7, .5, .6, 1, 0, .2, 0, 0),
     'wallpaper': ('render', 1.4, .2, .25, 1, 0, .35, 0, 0), 'textile': ('render', .6, .2, .3, 1.1, 0, .2, 0, 0),
     'cable': ('render', 2, 0, 0, .7, 0, 0, 0, 0), 'shopfront': ('render', 2.4, .3, .4, .7, 0, .5, 26, 0),
-    'neon': ('render', 2, .1, .1, .6, 0, .2, 420, 0), 'floodlit': ('render', 2.4, .5, .8, 1, 0, .8, 7, 0),
+    'neon': ('render', 2, .1, .1, .6, 0, .2, 200, 0), 'floodlit': ('render', 2.4, .5, .8, 1, 0, .8, 7, 0),
     'facade': ('render', 2.4, .5, .8, 1, 0, .8, 0, 0), 'glow': ('render', 2, 0, 0, .5, 0, 0, 220, 0),
     'sign': ('render', 2, .12, .2, .55, 0, .25, 60, 0), 'gloss': ('render', 2, .06, .1, .35, 0, .1, 0, 0),
     'backdrop': ('render', 4, .5, .5, 1, 0, .8, 0, 0), 'evening': ('render', 2, 0, 0, .4, 0, 0, 60, 0),
     'bark': ('bark', 1.1, .85, 1.2, 1.05, 0, .25, 0, 0), 'lens': ('render', 2, 0, 0, .35, 0, 0, 0, 0),
-    'rock': ('rock', 1.4, .9, 1.2, 1, 0, .2, 0, 0), 'blade': ('render', 1, 0, 0, 1.1, 0, 0, 0, 0),
+    'rock': ('rock', 1.4, .9, 1.2, 1, 0, .2, 0, 0), 'blade': ('render', 1, 0, 0, 1.1, 0, 0, 0, 0), 'leaf': ('render', 1, 0, 0, .9, 0, 0, 0, 0),
     'casement': ('render', 2, .1, .1, .3, 0, .4, 12, 0),
 }
 
 
 def scans(role):
     base = 'SourceArt/World/surfaces/' + role
-    return (texture(base + '_diff.jpg', TEX, name='T_%s_C' % role), texture(base + '_nor.jpg', TEX, normal=True, name='T_%s_N' % role),
-            texture(base + '_arm.jpg', TEX, srgb=False, mask=True, name='T_%s_R' % role))
+    return (texture(base + '_diff.jpg', TEX, name='T_%s_C' % role, stream=False), texture(base + '_nor.jpg', TEX, normal=True, name='T_%s_N' % role, stream=False),
+            texture(base + '_arm.jpg', TEX, srgb=False, mask=True, name='T_%s_R' % role, stream=False))
 
 
 def shared():
@@ -539,7 +545,7 @@ float2 p = float2(World.y, -World.x) * .01;
 float wear = f.fbm(p * 2.3) * .6 + f.noise(p * 23) * .32 + f.noise(p * 71) * .16;
 Mask = smoothstep(Wear - .06, Wear + .06, wear + .09) ;
 Rough = lerp(.62, .22, Wetness);
-return Tint.rgb * (.72 + .4 * f.noise(p * 5)) * lerp(1, .7, Wetness);
+return Tint.rgb * (.55 + .4 * f.noise(p * 5) * f.fbm(p * .7) * 1.6) * lerp(1, .7, Wetness);
 ''', inputs, {'Base': 3, 'Mask': 1, 'Rough': 1}, 'paint')
     g.out(P.MP_BASE_COLOR, r['Base'])
     g.out(P.MP_OPACITY_MASK, r['Mask'])
@@ -603,7 +609,8 @@ def rain(world):
               translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
     vertex = g.node(unreal.MaterialExpressionVertexColor)
     amount, snow = g.scalar('Amount', 1), g.scalar('Snow', 0)
-    inputs = {'Corner': g.uv(0), 'Place': g.uv(1), 'Seed': vertex, 'Amount': amount, 'Snow': snow, 'Wind': g.shared(world, 'Wind'),
+    roofs = texture('SourceArt/World/kit/cover.png', TEX, name='T_cover', height=True)
+    inputs = {'Corner': g.uv(0), 'Place': g.uv(1), 'Seed': vertex, 'Amount': amount, 'Snow': snow, 'Wind': g.shared(world, 'Wind'), 'Roofs': g.texture('Roofs', roofs, S.SAMPLERTYPE_LINEAR_GRAYSCALE),
               'Eye': g.node(unreal.MaterialExpressionCameraPositionWS), 'World': g.node(unreal.MaterialExpressionWorldPosition, world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)}
     move = g.hlsl(r'''
 float3 size = float3(2800, 2800, 1600);
@@ -616,8 +623,11 @@ float3 way = normalize(fall);
 float3 view_ = normalize(at - Eye);
 float3 side = normalize(cross(way, view_));
 float near_ = length(at - Eye);
-float wide = lerp(.10 + near_ * .00055, .55 + near_ * .0006, Snow), tall = lerp(13 + 11 * Seed.g, wide * 2, Snow);
-float show = step(Seed.b, Amount) * step(60, near_);
+float wide = lerp(.12 + near_ * .0009, .55 + near_ * .0006, Snow), tall = lerp(13 + 11 * Seed.g, wide * 2, Snow);
+// Nothing falls below a roof or underground.
+float2 map = (float2(at.y, -at.x) / 100 + 1152) / 2304;
+float roof = all(abs(map - .5) < .5) ? Texture2DSampleLevel(Roofs, RoofsSampler, map, 0).r * 12800 : 0;
+float show = step(Seed.b, Amount) * step(60, near_) * step(roof, at.z + 20) * step(-3000, at.z);
 float3 up = lerp(way, normalize(cross(view_, side)), Snow);
 return (at + side * Corner.x * wide * show + up * (Corner.y - .5) * tall * show) - World;
 ''', inputs, {'Offset': 3}, 'fall')
@@ -625,12 +635,123 @@ return (at + side * Corner.x * wide * show + up * (Corner.y - .5) * tall * show)
     look = g.hlsl(r'''
 float edge = 1 - Corner.x * Corner.x;
 float body = lerp(edge * sin(saturate(Corner.y) * 3.14159), saturate(1.3 - 2.6 * length(float2(Corner.x * .5, Corner.y - .5))), Snow);
-return body * lerp(.13, .75, Snow);
+return body * lerp(.3, .75, Snow);
 ''', {'Corner': g.uv(0), 'Snow': snow}, {'Opacity': 1}, 'drop')
     g.out(P.MP_OPACITY, look['Opacity'])
-    g.out(P.MP_BASE_COLOR, g.vector('Tint', (.8, .84, .9, 1)))
+    g.out(P.MP_BASE_COLOR, g.vector('Tint', (.95, .96, .98, 1)))
     g.out(P.MP_ROUGHNESS, g.scalar('Roughness', .3))
     return g.done()
+
+
+PUFF = COMMON + r'''
+float life = Smoke > .5 ? 11 : .95;
+float at_ = View.GameTime / life * lerp(.85, 1.2, Seed.r) + Place.x + frac(dot(World.xy, float2(.0137, .0071)));
+float age = frac(at_), turn_ = floor(at_) + Place.y * 71;
+'''
+
+
+def puff(world, smoke):
+    """Flames and smoke. Vertices share one point and the shader sends every puff on its way."""
+    g = Graph(HOME + ('/M_Smoke' if smoke else '/M_Flame'), two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT if smoke else unreal.BlendMode.BLEND_ADDITIVE,
+              shading_model=unreal.MaterialShadingModel.MSM_DEFAULT_LIT if smoke else unreal.MaterialShadingModel.MSM_UNLIT,
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    origin = g.node(unreal.MaterialExpressionWorldPosition, world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    common = {'Corner': g.uv(0), 'Place': g.uv(1), 'Seed': g.node(unreal.MaterialExpressionVertexColor), 'World': origin, 'Smoke': g.scalar('Smoke', 1 if smoke else 0)}
+    move = g.hlsl(PUFF + r'''
+float big = length(TransformLocalVectorToWorld(Parameters, float3(0, 0, 1)));
+float3 at = 0; float wide, tall;
+float a = Seed.r * 6.283 + turn_ * 2.4, t = View.GameTime;
+if (Smoke > .5) {
+  float rise = pow(age, .8);
+  at = float3(cos(a) * 14, sin(a) * 14, 90 + 1500 * rise) + float3(-420 * Wind - 90, 260 * Wind + 60, 0) * pow(age, 1.5);
+  at.xy += (float2(f.noise(float2(turn_ * 3.1, age * 4)), f.noise(float2(turn_ * 5.7, age * 4 + 9))) - .5) * 300 * age;
+  wide = tall = 26 + 300 * pow(age, .85);
+} else {
+  float r = 30 * sqrt(Seed.g) * (1 - age * .85);
+  at = float3(cos(a) * r, sin(a) * r, 8 + 108 * age * lerp(.45, 1, Place.y) * (1 - .4 * Seed.g));
+  at.xy += (float2(f.noise(float2(turn_ * 3.1, t * 2.3)), f.noise(float2(turn_ * 5.7, t * 2.3 + 9))) - .5) * 40 * age + float2(-30, 18) * Wind * age * age;
+  wide = 25 * (1 - age * .75); tall = wide * 1.75;
+}
+float3 look = normalize(Eye - World);
+float3 side = normalize(cross(float3(0, 0, 1), look)), up = Smoke > .5 ? cross(look, side) : float3(0, 0, 1);
+float2 c = Corner;
+if (Smoke > .5) { float w = turn_ * 1.7 + age * lerp(-1.2, 1.2, Place.y), s_ = sin(w), c_ = cos(w); c = float2(c.x * c_ - c.y * s_, c.x * s_ + c.y * c_); }
+return (at + side * c.x * wide + up * c.y * tall) * big;
+''', {**common, 'Eye': g.node(unreal.MaterialExpressionCameraPositionWS), 'Wind': g.shared(world, 'Wind')}, {'Offset': 3}, 'path')
+    g.out(P.MP_WORLD_POSITION_OFFSET, move['Offset'])
+    look = g.hlsl(PUFF + r'''
+float2 q = Corner;
+if (Smoke > .5) {
+  float soft_ = saturate(1 - dot(q, q));
+  float curl = f.noise(q * 2.1 + turn_ * 7.3 + age * 1.3) * .6 + f.noise(q * 5.3 + turn_ * 3.1 - age * 2) * .4;
+  Opacity = smoothstep(0, .8, soft_) * smoothstep(80, 500, length(World - Eye)) * smoothstep(.22, .72, curl + soft_ * .25) * smoothstep(0, .07, age) * pow(1 - age, 1.4) * .5;
+  return float3(0, 0, 0);
+}
+float tongue = 1 - smoothstep(0, 1, length(float2(q.x * lerp(1.05, 2.1, saturate(q.y * .5 + .5)), q.y)));
+float lick = f.noise(float2(q.x * 2.3 + turn_ * 5, q.y * 1.7 - View.GameTime * 3.1 + turn_)) * .65 + f.noise(float2(q.x * 5.1, q.y * 3.9 - View.GameTime * 5.3 + turn_ * 3)) * .35;
+float body = smoothstep(.12, .62, tongue * 1.25 - (1 - lick) * .62 * (.5 + age));
+Opacity = body * smoothstep(0, .12, age) * (1 - smoothstep(.62, 1, age));
+float heat = body * (1 - age * .8);
+return lerp(float3(1, .16, .02), float3(1, .55, .16), smoothstep(.15, .85, heat)) * Opacity * Heat;
+''', {**common, 'Eye': g.node(unreal.MaterialExpressionCameraPositionWS), 'Heat': g.scalar('Heat', 1300)}, {'Glow': 3, 'Opacity': 1}, 'puff')
+    if smoke:
+        near = g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=70.0)
+        g.link(look['Opacity'], near, 'Opacity')
+        g.out(P.MP_OPACITY, near)
+        g.out(P.MP_BASE_COLOR, g.vector('Tint', (.045, .042, .04, 1)))
+    else:
+        g.out(P.MP_EMISSIVE_COLOR, look['Glow'])
+        g.out(P.MP_OPACITY, look['Opacity'])
+    return g.done()
+
+
+SCAN = r'''
+float3 c = Texture2DSample(Diffuse, DiffuseSampler, Uv).rgb, m = Texture2DSample(Arm, ArmSampler, Uv).rgb;
+float3 b = Texture2DSample(Bump, BumpSampler, Uv).rgb;
+// These scans store green upwards.
+float3 n = b.z > .001 ? float3(b.x, -b.y, b.z) : float3(0, 0, 1);
+float wet = Wetness * Open, porous = (1 - m.b) * smoothstep(.25, .7, m.g);
+float top = saturate(Up * 1.4);
+c *= Tint * lerp(1, lerp(.82, .5, porous), wet * (.45 + .55 * top));
+Rough = lerp(m.g, lerp(m.g * .5, .1, top * .7), wet * .85);
+Metal = m.b; AO = m.r;
+Normal = normalize(float3(n.xy * lerp(1, .7, wet * top), n.z));
+return c;
+'''
+
+
+def scanned(names):
+    """One instance per scanned thing, with its own three textures."""
+    world, flat = shared(), scans('render')
+    masters = {}
+    for masked in (False, True):
+        g = Graph(HOME + ('/M_ScanCut' if masked else '/M_Scan'), two_sided=masked, blend_mode=unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE)
+        up = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=False)
+        g.link(g.node(unreal.MaterialExpressionVertexNormalWS), up, '')
+        image = g.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name='Diffuse', texture=flat[0])
+        r = g.hlsl(SCAN, {'Uv': g.uv(0), 'Up': up, 'Diffuse': g.texture('Colour', flat[0]), 'Bump': g.texture('Bump', flat[1], S.SAMPLERTYPE_NORMAL), 'Arm': g.texture('Arm', flat[2], S.SAMPLERTYPE_MASKS),
+                          'Wetness': g.shared(world, 'Wetness'), 'Open': g.scalar('Open', 1), 'Tint': g.vector('Tint', (1, 1, 1, 1))}, {'Base': 3, 'Normal': 3, 'Rough': 1, 'Metal': 1, 'AO': 1}, 'scan')
+        g.out(P.MP_BASE_COLOR, r['Base'])
+        g.out(P.MP_NORMAL, r['Normal'])
+        g.out(P.MP_ROUGHNESS, r['Rough'])
+        g.out(P.MP_METALLIC, r['Metal'])
+        g.out(P.MP_AMBIENT_OCCLUSION, r['AO'])
+        if masked:
+            g.out(P.MP_OPACITY_MASK, (image, 'A'))
+        masters[masked] = g.done()
+    folder, out = 'SourceArt/World/clutter/', {}
+    files = os.listdir(os.path.join(ROOT, folder))
+    for name in names:
+        look, masked = name.replace('scan__', '').replace('__m', ''), name.endswith('__m')
+        t = {}
+        for kind, keys, sort in (('col', ('Colour', 'Diffuse'), {}), ('nor', ('Bump',), {'normal': True}), ('arm', ('Arm',), {'mask': True})):
+            file = next((f for f in files if f.startswith(look + '_' + kind + '.')), None)
+            if file:
+                image = texture(folder + file, TEX + '/Clutter', stream=False, **sort)
+                for key in keys:
+                    t[key] = image
+        out[name] = instance(HOME + '/MI_' + name, masters[masked], None, None, t)
+    return out
 
 
 def sheets():
@@ -638,7 +759,7 @@ def sheets():
     folder = os.path.join(ROOT, 'SourceArt/World/sheets')
     for file in sorted(os.listdir(folder)):
         name, _ = os.path.splitext(file)
-        out[name] = texture('SourceArt/World/sheets/' + file, TEX + '/Sheets', name='T_sheet_' + name)
+        out[name] = texture('SourceArt/World/sheets/' + file, TEX + '/Sheets', name='T_sheet_' + name, stream=False)
     return out
 
 
@@ -663,6 +784,8 @@ def build(sections):
     made['groove'] = instance(HOME + '/MI_groove', asset(HOME + '/M_Plain'), {'Roughness': .8, 'Metallic': 0}, {'Tint': (.012, .011, .01, 1)})
     made['glass'] = instance(HOME + '/MI_glass', glass(world))
     made['rain'] = instance(HOME + '/MI_rain', rain(world))
+    made['flame'] = instance(HOME + '/MI_flame', puff(world, False))
+    made['smoke'] = instance(HOME + '/MI_smoke', puff(world, True))
     w = water(world)
     made['river'] = instance(HOME + '/MI_river', w, {'Swell': .25})
     made['lake'] = instance(HOME + '/MI_lake', w, {'Swell': .35})

@@ -37,6 +37,8 @@ const desks = await load('carpati/desks.ts')
 const { signs } = await load('carpati/mountain.ts')
 const { concertTitle, chart, concertDuration, windowSeconds } = await load('life/concert.ts')
 const { choreography, stepTime } = await load('litoral/ring.ts')
+const desk = await load('paperwork.ts')
+const { registration } = await load('plates.ts')
 const beats = (list) => list.map((n) => ({ at: Math.round(n.time * 1e4) / 1e4, lane: n.lane }))
 
 const at = ({ x, z, yaw = 0 }) => ({ x: +x.toFixed(3), z: +z.toFixed(3), yaw: +yaw.toFixed(4) })
@@ -69,6 +71,7 @@ const life = {
   programme: home.programme.map((title, i) => ({ title, at: home.programmeMinutes[i] })),
   dial: dial.map((d) => ({ title: d.title, detail: d.detail, band: d.band, music: d.music, mark: d.mark })),
   songs: songs.map((s) => ({ title: s.title, music: s.music })),
+  father: at(landmarks.village.parking),
   stops: [
     { key: 'afi', name: 'AFI Park 1', label: 'Cotroceni', ...at(places.stations.landing), ...{ x: undefined, z: undefined, yaw: undefined } },
     ...places.stops.map((s) => ({ key: s.key, name: s.name, label: s.label, ...at(s.landing) })),
@@ -93,6 +96,21 @@ const life = {
   tapes: plan.tapes.map((t) => ({ ...t, near: { x: t.near.x, z: t.near.z }, english: inEnglish(t.transcript) ?? '' })),
   coda: { ...plan.coda, english: inEnglish(plan.coda.transcript) ?? '' },
   projector: at(plan.projector), booth: at({ ...plan.booth, yaw: plan.projector.yaw }),
+
+  // The number painted on each style, by session and by edition. The last digit decides the Sunday.
+  plates: {
+    standard: Object.fromEntries(Array.from({ length: 32 }, (_, i) => [i, registration(i)]).filter(([, n]) => n)),
+    outing: Object.fromEntries(Array.from({ length: 32 }, (_, i) => [i, registration(i, false, true)]).filter(([i, n]) => n && n !== registration(i))),
+    editions: { prize: registration(8, 'prize'), cruiser: registration(8, 'cruiser'), van: registration(31, 'van') },
+  },
+  sunday: { village: at(landmarks.village.parking), press: at(landmarks.press.parking) },
+
+  // Ghișeul Unic and the fruit counter, and what each hands over. presentFile(window, papers so far).
+  windows: desk.windows.map((w, i) => ({ ...at({ ...w, yaw: 0 }), prompts: desk.windowPrompt[i] })),
+  papers: Object.fromEntries(Object.entries({ ticket: [0, 0], invoice: [1, 1], certificate: [0, 2], bananas: [1, 0], duplicate: [0, 3] }).map(([id, [window, papers]]) => {
+    const { paper } = desk.presentFile(window, papers)
+    return [id, { ...paper, english: inEnglish(paper.copy) ?? '' }]
+  })),
 
   venues: venues.challenges.map((id) => {
     const v = venues.venues[id], s = venues.nightStart(id)
