@@ -131,7 +131,7 @@ def main():
         if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
             config, extra = extra[0], extra[1:]
         run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload',
-               '-MaxParallelActions=6', *extra]
+               '-MaxParallelActions=6', '-UBADisableWaitOnMem', *extra]
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])
