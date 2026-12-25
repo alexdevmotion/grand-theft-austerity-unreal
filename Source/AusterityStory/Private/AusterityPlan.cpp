@@ -711,7 +711,12 @@ bool UAusterityPlan::TickCab(float Seconds)
 		Cab.Step = FPlanCab::EStep::Idle;
 		return true;
 	}
-	if (Cab.Left <= 0) Strand(TEXT("Passenger blocked. Pull closer and honk."));
+	if (Cab.Left <= 0)
+	{
+		// Nobody walks round the bonnet into the traffic.
+		const bool bFarSide = FVector::Dist2D(Stop.Stand, Door) > FVector::Dist2D(Stop.Stand, State()->PlayerVehicle->GetActorLocation());
+		Strand(bFarSide ? TEXT("The passenger door faces the road. Turn the car round and honk.") : TEXT("Passenger blocked. Pull closer and honk."));
+	}
 	else Person->WalkTo(Door, false);
 	return false;
 }
