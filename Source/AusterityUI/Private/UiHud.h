@@ -59,6 +59,10 @@ public:
 	TSharedPtr<FJsonObject> Receipt;
 	float ReceiptAge = 0, ReceiptFor = 0;
 
+	/** Achievements waiting for their moment, and how long the first has been shown. */
+	TArray<FName> Medals;
+	float MedalAge = 0;
+
 	bool bDriving = false;
 	/** The cockpit has its own dials. */
 	bool bInCockpit = false;
@@ -96,5 +100,6 @@ private:
 	void PaintDials(FUi& Ui);
 	void PaintPrompt(FUi& Ui);
 	void PaintToast(FUi& Ui);
+	void PaintMedal(FUi& Ui);
 	void PaintReceipt(FUi& Ui);
 };

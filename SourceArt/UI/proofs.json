@@ -2173,6 +2173,40 @@
    },
    "balance": "612 lei",
    "stamp": "Raionul 2"
+  },
+  "form_postcard": {
+   "panel": "form",
+   "rev": 1,
+   "cancel": true,
+   "issuer": "Carte poștală · Șos. Kiseleff",
+   "title": "Casa Scînteii",
+   "text": "Casa Scînteii brought the printing plant, publishers and newspaper offices together under the same tower.",
+   "page": "postcard",
+   "choices": [
+    {
+     "id": "0",
+     "title": "Open the album",
+     "detail": "Eight stops around the city",
+     "badge": "",
+     "enabled": true
+    },
+    {
+     "id": "1",
+     "title": "Înapoi",
+     "detail": "Back to the street",
+     "badge": "",
+     "enabled": true
+    }
+   ],
+   "print": {
+    "page": "postcard",
+    "slips": [
+     {
+      "label": "Cerneala se lua pe degete. Pe prima pagină nu era niciodată ceva de citit.",
+      "value": ""
+     }
+    ]
+   }
   }
  },
  "receipt": {

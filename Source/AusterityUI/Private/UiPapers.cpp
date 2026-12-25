@@ -508,9 +508,63 @@ namespace
 			return Tall + 22;
 		}
 
+		/** The view from the kiosk is yours once you have printed it. */
+		float PaintPostcard(FUi& Ui, float X, float Y, float Width, bool bDraw)
+		{
+			if (Page != TEXT("postcard")) return 0;
+			const float Tall = Width * 0.62f;
+			if (!bDraw) return Tall + 24;
+			const FName Picture = UiPages::PrintOf(*Stage, Title);
+			Ui.Push(X + Width / 2, Y + Tall / 2, -1.2f);
+			Ui.Shadow(-Width / 2, -Tall / 2 + 5, Width, Tall, 14, 0.45f);
+			Ui.Box(-Width / 2, -Tall / 2, Width, Tall, Ink(0xf6f1e2));
+			const float Iw = Width - 28, Ih = Tall - 28;
+			if (!Picture.IsNone()) Ui.Cover(Picture, -Iw / 2, -Ih / 2, Iw, Ih);
+			else
+			{
+				Ui.Box(-Iw / 2, -Ih / 2, Iw, Ih, Ink(0xd9d2bb));
+				Ui.Frame(-Iw / 2 + 12, -Ih / 2 + 12, Iw - 24, Ih - 24, 1.6f, Ink(0x182f36, 0.35f));
+				Ui.Sprite(TEXT("icon_camera"), 0, -26, 92, 92, 0, Ink(0x182f36, 0.45f));
+				Ui.Text(0, 60, TEXT("LOC PENTRU FOTOGRAFIE"), Caps(14, Ink(0x182f36, 0.7f)).Centre());
+				if (bEnglish) Ui.Text(0, 84, TEXT("Your own print goes here"), Copy(17, Ink(0x182f36, 0.6f)).Centre());
+			}
+			Ui.Pop();
+			return Tall + 24;
+		}
+
+		/** Something somebody wrote in the margin. */
+		static bool IsNote(const FFigure& Slip) { return Slip.Value.IsEmpty() && Slip.Label.Len() > 24; }
+
+		float PaintSlips(FUi& Ui, float X, float Y, float Width, bool bDraw = true)
+		{
+			const TArray<FFigure> Slips = Figures(Print, TEXT("slips"));
+			if (!Slips.Num()) return 0;
+			const bool bRuled = Slips.ContainsByPredicate([](const FFigure& Each) { return !IsNote(Each); });
+			float Used = bRuled ? 0 : 4;
+			if (bDraw && bRuled) Rule(Ui, X, Y, Width, UiInk::Print, 2);
+			for (const FFigure& Each : Slips)
+			{
+				if (IsNote(Each))
+				{
+					Used += Ui.Block(X + 8, Y + Used + 4, Width - 16, Each.Label, Hand(27).Spaced(1.05f), bDraw) + 10;
+					continue;
+				}
+				if (bDraw)
+				{
+					const FString Value = Each.Value + (Each.Unit.IsEmpty() ? FString() : TEXT(" ") + Each.Unit);
+					const float Sum = Ui.Text(X + Width, Y + Used + 27, Value, Typed(20).Right());
+					const float Name = Ui.Fit(X, Y + Used + 27, Width - Sum - 24, Each.Label, Typed(20));
+					Leader(Ui, X + Name + 10, Y + Used + 25, Width - Name - Sum - 24, Ink(0x182f36, 0.45f));
+				}
+				Used += 34;
+			}
+			if (bDraw && bRuled) Rule(Ui, X, Y + Used + 8, Width, UiInk::Print, 2);
+			return Used + (bRuled ? 22 : 10);
+		}
+
 		float PaintFeature(FUi& Ui, float X, float Y, float Width, bool bDraw = true)
 		{
-			return PaintRadio(Ui, X, Y, Width, bDraw) + PaintTelevision(Ui, X, Y, Width, bDraw) + PaintSavings(Ui, X, Y, Width, bDraw);
+			return PaintRadio(Ui, X, Y, Width, bDraw) + PaintTelevision(Ui, X, Y, Width, bDraw) + PaintPostcard(Ui, X, Y, Width, bDraw) + PaintSavings(Ui, X, Y, Width, bDraw);
 		}
 
 		virtual void Draw(FUi& Ui) override
@@ -519,10 +573,9 @@ namespace
 			const float Width = Choices.Num() > 9 ? 760 : 700;
 			constexpr float Pad = 44;
 			const float Inner = Width - 2 * Pad;
-			const TArray<FFigure> Slips = Figures(Print, TEXT("slips"));
 			const float HeadTall = PaintHead(Ui, 0, 0, Inner, 62, false), SpeechTall = PaintSpeech(Ui, 0, 0, Inner, 21, false);
 			const float MessageTall = PaintMessage(Ui, 0, 0, Inner, false), ChoiceTall = PaintChoices(Ui, 0, 0, Inner, false);
-			const float SlipTall = Slips.Num() ? Slips.Num() * 34 + 22 : 0, FeatureTall = PaintFeature(Ui, 0, 0, Inner, false);
+			const float SlipTall = PaintSlips(Ui, 0, 0, Inner, false), FeatureTall = PaintFeature(Ui, 0, 0, Inner, false);
 			const float Height = 34 + HeadTall + 10 + SpeechTall + 14 + FeatureTall + SlipTall + (Balance.IsEmpty() && Struck.IsEmpty() ? 0 : 58) + (MessageTall ? MessageTall + 12 : 0) + ChoiceTall + 34;
 			const float Size = FMath::Min(1.f, (Ui.H - 104) / Height);
 			const float X = Ui.W - Width * Size - 96, Y = FMath::Max(24.f, (Ui.H - 46 - Height * Size) / 2);
@@ -540,20 +593,7 @@ namespace
 			Pen += PaintHead(Ui, Pad, Pen, Inner, 62) + 10;
 			Pen += PaintSpeech(Ui, Pad, Pen, Inner, 21) + 14;
 			Pen += PaintFeature(Ui, Pad, Pen, Inner);
-			if (Slips.Num())
-			{
-				Rule(Ui, Pad, Pen, Inner, UiInk::Print, 2);
-				for (const FFigure& Each : Slips)
-				{
-					const float Name = Ui.Text(Pad, Pen + 27, Each.Label, Typed(20));
-					const FString Value = Each.Value + (Each.Unit.IsEmpty() ? FString() : TEXT(" ") + Each.Unit);
-					const float Sum = Ui.Text(Pad + Inner, Pen + 27, Value, Typed(20).Right());
-					Leader(Ui, Pad + Name + 10, Pen + 25, Inner - Name - Sum - 24, Ink(0x182f36, 0.45f));
-					Pen += 34;
-				}
-				Rule(Ui, Pad, Pen + 8, Inner, UiInk::Print, 2);
-				Pen += 22;
-			}
+			Pen += PaintSlips(Ui, Pad, Pen, Inner);
 			if (!Balance.IsEmpty() || !Struck.IsEmpty())
 			{
 				const float Lei = Balance.IsEmpty() ? 0 : Ui.Text(Pad + Inner, Pen + 34, Balance, Head(36, UiInk::PrintRed).Right());
