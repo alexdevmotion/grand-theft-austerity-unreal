@@ -259,6 +259,7 @@ bool FNightTest::RunTest(const FString&)
 			}
 			return !Night.IsActive();
 		}, 240));
+		TestTrue(TEXT("The scoreboard was kept"), City.Heard.ContainsByPredicate([](const FString& Each) { return Each.StartsWith(TEXT("bout ")); }));
 		TestTrue(TEXT("Won, paid and timed"), Night.Wins == 1 && City.State()->Money() == 75 + 125 && Night.Record(TEXT("fight")) > 5);
 
 		City.Ask(TEXT("night:gallery"));

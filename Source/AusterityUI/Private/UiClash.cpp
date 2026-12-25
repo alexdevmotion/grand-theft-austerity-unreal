@@ -272,5 +272,12 @@ void FUiClash::PaintFoe(FUi& Ui, float Edge) const
 	const float Px = X - Way * 16;
 	Ui.Text(Px, Y + 6, Where, bLeft ? Style : Style.Right());
 	const TArray<FHint> Turn = {{TEXT("face"), TEXT("Face")}};
-	if (Ui.Controls && !Ui.Controls->Glyph(TEXT("face")).IsEmpty()) Hints(Ui, Px, Y + 32, Turn, FUiText(EUiFace::Body, 18, UiInk::Cream).Haloed(0.8f), bLeft ? EUiAlign::Left : EUiAlign::Right);
+	if (!Ui.Controls || Ui.Controls->Glyph(TEXT("face")).IsEmpty()) return;
+	const FUiText Small(EUiFace::Body, 18, UiInk::Cream);
+	const EUiAlign Align = bLeft ? EUiAlign::Left : EUiAlign::Right;
+	Ui.PushFade(0);
+	const float Room = Hints(Ui, Px, Y + 34, Turn, Small, Align);
+	Ui.PopFade();
+	Ui.Round(bLeft ? Px - 8 : Px - Room - 8, Y + 14, Room + 16, 38, 7, Ink(0x10181a, 0.82f));
+	Hints(Ui, Px, Y + 34, Turn, Small, Align);
 }

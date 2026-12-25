@@ -122,7 +122,9 @@ void AAusterityGarage::BeginPlay()
 	Place(TEXT("fane"), Stand);
 	Place(TEXT("bay"), Bay);
 	Place(TEXT("board"), Board);
-	if (const UAusteritySave* File = UAusteritySave::Get(this)) bKnown = File->Section(EAusteritySlot::Profile, Section).IsValid();
+	const UAusteritySave* File = UAusteritySave::Get(this);
+	const TSharedPtr<FJsonObject> Kept = File ? File->Section(EAusteritySlot::Profile, Section) : nullptr;
+	bKnown = Kept && Kept->HasField(TEXT("tyre"));
 
 	const auto Free = [this] { return !StoryWorld::IsDriving(this) && !UAusterityState::Get(this)->HasPanel(); };
 	Counter = AAusterityStoryPoint::Spawn(GetWorld(), TEXT("garage"), Stand.At + FVector(0, 0, 110),
@@ -417,7 +419,12 @@ void AAusterityGarage::Fit(FName Choice)
 	Report(TEXT("fixed"), Choice == Hard ? 1 : 2);
 	if (UAusteritySave* File = UAusteritySave::Get(this))
 	{
-		File->SetSection(EAusteritySlot::Profile, Section, StoryJson::Make({ { TEXT("tyre"), Choice.ToString() }, { TEXT("best"), Best } }));
+		// The escapes of the night garage are kept in the same section.
+		const TSharedPtr<FJsonObject> Old = File->Section(EAusteritySlot::Profile, Section);
+		const TSharedRef<FJsonObject> Next = Old ? MakeShared<FJsonObject>(*Old) : MakeShared<FJsonObject>();
+		Next->SetStringField(TEXT("tyre"), Choice.ToString());
+		Next->SetNumberField(TEXT("best"), Best);
+		File->SetSection(EAusteritySlot::Profile, Section, Next);
 		File->Flush(EAusteritySlot::Profile);
 	}
 	UAusterityStory::Get(this)->SaveSoon();

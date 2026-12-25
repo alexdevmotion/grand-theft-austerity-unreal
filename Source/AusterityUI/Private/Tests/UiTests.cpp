@@ -19,6 +19,7 @@
 #include "UiPrint.h"
 #include "UiRoute.h"
 #include "UiStage.h"
+#include "UiTape.h"
 #include "Widgets/SVirtualWindow.h"
 
 #if WITH_AUTOMATION_TESTS
@@ -133,6 +134,23 @@ bool FAusterityUiSettingsTest::RunTest(const FString&)
 	TestEqual(TEXT("the other one swaps"), Controls->Find(Other)->Key, Interact);
 	Controls->ResetBindings();
 	TestEqual(TEXT("back to E"), Controls->Find(TEXT("interact"))->Key, Interact);
+	return true;
+}
+
+/** The camcorder is the wage of one street job, and Story writes down which ones are done. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiCamcorderTest, "Austerity.UI.Camcorder", Quick)
+bool FAusterityUiCamcorderTest::RunTest(const FString&)
+{
+	const FScratch Scratch;
+	UUiStage& Stage = *Scratch.Get<UUiStage>();
+	UAusteritySave* Save = Scratch.Get<UAusteritySave>();
+	const auto Done = [&](const TCHAR* Json) { Save->SetSection(EAusteritySlot::Profile, TEXT("plan"), UiJson::Parse(Json).ToSharedRef()); };
+	FUiTape Tape;
+	Done(TEXT(R"({"archive": {"done": ["press"], "best": {}}})"));
+	TestFalse(TEXT("nothing to film with"), Tape.Toggle(Stage));
+	Done(TEXT(R"({"archive": {"done": ["press", "video"], "best": {}}})"));
+	TestTrue(TEXT("on after the tapes job"), Tape.Toggle(Stage) && Tape.IsOn());
+	TestTrue(TEXT("and off again"), Tape.Toggle(Stage) && !Tape.IsOn());
 	return true;
 }
 
