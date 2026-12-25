@@ -123,6 +123,30 @@ for (const { kind, half, pts } of lanes) if (kind === 'pass') for (let i = 0; i 
   if (what === 'stump' && h > 150) continue
   put(what, x, h - (what === 'branches' ? 0.02 : 0.12), z, random() * 6.28, what === 'stone' ? 1.5 + random() * 3 : what === 'boulder' ? 0.35 + random() * 0.8 : 0.7 + random() * 0.6)
 }
+// The open ground between Scara B and Luna Park, where the blocks put out what does not fit in forty square metres.
+for (const f of ['after', 'life']) poses(read('Data/story/' + f + '.json'))
+claim(615, 17, 22, 58, 0) // The queue at the Alimentara.
+claim(666, 60, 66, 14, -0.83) // The wheel swings low.
+claim(584, 94, 22, 22, 0)
+const at = (x, z, a, u, v) => [x + Math.cos(a) * u + Math.sin(a) * v, z - Math.sin(a) * u + Math.cos(a) * v]
+const set = (mesh, x, z, a, u, v, y = 0, turn = 0, scale = 1) => { const [px, pz] = at(x, z, a, u, v); put(mesh, px, y, pz, a + turn, scale, 0, y === 0) }
+const scenes = {
+  table: (x, z, a) => { set('box', x, z, a, 0, 0); for (const [u, v, t] of [[0, 1.1, 3.1], [0.95, 0, -1.6], [-1, 0.1, 1.5]]) if (random() < 0.85) set('chair', x, z, a, u, v, 0, t + (random() - 0.5) * 0.7); set(pick(['lantern', 'kettle', 'bottles']), x, z, a, 0.02, 0.15, size.box[1]) },
+  removal: (x, z, a) => { set('armchair', x, z, a, 0, 0, 0, 0.2); set('crate', x, z, a, 0.1, 1.9); set('television', x, z, a, 0.1, 1.9, size.crate[1], 3.1); set('stove', x, z, a, 1.5, 0.3, 0, -0.4); set('carton', x, z, a, 1.4, 1.3, 0, 0.8); set('chair', x, z, a, -1.2, 0.6, 0, 1) },
+  repairs: (x, z, a) => { set('covered', x, z, a, 0, 0); set('jerrycan', x, z, a, 1.5, 1.2); set('crate', x, z, a, 1.7, -0.6, 0, 1.4); for (let i = 0; i < 3; i++) { const [px, pz] = at(x, z, a, -1.6, 1.5); put('tyre', px, 0.08 + i * 0.155, pz, random() * 6.28, 1, 90, i === 0) } },
+  car: (x, z, a) => { set('covered', x, z, a, 0, 0); if (random() < 0.5) set('covered', x, z, a, 2.6, (random() - 0.5) * 0.8, 0, random() < 0.5 ? 0 : Math.PI) },
+  milk: (x, z, a) => { set('trolley', x, z, a, 0, 0); for (let i = 0; i < 4; i++) set('milk', x, z, a, 0.8, 0.1, i * 0.245, (random() - 0.5) * 0.2); set('milk', x, z, a, 1.4, 0.2, 0, 0.3); set('bottles', x, z, a, 0.9, -0.7) },
+  firewood: (x, z, a) => { set('stump', x, z, a, 0, 0); set('branches', x, z, a, 1.3, 0.4); set('branches', x, z, a, 1.1, -0.8, 0, 2); set('crate', x, z, a, -1.4, 0.2, 0, 0.3) },
+  fire: (x, z, a) => { set('drum', x, z, a, 0, 0); set('crate', x, z, a, 1.3, 0.2, 0, 1.5); set('box', x, z, a, -1.2, 0.5); set('branches', x, z, a, 0.3, 1.4) },
+}
+const kindsOf = ['table', 'removal', 'repairs', 'car', 'car', 'milk', 'firewood', 'firewood', 'fire'], done = {}
+for (let gx = 563; gx < 780; gx += 11) for (let gz = -150; gz < 170; gz += 11) {
+  const x = gx + random() * 7, z = gz + random() * 7, a = random() * 6.28, what = pick(kindsOf), chance = random()
+  for (let k = 0; k < 3; k++) { const lx = x + (random() - 0.5) * 9, lz = z + (random() - 0.5) * 9; if (roadGap(lx, lz) > 0.4 && free(lx, lz, 0.8)) leaves(lx, 0, lz, random() * 6.28) }
+  if (chance > 0.3 || !free(x, z, 3.6) || roadGap(x, z) < 4.5) continue
+  scenes[what](x, z, a); done[what] = (done[what] ?? 0) + 1
+}
+console.log('open ground:', done)
 const lines = Object.entries(items).map(([k, rows]) => ' ' + JSON.stringify(k) + ': [\n' + rows.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n ]')
 writeFileSync(join(root, 'Data/world/clutter.json'), '{"space": "ref-m-yup-negz", "about": "Scanned things in /Game/World/Clutter: [x, y, z, yaw, scale, pitch in degrees].",\n"items": {\n' + lines.join(',\n') + '\n}}\n')
 console.log(Object.entries(items).map(([k, v]) => k + ' ' + v.length).join(', '))

@@ -137,4 +137,5 @@ void AAusterityCar::HurtWheel(int32 Wheel, float Amount, const FVector& Push)
 	Damage.LostWheels |= 1 << Wheel;
 	Dress->ShedWheel(*this, Wheel, Push);
 	UAusterityEvents::Send(this, TEXT("vehicle.wheel_off"), NAME_None, Wheel, Hub, this);
+	if (Driver == EAusterityDriver::Player) Notice(TEXT("Wheel lost   /   Hold {call} to repair"));
 }

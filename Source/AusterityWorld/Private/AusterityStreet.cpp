@@ -23,7 +23,7 @@ namespace
 	constexpr int32 SpotCount = 56, PointCount = 20;
 	constexpr float LampReach = 15000;
 
-	TAutoConsoleVariable<int32> LampShadows(TEXT("Austerity.LampShadows"), 5, TEXT("How many of the nearest street lamps cast shadows."));
+	TAutoConsoleVariable<int32> LampShadows(TEXT("Austerity.LampShadows"), 3, TEXT("How many of the nearest street lamps cast shadows."));
 
 	UStaticMesh* Mesh(const FString& Path)
 	{
@@ -461,7 +461,8 @@ void AAusterityStreet::HitProps()
 			const float After = Speed * FMath::Sqrt(FMath::Max(0, 1 - K.Energy / Kj));
 			const FVector Impulse = Way * (After - Speed) * Mass;
 			const FVector Contact = At.GetLocation() + FVector(0, 0, 60);
-			Cast<IAusterityVehicle>(Car)->ApplyImpact(Contact, Impulse, FMath::Clamp(K.Energy * .5f, 0, 24));
+			// The original counts damage in points of 100. The car wants a share of 1: a lamp post costs 0.13, not the whole nose and a wheel.
+			Cast<IAusterityVehicle>(Car)->ApplyImpact(Contact, Impulse, FMath::Clamp(K.Energy * .5f, 0, 24) / 100.f);
 			Break(Id, Velocity * FMath::Clamp(Mass / (Mass + K.Mass) * 1.05f, .3f, 1.f));
 		}
 	}
@@ -583,7 +584,7 @@ void AAusterityStreet::ShareLights(float DeltaSeconds)
 		for (int32 I = 0; I < Spots.Num(); I++)
 		{
 			const int32 Rank = SpotLamp[I] == INDEX_NONE ? MAX_int32 : Near[0].IndexOfByPredicate([&](const FNear& N) { return N.Lamp == SpotLamp[I]; });
-			const bool bShadow = Rank < (Spots[I]->CastShadows ? Most + (Most > 0 ? 2 : 0) : Most);
+			const bool bShadow = Rank < (Spots[I]->CastShadows ? Most + (Most > 0 ? 1 : 0) : Most);
 			if (bShadow != bool(Spots[I]->CastShadows)) Spots[I]->SetCastShadows(bShadow);
 		}
 	}

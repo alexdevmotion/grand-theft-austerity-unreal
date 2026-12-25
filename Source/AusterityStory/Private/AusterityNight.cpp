@@ -418,6 +418,8 @@ void UAusterityNight::StageRound(int32 Round)
 	AActor* Body = StoryActors::SpawnPerson(GetWorld(), Boxers[FMath::Clamp(Round, 0, 2)], FTransform((Here - At).GetSafeNormal2D().Rotation(), At));
 	// The ring keeps the score, so blows shake the body without wearing it down.
 	StoryActors::Fill(Body, TEXT("bSparring"), TEXT("True"));
+	// The Miliția looks the other way, also for the blow that ends the round.
+	if (Body) Body->Tags.Add(TEXT("Sparring"));
 	Opponent = Body;
 	if (IAusterityPerson* Rival = Cast<IAusterityPerson>(Body)) Rival->LookAt(StoryWorld::Player(this));
 	UAusterityEvents::Send(this, TEXT("action"), TEXT("bell"), 1, At);

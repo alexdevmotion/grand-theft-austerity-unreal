@@ -33,7 +33,7 @@ Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from p
 
 ## The course
 
-`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill, hairpin descent, and high speed with two lane changes.
+`Data/vehicles/course.json` describes a yard with 17 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, a kerb at 45 degrees and one with a lamp post behind it, each followed by backing out, hill restart in first and in third, a run at the hill, hairpin descent, and high speed with two lane changes.
 
 A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
 
@@ -67,6 +67,8 @@ At 60 fps on the pad. Every number is in [course.csv](handling/course.csv).
 ![Standing start, stops and nose dive](handling/straight.svg)
 
 ![Slalom, lift-off and handbrake turn](handling/corners.svg)
+
+In the high-speed section two puddles, 16 mm deep, lie across the lane at 107 km/h. The tyres float for about a second and the car goes straight on, whatever the driver does. Then the grip comes back all at once, with up to 12 degrees of slide in the Dacia. The tyres begin to float at 44 km/h in water that deep. Slower than that, the same puddles only splash.
 
 ![Kerb, potholes, hill and hairpins](handling/rough.svg)
 

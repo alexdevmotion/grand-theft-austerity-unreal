@@ -648,8 +648,8 @@ void FPatrols::OnAction(const FAusterityEvent& Event)
 	static const FName Blows[] = { TEXT("punch"), TEXT("heavy"), TEXT("ironHit"), TEXT("shock") };
 	const AActor* Victim = Event.Target.Get();
 	if (!MakeArrayView(Blows).Contains(Event.Id) || !Cast<IAusterityPerson>(Victim)) return;
-	// Officers feel it themselves. Whoever is hit always tells somebody.
-	if (UnitOf(Victim) == INDEX_NONE) Offence(AUS_CRIME_ASSAULT, Victim->GetActorLocation(), true);
+	// Officers feel it themselves. Whoever is hit always tells somebody, except an opponent in the ring.
+	if (UnitOf(Victim) == INDEX_NONE && !Victim->ActorHasTag(TEXT("Sparring"))) Offence(AUS_CRIME_ASSAULT, Victim->GetActorLocation(), true);
 }
 
 void FPatrols::OnBreak(const FAusterityEvent& Event)
