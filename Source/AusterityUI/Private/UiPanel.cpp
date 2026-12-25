@@ -93,6 +93,16 @@ void FUiPanel::Send(const FString& Act, const FString& Id, int32 Side)
 	Stage->State()->SendPanelAction(UiJson::Write(Out));
 }
 
+void FUiPanel::Send(const FString& Act, std::initializer_list<TPair<FString, TSharedPtr<FJsonValue>>> Fields)
+{
+	if (bLeaving) return;
+	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("act"), Act);
+	for (const auto& Each : Fields) Out->SetField(Each.Key, Each.Value);
+	const TSharedRef<FUiScreen> Keep = AsShared();
+	Stage->State()->SendPanelAction(UiJson::Write(Out));
+}
+
 void FUiPanel::Activate(FName Id)
 {
 	const FChoice* Choice = Choices.FindByPredicate([Id](const FChoice& Each) { return Each.Item == Id; });
@@ -166,8 +176,8 @@ float FUiPanel::PaintHead(FUi& Ui, float X, float Y, float Width, float Size, bo
 	}
 	if (bEnglish && !TitleEnglish.IsEmpty())
 	{
-		if (bDraw) Ui.Text(X + 1, Y + Used + 16, TitleEnglish, Copy(18, Fade(UiInk::Print, 0.68f)));
-		Used += 26;
+		if (bDraw) Ui.Text(X + 1, Y + Used + 21, TitleEnglish, Copy(18, Fade(UiInk::Print, 0.68f)));
+		Used += 31;
 	}
 	return Used;
 }

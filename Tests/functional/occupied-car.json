@@ -1,0 +1,20 @@
+{
+ "about": "Walk up to a car with a driver in it and take it with the keyboard.",
+ "limit": 200,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 20, "because": "the game is running"},
+  {"teleport": {"anchor": "sites.alex"}},
+  {"wait": 8},
+  {"teleport": {"beside": "Civilian"}},
+  {"shot": "before"},
+  {"keys": ["F"]},
+  {"wait": 1.4},
+  {"shot": "haul"},
+  {"expect": {"vehicle": true}, "within": 12, "because": "the driver is out and Ilie is at the wheel"},
+  {"expect": {"heard": {"name": "vehicle.driver_out", "times": 1}}, "within": 1, "because": "the driver stands on the pavement"},
+  {"press": ["W"]},
+  {"expect": {"speed_min": 15, "engine": true}, "within": 8, "because": "the car drives"},
+  {"release": ["W"]},
+  {"shot": "driving"}
+ ]
+}

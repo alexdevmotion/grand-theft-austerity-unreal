@@ -15,6 +15,10 @@ struct FAusterityCarMeshes
 		FVector Axis = FVector::UpVector;
 		float Open = 0;
 		bool bBreakable = false;
+		/** A bumper that can fall off. */
+		bool bDetach = false;
+		/** Hangs from the mirror. */
+		bool bSwing = false;
 		FBox Bounds = FBox(ForceInit);
 	};
 	struct FWheel
@@ -66,11 +70,17 @@ struct FAusterityCarMeshes
 	FVector Size = FVector(434, 164, 143);
 	TArray<FPart> Parts;
 	TArray<FWheel> Wheels;
-	TArray<FDoor> Doors;
+	/** The front doors people use, and the rear ones that only open in the showroom. */
+	TArray<FDoor> Doors, RearDoors;
 	TArray<FLamp> Lamps;
 	TArray<FMirror> Mirrors;
 	TArray<FTurn> Wipers;
 	FTurn Speed, Tach, Steering;
+	FTurn Clutch, Brake, Throttle, Handbrake;
+	/** Axis is unused: the lever leans back by LeverAlong and right by LeverAcross. */
+	FName Lever;
+	int32 LeverGears = 4;
+	float LeverAlong = 0, LeverAcross = 0;
 	FVector Eye = FVector(5, -36, 116);
 	float EyeDown = 8;
 	FVector Hip = FVector(10, -37, 50);

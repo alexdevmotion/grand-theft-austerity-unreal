@@ -42,11 +42,11 @@ def take(names, count):
     return held
 
 
-EDITORS = ['slot0', 'slot1', 'slot2']
+EDITORS = ['slot0', 'slot1']
 
 
 def slots(verb, heavy):
-    """Compiles have one lane, landings another so they never wait behind them. Editors and games share three slots.
+    """Compiles have one lane, landings another so they never wait behind them. Editors and games share two slots, because each takes 8 to 12 GB and a third sends 36 GB into swap.
     A heavy job takes everything."""
     if heavy:
         return take(['build'], 1) + take(['build-land'], 1) + take(EDITORS, len(EDITORS))
@@ -69,7 +69,7 @@ def main():
         if extra and extra[0] in ('Development', 'Shipping', 'Test', 'DebugGame'):
             config, extra = extra[0], extra[1:]
         run = [UBT, target, 'Mac', config, f'-project={PROJECT}', '-WaitMutex', '-NoHotReload',
-               '-MaxParallelActions=7', *extra]
+               '-MaxParallelActions=6', *extra]
     elif verb == 'py':
         script = Path(rest[0]).resolve()
         tail = ' '.join(rest[1:])

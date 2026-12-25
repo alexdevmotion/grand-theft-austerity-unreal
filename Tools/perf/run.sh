@@ -34,7 +34,8 @@ if [ $editor = 0 ]; then
 else
   run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" -game)
 fi
-args=(-AusterityPerf="$script" -AusterityOut="$out" -ResX=${size%x*} -ResY=${size#*x} -nosplash -unattended -NoVerifyGC)
+# macOS slows down an app without a window on the screen. Cocoa reads the last argument.
+args=(-NSAppSleepDisabled YES -AusterityPerf="$script" -AusterityOut="$out" -ResX=${size%x*} -ResY=${size#*x} -nosplash -unattended -NoVerifyGC)
 if [ $display = 1 ]; then
   python3 Tools/perf/machine.py locked && { echo "The screen is locked. Unlock it, then run this again."; exit 1; }
   args+=(-fullscreen)

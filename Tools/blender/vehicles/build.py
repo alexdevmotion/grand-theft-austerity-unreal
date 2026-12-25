@@ -30,7 +30,11 @@ def clear():
 
 
 def export(slug, objects):
+    """Every node sits at the origin: importers bake node transforms, and the pivots are in meshes.json."""
     out = ART / slug / f'{slug}.glb'
+    places = [(o, o.location.copy()) for o in objects]
+    for o in objects:
+        o.location = (0, 0, 0)
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:
@@ -39,8 +43,19 @@ def export(slug, objects):
         filepath=str(out), export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
         export_materials='EXPORT', export_image_format='NONE', export_normals=True, export_tangents=False,
         export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_skins=False,
-        export_morph=False, export_extras=False, export_cameras=False, export_lights=False)
+        export_morph=False, export_extras=False, export_cameras=False, export_lights=False,
+        # Sixteen bits over the longest part is a tenth of a millimetre, and the files shrink to a tenth.
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7, export_draco_position_quantization=16,
+        export_draco_normal_quantization=10, export_draco_texcoord_quantization=15, export_draco_color_quantization=8, export_draco_generic_quantization=12)
+    for o, at in places:
+        o.location = at
     return out
+
+
+def twin(ob, built):
+    """True for a part that borrows the mesh of another."""
+    part = built.parts.get(ob.name.removeprefix(f'SM_{built.asset}_'))
+    return bool(part and part.meta.get('mesh'))
 
 
 def main():
@@ -57,15 +72,25 @@ def main():
         for name, part in built.parts.items():
             if not part.pieces:
                 continue
+            if part.meta.get('mesh') and '--render' not in args:
+                continue
             ob = to_blender(part.pieces, f'SM_{built.asset}_{name}', part.pivot, material)
             objects.append(ob)
             tris += len(ob.data.polygons)
-        path = export(slug, objects)
+        if '--dry' in args:
+            print(f'{slug}: {len(objects)} parts, {tris} triangles', flush=True)
+            if '--render' in args:
+                import render
+                render.shots(slug, built, objects, [a.split('=')[1] for a in args if a.startswith('--view=')], quick='--quick' in args)
+            continue
+        path = export(slug, [o for o in objects if not twin(o, built)])
         cars[slug] = built.describe()
         print(f'{slug}: {len(objects)} parts, {tris} triangles, {path.stat().st_size / 1e6:.1f} MB, {time.time() - t:.1f} s', flush=True)
-        if '--render' in args or '--shots' in args:
+        if '--render' in args:
             import render
-            render.shots(slug, built, objects, [a.split('=')[1] for a in args if a.startswith('--view=')])
+            render.shots(slug, built, objects, [a.split('=')[1] for a in args if a.startswith('--view=')], quick='--quick' in args)
+    if '--dry' in args:
+        return
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(carlib.dumps(table))
 

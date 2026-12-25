@@ -6,12 +6,12 @@ from pathlib import Path
 studio, out = Path(sys.argv[1]), Path(sys.argv[2])
 # walk: which move carries them. crowd: may be drawn as a passer-by. speakers: how lines name them.
 PROFILE = {
-    'ilie': {'speakers': ['Ilie', 'Ilie Scărescu']},
+    'ilie': {'speakers': ['Ilie', 'Ilie Bolojănescu']},
     'mara': {'woman': True, 'speakers': ['Mara', 'Mara Scărescu']},
-    'alex': {'speakers': ['Alex']},
-    'nicu': {'speakers': ['Nicu', 'Nicușor']},
-    'anica': {'woman': True, 'elder': True, 'speakers': ['Tanti Anica', 'Anica']},
-    'mama': {'woman': True, 'elder': True, 'speakers': ['Mama']},
+    'alex': {'speakers': ['Alex', 'Alex Socotescu']},
+    'nicu': {'speakers': ['Nicu', 'Nicușor', 'Nicușor Dănescu']},
+    'anica': {'woman': True, 'elder': True, 'speakers': ['Tanti Anica', 'Tanti Anica Toderescu', 'Anica']},
+    'mama': {'woman': True, 'elder': True, 'speakers': ['Mama', 'Mama Marei']},
     'inspector': {'speakers': ['Inspector', 'Inspectorul']},
     'militian': {'speakers': ['Miliția', 'Milițian', 'Milițianul']},
     'vera': {'woman': True, 'crowd': True, 'speakers': ['Vera']},

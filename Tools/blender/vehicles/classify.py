@@ -37,7 +37,7 @@ def family(p, paint, second=None):
     if f >= 1.95:
         return 'LensTail' if r > 1.6 * g else 'LensReverse'
     if f >= 1.3:
-        return 'Bulb'
+        return 'LensFog' if r > 2 * b and p.dims[0] > 0.05 and p.dims[1] > 0.05 and not p.files & CABIN else 'Bulb'
     if 0.69 < f < 0.95:
         return 'Glass'
     if 0.19 < f < 0.36:
@@ -63,6 +63,8 @@ def lens_part(p, fam, eave):
     side = 'L' if p.mid[0] < 0 else 'R'
     if fam == 'LensHead':
         return f'LampHead{side}' if front else f'LampRear{side}'
+    if fam == 'LensFog':
+        return f'LampFog{side}' if front else None
     if fam == 'LensAmber':
         return f'LampIndicatorF{side}' if front else f'LampIndicatorR{side}'
     if fam == 'LensReverse':

@@ -93,6 +93,7 @@ private:
 	void Axis(const FKey& Key, float Value, double Dt);
 	void ReleaseAll();
 	void Teleport(const FJsonObject& Where);
+	void MoveBeside(const FString& Driver, int32 Side);
 	void Shot(const FString& Label);
 	bool BuildPath(const FJsonObject& From);
 	FTransform PathAt(double Distance, double& Total) const;

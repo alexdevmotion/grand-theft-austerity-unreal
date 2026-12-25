@@ -6,6 +6,6 @@ public class AusterityStory : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "AusterityCore", "AusteritySim" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Json" });
+		PrivateDependencyModuleNames.AddRange(new[] { "EnhancedInput", "Json" });
 	}
 }
