@@ -16,7 +16,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Mirrors that show the road behind. One small capture per frame, only in the cockpit | `src/render/rearview.ts` | playable | Picture `sunset-cockpit` from `garage-drives`: the car behind is in the mirror |
 | Headlamps, tail, brake, reverse, indicators, beacon | `src/render/headlamps.ts` | playable | Pictures from `garage-drives` at night |
 | Damage has a direction and changes the handling. An extreme hit takes one wheel | new | verified | `Austerity.Drive.Damage` |
-| With a free road behind it, a car gets away from a kerb: hung across it, after a crash, and with any one wheel lost | new | partial | `Austerity.Drive.BackOut`, first run due |
+| With a free road behind it, a car gets away from a kerb: hung across it, after a crash, and with any one wheel lost | new | verified | `Austerity.Drive.BackOut`: Dacia, Tico and a rear-wheel-drive BMW |
 | Lamps, glass and bumpers break. The hit zone crumples: the material moves its vertices, the collision hulls keep their shape | `src/models/vehicles/damage.ts` | playable | `Austerity.Drive.Damage`, `-Atelier` pictures |
 | Hold T by the car: 2.5 seconds with the spanner put it right | `src/simulation.ts` | playable | `Austerity.Drive.Damage` |
 | T brings the car | `src/simulation.ts` | playable | `Austerity.Drive.Call`, `garage-drives` |
