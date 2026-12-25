@@ -27,7 +27,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - „S-a dat apă!” and „Închide, că se duce!” are two processed synthetic voices, not actors.
 - The lines of the four new systems and of the places you visit after the ending are captions without a recording.
 - Neighbours without a model of their own share a body with somebody else in the cast.
-- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, single stages work, among them the bill, the register, the pipes, the tuner, the lift and the valves. The block ending has only been played by the script.
+- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, the stages work one by one, and both endings have been played from the Ministry gate to the last shout, with most of the two long drives skipped and the wanted stars cleared.
 - The four new systems were played by scripts that move Ilie between places, not by a person who has to find them.
 - The new rules have no balance test: nobody has judged whether the valve, the brake fault or the power cut are clear or fun.
 - The queues, apartment 16, Unirea, the circus, the savings book, Ignat and the family portrait are tested by their rules and papers, not yet played in the finished city.
@@ -52,9 +52,9 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 ### The cars
 
-- There is no engine bay, and the bonnet and boot lid have no underside, so both stay shut in the garage.
+- There is no engine bay, and the bonnet and boot lid have no underside, so both stay shut in the garage. Rear doors open only there, and no window winds down.
+- On a rainy night with a cold engine the mist on the windscreen is too thick and looks blocky.
 - The needles for fuel, temperature and pressure are painted on the dial and do not move, as in the original.
-- Rear doors open only in the garage, and no window winds down.
 - Most cars share the same seat, door card and pedal shapes in their own colours and fabrics, so those are not true to each model.
 - Sizes are the original game's, not the factory's: the Dacia 1300 has a wheelbase 8 cm too long. For the ROMAN, the DAC and the Lăstun we found no reliable figures to compare.
 - We looked at the outside of all 32 vehicles in the packaged game, but at the driver's seat of the yellow Dacia only. The prize Dacia and the Miliția cruiser were checked only in Blender renders.
