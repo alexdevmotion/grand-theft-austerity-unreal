@@ -321,7 +321,7 @@ namespace
 				Toggle(TEXT("Invert look"), TEXT("Push forward to look down."), &P::bInvertLook);
 				Ruler(TEXT("Camera shake"), TEXT("Bumps, engines, impacts. 0% keeps the camera still."), &P::CameraShake, 0, 1.5f, 0.1f, Percent);
 				Toggle(TEXT("Reduced motion"), TEXT("No shaking, no swaying, no papers flying in. The game plays the same."), &P::bReducedMotion);
-				Toggle(TEXT("Press instead of hold"), TEXT("Repairs and other long holds start and stop with one press."), &P::bToggleHolds);
+				Toggle(TEXT("Press instead of hold"), TEXT("Running, aiming, guarding and repairs start and stop with one press."), &P::bToggleHolds);
 				Toggle(TEXT("Vibration"), TEXT("Lets the controller rumble."), &P::bVibration);
 				Ruler(TEXT("Left stick dead zone"), TEXT("Raise it if the car or Ilie drifts by itself."), &P::LeftDeadZone, 0, 0.5f, 0.01f, Percent);
 				Ruler(TEXT("Right stick dead zone"), TEXT("Raise it if the camera drifts by itself."), &P::RightDeadZone, 0, 0.5f, 0.01f, Percent);

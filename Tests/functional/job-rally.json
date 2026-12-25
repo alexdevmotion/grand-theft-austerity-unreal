@@ -1,0 +1,23 @@
+{
+ "about": "Raliul R.S.R. against the state car.",
+ "limit": 500,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "job:rally"}},
+  {"expect": {"objective": "plan", "vehicle": true}, "within": 40, "because": "the car stands on the start line"},
+  {"wait": 2},
+  {"shot": "1-start"},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 5, "because": "the clock is ready"},
+  {"wait": 1},
+  {"shot": "2-ghost"},
+  {"drive": {"via": [[200, 300], [300, 200]], "speed": 90}},
+  {"shot": "3-second-gate"},
+  {"drive": {"via": [[300, -200], [200, -300], [-200, -300], [-300, -290]], "speed": 95}, "seconds": 120},
+  {"expect": {"heard": {"name": "job", "id": "rally", "times": 1}}, "within": 5, "because": "the job is done and paid"},
+  {"shot": "4-finish"},
+  {"expect": {"money_min": 250}, "within": 3, "because": "175 lei"},
+  {"expect": {"saved": {"slot": "profile", "section": "plan", "field": "archive.best.rally"}}, "within": 3, "because": "the best is in the profile"}
+ ]
+}

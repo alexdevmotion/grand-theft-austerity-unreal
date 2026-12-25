@@ -92,7 +92,7 @@ namespace
 		Hud->Line.English = TEXT("Nine hundred and seventy-two cubic metres. Ilie, you live alone.");
 		Hud->LineFor = 5;
 		Hud->LineAge = 1;
-		if (Which == 0) { Hud->Prompt = TEXT("Read the maintenance bill"); Hud->PromptAge = 1; }
+		if (Which == 0) { Hud->Prompt = TEXT("Read the maintenance bill"); Hud->PromptAge = Hud->BoardingAge = 1; Hud->Boarding = TEXT("Get in"); }
 		if (Which == 1)
 		{
 			Hud->bDriving = true;
@@ -130,6 +130,11 @@ namespace
 			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
 			Hud->ReceiptFor = 9;
 			Hud->ReceiptAge = 3;
+			Hud->Hands.Held = TEXT("pulse");
+			Hud->Hands.Cells = 7;
+			Hud->Hands.Size = 12;
+			Hud->Hands.bAiming = true;
+			Hud->DrawnAge = 1;
 			Hud->Medals = {TEXT("shift")};
 			Hud->MedalAge = 2;
 			Hud->Solved = TEXT("The bill for Scara B");

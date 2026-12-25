@@ -44,6 +44,7 @@ AAusterityPlayer::AAusterityPlayer(const FObjectInitializer& Initializer)
 	Shade->SetupAttachment(Figure);
 	Shade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Shade->SetRenderInMainPass(false);
+	Shade->SetRenderInDepthPass(false);
 	Shade->SetVisibility(false);
 
 	InHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("InHand"));
@@ -87,6 +88,8 @@ void AAusterityPlayer::BeginPlay()
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
 		Events->On(TEXT("player.warm")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Warm(Event.Value); });
+		Events->On(TEXT("player.heal")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { if (!IsDown()) Life = FMath::Clamp(Life + float(Event.Value), 1.f, 100.f); });
+		Events->On(TEXT("player.equip")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Equip(Event.Id, FMath::RoundToInt32(Event.Value)); });
 	}
 }
 
@@ -94,7 +97,7 @@ void AAusterityPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
-		Events->On(TEXT("player.warm")).RemoveAll(this);
+		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.equip")}) Events->On(Name).RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
 }
@@ -350,15 +353,17 @@ void AAusterityPlayer::Vault(float Dt)
 	FVector At;
 	if (Vaulting == EVault::Over)
 	{
-		// The clip leans its hands on the top while the hips swing over it.
+		// The move is made for a wall of 0.92 m: its hips swing up and over by themselves.
 		At = FMath::Lerp(VaultFrom, VaultTo, FMath::InterpEaseInOut(0.f, 1.f, T, 1.35f));
 		const float Ground = FMath::Lerp(VaultFrom.Z, VaultTo.Z, Smooth(T));
-		At.Z = Ground + FMath::Max(0.0, VaultTop.Z - Ground - 34) * FMath::Sin(PI * FMath::Pow(T, 0.85f));
+		At.Z = Ground + FMath::Max(-35.0, VaultTop.Z - Ground - 92) * FMath::Sin(PI * FMath::Pow(T, 0.85f));
 	}
 	else
 	{
-		const float Rise = Smooth(FMath::Clamp(T / 0.72f, 0.f, 1.f)), Step = Smooth(FMath::Clamp((T - 0.45f) / 0.55f, 0.f, 1.f));
-		At = FVector(FMath::Lerp(VaultFrom.X, VaultTo.X, Step), FMath::Lerp(VaultFrom.Y, VaultTo.Y, Step), FMath::Lerp(VaultFrom.Z, VaultTo.Z, Rise));
+		// The move pulls the feet 0.9 m up to a crouch by 0.6 and stands up from there.
+		const float Step = Smooth(FMath::Clamp((T - 0.45f) / 0.55f, 0.f, 1.f)), Crouch = FMath::Max(0.0, VaultTo.Z - VaultFrom.Z - 90);
+		At = FMath::Lerp(VaultFrom, VaultTo, Step);
+		At.Z = T < 0.6f ? VaultFrom.Z + Crouch * Smooth(T / 0.6f) : FMath::Lerp(VaultFrom.Z + Crouch, VaultTo.Z, (T - 0.6f) / 0.4f);
 	}
 	SetActorLocation(At + FVector(0, 0, HalfHeight + 2), false, nullptr, ETeleportType::None);
 	if (T < 1) return;
@@ -686,8 +691,8 @@ void AAusterityPlayer::Arm(float Dt, FMinimalViewInfo& Out)
 	Indoors = FMath::FInterpTo(Indoors, Low, Dt, 3.2f);
 
 	const float Lying = IsDown() ? 1 : 0;
-	const float Length = FMath::Lerp(341.f, 205.f, Indoors) - 158 * AimBlend * (1 - 0.5f * Indoors) + (bRiding ? 120 : 0) + 60 * Lying;
-	const float Side = (43 + 20 * AimBlend) * (1 - 0.45f * Indoors) * (bRiding ? 0.f : 1.f) * (1 - Lying);
+	const float Length = FMath::Lerp(341.f, 205.f, Indoors) - 138 * AimBlend * (1 - 0.5f * Indoors) + (bRiding ? 120 : 0) + 60 * Lying;
+	const float Side = (43 + 37 * AimBlend) * (1 - 0.45f * Indoors) * (bRiding ? 0.f : 1.f) * (1 - Lying);
 	const FVector Seat = Figure->Base() == TEXT("drive") ? FVector(0, 0, 40) : FVector::ZeroVector;
 	const FVector Goal = (bRiding ? Figure->Joint(TEXT("Hips")) * FVector(1, 1, 0) + FVector(0, 0, Figure->GetComponentLocation().Z) : GetActorLocation() - FVector(0, 0, HalfHeight))
 		+ FVector(0, 0, (151 - 8 * Indoors - 62 * Lying) * Figure->Scale()) + Seat;

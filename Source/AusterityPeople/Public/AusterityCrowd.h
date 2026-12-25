@@ -40,7 +40,7 @@ private:
 		TArray<FLink> Links[2];
 	};
 	struct FSpot { FVector At; int32 Strip; int32 Index; };
-	enum class EPlace : uint8 { Stop, Queue, Bench, Chat };
+	enum class EPlace : uint8 { Stop, Queue, Bench, Chat, Sweep, Balcony };
 	struct FPlace
 	{
 		EPlace Kind;
@@ -78,6 +78,8 @@ private:
 	float NextCars = 0, NextDrivers = 0, NextSpread = 0, Clock = 0, SirenLeft = 0;
 	FVector Siren = FVector::ZeroVector;
 	bool bFirst = true;
+	/** Leaning out over the street right now. */
+	int32 Watching = 0;
 
 	void Load();
 	void Heard(const FAusterityEvent& Event);
@@ -85,6 +87,7 @@ private:
 	bool Put(FWalker& W, const FVector& Eye, const FVector& View, bool bAnywhere);
 	void Guide(FWalker& W, float Dt);
 	void Arrive(FWalker& W);
+	void Leave(FWalker& W);
 	void Watch(float Dt);
 	/** Bodies at the wheel of the nearest cars. */
 	void Drivers(const FVector& Eye);

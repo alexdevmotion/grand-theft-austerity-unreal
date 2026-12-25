@@ -19,7 +19,7 @@ import { MOVES } from './moves'
 
 /** Ours : the library's. */
 const LIBRARY: Record<string, string> = {
-  idle: 'idle', crouch: 'crouch', walk: 'walk', walk_slouch: 'walk_slouch', walk_back: 'walk_back', run: 'run', strafe_left: 'strafe_left', strafe_right: 'strafe_right',
+  crouch: 'crouch', walk: 'walk', walk_slouch: 'walk_slouch', walk_back: 'walk_back', run: 'run', strafe_left: 'strafe_left', strafe_right: 'strafe_right',
   run_lean_left: 'run_lean_left', run_lean_right: 'run_lean_right', jump_start: 'jump_start', jump_air: 'jump_air', jump_land: 'jump_land', stumble: 'stumble_recover',
   turn_left: 'turn_left_90', turn_right: 'turn_right_90', dodge_left: 'dodge_left', dodge_right: 'dodge_right', roll: 'roll_forward', fight_idle: 'fight_idle',
   hit_front: 'hit_front', hit_back: 'hit_back', hit_left: 'hit_left', hit_right: 'hit_right', knockdown: 'knockdown', fall_forward: 'death_forward', fall_back: 'death_backward',
@@ -28,6 +28,17 @@ const LIBRARY: Record<string, string> = {
   talk: 'talk_gestures', talk_calm: 'talk', phone: 'phone_call', look_around: 'look_around', wave: 'wave', point: 'point', clap: 'clap', cheer: 'cheer', laugh: 'laugh', sweep: 'sweep',
   handshake: 'handshake', sit_down: 'sit_down', sit: 'sit_idle', stand_up: 'stand_up', drive: 'drive_car', ride: 'sit_passenger', enter_left: 'board_car', exit_left: 'alight_car',
   enter_right: 'board_car_passenger', exit_right: 'alight_car_passenger', aim: 'pistol_aim_one_hand', aim_two: 'pistol_aim', fire: 'pistol_fire', swim: 'tread_water',
+}
+/** The library's people stand like tailor's dummies. Let the shoulders drop and the arms hang by the sides. */
+const HANGING = new Set(['idle', 'walk', 'walk_slouch', 'walk_back', 'run', 'sprint', 'strafe_left', 'strafe_right', 'stop', 'turn_left', 'turn_right', 'look_around', 'talk_calm', 'stairs_up', 'stairs_down', 'lean_wall'])
+const DROP = 9
+function relax(bone: string, q: Q, name: string): Q {
+  const side = /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/.exec(bone)
+  if (!side || !HANGING.has(name)) return q
+  // A swinging arm already crosses the body a little.
+  const hang = /^(walk|stairs|strafe)/.test(name) ? 7 : name === 'run' || name === 'sprint' ? 6 : 11
+  const angle = (((side[2] === 'Shoulder' ? DROP : hang) * Math.PI) / 360) * (side[1] === 'Left' ? 1 : -1)
+  return qmul([Math.sin(angle), 0, 0, Math.cos(angle)], q)
 }
 const SETS = { m: 'ilie', f: 'mara' }
 const FPS = 30
@@ -57,7 +68,7 @@ for (const [set, id] of Object.entries(SETS)) {
       rig.bones.forEach((bone, i) => (world[i] = bone.parent < 0 ? f.rot[i] : qmul(world[bone.parent], f.rot[i])))
       const now = keep.map((i, k) => {
         const q = qmul(world[i], qconj(rest[i]))
-        let u = [-q[2], q[0], -q[1], q[3]] as Q
+        let u = relax(bones[k], [-q[2], q[0], -q[1], q[3]] as Q, name)
         const o = previous[k]
         if (o && o[0] * u[0] + o[1] * u[1] + o[2] * u[2] + o[3] * u[3] < 0) u = u.map((x) => -x) as Q
         return u
