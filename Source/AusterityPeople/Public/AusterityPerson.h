@@ -46,6 +46,8 @@ public:
 	/** Uses the light mesh and is moved about by UAusterityCrowd. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") bool bPasserBy = false;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") EAusterityDuty Duty = EAusterityDuty::Stand;
+	/** Boxing. Somebody else keeps the score: squares up to the player, is shaken by blows without weakening, never runs. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") bool bSparring = false;
 
 	UAusterityBody* Body() const { return Figure; }
 	bool IsOfficer() const { return bOfficer; }

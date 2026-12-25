@@ -1,0 +1,22 @@
+{
+ "about": "Outer circuit: 32 gates around the ring road.",
+ "limit": 600,
+ "steps": [
+  {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},
+  {"wait": 3},
+  {"event": {"name": "session.request", "id": "night:circuit"}},
+  {"expect": {"heard": {"name": "cue", "id": "mission", "times": 1}}, "within": 40, "because": "the gates light up"},
+  {"expect": {"vehicle": true}, "within": 3, "because": "Ilie is at the wheel"},
+  {"wait": 2},
+  {"shot": "1-start"},
+  {"drive": {"path": [[200, -633], [52.3, -632], [-95.4, -632], [-243.1, -632], [-390.8, -632]], "speed": 85}},
+  {"shot": "2-gate"},
+  {"drive": {"path": [[-390.8, -632], [-534.2, -607.3], [-624.1, -494.6], [-632, -347.7], [-632, -200], [-632, -52.3], [-632, 95.4], [-632, 243.1], [-632, 390.8], [-607.3, 534.2], [-494.6, 624.1], [-347.7, 632], [-200, 632]], "speed": 90}},
+  {"shot": "3-half-way"},
+  {"drive": {"path": [[-200, 632], [-52.3, 632], [95.4, 632], [243.1, 632], [390.8, 632], [534.2, 607.3], [624.1, 494.6], [632, 347.7], [632, 200], [632, 52.3], [632, -95.4], [632, -243.1], [632, -390.8], [607.3, -534.2], [494.6, -624.1], [347.7, -632], [200, -632], [60, -632]], "speed": 90}, "seconds": 260},
+  {"expect": {"heard": {"name": "cue", "id": "win", "times": 1}}, "within": 10, "because": "the lap is complete"},
+  {"shot": "4-won"},
+  {"expect": {"money_min": 285}, "within": 3, "because": "the prize is 210 lei"},
+  {"expect": {"saved": {"slot": "profile", "section": "night", "field": "circuit"}}, "within": 3, "because": "the time is in the profile"}
+ ]
+}

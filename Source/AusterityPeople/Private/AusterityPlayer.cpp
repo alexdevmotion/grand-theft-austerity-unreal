@@ -87,6 +87,8 @@ void AAusterityPlayer::BeginPlay()
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
 		Events->On(TEXT("player.warm")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Warm(Event.Value); });
+		Events->On(TEXT("player.heal")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { if (!IsDown()) Life = FMath::Clamp(Life + float(Event.Value), 1.f, 100.f); });
+		Events->On(TEXT("player.equip")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Equip(Event.Id, FMath::RoundToInt32(Event.Value)); });
 	}
 }
 
@@ -94,7 +96,7 @@ void AAusterityPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
-		Events->On(TEXT("player.warm")).RemoveAll(this);
+		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.equip")}) Events->On(Name).RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
 }

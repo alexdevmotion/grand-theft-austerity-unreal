@@ -46,6 +46,8 @@ public:
 	void Aim(bool bDown);
 	void Trigger(bool bDown) { bTrigger = bDown; }
 	void Draw(EAusterityWeapon Next);
+	/** "fists", "pulse", "scatter", "arc", "spanner" or "signal", with this many flares for the last one. */
+	void Equip(FName Weapon, int32 Flares);
 	void Move(const FVector2D& Way, bool bRun) { Scripted = Way; bScriptedRun = bRun; }
 	/** Run into by something with wheels, m/s. */
 	void Bowled(const FVector& Velocity, AActor* By);

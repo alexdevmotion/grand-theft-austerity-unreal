@@ -26,6 +26,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"start": "continue"}` | Loads the level again with that session, as the menu does |
 | `{"take": 0}` | Sits in the nearest car of that registration number. `-1` takes any |
 | `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road |
+| `{"fight": {"people": ["doru"], "moves": [["J", 1.1], ["", 0.3], ["G", 0.7]], "radius": 12}, "seconds": 60, "until": {...}}` | Keeps the nearest one still standing in the middle of the view and repeats the keys, each for its seconds. An empty key is a rest. `until` takes the same words as `expect` and ends it early |
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
