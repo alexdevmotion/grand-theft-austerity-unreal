@@ -8,6 +8,6 @@ public class AusterityStory : ModuleRules
 		// Every file keeps its own small names to itself.
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "AusterityCore", "AusteritySim" });
-		PrivateDependencyModuleNames.AddRange(new[] { "EnhancedInput", "Json" });
+		PrivateDependencyModuleNames.AddRange(new[] { "EnhancedInput", "InputCore", "Json" });
 	}
 }

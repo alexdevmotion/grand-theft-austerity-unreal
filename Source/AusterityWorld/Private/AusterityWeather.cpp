@@ -56,12 +56,12 @@ const TMap<FName, FAusteritySky>& AAusterityWeather::Presets()
 			S.Hour = Hour; S.Rain = Rain; S.Wetness = Wet; S.Clouds = Clouds; S.Haze = Haze; S.Power = Power; S.Wind = Wind; S.Snowing = Snowing; S.Exposure = Exposure;
 			T.Add(Name, S);
 		};
-		Add(TEXT("dry_day"), 13.4f, 0, 0, .28f, .010f, 1, .25f, 0, 0);
-		Add(TEXT("wet_dusk"), 16.55f, .25f, .85f, .55f, .022f, 1, .35f, 0, 0);
-		Add(TEXT("night_rain"), 20.5f, .9f, 1, .95f, .030f, 1, .6f, 0, 0);
-		Add(TEXT("blackout"), 19.2f, 0, .45f, .35f, .020f, 0, .2f, 0, 0);
-		Add(TEXT("mountain_after_rain"), 14.6f, 0, .9f, .5f, .016f, 1, .3f, 0, 0);
-		Add(TEXT("snow"), 10.5f, .6f, .35f, .9f, .035f, 1, .3f, 1, 0);
+		Add(TEXT("dry_day"), 13.4f, 0, 0, .28f, .006f, 1, .25f, 0, 0);
+		Add(TEXT("wet_dusk"), 16.75f, .25f, .85f, .55f, .014f, 1, .35f, 0, 0);
+		Add(TEXT("night_rain"), 20.5f, .9f, 1, .95f, .020f, 1, .6f, 0, 0);
+		Add(TEXT("blackout"), 19.2f, 0, .45f, .35f, .014f, 0, .2f, 0, 0);
+		Add(TEXT("mountain_after_rain"), 14.6f, 0, .9f, .5f, .010f, 1, .3f, 0, 0);
+		Add(TEXT("snow"), 10.5f, .6f, .35f, .9f, .025f, 1, .3f, 1, 0);
 		return T;
 	}();
 	return Table;
@@ -207,25 +207,29 @@ void AAusterityWeather::Apply()
 	NightNow = 1 - FMath::SmoothStep(-7.f, 3.f, Height);
 	const float Overcast = FMath::SmoothStep(.3f, 1.f, Now.Clouds);
 	Sun->SetWorldRotation((-ToSun).Rotation());
-	Sun->SetIntensity(FMath::Lerp(95000.f, 9000.f, Overcast) * FMath::SmoothStep(-1.5f, 2.5f, Height));
-	Sun->SetVisibility(Height > -4);
+	// The sky keeps its light for half an hour after the sun has gone. The atmosphere itself takes the sun away from the ground.
+	Sun->SetIntensity(FMath::Lerp(95000.f, 9000.f, Overcast) * FMath::SmoothStep(-12.f, -7.f, Height));
+	Sun->SetVisibility(Height > -12);
 	Moon->SetWorldRotation((-FVector(ToMoon.X, ToMoon.Y, FMath::Max(.35, ToMoon.Z))).Rotation());
-	Moon->SetIntensity(.55f * (1 - .85f * Overcast) * NightNow);
-	Moon->SetVisibility(NightNow > .2f);
-	Ambient->SetIntensity(FMath::Lerp(1.f, 1.25f, NightNow));
+	const float Dark = 1 - FMath::SmoothStep(-11.f, -4.f, Height);
+	Moon->SetIntensity(.5f * (1 - .85f * Overcast) * Dark);
+	Moon->SetVisibility(Dark > .05f);
+	Ambient->SetIntensity(FMath::Lerp(1.f, .8f, NightNow));
+	// Blue skylight on grey concrete reads violet next to all the red. Take the edge off it.
+	Ambient->SetLightColor(FLinearColor(1, .95f, .84f));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
 	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
 	Fog->SetFogDensity(Now.Haze);
 	Fog->SetFogHeightFalloff(.11f);
 	Fog->SetStartDistance(300);
-	Fog->SetVolumetricFogScatteringDistribution(.55f);
+	Fog->SetVolumetricFogScatteringDistribution(.3f);
 	Fog->SetVolumetricFogExtinctionScale(1);
 	Fog->SetVolumetricFogDistance(14000);
 	Fog->SetVolumetricFogEmissive(Glow * NightNow * .2f);
 	Fog->SetFogInscatteringColor(Glow * NightNow);
-	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(1, 1, 1));
-	Air->SetMieScatteringScale(.004f + Now.Haze * .5f);
+	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(.8f, .76f, .7f));
+	Air->SetMieScatteringScale(.003f + Now.Haze * .2f);
 
 	FPostProcessSettings& P = Lens->Settings;
 	P.bOverride_AutoExposureMethod = true;
@@ -234,7 +238,7 @@ void AAusterityWeather::Apply()
 	P.AutoExposureMinBrightness = FMath::Lerp(5.f, -2.2f, NightNow);
 	P.AutoExposureMaxBrightness = FMath::Lerp(14.f, 6.f, NightNow);
 	P.bOverride_AutoExposureBias = true;
-	P.AutoExposureBias = Now.Exposure + FMath::Lerp(.1f, -1.1f, NightNow);
+	P.AutoExposureBias = Now.Exposure + FMath::Lerp(-.3f, -1.1f, NightNow);
 	P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = true;
 	P.AutoExposureSpeedUp = 3;
 	P.AutoExposureSpeedDown = 1.5f;
@@ -254,7 +258,7 @@ void AAusterityWeather::Apply()
 	P.bOverride_ColorSaturation = true;
 	P.ColorSaturation = FVector4(.93, .93, .93, 1);
 	P.bOverride_WhiteTemp = true;
-	P.WhiteTemp = FMath::Lerp(6700.f, 6100.f, NightNow);
+	P.WhiteTemp = 6500;
 	P.bOverride_LumenFinalGatherQuality = false;
 
 	if (UAusterityState* State = UAusterityState::Get(this))

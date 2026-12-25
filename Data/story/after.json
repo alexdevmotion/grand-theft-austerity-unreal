@@ -1,0 +1,460 @@
+{
+	"about": "New in the remake: the repair of 1989 behind the riser cover of Scara B, and what each ending leaves on the street. Written for this version, not exported from the original. No recordings exist yet.",
+	"riser": {
+		"at": {
+			"x": 597.2,
+			"y": 0,
+			"z": -5.42,
+			"yaw": 0
+		},
+		"wall": {
+			"x": 597.2,
+			"y": 1.12,
+			"z": -6.045
+		},
+		"cover": "TERMOENERGETICA   ·   NU DESCHIDEȚI",
+		"coverThen": "I.D.G.B.   ·   COLOANA B",
+		"notes": {
+			"anica": {
+				"text": "13 decembrie 1989. Ne-au tăiat coloana pentru bazin. Am pus un cot de la uzină și i-am dat drumul pe ocolite. Dacă întreabă cineva, așa era. A., ap. 17",
+				"english": "13 December 1989. They cut our riser for the pool. I put in an elbow from the factory and sent it round the back. If anybody asks, it was always like this. A., No. 17"
+			},
+			"ilie": {
+				"text": "13 decembrie 1989. Ne-au tăiat coloana pentru bazin. Am pus un cot de la uzină. Anica a ținut lanterna. Dacă întreabă cineva, așa era. I., ap. 16",
+				"english": "13 December 1989. They cut our riser for the pool. I put in an elbow from the factory. Anica held the torch. If anybody asks, it was always like this. I., No. 16"
+			},
+			"block": {
+				"text": "13 decembrie 1989. Ne-au tăiat coloana pentru bazin. S-a pus un cot. Nu l-a pus nimeni. Așa era. Scara B",
+				"english": "13 December 1989. They cut our riser for the pool. An elbow was fitted. Nobody fitted it. It was always like this. Scara B"
+			}
+		},
+		"card": {
+			"text": "După țeavă e o vedere din Costinești. Pe spate scrie: „Dacă citești, înseamnă că ține. Strânge și tu un sfert de tură.”",
+			"english": "A postcard from Costinești is tucked behind the pipe. On the back: “If you are reading this, it holds. Give it a quarter turn.”"
+		},
+		"held": {
+			"text": "Cincizeci de ani. Nicio picătură.",
+			"english": "Fifty years. Not a drop."
+		},
+		"asked": {
+			"anica": {
+				"text": "Cotul? Să nu-i zici lui Nicu că-i de la uzină. Încă îl caută la inventar.",
+				"english": "The elbow? Don’t tell Nicu it came from the factory. It’s still missing from their inventory."
+			},
+			"ilie": {
+				"text": "Eu am ținut lanterna. De înjurat ai înjurat tu.",
+				"english": "I held the torch. You did the swearing."
+			},
+			"block": {
+				"text": "Nu l-a pus nimeni. Și nimeni are mâini bune.",
+				"english": "Nobody fitted it. And nobody has good hands."
+			}
+		},
+		"then": {
+			"cut": {
+				"text": "Au venit de la Centru, au tăiat coloana și au dus apa la bazin. Zicea ăla că-i provizoriu.",
+				"english": "They came from the Centre, cut the riser and took the water to the pool. The man said it was temporary."
+			},
+			"needs": {
+				"text": "Trebuie un cot de la uzină și o cheie franceză. Și cineva care să nu întrebe nimic.",
+				"english": "It needs an elbow from the factory and a spanner. And somebody who asks nothing."
+			},
+			"order": {
+				"text": "Încet, că-i sub presiune. Atâta câtă e.",
+				"english": "Easy, it’s under pressure. What there is of it."
+			},
+			"wet": {
+				"text": "Ai făcut baie. Rece.",
+				"english": "You’ve had your bath. A cold one."
+			},
+			"sign": {
+				"text": "Ține. Acum scrie cineva pe placaj, să știe și ăl de vine după noi.",
+				"english": "It holds. Now write it on the board, so whoever comes after us knows."
+			},
+			"thanks": {
+				"text": "Bate iar în țeavă. Da’ acum bate cald.",
+				"english": "The pipe’s knocking again. But now it knocks warm."
+			}
+		}
+	},
+	"places": [
+		{
+			"id": "bath",
+			"at": {
+				"x": 596.1,
+				"y": 0,
+				"z": 12.1,
+				"yaw": 0
+			},
+			"reach": 2.2,
+			"prompt": "Look at the bath",
+			"city": [
+				{
+					"speaker": "Ilie",
+					"text": "Treizeci și opt de grade. La mine asta se cheamă febră. La baie, sărbătoare.",
+					"english": "Thirty-eight degrees. In a person that’s a fever. In a bath it’s a holiday."
+				},
+				{
+					"speaker": "Ilie",
+					"text": "Se umple. Încet, că se umple la tot orașul.",
+					"english": "It’s filling. Slowly, because the whole city’s is."
+				}
+			],
+			"block": [
+				{
+					"speaker": "Ilie",
+					"text": "Șaizeci de grade. Nu se poate intra. Se poate privi.",
+					"english": "Sixty degrees. You can’t get in. You can look."
+				},
+				{
+					"speaker": "Ilie",
+					"text": "Se umple repede. Se aude până la Scara A.",
+					"english": "It fills fast. They can hear it in Scara A."
+				}
+			],
+			"view": {
+				"dx": 0.3,
+				"dz": -0.9,
+				"yaw": 3.1416
+			}
+		},
+		{
+			"id": "laundry",
+			"at": {
+				"x": 612.5,
+				"y": 0,
+				"z": -47,
+				"yaw": 1.5708
+			},
+			"reach": 3.2,
+			"prompt": "Talk at the laundry",
+			"city": [
+				{
+					"speaker": "Doamna Lili",
+					"text": "Am deschis azi, prima oară din toamnă. Lăsați rufele și luați bon. Apa e caldă, fierul e din ’74.",
+					"english": "We opened today, for the first time since autumn. Leave the washing and take a ticket. The water’s hot, the iron’s from ’74."
+				},
+				{
+					"speaker": "Domnul cu plapuma",
+					"text": "E plapuma soacrei. Am zis că o spăl când o da apă caldă. N-am crezut că mă ține de cuvânt.",
+					"english": "It’s my mother-in-law’s quilt. I said I’d wash it when there was hot water. I never thought they’d hold me to it."
+				},
+				{
+					"speaker": "Doamna Lili",
+					"text": "Pe registrul de la Minister figuram ca spălătorie de lux. Eu am două mașini și un lighean.",
+					"english": "The Ministry’s register had us down as a luxury laundry. I have two machines and a basin."
+				}
+			],
+			"block": [
+				{
+					"speaker": "Doamna Lili",
+					"text": "Închis. Apă caldă e numai la Scara B. Întrebați acolo cine a fost isteț.",
+					"english": "Closed. The only hot water is at Scara B. Ask them who was being clever."
+				},
+				{
+					"speaker": "Doamna Lili",
+					"text": "Am paisprezece plăpumi și o cadă rece. Spuneți și dumneavoastră cu ce să încep.",
+					"english": "I’ve fourteen quilts and a cold tub. You tell me where to start."
+				}
+			],
+			"people": [
+				{
+					"speaker": "Doamna Lili",
+					"outfit": "clerk",
+					"seed": 412,
+					"dx": -0.75,
+					"dz": 0,
+					"yaw": -1.5708,
+					"in": [
+						"city",
+						"block"
+					]
+				},
+				{
+					"speaker": "Domnul cu plapuma",
+					"outfit": "neighbour",
+					"seed": 418,
+					"dx": 0.6,
+					"dz": 0.5,
+					"yaw": 1.5708,
+					"in": [
+						"city"
+					]
+				},
+				{
+					"speaker": "",
+					"outfit": "neighbour",
+					"seed": 421,
+					"dx": 1.7,
+					"dz": 0.7,
+					"yaw": 1.5708,
+					"in": [
+						"city"
+					]
+				},
+				{
+					"speaker": "",
+					"outfit": "office",
+					"seed": 433,
+					"dx": 2.8,
+					"dz": 0.4,
+					"yaw": 1.5708,
+					"in": [
+						"city"
+					]
+				}
+			],
+			"view": {
+				"dx": 3.0,
+				"dz": -1.2,
+				"yaw": 1.2208
+			}
+		},
+		{
+			"id": "tap",
+			"at": {
+				"x": 607.0,
+				"y": 0,
+				"z": -9.4,
+				"yaw": 1.5708
+			},
+			"reach": 3.4,
+			"prompt": "Talk to the queue",
+			"block": [
+				{
+					"speaker": "Vecina de la Scara A",
+					"text": "Eu am patru găleți și două rude. Se socotește o persoană.",
+					"english": "I’ve four buckets and two relatives. That counts as one person."
+				},
+				{
+					"speaker": "Nea Fane",
+					"text": "Stăm la coadă la apă caldă. La bloc. Când îi povestesc nepotului, zice că e concert.",
+					"english": "Queuing for hot water. At a block of flats. When I tell my grandson, he thinks it’s a concert."
+				},
+				{
+					"speaker": "Vecina de la Scara A",
+					"text": "Domnu’ Ilie, frumos din partea dumneavoastră. Dar la noi când?",
+					"english": "Mr Ilie, very kind of you. But when is it our turn?"
+				}
+			],
+			"people": [
+				{
+					"speaker": "Vecina de la Scara A",
+					"outfit": "neighbour",
+					"seed": 441,
+					"dx": -0.3,
+					"dz": -1.5,
+					"yaw": 3.1416,
+					"in": [
+						"block"
+					]
+				},
+				{
+					"speaker": "Nea Fane",
+					"outfit": "neighbour",
+					"seed": 447,
+					"dx": 0.1,
+					"dz": -2.7,
+					"yaw": 3.1416,
+					"in": [
+						"block"
+					]
+				},
+				{
+					"speaker": "",
+					"outfit": "factory",
+					"seed": 452,
+					"dx": -0.2,
+					"dz": -3.9,
+					"yaw": 3.1416,
+					"in": [
+						"block"
+					]
+				},
+				{
+					"speaker": "",
+					"outfit": "clerk",
+					"seed": 455,
+					"dx": 0.2,
+					"dz": -5.0,
+					"yaw": 3.1416,
+					"in": [
+						"block"
+					]
+				},
+				{
+					"speaker": "",
+					"outfit": "neighbour",
+					"seed": 463,
+					"dx": -0.1,
+					"dz": -6.2,
+					"yaw": 3.1416,
+					"in": [
+						"block"
+					]
+				}
+			],
+			"view": {
+				"dx": 2.9,
+				"dz": -1.6,
+				"yaw": 1.2708
+			}
+		},
+		{
+			"id": "bank",
+			"at": {
+				"x": 50,
+				"y": 0,
+				"z": 331.2,
+				"yaw": 0
+			},
+			"reach": 4.2,
+			"prompt": "Talk on the bank",
+			"city": [
+				{
+					"speaker": "Domnul cu prosopul",
+					"text": "Vin în fiecare zi de când s-a dat drumul. E ca la mare, numai că trece tramvaiul.",
+					"english": "I come every day since it came on. It’s like the seaside, except for the tram."
+				},
+				{
+					"speaker": "Doamna cu termosul",
+					"text": "Iau pentru ceai. Nu-i de băut, știu. E de ținut în mâini.",
+					"english": "I fill it for tea. It’s not for drinking, I know. It’s for holding."
+				}
+			],
+			"block": [
+				{
+					"speaker": "Domnul cu prosopul",
+					"text": "La radio ziceau că-i caldă. Să vină radioul să se spele primul.",
+					"english": "The radio said it was warm. Let the radio wash first."
+				}
+			],
+			"people": [
+				{
+					"speaker": "Domnul cu prosopul",
+					"outfit": "neighbour",
+					"seed": 471,
+					"dx": -1.1,
+					"dz": 0.9,
+					"yaw": 3.1416,
+					"in": [
+						"city",
+						"block"
+					]
+				},
+				{
+					"speaker": "Doamna cu termosul",
+					"outfit": "neighbour",
+					"seed": 476,
+					"dx": 1.2,
+					"dz": 0.8,
+					"yaw": 3.1416,
+					"in": [
+						"city"
+					]
+				}
+			],
+			"view": {
+				"dx": 0,
+				"dz": -2.8,
+				"yaw": 3.1416
+			}
+		},
+		{
+			"id": "argument",
+			"at": {
+				"x": 607.6,
+				"y": 0,
+				"z": -14.6,
+				"yaw": 1.5708
+			},
+			"reach": 3.4,
+			"prompt": "Listen to the radio",
+			"city": [
+				{
+					"speaker": "Canal 0",
+					"text": "Avaria a fost remediată prin grija Ministerului, înainte de termen.",
+					"english": "The fault was repaired through the care of the Ministry, ahead of schedule."
+				},
+				{
+					"speaker": "Nea Fane",
+					"text": "Care avarie? Avaria era Ministerul.",
+					"english": "What fault? The fault was the Ministry."
+				},
+				{
+					"speaker": "Canal 0",
+					"text": "Cetățenii sunt rugați să nu exagereze cu bucuria la orele de vârf.",
+					"english": "Citizens are asked not to overdo the joy at peak hours."
+				},
+				{
+					"speaker": "Tanti Geta",
+					"text": "Eu zic că trebuia lăsată mai fierbinte. Să-i dai omului treizeci și opt, parcă-i dai rest.",
+					"english": "I say it should have been hotter. Giving people thirty-eight is like giving them change."
+				}
+			],
+			"block": [
+				{
+					"speaker": "Canal 0",
+					"text": "O singură scară consumă cât un sector. Se caută robinetul.",
+					"english": "A single staircase is using as much as a whole sector. The tap is being sought."
+				},
+				{
+					"speaker": "Tanti Geta",
+					"text": "Să-l caute. Noi l-am căutat cincizeci de ani.",
+					"english": "Let them look. We looked for it for fifty years."
+				},
+				{
+					"speaker": "Domnul Sandu",
+					"text": "Bine, dar la Scara A îngheață omul. Și de-acolo-i bateria mea de tablă.",
+					"english": "Fine, but people are freezing in Scara A. That’s where my backgammon partner lives."
+				},
+				{
+					"speaker": "Tanti Geta",
+					"text": "Atunci să vină la noi. Cu tabla și cu găleata.",
+					"english": "Then he can come to us. With the board and with a bucket."
+				}
+			],
+			"people": [
+				{
+					"speaker": "Nea Fane",
+					"outfit": "neighbour",
+					"seed": 447,
+					"dx": -0.9,
+					"dz": -1.0,
+					"yaw": -0.8,
+					"in": [
+						"city"
+					]
+				},
+				{
+					"speaker": "Tanti Geta",
+					"outfit": "neighbour",
+					"seed": 484,
+					"dx": -1.0,
+					"dz": 1.0,
+					"yaw": -2.2,
+					"in": [
+						"city",
+						"block"
+					]
+				},
+				{
+					"speaker": "Domnul Sandu",
+					"outfit": "office",
+					"seed": 489,
+					"dx": -0.9,
+					"dz": -1.0,
+					"yaw": -0.8,
+					"in": [
+						"block"
+					]
+				}
+			],
+			"view": {
+				"dx": 2.6,
+				"dz": 0.4,
+				"yaw": 1.5708
+			}
+		}
+	]
+}

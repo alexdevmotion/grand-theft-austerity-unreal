@@ -1,11 +1,11 @@
 #!/bin/sh
 # Import the exported world and build /Game/Maps/Romania. Unchanged files are skipped.
 #   Tools/build-world.sh [steps] [regions]
-# steps:   materials,meshes,props,kit,clutter,level (default: all)
+# steps:   materials,meshes,props,rides,kit,clutter,level (default: all)
 # regions: a pattern for files in SourceArt/World/regions, for example '_-1_0\.' for the AFI district
 set -eu
 cd "$(dirname "$0")/.."
-export WORLD_STEPS="${1:-materials,meshes,props,kit,clutter,level}" WORLD_REGIONS="${2:-.}"
+export WORLD_STEPS="${1:-materials,meshes,props,rides,kit,clutter,level}" WORLD_REGIONS="${2:-.}"
 mkdir -p Saved
 log="Saved/build-world.log"
 # Materials cannot compile without a renderer, so this is a whole editor drawing into nothing.
