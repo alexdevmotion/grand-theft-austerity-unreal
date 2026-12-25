@@ -38,6 +38,8 @@ What each event plays is data: `Data/audio/triggers.json`. A new `Id` needs a ro
 | `vehicle.water` | `in`, `stall`, `out` | Speed, m/s | A car drives into deep water, its engine drowns, or it comes out again. `in` comes with `impact` `water`. |
 | `vehicle.towed` | | | The breakdown lorry has set the car down at `Location`: called with T, or pulled out of the water. |
 | `vehicle.repair` | `start`, `stop`, `done` | | Somebody holds T by the car. `VehicleStatus().Repair` has the progress. |
+| `vehicle.repair_time` | | Seconds | Send this when a file or a spanner changes how long the job takes. 2.5 at the start; the original uses half with the third file and 0.55 of that with the spanner. |
+| `vehicle.call_rule` | | | Send this with `Text` while T must not bring a car, such as `{cancel}   /   Leave the event to recover a vehicle`. Empty `Text` allows it again. |
 | `vehicle.wheel_off` | | Wheel, 0 to 5 | A wheel has left in a very hard hit. |
 | `impact` | `car` `dacia` `van` `tram` `wreck` `metal` `fence` `pole` `drum` `wood` `crate` `cone` `person` `body` `glass` `water` | Closing speed, m/s | Any vehicle or body hitting something. |
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |

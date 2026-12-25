@@ -93,6 +93,10 @@ private:
 	TSharedPtr<FPending> Pending;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAusterityCar>> Fleet;
 	TWeakObjectPtr<AAusterityCar> LastDriven;
+	AAusterityCar* InReach(const APawn& Body) const;
+	void ListenForService();
+	/** Why T brings no car now, such as an event that must be left first. Empty when it may. */
+	FString CallRefusal;
 	/** The car a single press set the spanner to. */
 	TWeakObjectPtr<AAusterityCar> OnTheJack;
 	TArray<FBox> Water;

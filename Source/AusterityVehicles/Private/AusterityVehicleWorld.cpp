@@ -168,6 +168,7 @@ void UAusterityVehicleWorld::OnWorldBeginPlay(UWorld& InWorld)
 		PreTick = Scene->OnPhysScenePreTick.AddUObject(this, &UAusterityVehicleWorld::BeforePhysics);
 		PostTick = Scene->OnPhysScenePostTick.AddUObject(this, &UAusterityVehicleWorld::AfterPhysics);
 	}
+	ListenForService();
 	AAusterityCourse::StartFromCommandLine(InWorld);
 	AAusterityStockTrial::StartFromCommandLine(InWorld);
 }

@@ -5,6 +5,8 @@
 #include "AusterityChassis.h"
 #include "AusterityEvents.h"
 #include "AusterityVehicleWorld.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/World.h"
 #include "austerity_sim.h"
 
 namespace
@@ -85,6 +87,16 @@ bool AAusterityCar::NeedsRepair() const
 {
 	if (Damage.Worst() > 0.005f || Damage.LostWheels || Damage.LampsOut || Damage.GlassOut || Damage.Coolant < 0.9f || FMath::Abs(Damage.Toe) > 0.001f) return true;
 	for (const float Tyre : Damage.Tyres) if (Tyre > 0.02f) return true;
+	return false;
+}
+
+bool AAusterityCar::HasFreeDoor(const AActor* Who) const
+{
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AusterityDoor), false, this);
+	if (Who) Query.AddIgnoredActor(Who);
+	for (const int32 Side : {-1, 1})
+		if (!GetWorld()->OverlapAnyTestByObjectType(DoorStand(Side).GetLocation() + FVector(0, 0, 100), FQuat::Identity,
+			FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeCapsule(26, 70), Query)) return true;
 	return false;
 }
 

@@ -111,6 +111,8 @@ public:
 	/** Share of the car under water, 0 to 1. */
 	float Submerged() const { return Immersion; }
 	bool NeedsRepair() const;
+	/** Can somebody stand by one of the front doors? */
+	bool HasFreeDoor(const AActor* Who) const;
 	/** Work on the car for this long. Everything is straight once the time adds up to Seconds. */
 	void Mend(float Dt, float Seconds);
 	/** 0 to 1 while somebody is working on it. */

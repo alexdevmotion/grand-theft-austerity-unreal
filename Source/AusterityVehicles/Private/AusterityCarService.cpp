@@ -153,10 +153,15 @@ bool UAusterityVehicleWorld::CallCar(APawn* Player)
 	};
 	AAusterityCar* Car = PlayerCar();
 	if (!Player || !Car) return false;
-	// A borrowed car a long way off stays where it is. The crew's own comes.
+	if (!CallRefusal.IsEmpty())
+	{
+		Notice(CallRefusal);
+		return false;
+	}
+	// A borrowed car out of reach stays where it is and the crew's own comes. Hired and won cars keep their keys.
 	const UAusterityState* State = UAusterityState::Get(this);
 	if (AAusterityCar* Own = State ? Cast<AAusterityCar>(State->StoryVehicle.Get()) : nullptr;
-		Own && !Car->bKeep && FVector::Dist(Car->GetActorLocation(), Player->GetActorLocation()) > 6000) Car = Own;
+		Own && !Car->bKeep && FVector::Dist2D(Car->GetActorLocation(), Player->GetActorLocation()) > 435) Car = Own;
 	const bool bInside = Player == Car;
 	if (Car->VehicleStatus().Driver != EAusterityDriver::Nobody && !bInside) return false;
 	FTransform Place;
@@ -194,44 +199,62 @@ void UAusterityVehicleWorld::Serve(float Dt)
 		return;
 	}
 	bool bHeld = Input->GetPlayerInput()->GetActionValue(Controls->Action(TEXT("call"))).Get<bool>();
-	const bool bPressed = bHeld && !bCallWas;
+	const bool bPressed = bHeld && !bCallWas, bReleased = bCallWas && !bHeld;
 	bCallWas = bHeld;
-	// With holds as presses, one press starts the repair and the next one stops it.
-	AAusterityCar* Under = OnTheJack.Get();
-	if (bPressed && Under) OnTheJack.Reset();
-	else if (!bPressed && Under && Under->NeedsRepair()) bHeld = true;
-	else OnTheJack.Reset();
-	if (!bHeld || (bPressed && Under)) return;
-	AAusterityCar* Beside = Cast<AAusterityCar>(Body);
-	if (!Beside)
-	{
-		float Best = 330;
-		for (AAusterityCar* Car : Fleet)
-		{
-			if (!IsValid(Car) || Car->VehicleStatus().Driver != EAusterityDriver::Nobody) continue;
-			// From the middle of the nearest side, not from the middle of the car.
-			const FVector Local3 = Car->GetActorTransform().InverseTransformPosition(Body->GetActorLocation());
-			const FVector Half = Car->Model().Size * 50;
-			const float Away = FVector2D(FMath::Max(0.0, FMath::Abs(Local3.X) - Half.X), FMath::Max(0.0, FMath::Abs(Local3.Y) - Half.Y)).Size() + (Car->NeedsRepair() ? 0 : 60);
-			if (Away < Best && FMath::Abs(Local3.Z) < 250) Best = Away, Beside = Car;
-		}
-	}
-	if (Beside && Beside->NeedsRepair() && Beside->GetVelocity().Size() < 125)
-	{
-		if (bPressed && UAusteritySettings::Read(this).bToggleHolds) OnTheJack = Beside;
-		if (Body != Beside || Beside->RepairProgress() > 0 || bPressed) Beside->Mend(Dt, RepairSeconds);
-		return;
-	}
-	OnTheJack.Reset();
-	if (!bPressed) return;
-	if (Body == Beside && Beside->GetVelocity().Size() > 125)
+	const auto Notice = [this](const TCHAR* Text, float Seconds)
 	{
 		FAusterityEvent Event;
 		Event.Name = TEXT("toast");
-		Event.Text = TEXT("Stop first to recover the car");
-		Event.Value = 2;
+		Event.Text = Text;
+		Event.Value = Seconds;
 		UAusterityEvents::Send(this, Event);
+	};
+	// With holds as presses, one press starts the repair and the next one stops it.
+	AAusterityCar* Jacked = OnTheJack.Get();
+	const bool bOn = UAusteritySettings::Read(this).bToggleHolds && Jacked && Jacked->NeedsRepair() && !bPressed;
+	if (Jacked && !bOn) OnTheJack.Reset();
+	if (Jacked && bPressed) return;
+	bHeld |= bOn;
+	AAusterityCar* Beside = bHeld || bReleased ? InReach(*Body) : nullptr;
+	if (bReleased && Beside && Beside->RepairProgress() > 0 && Beside->RepairProgress() < 0.2f) Notice(TEXT("Hold {call} to repair"), 1.8f);
+	if (!bHeld) return;
+	const bool bAboard = Body == Beside;
+	if (Beside && Beside->NeedsRepair() && Beside->GetVelocity().Size() < 125 && (bAboard || Beside->HasFreeDoor(Body)))
+	{
+		if (bPressed && UAusteritySettings::Read(this).bToggleHolds) OnTheJack = Beside;
+		if (!bAboard || bPressed || Beside->RepairProgress() > 0) Beside->Mend(Dt, RepairSeconds);
 		return;
 	}
-	CallCar(Body);
+	if (!bPressed) return;
+	if (bAboard && Beside->GetVelocity().Size() > 125) Notice(TEXT("Stop first to recover the car"), 2);
+	else CallCar(Body);
+}
+
+/** The car the player sits in, or the empty one they can touch. A damaged one comes first. */
+AAusterityCar* UAusterityVehicleWorld::InReach(const APawn& Body) const
+{
+	if (const AAusterityCar* Own = Cast<AAusterityCar>(&Body)) return const_cast<AAusterityCar*>(Own);
+	AAusterityCar* Best = nullptr;
+	float Nearest = 300;
+	for (AAusterityCar* Car : Fleet)
+	{
+		if (!IsValid(Car) || Car->VehicleStatus().Driver != EAusterityDriver::Nobody) continue;
+		// From the nearest panel, not from the middle of the car.
+		const FVector At = Car->GetActorTransform().InverseTransformPosition(Body.GetActorLocation());
+		const FVector Half = Car->Model().Size * 50;
+		const float Away = FVector2D(FMath::Max(0.0, FMath::Abs(At.X) - Half.X), FMath::Max(0.0, FMath::Abs(At.Y) - Half.Y)).Size() + (Car->NeedsRepair() ? 0 : 60);
+		if (Away >= Nearest || FMath::Abs(At.Z) > 250) continue;
+		Nearest = Away;
+		Best = Car;
+	}
+	return Best;
+}
+
+/** Other areas change the rules of the call key without knowing this module. */
+void UAusterityVehicleWorld::ListenForService()
+{
+	UAusterityEvents* Events = UAusterityEvents::Get(this);
+	if (!Events) return;
+	Events->On(TEXT("vehicle.repair_time")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { RepairSeconds = FMath::Clamp(Event.Value, 0.3, 30.0); });
+	Events->On(TEXT("vehicle.call_rule")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { CallRefusal = Event.Text; });
 }
