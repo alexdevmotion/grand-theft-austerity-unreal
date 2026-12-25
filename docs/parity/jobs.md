@@ -11,21 +11,21 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Item | Original | Status | Proof |
 | --- | --- | --- | --- |
 | The night shift: Doru, Vera and Anton in the ring, eighteen people on the stands, 125 lei | `src/night/ring.ts`, `club.ts`, `src/render/ringside.ts` | playable | `night-fight`, 25 December, packaged game. Pictures `2-doru`, `4-later`, `5-won` |
-| Motorcade: the Ministry van, four stars, 650 m, 180 lei | `club.ts` | partial | headless. `night-heist` has not been played to the end yet |
+| Motorcade: the Ministry van, four stars, 650 m, 180 lei | `club.ts` | partial | `night-heist` in the packaged game: the van is there, F takes it, four stars and the medal follow. The getaway of 650 m has not been driven to the prize yet |
 | Sound check: 15 speakers in three banks in front of the beating bars, 72 lei | `src/night/gallery.ts`, `src/render/sound-wall.ts` | playable | `night-gallery`, 25 December, packaged game. Pictures `1-quay`, `3-singing`, `4-done` |
-| Outer circuit: 32 gates, best lap, 210 lei | `club.ts`, `venues.ts` | partial | headless. `night-circuit` has not been played to the end yet |
-| Retry with E within eight seconds, X gives up | `club.ts`, `activity.ts` | partial | `night-again`, `night-on-foot`, `job-on-foot` |
+| Outer circuit: 32 gates, best lap, 210 lei | `club.ts`, `venues.ts` | partial | `night-circuit` in the packaged game: the first gate counts. No full lap yet |
+| Retry with E within eight seconds, X gives up | `club.ts`, `activity.ts` | partial | `night-again` passed in the packaged game: E brings the lost van back within eight seconds. X is in `night-on-foot` and `job-on-foot` |
 | Ediție specială at the typewriter, 55 lei | `src/plan/workbench.ts` | playable | `job-press`, 25 December |
 | A repeat that is no faster pays the desk fee of 8 lei | `activity.ts` | playable | `job-press-again`, 25 December |
 | Lumină la bloc at the junction box, 80 lei | `workbench.ts` | playable | `job-power`, 25 December |
-| Copie după copie: three copies, a tape that suffers, five stars, 110 lei | `activity.ts` | partial | `job-video` |
+| Copie după copie: three copies, a tape that suffers, five stars, 110 lei | `activity.ts` | partial | `job-video` in the packaged game: the run starts at the Video Club. The three copies have not been driven yet |
 | Taxi colectiv: three fares, the horn, four bays, tips by the clock | `src/plan/taxi.ts` | playable | `job-taxi`, 25 December, packaged game |
-| Raliul R.S.R. against the state car, 175 lei | `activity.ts`, `pace.ts` | partial | `job-rally` |
+| Raliul R.S.R. against the state car, 175 lei | `activity.ts`, `pace.ts` | partial | `job-rally` in the packaged game: 402 m in 38 s against the state ghost, two gates counted. No finish yet |
 | Own best as the second rally's ghost | `src/plan/archive.ts` | partial | `job-rally-ghost` |
 | Archive slips, best times, profile apart from the campaign | `archive.ts` | partial | the jobs' scripts read them from the profile |
 | Eight lost tapes and Radio 89,9 | `src/plan/cinema.ts` | partial | `tapes` |
 | Book of jobs: pages, pins, clues, from the map and the pause menu | `src/plan/book.ts`, `src/night/menu.ts` | partial | `book` |
-| Protocol garage: all five annexes, any car at the kerb, three lent at most | `book.ts` | partial | `protocol`. The annexes come from the harness, each job's own script proves that it hands out one |
+| Protocol garage: all five annexes, any car at the kerb, three lent at most | `book.ts` | partial | `protocol` in the packaged game: 31 cars in the book, the ordered car stands at the kerb and drives. The corrected script has to pass once more |
 | Quick starts bring their own 75 lei and car, the campaign waits | `src/main.ts` | partial | `campaign-apart` |
 | PECO: Cora's cars, the queue, the pump, a parcel and the waybill | `src/life/sunday.ts`, `peco-strip.ts` | partial | `peco` |
 | Garage drives and the best escape of each car | `src/garage.ts` | partial | `garage-drives`, owner drive |
