@@ -207,6 +207,30 @@ void AAusterityMountain::Desks()
 			return Verb;
 		}, [this, Id] { Open(Id); }, Id == TEXT("hiker") ? 388 : 326, 60));
 	}
+	Folk.Emplace(this);
+	Folk->Reach = 6000;
+	for (const auto& [At, Who] : std::initializer_list<TPair<const TCHAR*, const TCHAR*>>{ { TEXT("control"), TEXT("anton") }, { TEXT("hydro"), TEXT("ema") }, { TEXT("chalet"), TEXT("tata") }, { TEXT("rescue"), TEXT("doru") },
+		{ TEXT("workshop"), TEXT("veta") }, { TEXT("cableLow"), TEXT("worker") }, { TEXT("cableHigh"), TEXT("vera") } })
+		if (const Away::Json& From = Anchors["mountain"]["clerks"][TCHAR_TO_UTF8(At)])
+		{
+			FAwayFolk::FOne One;
+			One.Who = Who;
+			One.At = AusterityAxes::FromRef(FVector(From["x"].num(), From["y"].num(), From["z"].num()));
+			One.Yaw = AusterityAxes::YawFromRef(From["yaw"].num());
+			Folk->Add(MoveTemp(One));
+		}
+	if (Stops.Contains(TEXT("hiker")))
+		for (int32 I = 0; I < 2; I++)
+		{
+			FAwayFolk::FOne One;
+			One.Who = I ? TEXT("nicu") : TEXT("ana");
+			One.At = Stops[TEXT("hiker")] + FVector(60, I ? 85 : -45, 0);
+			One.Yaw = I ? 200 : 160;
+			One.Duty = I ? TEXT("Shelter") : TEXT("Stand");
+			if (!I) One.Gestures = { TEXT("wave"), TEXT("cold") };
+			One.When = [this] { return Book->Trip().rescue < 3; };
+			Folk->Add(MoveTemp(One));
+		}
 	if (Stops.Contains(TEXT("landing")))
 		Spots.Add(AAusterityAwaySpot::Spawn(GetWorld(), TEXT("letter"), Stops[TEXT("landing")] + FVector(0, 0, 95), [this] { return Book->Trip().letter && !Book->Trip().answered && !Desk->IsOpen() ? FString(TEXT("Cutia 16 · A letter from Anica")) : FString(); }, [this] { Letters(); }, 260, 58));
 }
