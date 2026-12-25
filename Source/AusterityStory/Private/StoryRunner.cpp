@@ -844,8 +844,15 @@ void FStoryRunner::AddPortrait()
 		Life().Pocket.SaveAtCec(200);
 		for (int32 Step = 1; Step <= 4; Step++) Life().Pocket.StampPassbook(Step);
 		IFileManager::Get().Delete(*FLifeFamily::Print());
-		StoryWorld::PutInCar(World.Get(), StoryActors::SpawnCar(World.Get(), 8, FTransform(FRotator(0, Gate.Yaw, 0), Gate.At + FVector(0, 0, 10)), TEXT("prize")));
+		// Seven metres short of the gate: the car of this start is parked right in front of it.
+		const FRotator Along(0, Gate.Yaw, 0);
+		Gift = StoryWorld::SpawnCar(World.Get(), 8, FTransform(Along, Gate.At - Along.Vector() * 700), true, TEXT("prize"));
+		StoryWorld::PutInCar(World.Get(), Gift.Get());
 	}, [this, Life] { return Spent > 3 && Life().Family.IsNearby(); }, 20);
+	Add(TEXT("portrait: not a scratch"), [this] {
+		const IAusterityVehicle* Body = Cast<IAusterityVehicle>(Gift.Get());
+		Check(Body && Body->VehicleStatus().Condition > 99, TEXT("the red Dacia arrives without a dent"));
+	});
 	Add(TEXT("portrait: E"), [this, Life] { Check(Life().Family.Use() && Life().Family.IsActive(), TEXT("Dad comes out to the gate")); });
 	const TPair<double, const TCHAR*> Cuts[] = { { 1.6, TEXT("portrait-1-car") }, { 4.2, TEXT("portrait-2-dad") }, { 9.6, TEXT("portrait-3-newspaper") }, { 15.2, TEXT("portrait-4-come") } };
 	for (const TPair<double, const TCHAR*>& Cut : Cuts)
