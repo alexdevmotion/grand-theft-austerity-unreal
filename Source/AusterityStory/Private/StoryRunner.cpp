@@ -815,6 +815,8 @@ void FStoryRunner::AddPortrait()
 	}, [Life] { return Life().IsThen() && !Life().IsArriving(); }, 90);
 	Add(TEXT("portrait: the red Dacia"), [this, Life, Gate] {
 		Shortcuts.Add(TEXT("the savings book is stamped and the red Dacia is brought to the gate"));
+		State()->AddMoney(200, TEXT("CEC"));
+		Life().Pocket.SaveAtCec(200);
 		for (int32 Step = 1; Step <= 4; Step++) Life().Pocket.StampPassbook(Step);
 		IFileManager::Get().Delete(*FLifeFamily::Print());
 		StoryWorld::PutInCar(World.Get(), StoryActors::SpawnCar(World.Get(), 8, FTransform(FRotator(0, Gate.Yaw, 0), Gate.At + FVector(0, 0, 10)), TEXT("prize")));
