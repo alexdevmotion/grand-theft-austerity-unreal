@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from meshlib import ROOT
 
@@ -21,6 +21,9 @@ VIEWS = {
     'wheel': (75, 0.45, 2.6, 0.4, 60),
     'under': (30, 0.1, 3, 0.3, 32),
     'cabin': (0, 3.6, 0, 0.5, 50),
+    'open': (-52, 1.6, 6.2, 0.62, 45),
+    'openR': (-148, 1.75, 6.2, 0.62, 45),
+    'step': (-100, 1.62, 2.1, 0.7, 24),
     'lampF': (28, 0.3, 1.5, 0, 45),
     'lampR': (152, 0.35, 1.5, 0, 45),
 }
@@ -106,6 +109,19 @@ def camera(pos, target, lens, name='Cam'):
     return o
 
 
+def swing(built, objects, share=1.0):
+    """Open every door and lid with what is fixed to it."""
+    ob = {o.name.removeprefix(f'SM_{built.asset}_'): o for o in objects}
+    place = lambda p: Vector((p[0], -p[2], p[1]))
+    turned = {n: (place(p.pivot), place(p.meta['axis']), p.meta['open'] * share) for n, p in built.parts.items() if 'open' in p.meta and n in ob}
+    for n, o in ob.items():
+        lead = n if n in turned else built.parts[n].meta.get('parent')
+        if lead in turned:
+            at, axis, angle = turned[lead]
+            m = Matrix.Translation(at) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-at)
+            o.matrix_world = m @ Matrix.Translation(place(built.parts[n].pivot))
+
+
 def shots(slug, built, objects, views=None, out=None, quick=False):
     world()
     setup((800, 450), 20) if quick else setup()
@@ -123,6 +139,7 @@ def shots(slug, built, objects, views=None, out=None, quick=False):
         q.visible_camera = False
         bpy.context.scene.collection.objects.link(q)
     for v in views:
+        swing(built, objects, 1.0 if v in ('open', 'openR', 'step') else 0.0)
         if v.startswith('cockpit') or v == 'driver':
             e = built.head['eye']
             pos = (e['x'], -e['z'], e['y'])
