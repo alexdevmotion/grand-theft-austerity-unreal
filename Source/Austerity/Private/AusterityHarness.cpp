@@ -672,8 +672,8 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 			const bool bTap = FMath::FloorToInt(Elapsed / Every) > FMath::FloorToInt(FMath::Max(Before, 0.0) / Every);
 			for (const TSharedPtr<FJsonValue>& Key : (*Again)->GetArrayField(TEXT("keys")))
 			{
-				const FKey Name(*Key->AsString());
-				if (bTap && !bMet) Press(Name, true); else if (Down.Contains(Name)) Press(Name, false);
+				const FKey Tapped(*Key->AsString());
+				if (bTap && !bMet) Press(Tapped, true); else if (Down.Contains(Tapped)) Press(Tapped, false);
 			}
 		}
 		if (bMet) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
