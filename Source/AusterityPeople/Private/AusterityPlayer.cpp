@@ -24,6 +24,8 @@ namespace
 	// Metres a second, from the original's locomotion.
 	constexpr float RunSpeed = 4.1f, SprintSpeed = 7.4f, WarmSpeed = 8.67f, StrollSpeed = 1.53f, CarrySpeed = 3.3f, AimSpeed = 2.36f, FightSpeed = 2.65f;
 	constexpr float HalfHeight = 90, Radius = 32;
+	// The engine turns a pixel of the mouse into this much, BaseInput.ini. 400 pixels in one frame are no hand.
+	constexpr float MousePixel = 0.07f, LongestStep = 400 * MousePixel;
 
 	float Smooth(float X) { return FMath::SmoothStep(0.f, 1.f, X); }
 }
@@ -208,8 +210,15 @@ bool AAusterityPlayer::IsFree() const
 void AAusterityPlayer::OnLookMouse(const FInputActionValue& Value)
 {
 	if (IsLocked()) return;
+	// When the window catches the cursor, the way to it can arrive as one long step of the mouse and turn a new game round.
+	const FVector2D Step = Value.Get<FVector2D>();
+	if (MouseRest > 0 || Step.SizeSquared() > FMath::Square(LongestStep))
+	{
+		if (Step.SizeSquared() > 9) UE_LOG(LogAusterity, Display, TEXT("The view ignores a mouse step of %.0f, %.0f pixels"), Step.X / MousePixel, Step.Y / MousePixel);
+		return;
+	}
 	const FAusterityPreferences& Choice = UAusteritySettings::Read(this);
-	const FVector2D Turn = Value.Get<FVector2D>() * Choice.MouseSpeed * (AimBlend > 0.5f ? 0.65f : 1.f);
+	const FVector2D Turn = Step * Choice.MouseSpeed * (AimBlend > 0.5f ? 0.65f : 1.f);
 	AddControllerYawInput(Turn.X);
 	AddControllerPitchInput(Turn.Y * (Choice.bInvertLook ? 1 : -1));
 }
@@ -572,6 +581,7 @@ void AAusterityPlayer::PlaceOnFoot(const FVector& Ground, float Yaw)
 	GetCharacterMovement()->StopMovementImmediately();
 	if (Player && Player->GetPawn() != this) Player->Possess(this);
 	if (Player) Player->SetControlRotation(FRotator(-6, Yaw, 0));
+	MouseRest = 0.3f;
 	bArmReady = false;
 }
 
@@ -796,6 +806,8 @@ void AAusterityPlayer::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Clock += Dt;
+	// Long frames while a place loads count as short ones.
+	MouseRest = IsLocked() ? 0.3f : FMath::Max(0.f, MouseRest - FMath::Min(Dt, 0.05f));
 	// Pitch limits belong to whoever holds the camera.
 	if (APlayerController* Player = Cast<APlayerController>(Controller); Player && Player->PlayerCameraManager)
 	{

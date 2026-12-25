@@ -102,7 +102,7 @@ stage=$app/Contents/UE
 paks=$(find "$stage" -name '*.pak' -o -name '*.utoc' | wc -l | tr -d ' ')
 [ "$paks" -gt 0 ] || fail "no pak or IoStore container"
 : > "$logs/pak-list.txt"
-find "$stage" -name '*.pak' | while read -r pak; do
+find "$stage" -name '*.pak' -o -name '*.utoc' | while read -r pak; do
   "$UE_ROOT/Engine/Binaries/Mac/UnrealPak" "$pak" -List >> "$logs/pak-list.txt" 2>&1 || true
 done
 missing=0
@@ -110,6 +110,7 @@ while read -r file; do
   grep -qF "$file\"" "$logs/pak-list.txt" || [ -e "$stage/Austerity/$file" ] || { echo "[package] not staged: $file"; missing=$((missing + 1)); }
 done < <(find Data -type f ! -name '.*')
 [ $missing = 0 ] || fail "$missing files from Data/ are missing from the package"
+absent=$(python3 Tools/named-assets.py "$logs/pak-list.txt") || fail "the code names assets that the cook left out: $absent"
 step "contents are complete: arm64, signed, $(find Data -type f ! -name '.*' | wc -l | tr -d ' ') data files, $(du -sh "$app" | cut -f1)"
 
 if [ $launch = 1 ]; then Tools/perf/launch-check.sh "$app" || fail "launch"; fi

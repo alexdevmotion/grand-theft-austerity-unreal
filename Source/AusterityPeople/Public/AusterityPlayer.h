@@ -162,6 +162,8 @@ private:
 	TWeakObjectPtr<AActor> Foe;
 	FVector DodgeWay = FVector::ZeroVector;
 	float Clock = 0;
+	/** Seconds until the mouse turns the view: after he was put somewhere, and after a panel. */
+	float MouseRest = 0;
 	int32 LastMelee = 0;
 	void Battle(float Dt);
 	void Begin();
