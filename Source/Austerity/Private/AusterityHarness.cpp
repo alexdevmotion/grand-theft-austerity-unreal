@@ -348,6 +348,7 @@ void UAusterityHarness::Begin()
 		EventHandle = Events->On(NAME_None).AddWeakLambda(this, [this](const FAusterityEvent& Event)
 		{
 			Heard.Add({ Event.Name, Event.Id, Event.Value });
+			if (Event.Name == TEXT("toast")) Note(TEXT("the game says: ") + Event.Text);
 		});
 	Note(FString::Printf(TEXT("playing %s, results in %s"), *Name, *OutDir));
 }
@@ -409,7 +410,10 @@ bool UAusterityHarness::Tick(float)
 	if (Loading)
 	{
 		// The clocks stand still until the map has drawn a frame. Cold caches can hold that back for minutes.
-		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || !FApp::CanEverRender());
+		// The title covers the whole window, so there the map is never drawn.
+		const UGameViewportClient* Window = GetGameInstance()->GetGameViewportClient();
+		const bool bCovered = Window && Window->bDisableWorldRendering;
+		const bool bUp = World && World != Leaving.Get() && World->HasBegunPlay() && GetGameInstance()->GetFirstLocalPlayerController() && (LastDrawnWorld == World || bCovered || !FApp::CanEverRender());
 		const double Taken = Now - LoadStart;
 		if (!bUp)
 		{
@@ -441,7 +445,7 @@ bool UAusterityHarness::Tick(float)
 			Step = Steps[Index]->AsObject();
 			StepStart = Now;
 			StepBegun = true;
-			Along = 0; StuckFor = 0; Path.Reset();
+			Along = 0; StuckFor = 0; Backing = 0; Path.Reset();
 			if (const AActor* Player = PlayerActor()) StepOrigin = Player->GetActorLocation();
 		}
 		if (!Run(Now - StepStart, Dt)) return true;
@@ -563,11 +567,16 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		double Total = 0;
 		PathAt(0, Total);
 		const bool bArrived = Along >= Total - 500, bOver = Seconds > 0 && Elapsed >= Seconds;
-		if (bArrived || bOver || StuckFor > 12)
+		const TSharedPtr<FJsonObject>* Until = nullptr;
+		FString Why;
+		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
+		if (bArrived || bOver || bDone || StuckFor > 20)
 		{
 			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
-			if (StuckFor > 12) Fail(TEXT("the automatic driver is stuck"));
+			if (bDone) Note(TEXT("ok: ") + Text(S, TEXT("because")));
+			else if (StuckFor > 20) Fail(TEXT("the automatic driver is stuck"));
+			else if (Until) Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 			else if (!bArrived && Seconds <= 0) Fail(TEXT("never arrived"));
 			return true;
 		}
@@ -655,7 +664,19 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	if (S.TryGetObjectField(TEXT("expect"), Inner))
 	{
 		FString Why;
-		if (Meets(**Inner, Why)) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
+		const bool bMet = Meets(**Inner, Why);
+		// A door can be blocked by somebody passing. "again" taps the keys once more every few seconds, as a player would.
+		if (const TSharedPtr<FJsonObject>* Again = nullptr; S.TryGetObjectField(TEXT("again"), Again))
+		{
+			const double Every = FMath::Max(Number(**Again, TEXT("every"), 6), 1.0), Before = Elapsed - Dt;
+			const bool bTap = FMath::FloorToInt(Elapsed / Every) > FMath::FloorToInt(FMath::Max(Before, 0.0) / Every);
+			for (const TSharedPtr<FJsonValue>& Key : (*Again)->GetArrayField(TEXT("keys")))
+			{
+				const FKey Tapped(*Key->AsString());
+				if (bTap && !bMet) Press(Tapped, true); else if (Down.Contains(Tapped)) Press(Tapped, false);
+			}
+		}
+		if (bMet) { Note(TEXT("ok: ") + (Text(S, TEXT("because")).IsEmpty() ? FString(TEXT("expectation met")) : Text(S, TEXT("because")))); return true; }
 		if (Elapsed < Number(S, TEXT("within"), 0)) return false;
 		Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 		Shot(FString::Printf(TEXT("failed-%d"), Index));
@@ -989,8 +1010,16 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);
 	Input.Brake = FMath::Clamp((Speed - Target - 0.8) * 0.3, 0.0, 1.0);
+	// Against a wall or another car: back out for two seconds with the wheel the other way, then try again.
+	StuckFor = Backing > 0 || (FMath::Abs(Speed) < 0.6 && Target > 2) ? StuckFor + Dt : FMath::Max(0.0, StuckFor - Dt);
+	if (Backing <= 0 && StuckFor > 2 && FMath::Abs(Speed) < 0.6) Backing = 2.2;
+	if ((Backing -= Dt) > 0)
+	{
+		Input.Steer = -FMath::Sign(Input.Steer) * 0.8;
+		Input.Throttle = 0;
+		Input.Brake = 1;
+	}
 	Steer(*Car, Input, Dt);
-	StuckFor = FMath::Abs(Speed) < 0.6 && Target > 2 ? StuckFor + Dt : 0;
 }
 
 void UAusterityHarness::FlyAlong(double Dt, const FJsonObject& How)

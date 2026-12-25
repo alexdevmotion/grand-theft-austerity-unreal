@@ -13,7 +13,7 @@ What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` ne
 | Name | Id | Value | Notes |
 | --- | --- | --- | --- |
 | `foot.step` | Surface: `paving`, `wet`, `snow`, `gravel`, `grass`, `mud`, `sand`, `wood`, `terrazzo`, `metal`, `carpet`, `water` | Ground speed, m/s | One per heel contact. `None` lets audio trace the floor. |
-| `action` | The original's `CueKind`: `jump` `land` `swing` `punch` `heavy` `block` `parry` `dodge` `hurt` `scuffle` `switch` `empty` `charge` `scatter` `arc` `pulse` `shock` `repair` `glass` `doorOpen` `doorShut` `bell` `ironDraw` `ironSwing` `ironHit` `ironGuard` `flareDraw` `flareFire` `flareBloom` `flareLoad` `patrolAim` `patrolFire` `patrolImpact` `bearRoar` `bearSnarl` `bearSwipe` `bearHurt` `bowDraw` `bowShot` `arrowHit` `spray` `bottles` `returns` `serveBall` `setBall` `spikeBall` `sandBall` `beachPoint` `pushboat` `landboat` `buoy` `lifeguard` `wings` | Strength, 0 to 1. 0 means 1. | One per action. |
+| `action` | The original's `CueKind`: `jump` `land` `swing` `punch` `heavy` `block` `parry` `dodge` `hurt` `scuffle` `switch` `empty` `charge` `scatter` `arc` `pulse` `shock` `repair` `glass` `doorOpen` `doorShut` `bell` `ironDraw` `ironSwing` `ironHit` `ironGuard` `flareDraw` `flareFire` `flareBloom` `flareLoad` `patrolAim` `patrolFire` `patrolImpact` `bearRoar` `bearSnarl` `bearSwipe` `bearHurt` `bowDraw` `bowShot` `arrowHit` `spray` `bottles` `returns` `serveBall` `setBall` `spikeBall` `sandBall` `beachPoint` `pushboat` `landboat` `buoy` `lifeguard` `wings` | Strength, 0 to 1. 0 means 1. | One per action. `windup` is silent: somebody is about to hit `Target`, in `Value` seconds. The interface shows the guard key. |
 
 ## Vehicles
 
@@ -31,10 +31,16 @@ What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` ne
 | `vehicle.joint` | `joint`, `kerb`, `pothole`, `rail` | Speed, m/s | A wheel crossed an edge. |
 | `vehicle.tyre` | | 1 burst | |
 | `traffic` | `horn`, `long_horn`, `brakes`, `tram_bell`, `shout` | Style of the car | Somebody in traffic: a tap on the horn, a held horn, a hard stop, a tram ringing people off the rails, a driver shouting. `Source` is empty for cars that are only drawn. |
-| `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Story sends it at Scara B after the ending. |
+| `vehicle.cooling` | | Seconds | The engine has just been turned off after a hard drive: let the metal tick, slower and slower. `Source` is the vehicle. Music, loudspeakers and gossip keep quiet that long. Story sends it at Scara B after the ending. |
 | `vehicle.takeover` | `civilian`, `militia` | Door: -1 left, 1 right | Somebody is getting into a car with a driver in it. `Source` is the car, `Target` the person. Whoever steers the car lets go of it. |
 | `vehicle.driver_out` | `civilian`, `militia` | Unreal yaw | The driver stands on the pavement at `Location`. `Target` is their body, or nothing when the car had none and the crowd may put somebody there. |
 | `vehicle.wiper` | | | The wipers turn round at the far end. |
+| `vehicle.water` | `in`, `stall`, `out` | Speed, m/s | A car drives into deep water, its engine drowns, or it comes out again. `in` comes with `impact` `water`. |
+| `vehicle.towed` | | | The breakdown lorry has set the car down at `Location`: called with T, or pulled out of the water. |
+| `vehicle.repair` | `start`, `stop`, `done` | | Somebody holds T by the car. `VehicleStatus().Repair` has the progress. |
+| `vehicle.repair_time` | | Seconds | Send this when a file or a spanner changes how long the job takes. 2.5 at the start; the original uses half with the third file and 0.55 of that with the spanner. |
+| `vehicle.call_rule` | | | Send this with `Text` while T must not bring a car, such as `{cancel}   /   Leave the event to recover a vehicle`. Empty `Text` allows it again. |
+| `vehicle.wheel_off` | | Wheel, 0 to 5 | A wheel has left in a very hard hit. |
 | `impact` | `car` `dacia` `van` `tram` `wreck` `metal` `fence` `pole` `drum` `wood` `crate` `cone` `person` `body` `glass` `water` | Closing speed, m/s | Any vehicle or body hitting something. |
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |
 | `prop_broken` | The prop's id in `Data/world/props.json`, such as `street:30`, or `lamp:12` | Energy it took, kJ | For rules and saves. Sent with `break`, once per mesh. `Source` is the loose piece. |
@@ -105,10 +111,25 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
 | `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |
 | `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
-| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway` | | Something worth a medal was done. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway`. From the coast, the pass, the metro and the water: the medal’s own id, `subway` `property` `forumKey` `doubles` `checkmate` `ringDance` `swimTime` `lakeTime` `seaTime` `tripleGold` `cable` `circuitBoard` `saved` `mountainBook` `cheese` `stageDriver` `passDriver` `raceGold` | For those, how much of it is done so far, or nothing for all of it | Something worth a medal was done. |
 | `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
+| `bout` | The cue: `guard` `counter` `combo` `break` `return` `canvas` `won`, or `None` | How close the blow is, 0 to 1 | Twenty times a second while a boxing match is on. `Text` is JSON: `rival`, `nick`, `round` from 1, `clock` in seconds, `own` and `theirs` 0 to 1. The corners go when it stops. |
+| `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
+
+## The garage
+
+The garage page sends these. `UAusterityState::GaragePicture` is the picture of the turntable, 1600 × 900, once the first one has been answered.
+
+| Name | Value | Notes |
+| --- | --- | --- |
+| `garage.show` | Style, 0 to 31 | Put this car on the turntable. `Text` is the edition, normally empty. |
+| `garage.turn` | Degrees of yaw | `Location.Y` is degrees of pitch. The table turns by itself after four quiet seconds. |
+| `garage.zoom` | Notches, positive is closer | |
+| `garage.doors`, `garage.damage` | 1 or 0 | Doors, bonnet and boot open. Show the car dented. |
+| `garage.close` | | The page has closed. Frees the car and the picture. |
+| `garage.escaped` | Seconds | Vehicles sends it when a Pursuit drive has lost its five stars. The best time per car is in the Profile slot. |
 
 ## Sent by audio
 
@@ -132,4 +153,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing`, `outing:<id>`, `night:<id>` (`fight` `heist` `gallery` `circuit`), `job:<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

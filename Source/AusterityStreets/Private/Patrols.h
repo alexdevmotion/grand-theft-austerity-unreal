@@ -32,6 +32,8 @@ public:
 
 	/** Somebody's car was taken by the player: they get out, shout and run. */
 	void Eject(const FTransform& Door, bool bOfficer, AActor* Body = nullptr);
+	/** A patrol on watch 14 m along the road, with its crew in the car. */
+	void Park(const Streets::Vec& Near, double Yaw, bool bVan);
 	/** Somebody is opening the door of a patrol car. */
 	void Yield(const AActor* Car, AActor* Taker);
 	/** A patrol car whose driver is on the pavement now. */
@@ -48,6 +50,7 @@ private:
 		uint32 Serial = 0;
 		float Life = 100;
 		bool bSiren = false;
+		bool bSwinging = false;
 	};
 	struct FRunner
 	{
@@ -68,6 +71,11 @@ private:
 	bool bShownSearching = false;
 	bool bStory = false;
 	bool bAnswered = false;
+	/** The garage's five-star chase begins with five cars waiting on the grid. */
+	bool bGridRules = false, bGridDue = false;
+	/** The car whose driver was pulled out last. Worth a medal once somebody sits in it. */
+	TWeakObjectPtr<AActor> Prize;
+	bool bPrizePatrol = false;
 	FName Stage;
 	double TransferLeft = 0;
 	bool bWasDriving = false;
@@ -91,6 +99,7 @@ private:
 	void Arrest();
 	void OnCalm(const FAusterityEvent& Event);
 	void OnStage(const FAusterityEvent& Event);
+	void OnEnter(const FAusterityEvent& Event);
 	void OnSession(const FAusterityEvent& Event);
 	void OnImpact(const FAusterityEvent& Event);
 	void OnBreak(const FAusterityEvent& Event);

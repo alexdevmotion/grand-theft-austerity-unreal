@@ -62,6 +62,8 @@ AAusterityPerson::AAusterityPerson()
 	Capsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
 	Capsule->InitCapsuleSize(Radius, HalfHeight);
 	Capsule->SetCollisionProfileName(TEXT("Pawn"));
+	// Seen and bumped into, but no weight: a kinematic body would stop a car dead before the crowd can bowl it over.
+	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	Capsule->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore);
 	Capsule->SetCanEverAffectNavigation(false);
@@ -556,7 +558,7 @@ void AAusterityPerson::BoardingEnded(AActor* Vehicle, EAusterityBoardingEnd End,
 	if (!IsRiding()) return;
 	const FVector Feet = Where.GetLocation();
 	Facing = Ride.Stand(*this, *Figure, &Feet);
-	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	bFloor = false;
 	SetDuty(EAusterityDuty::Stroll, Facing);
 	Dizzy = 1.4f;
@@ -589,7 +591,7 @@ void AAusterityPerson::Tick(float Dt)
 			Down = -1;
 			Life = FMath::Max(Life, 45.f);
 			Dizzy = 1.5f;
-			Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 			FAusterityPlay How;
 			How.In = 0.25f;
 			How.Rate = 1.2f;

@@ -19,6 +19,7 @@ import { outings, routes, symbols, mapStops } from '/src/life/places.ts'
 import { challenges, venues } from '/src/night/venues.ts'
 import { jobs, papers, tapes, offices } from '/src/plan/districts.ts'
 import { drives, garageName, garageOrder } from '/src/fleet.ts'
+import garageSource from '/src/garage.ts?raw'
 import { cast } from '/src/cast.ts'
 import { mapSpan } from '/src/trails.ts'
 import { perimeterLimit } from '/src/fringe.ts'
@@ -32,6 +33,12 @@ const literal = (source: string, name: string) => {
   let depth = 0, end = open
   do { const ch = source[end++]; if (ch === '{') depth++; if (ch === '}') depth-- } while (depth)
   return new Function('cast', 'return ' + source.slice(open, end))(cast)
+}
+
+/** The two lists of the garage that are private there. */
+const logbook = (name: string): string[] => {
+  const open = garageSource.indexOf('[', garageSource.indexOf('const ' + name + ' ='))
+  return new Function('return ' + garageSource.slice(open, garageSource.indexOf('\n]', open) + 2))()
 }
 
 async function maps() {
@@ -206,7 +213,7 @@ function words() {
     jobs: jobs.map((id) => ({ id, ...papers[id], ...xz(offices[id].goal) })),
     tapes: tapes.map((t) => ({ id: t.id, n: t.n, label: t.label, clue: t.clue, voice: t.voice, transcript: t.transcript, near: xz(t.near) })),
     drives,
-    garage: garageOrder.map((style) => ({ style, name: garageName(style) })),
+    garage: garageOrder.map((style) => ({ style, name: garageName(style), kind: logbook('body')[style], note: logbook('notes')[style] })),
     medals: groups.map((group, i) => ({
       group,
       medals: ids.slice(i * groupSize, (i + 1) * groupSize).map((id) => ({ id, total: target(id), ...pick(medals[id], ['title', 'goal', 'hint']) })),

@@ -28,6 +28,10 @@ public:
 	/** Bend and break what a hit reaches. Where and Push are in the car's frame. */
 	void Crumple(AAusterityCar& Car, const FVector& Where, const FVector& Push, float Amount);
 	void ShowDamage(AAusterityCar& Car);
+	/** The turntable's damaged car: lamps and glass gone where it was hit, without a sound. */
+	void Exhibit(AAusterityCar& Car, bool bDented);
+	/** Leave a wheel to roll away on its own. */
+	void ShedWheel(AAusterityCar& Car, int32 Index, const FVector& Push);
 	/** Open a rear door, the bonnet or the boot in the showroom, 0 to 1. */
 	void OpenPanel(FName Name, float Open);
 	const FAusterityCarMeshes* Sheet() const { return Meshes; }
@@ -67,7 +71,8 @@ private:
 
 	UStaticMeshComponent* AddPart(AAusterityCar& Car, FName Name, UStaticMesh* Mesh, USceneComponent* Parent, const FVector& At);
 	FName WheelName(int32 Index) const;
-	void Drop(AAusterityCar& Car, FName Name, const FBox& Box, const FVector& Push);
+	/** Spawn a copy of a part, with its children, as a loose body. */
+	AActor* Drop(AAusterityCar& Car, FName Name, const FVector& Push, float Mass);
 	void AddStandIn(AAusterityCar& Car, const FAusterityCarModel& Model);
 	void Clear();
 	/** Set a scalar on every material of the car when it changes. */

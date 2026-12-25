@@ -138,7 +138,14 @@ fn steer_rack(p: AusVehicleParams, u: AusDriverInput, c: AusVehicleContact, mut 
         // countersteers: when the tail comes round, this angle follows the slide.
         let heading = std.f64.atan2(0.5 * (c.wheels[0].velocity_y + c.wheels[1].velocity_y), v)
         let g = ground(c.wheels[0].surface)
-        let reach = 1.15 * p.angle_peak[0] * std.f64.min(g.stretch, 1.6)
+        // A car that turns faster than its tyres can bend its path is on its way into a slide.
+        // The key eases off until the two agree, or a held key would swing the tail to and fro.
+        // Whoever pulls the handbrake wants the slide.
+        let hold = p.grip_side[0] * (if c.wheels[0].water > 0.0003 { g.wet } else { g.dry }) * GRAVITY
+        let bend = c.yaw_rate * v / hold
+        let invited = bend * wanted <= 0.0 || (u.flags & AUS_IN_HANDBRAKE) != 0
+        let over = if invited { 0.0 } else { unit(3.0 * (std.f64.abs(bend) - 0.95)) }
+        let reach = 1.15 * p.angle_peak[0] * std.f64.min(g.stretch, 1.6) * (1.0 - over)
         let useful = clamp(wanted * p.steer_lock, heading - reach, heading + reach) / p.steer_lock
         let sliding = if std.f64.abs(wanted) < 0.02 { 0.6 * help * std.f64.atan2(c.velocity_y, v) / p.steer_lock } else { 0.0 }
         let fade = unit((v - 2.0) / 5.0)

@@ -1,5 +1,6 @@
 #include "AusterityWeather.h"
 
+#include "AusterityEvents.h"
 #include "AusterityState.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -166,6 +167,43 @@ void AAusterityWeather::BeginPlay()
 {
 	Super::BeginPlay();
 	SetPreset(StartPreset, 0);
+	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
+	{
+		Events->On(TEXT("sky.hour")).AddUObject(this, &AAusterityWeather::Hear);
+		Events->On(TEXT("life.blackout")).AddUObject(this, &AAusterityWeather::Hear);
+		Events->On(TEXT("city.lights")).AddUObject(this, &AAusterityWeather::Hear);
+	}
+}
+
+void AAusterityWeather::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
+		for (const TCHAR* Name : {TEXT("sky.hour"), TEXT("life.blackout"), TEXT("city.lights")}) Events->On(Name).RemoveAll(this);
+	Super::EndPlay(Reason);
+}
+
+void AAusterityWeather::Hear(const FAusterityEvent& Event)
+{
+	if (Event.Name == TEXT("life.blackout")) SetPower(Event.Value <= 0, .25f);
+	else if (Event.Name == TEXT("city.lights"))
+	{
+		Relit = FLinearColor(Event.Location.X, Event.Location.Y, 0, 16000);
+		RelitRate = 1 / FMath::Max(float(Event.Value), .1f);
+	}
+	else
+	{
+		const float Hour = FMath::Fmod(float(Event.Value) + 24, 24.f), Turn = FMath::Fmod(Hour - Now.Hour + 36, 24.f) - 12;
+		if (Blend < 1) To.Hour = Hour;
+		else if (FMath::Abs(Turn) < .1f) Now.Hour = To.Hour = Hour;
+		else
+		{
+			// A leap of the clock takes three seconds of sky.
+			From = To = Now;
+			To.Hour = Hour;
+			Blend = 0;
+			BlendSeconds = 3;
+		}
+	}
 }
 
 void AAusterityWeather::Tick(float DeltaSeconds)
@@ -197,6 +235,7 @@ void AAusterityWeather::Tick(float DeltaSeconds)
 		if (Now.Rain > .05f && Now.Snowing < .5f) Now.Wetness = FMath::Min(1, Now.Wetness + DeltaSeconds * Now.Rain / 120);
 	}
 	PowerScale = FMath::FInterpConstantTo(PowerScale, PowerTarget, DeltaSeconds, PowerRate);
+	Relit.B = FMath::Min(1, Relit.B + DeltaSeconds * RelitRate);
 	Apply();
 }
 
@@ -270,6 +309,7 @@ void AAusterityWeather::Apply()
 	if (World && Shared)
 		if (UMaterialParameterCollectionInstance* I = World->GetParameterCollectionInstance(Shared))
 		{
+			I->SetVectorParameterValue(TEXT("Relit"), Relit);
 			I->SetScalarParameterValue(TEXT("Rain"), Now.Rain * (1 - Now.Snowing));
 			I->SetScalarParameterValue(TEXT("Wetness"), Now.Wetness);
 			I->SetScalarParameterValue(TEXT("Night"), NightNow);

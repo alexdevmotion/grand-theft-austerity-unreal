@@ -50,6 +50,10 @@ public:
 	void Stop();
 	EMode Mode() const { return Running; }
 	bool IsArriving() const { return Arrival.IsActive(); }
+	/** In 1989, not beside the campaign. */
+	bool IsThen() const { return Running == EMode::Outing; }
+	/** Whose name is behind the riser cover: ilie, anica or block. */
+	FString RiserHand() const;
 	FName Outing() const { return Quick; }
 
 	TSharedRef<FJsonObject> Capture() const;
@@ -214,6 +218,7 @@ private:
 	void OnRequest(const FAusterityEvent& Event);
 	void OnDetained(const FAusterityEvent& Event);
 	void OnPrint(const FAusterityEvent& Event);
+	void OnRails(const FAusterityEvent& Event);
 	void OnPanelAction(FName Panel, const FString& ActionJson);
 	void OnBagKey();
 	void OnBusKey();
@@ -291,8 +296,6 @@ private:
 	void Listen(int32 Station);
 	void ToggleRadio();
 	// The repair behind the riser cover, see LifeRiser.cpp
-	bool IsThen() const { return Running == EMode::Outing; }
-	FString RiserHand() const;
 	FAusterityLine AskAboutRiser() const;
 	void OpenRiser();
 	void DressRiser();

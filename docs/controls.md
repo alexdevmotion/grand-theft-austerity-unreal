@@ -25,7 +25,7 @@ void AMyPawn::SetupPlayerInputComponent(UInputComponent* Component)
 
 Keyboard driving is digital: `Drive.bDigital = !Controls->IsPad()`.
 
-Buttons on foot: `sprint` `walk` `jump` `interact` `vehicle` `call` (hold to repair) `bag`\* `bus`\*. Fighting: `strike` `heavy` `guard` `dodge` `aim` `face` `draw` `recharge` `weapon_next` `weapon_previous` `weapon_1` to `weapon_8`. Driving: `handbrake` `shift_up` `shift_down` `look_back` `horn` `siren` `radio` `radio_next` `engine` (`vehicle` gets out). Anywhere: `view` `cancel` `portable_radio` `map`\* `photo`\* `hud`\* `pause`\*. The UI handles the ones with an asterisk.
+Buttons on foot: `sprint` `walk` `jump` `interact` `vehicle` `call` (hold to repair) `bag`\* `bus`\*. Fighting: `strike` `heavy` `guard` `dodge` `aim` `face` `draw` `recharge` `weapon_next` `weapon_previous` `weapon_1` to `weapon_8`. Driving: `handbrake` `shift_up` `shift_down` `look_back` `horn` `siren` `radio` `radio_next` `engine` (`vehicle` gets out). Anywhere: `view` `cancel` `portable_radio` `map`\* `photo`\* `camcorder`\* `hud`\* `pause`\*. The UI handles the ones with an asterisk.
 
 None of the actions consumes its key. Space is both `jump` and `handbrake`, so bind only what your pawn needs and ignore input while `UAusterityState::bPlayerLocked` is set.
 

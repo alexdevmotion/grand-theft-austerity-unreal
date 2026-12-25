@@ -153,7 +153,12 @@ void UAusterityNight::Build()
 		const FName Id = Each.Id;
 		if (Id == TEXT("circuit")) continue;
 		AAusterityStoryPoint* Point = AAusterityStoryPoint::Spawn(GetWorld(), FName(TEXT("night:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 110),
-			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] { Begin(Id); });
+			[this, Id] { return IsActive() || StoryWorld::IsDriving(this) || UAusterityPlan::Get(this)->IsBusy() ? FString() : TEXT("Start ") + Venue(Id)->Title; }, [this, Id] {
+				// The key that asks for another go reaches this place too.
+				if (Life()->IsArriving()) return;
+				if (!Quick.IsNone() && Now < RetryUntil) OnUse();
+				else Begin(Id);
+			});
 		Point->Reach = Reaches[Id] * 100;
 		Point->Priority = 8;
 		Set.Add(Point);
@@ -269,7 +274,7 @@ bool UAusterityNight::Begin(FName Id)
 		aus_events_init(&Events);
 		Ring = {};
 		aus_bout_begin(&Ring, &Mirror, &Events);
-		Owed = NextGuard = NextStep = 0;
+		Owed = NextGuard = NextStep = NextCard = 0;
 		Chain = 0;
 		HearRing(Events);
 		return true;
@@ -354,7 +359,13 @@ void UAusterityNight::Finish(bool bWon, const FString& Why)
 		if (Story()->IsRunning()) Story()->SaveSoon();
 	}
 	if (!Quick.IsNone()) RetryUntil = Now + 8;
-	Toast(Done.Title + TEXT("   /   ") + Detail + (Quick.IsNone() ? TEXT("") : TEXT("   /   E to go again")), 8);
+	if (!Quick.IsNone()) Detail += TEXT("   /   {interact} to go again");
+	FAusterityEvent Verdict;
+	Verdict.Name = TEXT("verdict");
+	Verdict.Id = bWon ? TEXT("won") : TEXT("lost");
+	Verdict.Value = 8;
+	Verdict.Text = StoryJson::Text(StoryJson::Make({ { TEXT("case"), bWon ? TEXT("After dark   /   Complete") : TEXT("After dark   /   Try again") }, { TEXT("title"), Done.Title }, { TEXT("detail"), Detail } }));
+	UAusterityEvents::Send(this, Verdict);
 	Cue(bWon ? TEXT("win") : TEXT("fail"));
 }
 
@@ -498,6 +509,24 @@ void UAusterityNight::TickRing(float Seconds)
 		HearRing(Events);
 	}
 	IAusterityPerson* Rival = Cast<IAusterityPerson>(Opponent.Get());
+	if (Running == TEXT("fight") && Now >= NextCard)
+	{
+		// The scoreboard. The interface takes it down when it stops coming.
+		NextCard = Now + 0.05;
+		static const TCHAR* const Names[] = { TEXT("Doru"), TEXT("Vera"), TEXT("Anton") };
+		static const TCHAR* const Nicks[] = { TEXT("The Conductor"), TEXT("The Switch"), TEXT("The Foreman") };
+		static const TMap<uint32, FName> Cues = { { AUS_HINT_RETURN, TEXT("return") }, { AUS_HINT_ROUND_WON, TEXT("won") }, { AUS_HINT_CANVAS, TEXT("canvas") },
+			{ AUS_HINT_COUNTER, TEXT("counter") }, { AUS_HINT_GUARD, TEXT("guard") }, { AUS_HINT_COMBO, TEXT("combo") }, { AUS_HINT_BREAK, TEXT("break") } };
+		const int32 Round = FMath::Clamp(int32(Ring.round), 0, 2);
+		const IAusterityPerson* Ilie = Cast<IAusterityPerson>(StoryWorld::Player(this));
+		FAusterityEvent Card;
+		Card.Name = TEXT("bout");
+		Card.Id = Cues.FindRef(Ring.hint);
+		Card.Value = Ring.warning;
+		Card.Text = StoryJson::Text(StoryJson::Make({ { TEXT("rival"), Names[Round] }, { TEXT("nick"), Nicks[Round] }, { TEXT("round"), Round + 1 }, { TEXT("clock"), Elapsed() },
+			{ TEXT("own"), Ilie ? Ilie->Health() / 100 : 0.f }, { TEXT("theirs"), Ring.health_max > 0 ? FMath::Clamp(Ring.health / Ring.health_max, 0.0, 1.0) : 0.0 } }));
+		UAusterityEvents::Send(this, Card);
+	}
 	if (Running != TEXT("fight") || !Rival || Rival->IsDown() || Now < NextStep) return;
 	NextStep = Now + 0.08;
 	const FVector There = Opponent->GetActorLocation();

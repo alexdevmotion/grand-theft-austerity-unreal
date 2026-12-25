@@ -2,12 +2,15 @@
 
 #include "AusterityCarBody.h"
 #include "AusterityCarCamera.h"
+#include "AusterityCarMeshes.h"
+#include "AusterityCarMirrors.h"
 #include "AusterityCarSim.h"
 #include "AusterityChassis.h"
 #include "AusterityControls.h"
 #include "AusterityEvents.h"
 #include "AusteritySettings.h"
 #include "AusterityState.h"
+#include "AusterityTransfer.h"
 #include "AusterityVehicleWorld.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -28,6 +31,7 @@ AAusterityCar::AAusterityCar()
 	RootComponent = Chassis;
 	Dress = CreateDefaultSubobject<UAusterityCarBody>(TEXT("Dress"));
 	Camera = CreateDefaultSubobject<UAusterityCarCamera>(TEXT("CarCamera"));
+	Mirrors = CreateDefaultSubobject<UAusterityCarMirrors>(TEXT("Mirrors"));
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	Damage.Alignment.Init(0, FAusterityCarFrame::MaxWheels);
 	Damage.Tyres.Init(0, FAusterityCarFrame::MaxWheels);
@@ -46,7 +50,8 @@ void AAusterityCar::SetStyle(int32 NewStyle)
 {
 	Style = FMath::Clamp(NewStyle, 0, UAusterityVehicleWorld::FleetCount - 1);
 	const FAusterityCarModel& Spec = Model();
-	Chassis->Shape(Spec);
+	const FAusterityCarMeshes* Sheet = FAusterityCarMeshes::Find(Style, Edition);
+	Chassis->Shape(Spec, Sheet ? MakeArrayView(Sheet->Hulls) : TConstArrayView<TArray<FVector>>());
 	Sim = MakeShared<FAusterityCarSim, ESPMode::ThreadSafe>(*Spec.Params, *Spec.Derived);
 	Sim->Query = FCollisionQueryParams(SCENE_QUERY_STAT(AusterityWheel), false, this);
 	Sim->Query.bReturnPhysicalMaterial = true;
@@ -58,6 +63,7 @@ void AAusterityCar::SetStyle(int32 NewStyle)
 	Shown.WheelCount = Spec.Params->wheel_count;
 	for (int32 Wheel = 0; Wheel < Shown.WheelCount; ++Wheel)
 		Shown.Wheels[Wheel].Compression = Spec.Derived->static_compression[Wheel / 2];
+	Mirrors->Forget();
 	Dress->Dress(*this, Spec);
 	++Epoch;
 }
@@ -89,12 +95,18 @@ void AAusterityCar::SetDriver(EAusterityDriver NewDriver, AActor* DriverActor)
 {
 	Driver = NewDriver;
 	DriverRef = DriverActor;
+	// The crowd can seat a body while somebody is already at the door. That body is the one to pull out.
+	if (Transfer && DriverActor && Transfer->bOccupied && !Transfer->Driver.IsValid()) Transfer->Driver = DriverActor;
 	Drive = FAusterityDriveInput();
 	Keys = FAusterityDriveInput();
 	ParkedFor = 0;
 	if (UAusterityState* State = UAusterityState::Get(this))
 	{
-		if (Driver == EAusterityDriver::Player) State->PlayerVehicle = this;
+		if (Driver == EAusterityDriver::Player)
+		{
+			State->PlayerVehicle = this;
+			if (UAusterityVehicleWorld* World = UAusterityVehicleWorld::Get(this)) World->NoteDriven(this);
+		}
 		else if (State->PlayerVehicle.Get() == this) State->PlayerVehicle.Reset();
 	}
 	if (Driver == EAusterityDriver::Nobody) bHorn = false;
@@ -167,6 +179,7 @@ bool AAusterityCar::PrepareControl(FAusterityCarControl& Out)
 		Out.Tyres[Wheel] = Damage.Tyres.IsValidIndex(Wheel) ? Damage.Tyres[Wheel] : 0;
 	}
 	Out.LostWheels = Damage.LostWheels;
+	Out.Immersion = Immersion;
 	Out.Epoch = Epoch;
 	Out.RaysPerWheel = Driver == EAusterityDriver::Player || !bManned ? 7 : 3;
 	Out.bMayRest = !bManned && !bEngine;
@@ -207,6 +220,7 @@ FAusterityVehicleStatus AAusterityCar::VehicleStatus() const
 	Status.Fuel = Fuel;
 	Status.bEngineOn = Shown.bEngineOn;
 	Status.bFlooded = bFlooded;
+	Status.Repair = Mending;
 	Status.Driver = Driver;
 	return Status;
 }
@@ -264,10 +278,21 @@ void AAusterityCar::Tick(float Dt)
 		bHeadlamps = Hour < 7.4f || Hour > 16.9f || Rain > 0.45f;
 		bWipers = Rain > 0.08f && Shown.bEngineOn;
 	}
-	else bHeadlamps = bWipers = false;
-	Wear(Dt);
+	else if (!bExhibit) bHeadlamps = bWipers = false;
+	if (!bExhibit)
+	{
+		Wear(Dt);
+		Swim(Dt);
+	}
+	if (Mending > 0 && GetWorld()->GetTimeSeconds() - LastMend > 0.12f)
+	{
+		Mending = 0;
+		UAusterityEvents::Send(this, TEXT("vehicle.repair"), TEXT("stop"), 0, GetActorLocation(), this);
+	}
 	Signal();
+	Rumble(Dt);
 	Dress->Animate(*this, Dt);
+	Mirrors->Animate(*this, Dt);
 }
 
 /** Sounds other areas play: the horn, the siren, the relay and wheels crossing an edge. */
@@ -301,6 +326,28 @@ void AAusterityCar::Signal()
 			Speed, GetActorTransform().TransformPosition(FVector(Wheel.Contact) * 100), this);
 	}
 	Crossing = Over;
+}
+
+/** What the pad's motors say: the large one is the road and the body, the small one is the tyres letting go. */
+void AAusterityCar::Rumble(float Dt)
+{
+	Thump = FMath::Max(0.f, Thump - Dt * 5);
+	Rattle = FMath::FInterpTo(Rattle, FMath::Abs(Shown.Felt.Z - 9.81f), Dt, 14);
+	APlayerController* Hands = Driver == EAusterityDriver::Player ? Cast<APlayerController>(GetController()) : nullptr;
+	const UAusterityControls* Controls = Hands ? UAusterityControls::Get(this) : nullptr;
+	if (!Controls || !Controls->IsPad() || !UAusteritySettings::Read(this).bVibration) return;
+	const float Moving = FMath::Clamp(FMath::Abs(Shown.Velocity.X) / 4, 0.f, 1.f);
+	const float Road = FMath::Clamp((Rattle - 1.2f) / 14, 0.f, 0.6f) * Moving;
+	const float Slide = FMath::Clamp((Shown.Slip - 0.55f) * 0.7f, 0.f, 0.5f) * Moving;
+	const auto Play = [Hands](uint64& Handle, float Strength, bool bLarge)
+	{
+		if (Strength < 0.02f) return;
+		using namespace EDynamicForceFeedbackAction;
+		if (Handle) Handle = Hands->PlayDynamicForceFeedback(Strength, 0.1f, bLarge, false, false, !bLarge, Update, Handle);
+		if (!Handle) Handle = Hands->PlayDynamicForceFeedback(Strength, 0.1f, bLarge, false, false, !bLarge, Start);
+	};
+	Play(LargeMotor, FMath::Max(Thump, Road), true);
+	Play(SmallMotor, FMath::Max(Slide, Thump * 0.4f), false);
 }
 
 void AAusterityCar::CalcCamera(float Dt, FMinimalViewInfo& Out)
@@ -416,6 +463,7 @@ void AAusterityCar::OnBodyHit(UPrimitiveComponent* Mine, AActor* Other, UPrimiti
 		UAusterityEvents::Send(this, TEXT("impact"), Spec.bHeavy || Style == UAusterityVehicleWorld::MinistryVan ? TEXT("van") : Style == 0 ? TEXT("dacia") : TEXT("car"),
 			Jolt, Hit.ImpactPoint, this, Other);
 		Camera->Jolt(Impulse.GetSafeNormal(), Jolt);
+		Thump = FMath::Max(Thump, FMath::Clamp(0.2f + Jolt * 0.09f, 0.f, 0.9f));
 	}
 }
 
@@ -444,7 +492,7 @@ void AAusterityCar::ApplyImpact(const FVector& Location, const FVector& Impulse,
 		const float Bend = FMath::Sign(Push.Y) * Amount * 0.045f;
 		Damage.Alignment[Corner] = FMath::Clamp(Damage.Alignment[Corner] + Bend, -0.06f, 0.06f);
 		if (Corner < 2) Damage.Toe = FMath::Clamp(Damage.Toe + Bend * 0.5f, -0.035f, 0.035f);
-		Damage.Tyres[Corner] = FMath::Min(1.f, Damage.Tyres[Corner] + Amount * 0.35f);
+		HurtWheel(Corner, Amount, Push);
 	}
 	Dress->Crumple(*this, Local, Push, Amount);
 }

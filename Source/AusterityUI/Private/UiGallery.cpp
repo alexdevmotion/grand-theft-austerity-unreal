@@ -115,10 +115,76 @@ namespace
 			Hud->Objective.Act = TEXT("Duș în direct");
 			Hud->Objective.Title = TEXT("Keep Canal 0 on the air");
 			Hud->Objective.Hint = TEXT("Stay near the tower.");
+			Hud->Objective.Id = TEXT("hold");
 			Hud->Objective.Progress = 0.44f;
 			Hud->Line.Speaker = TEXT("Radio Bloc");
 			Hud->Line.Text = TEXT("Vezi că-ți vin din spate. Două Dacii și un ARO.");
 			Hud->Line.English = TEXT("They’re coming up behind you. Two Dacias and an ARO.");
+		}
+		if (Which >= 3)
+		{
+			const bool bWon = Which == 3;
+			Hud->LineFor = 0;
+			Hud->KeysAge = 1;
+			Hud->Keys = bWon ? TArray<UiPrint::FHint>{{TEXT("call"), TEXT("Hold to repair")}, {TEXT("vehicle"), TEXT("Get out")}}
+				: TArray<UiPrint::FHint>{{TEXT("strike"), TEXT("Shoot")}, {TEXT("aim"), TEXT("Aim")}, {TEXT("recharge"), TEXT("Recharge")}, {TEXT("draw"), TEXT("Stow")}};
+			Hud->Prompt = Hud->Boarding = FString();
+			Hud->bDriving = bWon;
+			Hud->Vehicle.SpeedKmh = 88;
+			Hud->Vehicle.Gear = 4;
+			Hud->Vehicle.Condition = 90;
+			Hud->Vehicle.Fuel = 0.8f;
+			Hud->Station = TEXT("Radio Plan 102,4");
+			Hud->StationAge = 1;
+			Hud->Health = bWon ? 1 : 0.08f;
+			Hud->HealthAge = 1;
+			Hud->Verdict = bWon ? FUiHud::FVerdict{true, TEXT("Escaped   /   Miliția"), TEXT("Dosar clasat"), TEXT("84.26 s"), 1}
+				: FUiHud::FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), TEXT("41.70 s"), 1};
+		}
+		if (Which >= 5)
+		{
+			// The ring, a street fight in front, and a pistol behind while a filter comes up.
+			Hud->Verdict.Reset();
+			Hud->Station.Reset();
+			Hud->Keys.Reset();
+			Hud->Health = 0.7f;
+			Hud->bDriving = Which == 7;
+			Hud->Mark.Reset();
+			FUiClash& Clash = Hud->Clash;
+			Clash.WordAge = 0.2f;
+			if (Which == 5)
+			{
+				Hud->Objective.Act = TEXT("The night shift   /   Round 2 of 3");
+				Hud->Objective.Title = TEXT("Vera  /  The Switch");
+				Hud->Objective.Hint = TEXT("Break a guard with V.");
+				Hud->bUpstairs = true;
+				Hud->Here = FVector2f(-277, 224);
+				Clash.Bout = FUiClash::FBout{TEXT("Vera"), TEXT("The Switch"), 2, 0.7f, 0.36f, 47.3f};
+				Clash.Cue = TEXT("guard");
+				Clash.Closing = 0.7f;
+				Clash.Word = TEXT("Finish  × 3");
+			}
+			else
+			{
+				Hud->Stars = 2;
+				Hud->StarsAge = 5;
+				Clash.Cue = Which == 6 ? TEXT("counter") : TEXT("move");
+				Clash.Closing = 0.5f;
+				Clash.Word = TEXT("Parry");
+				Clash.bDefence = true;
+				if (Which == 7) Clash.WordAge = 9;
+				Clash.Foe = FUiClash::FFoe{FVector2f(1180, 390), 0.55f, Which == 6, Which == 7, 160};
+			}
+			Hud->bRecording = Which == 6;
+			if (Which == 7) Hud->Filter = FUiHud::FFilter{FVector::ZeroVector, true, 2, 142, 142};
+			if (Which == 8)
+			{
+				// Mending a car at the kerb.
+				Clash = FUiClash();
+				Hud->Stars = 0;
+				Hud->Repair = 0.43f;
+				Hud->PatientName = TEXT("Dacia 1300");
+			}
 		}
 		if (Which == 2)
 		{
@@ -130,6 +196,7 @@ namespace
 			Hud->Receipt = UiJson::Obj(Samples, TEXT("receipt"));
 			Hud->ReceiptFor = 9;
 			Hud->ReceiptAge = 3;
+			Hud->HealthAge = 0.4f;
 			Hud->Hands.Held = TEXT("pulse");
 			Hud->Hands.Cells = 7;
 			Hud->Hands.Size = 12;
@@ -151,6 +218,8 @@ bool UiGallery::Run(UUiStage& Stage)
 	FString Folder, Only, Sizes = TEXT("3024x1964,1920x1080,2560x1080"), Backdrop;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("UiGallery="), Folder)) return false;
 	FParse::Value(FCommandLine::Get(), TEXT("UiOnly="), Only, false);
+	// An empty list swallows the next argument, which is no reason to print nothing.
+	if (Only.StartsWith(TEXT("-"))) Only.Reset();
 	FParse::Value(FCommandLine::Get(), TEXT("UiSizes="), Sizes, false);
 	FName Back = TEXT("life_capital");
 	if (FParse::Value(FCommandLine::Get(), TEXT("UiBackdrop="), Backdrop))
@@ -162,7 +231,7 @@ bool UiGallery::Run(UUiStage& Stage)
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 
 	TArray<FProof> Proofs;
-	for (int32 Which = 0; Which < 3; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
+	for (int32 Which = 0; Which < 9; ++Which) Proofs.Add({FString::Printf(TEXT("hud%d"), Which), Posed(Samples, Which), Back});
 	const UiJson::FObject Panels = UiJson::Obj(Samples, TEXT("panels"));
 	for (const auto& Each : Panels->Values)
 	{

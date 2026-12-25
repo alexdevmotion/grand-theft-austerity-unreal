@@ -27,7 +27,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"walk": {"to": "contacts.mara", "radius": 2}, "run": true}` | Faces the place and holds W until it is there. `path` takes points to pass on the way |
 | `{"start": "continue"}` | Loads the level again with that session, as the menu does |
 | `{"take": 0}` | Sits in the nearest car of that registration number. `-1` takes any |
-| `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road |
+| `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road. Against a wall or another car it backs out and tries again. `until` ends it early |
 | `{"fight": {"people": ["doru"], "moves": [["J", 1.1], ["", 0.3], ["G", 0.7]], "radius": 12}, "seconds": 60, "until": {...}}` | Keeps the nearest one still standing in the middle of the view and repeats the keys, each for its seconds. An empty key is a rest. `until` takes the same words as `expect` and ends it early |
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
@@ -35,7 +35,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
 | `{"shot": "gate"}` | Saves a picture |
-| `{"expect": {...}, "within": 5, "because": "..."}` | Fails unless it becomes true in time |
+| `{"expect": {...}, "within": 5, "because": "..."}` | Fails unless it becomes true in time. `"again": {"keys": ["E"], "every": 6}` taps the keys again until it does, for a door that somebody is standing in |
 
 `"repair": 100` on a timed step keeps the car whole while it runs.
 

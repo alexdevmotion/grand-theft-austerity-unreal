@@ -11,6 +11,7 @@
 #include "AusteritySave.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "LifeData.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
 #include "StoryScript.h"
@@ -615,6 +616,9 @@ void UAusterityStory::WarmUp(int32 Fountain)
 	SipWait = 3.2f;
 	StoryWorld::Toast(this, FString::Printf(TEXT("Warm   /   %d s of sprint"), FMath::RoundToInt32(Events[0].value)));
 	Apply(Events);
+	if (!Fountain) return;
+	StoryWorld::Cue(this, TEXT("well"));
+	SayLine(FLifeData::Get().Line(TEXT("Ilie|Au dat drumul și la fântâni. Mâine vin cu covorul.")));
 }
 
 void UAusterityStory::Share() { Apply(Rules.Act(AUS_ACT_SHARE)); }

@@ -250,6 +250,24 @@ static void grip(void) {
     CHECK(most < 0.35 && c.r.yaw > 0.5);
   }
 
+  /* A held key keeps the car in one steady bend. It used to swing in and out of it. */
+  for (double v = 45; v <= 115; v += 35) {
+    c = car(SCARA_B);
+    rolling(&c, v, v > 80 ? 4 : 3);
+    c.u.flags |= AUS_IN_DIGITAL;
+    c.u.aid_steer = 0.5;
+    c.u.steer = 1;
+    double most = 0, least = 10, steady = 0;
+    for (int i = 0; i < 4 * HZ; i++) {
+      c.u.throttle = fmin(1, fmax(0, (v - kmh(&c)) * 0.25 + 0.15));
+      step(&c);
+      most = fmax(most, c.r.yaw_rate);
+      if (i > HZ / 2) least = fmin(least, c.r.yaw_rate);
+      if (i >= 3 * HZ) steady += c.r.yaw_rate * STEP;
+    }
+    CHECK(most < 1.5 * steady && least > 0.75 * steady);
+  }
+
   /* A slalom flick at 80 settles by itself when the keys are let go. */
   c = car(SCARA_B);
   rolling(&c, 80, 4);
