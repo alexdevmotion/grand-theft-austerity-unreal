@@ -47,6 +47,8 @@ namespace
 			Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 			Ilie = World->SpawnActor<AAusterityPlayer>(FVector(0, 0, 95), FRotator::ZeroRotator, Always);
 			Hands = World->SpawnActor<APlayerController>();
+			// Nobody sits at this controller. Without this his feet wait for a player on another machine.
+			Hands->SetAsLocalPlayerController();
 			Hands->Possess(Ilie);
 			Hands->SetViewTarget(Ilie);
 			// There is no screen here, and shots start from the camera.
@@ -181,14 +183,20 @@ bool FPeopleBlowsTest::RunTest(const FString&)
 		Them = Yard.Officer(FVector(560, 0, 0));
 		Ilie.Draw(Each.Key);
 		Ilie.Aim(true);
-		Yard.Tick(1);
+		Yard.Tick(0.8f);
+		// Puts the crosshair on his chest. The camera looks over the shoulder and moves with every turn.
+		for (int32 I = 0; I < 30; ++I)
+		{
+			Yard.Hands->SetControlRotation((Them->GetActorLocation() + FVector(0, 0, 25) - Yard.Hands->PlayerCameraManager->GetCameraLocation()).Rotation());
+			Yard.Tick(YardFrame);
+		}
 		const float Before = Them->Health();
 		Ilie.Trigger(true);
 		Yard.Tick(0.1f);
 		Ilie.Trigger(false);
 		Ilie.Aim(false);
 		Yard.Tick(0.3f);
-		TestTrue(FString::Printf(TEXT("%s reaches the officer"), *Each.Value.ToString()), Them->Health() < Before || Them->IsDown());
+		TestTrue(FString::Printf(TEXT("%s reaches the officer from %s towards %s"), *Each.Value.ToString(), *Yard.Hands->PlayerCameraManager->GetCameraLocation().ToCompactString(), *Yard.Hands->GetControlRotation().ToCompactString()), Them->Health() < Before || Them->IsDown());
 		TestTrue(FString::Printf(TEXT("The medals hear of %s"), *Each.Value.ToString()), Yard.Feats.Contains(Each.Value));
 		Them->Destroy();
 	}

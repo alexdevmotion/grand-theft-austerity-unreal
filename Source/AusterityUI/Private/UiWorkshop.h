@@ -22,7 +22,7 @@ public:
 	bool Show(int32 Style, float Length, float Height, bool bHeavy);
 	void Tick(float Seconds, bool bReduced);
 	/** Where the car belongs on the glass, -1 to 1 from the middle. */
-	void Aim(float Across, float Aspect);
+	void Aim(float Across, float Aspect, float Space);
 	void Turn(float Yaw, float Pitch);
 	void Zoom(float By);
 	void ToggleDoor();
@@ -43,4 +43,6 @@ private:
 	float Length = 4.3f, Height = 1.4f;
 	bool bHeavy = false, bDoor = false, bDamage = false;
 	float Across = 0, Aspect = 16.f / 9;
+	/** Share of the window's width that is free for the car. */
+	float Space = 1;
 };
