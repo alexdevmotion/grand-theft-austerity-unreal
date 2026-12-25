@@ -144,9 +144,8 @@ namespace Streets
 		stats.deployed++;
 	}
 
-	void Militia::watch(const Pose& at)
+	void Militia::watch(const Pose& at, int unit)
 	{
-		const int unit = FirstCruiser;
 		if (units[unit].out() || units[unit].lost) return;
 		send(unit, at, 0);
 		units[unit].duty = Duty::Watch;

@@ -168,7 +168,7 @@ namespace Streets
 		/** Five cars right behind the suspect, for the start of the big chases. */
 		void lineup();
 		/** A parked patrol car that joins the first chase near it. */
-		void watch(const Pose& at);
+		void watch(const Pose& at, int unit = FirstCruiser);
 		void lose(int unit);
 		/** A patrol car that was driving round in the traffic joins in. Returns its unit, or -1. */
 		int join(const Pose& at, double speed);

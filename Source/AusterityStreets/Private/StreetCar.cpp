@@ -94,7 +94,7 @@ void FStreetCar::Drive(const Streets::Vec& Aim, double Wish, double Push, double
 void FStreetCar::Crew(FName Id)
 {
 	IAusterityVehicle* Vehicle = Car();
-	if (!Vehicle || Driver.IsValid()) return;
+	if (!Vehicle || Driver.IsValid() || StreetPeople::HasCrowd()) return;
 	const EAusterityDriver Who = Vehicle->VehicleStatus().Driver;
 	if (Who != EAusterityDriver::Civilian && Who != EAusterityDriver::Militia) return;
 	const FTransform Seat = Vehicle->Seat(-1);
