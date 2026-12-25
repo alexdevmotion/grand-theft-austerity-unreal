@@ -35,6 +35,12 @@ What each event plays is data: `Data/audio/triggers.json`. A new name or `Id` ne
 | `vehicle.takeover` | `civilian`, `militia` | Door: -1 left, 1 right | Somebody is getting into a car with a driver in it. `Source` is the car, `Target` the person. Whoever steers the car lets go of it. |
 | `vehicle.driver_out` | `civilian`, `militia` | Unreal yaw | The driver stands on the pavement at `Location`. `Target` is their body, or nothing when the car had none and the crowd may put somebody there. |
 | `vehicle.wiper` | | | The wipers turn round at the far end. |
+| `vehicle.water` | `in`, `stall`, `out` | Speed, m/s | A car drives into deep water, its engine drowns, or it comes out again. `in` comes with `impact` `water`. |
+| `vehicle.towed` | | | The breakdown lorry has set the car down at `Location`: called with T, or pulled out of the water. |
+| `vehicle.repair` | `start`, `stop`, `done` | | Somebody holds T by the car. `VehicleStatus().Repair` has the progress. |
+| `vehicle.repair_time` | | Seconds | Send this when a file or a spanner changes how long the job takes. 2.5 at the start; the original uses half with the third file and 0.55 of that with the spanner. |
+| `vehicle.call_rule` | | | Send this with `Text` while T must not bring a car, such as `{cancel}   /   Leave the event to recover a vehicle`. Empty `Text` allows it again. |
+| `vehicle.wheel_off` | | Wheel, 0 to 5 | A wheel has left in a very hard hit. |
 | `impact` | `car` `dacia` `van` `tram` `wreck` `metal` `fence` `pole` `drum` `wood` `crate` `cone` `person` `body` `glass` `water` | Closing speed, m/s | Any vehicle or body hitting something. |
 | `break` | The original's `PropKind`: `tree` `bench` `stall` `crate` `barrier` `rubble` `planter` `monument` `bollard` `glass` `shelter` `signal` `pole` `cabinet` `bin` `barrel` `wreck` `water` | Closing speed, m/s | A prop gave way. |
 | `prop_broken` | The prop's id in `Data/world/props.json`, such as `street:30`, or `lamp:12` | Energy it took, kJ | For rules and saves. Sent with `break`, once per mesh. `Source` is the loose piece. |
@@ -110,6 +116,19 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `toast` | | Seconds | Short English notice in `Text`. |
 | `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
+
+## The garage
+
+The garage page sends these. `UAusterityState::GaragePicture` is the picture of the turntable, 1600 × 900, once the first one has been answered.
+
+| Name | Value | Notes |
+| --- | --- | --- |
+| `garage.show` | Style, 0 to 31 | Put this car on the turntable. `Text` is the edition, normally empty. |
+| `garage.turn` | Degrees of yaw | `Location.Y` is degrees of pitch. The table turns by itself after four quiet seconds. |
+| `garage.zoom` | Notches, positive is closer | |
+| `garage.doors`, `garage.damage` | 1 or 0 | Doors, bonnet and boot open. Show the car dented. |
+| `garage.close` | | The page has closed. Frees the car and the picture. |
+| `garage.escaped` | Seconds | Vehicles sends it when a Pursuit drive has lost its five stars. The best time per car is in the Profile slot. |
 
 ## Sent by audio
 

@@ -30,6 +30,8 @@ struct FAusterityCarControl
 	float Alignment[FAusterityCarFrame::MaxWheels] = {};
 	float Tyres[FAusterityCarFrame::MaxWheels] = {};
 	uint32 LostWheels = 0;
+	/** Share of the car under water. */
+	float Immersion = 0;
 	/** Bumped by a reset, which starts the drivetrain afresh. */
 	int32 Epoch = 0;
 	/** Distant traffic samples the road less often around each wheel. */
