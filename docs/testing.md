@@ -21,11 +21,13 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"press": ["W"]}`, `{"release": ["W"]}` | Holds a key across steps |
 | `{"axes": {"MouseX": 200}, "seconds": 1}` | Moves the mouse (per second) or a pad stick |
 | `{"teleport": {"anchor": "sites.meter", "dx": 1}}` | Moves the player, or the car the player drives |
+| `{"teleport": {"beside": "Civilian", "side": -1}}` | Stands at the door of the nearest car with that kind of driver: `Nobody`, `Civilian` or `Militia` |
 | `{"walk": {"to": "contacts.mara", "radius": 2}, "run": true}` | Faces the place and holds W until it is there. `path` takes points to pass on the way |
 | `{"start": "continue"}` | Loads the level again with that session, as the menu does |
 | `{"take": 0}` | Sits in the nearest car of that registration number. `-1` takes any |
 | `{"drive": {"via": ["sites.alex"], "speed": 60}, "seconds": 40}` | The automatic driver follows the lanes. `path` takes points, `pass` takes metres along the mountain road |
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
+| `{"impact": 30}` | Hits the front of the player's car, for that much damage |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
@@ -36,4 +38,4 @@ Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames f
 
 Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
 
-`take`, `teleport` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
+`take`, `teleport`, `impact` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
