@@ -247,7 +247,7 @@ export const cast: Person[] = [
     },
   }),
   person('ana', 'Ana', 42, true, {
-    hair: 'short03',
+    hair: 'ponytail01',
     hairTint: '#bc9765',
     height: 0.45,
     weight: 0.48,
@@ -360,7 +360,7 @@ export const cast: Person[] = [
     height: 0.44,
     weight: 0.57,
     muscle: 0.4,
-    hair: 'short03',
+    hair: 'long01',
     hairTint: '#a39a8f',
     eyes: 'green',
     makeup: 0.12,
