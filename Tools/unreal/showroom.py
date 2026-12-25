@@ -1,4 +1,4 @@
-"""Stand finished cars in a small map: `Tools/ue py Tools/unreal/showroom.py slug[:look] ... [--views=front34,cockpit]`.
+"""Stand finished cars in a small map: `Tools/ue py Tools/unreal/showroom.py slug[:look] ... [--views=front34,cockpit] [--wait=5]`.
 
 Looks are dry, wet, dirty, crash and night. Also writes Saved/showroom.json, a list of views for the game:
 `Tools/ue game /Game/Vehicles/Showroom/Showroom -ExecCmds="Austerity.Shots Saved/showroom.json"`.
@@ -82,6 +82,7 @@ def view(name, car, base, weather):
 
 def main(args):
     names = next((a.split('=')[1].split(',') for a in args if a.startswith('--views=')), ['front34', 'rear34', 'cockpit'])
+    wait = next((float(a.split('=')[1]) for a in args if a.startswith('--wait=')), 5)
     wanted = [a.partition(':')[::2] for a in args if not a.startswith('-')]
     cars = json.load(open(source('Data/vehicles/meshes.json')))['cars']
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -126,7 +127,7 @@ def main(args):
                 if m and values:
                     c.set_material(s, tuned(m, look, values))
         for v in names:
-            views.append(dict(view(v, car, base, weather), name=f'{slug}-{look}-{v}', wait=5))
+            views.append(dict(view(v, car, base, weather), name=f'{slug}-{look}-{v}', wait=wait))
     levels.save_current_level()
     json.dump(views, open(source('Saved/showroom.json'), 'w'), indent=1)
     say('showroom:', len(wanted), 'cars,', len(views), 'views')
