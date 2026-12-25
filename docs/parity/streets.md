@@ -17,4 +17,20 @@ Traces and pictures go to `Saved/Streets`.
 
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
-@@ROWS@@
+| Lanes, junctions, working lights, right of way, room for sirens | `src/streets/{roads,traffic,priority}.ts` | verified | `Tests/streets/soak.cpp`: 10 minutes, 487 km, 0 red lights, 0 collisions, longest wait 50 s. In the game around AFI: 192 vehicles, 0 red lights, 0 collisions (`soak.csv`) |
+| Headways, overtaking, horns, annoyed drivers, braking for people | `src/streets/traffic.ts` | playable | `Tests/streets/soak.cpp`, `incidents.cpp` |
+| Trams and buses that keep to their stops | `src/streets/traffic.ts` | playable | `Tests/streets/soak.cpp`: 22 tram and 8 bus calls in 10 minutes. Meshes from `Tools/blender/streets/coaches.py` |
+| Parked cars | `src/scenery.ts`, `src/city/` | verified | `Tests/streets/parking.cpp`: 1980 cars, none in a lane, a wall or a doorway |
+| Ring road, seaside and mountain traffic, mix by district and period | `src/streets/{orbital,capital,pass-traffic}.ts`, `docs/fleet.md` | playable | `Tests/streets/country.cpp`: outskirts, seaside and mountains. `Data/streets/traffic.json` |
+| Accidents, queues and closed lanes that never cut the story off | `src/life/`, `docs/city.md` | playable | `Tests/streets/incidents.cpp`: 25 crashes and 2 queues at 9 places, always a way past, longest wait 163 s |
+| Power cuts: dead signals, junctions taken in turn | `docs/city.md` | playable | `-StreetsBlackout`, `Tests/streets/incidents.cpp` |
+| Heat from witnessed acts, stars, search, blue stars | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. In the game: `chase-7-3.csv`, escaped through the search |
+| Officers on the beat and patrol cars in traffic | `docs/militia.md` | playable | `Tests/streets/beat.cpp`: 9 places, someone on the beat 99% of the time, all join a chase |
+| Formation of five, ramming, boxing in, arrest | `docs/militia.md` | verified | `Tests/streets/pursuit.cpp`. In the game at five stars: ARO caught after 36 s, 930 after 79 s, a Tico that stops after 29 s (`chase-*.csv`) |
+| Escapes | `docs/militia.md` | verified | In the game at five stars: Tico 86 s and 1.1 km, DAC 108 s. On the Romania map at three stars: Tico 27 s |
+| Roadblocks with a gap, called on the radio | `docs/militia.md` | playable | `run.sh sweep`: set up in every four- and five-star chase. In the game one was set up and passed |
+| Shots with a warning | `src/combat/patrol-fire.ts` | playable | `Tests/streets/pursuit.cpp`, `chase-7-5.csv` |
+| Helicopter with a searchlight from four stars | `docs/militia.md` | playable | `Tools/blender/streets/coaches.py`, `Private/Helicopter.cpp` |
+| Taking an occupied car, a patrol car or the van | `docs/militia.md` | partial | `-StreetsTake=car,patrol,van`: the occupied car works, the other two are written and not proven |
+| Detention, release and the point to try again from | `docs/militia.md`, `src/checkpoint.ts` | verified | `player.detained` is answered by the story with `pursuit.calm`: log of `-StreetsChase=15,5` |
+| 60 cars around AFI inside 2.5 ms | docs/BRIEF.md | verified | 192 vehicles, 59 to 93 of them within 180 m, up to 12 real: 0.6 to 0.96 ms a frame, worst 4 ms after loading |
