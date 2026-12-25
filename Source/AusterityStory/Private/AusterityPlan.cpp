@@ -1,5 +1,6 @@
 #include "AusterityPlan.h"
 
+#include "Algo/AnyOf.h"
 #include "AusterityAxes.h"
 #include "AusterityControls.h"
 #include "AusterityEvents.h"
@@ -18,6 +19,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "LifeData.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "StoryActors.h"
 
 using StoryJson::Child;
@@ -41,6 +43,47 @@ namespace
 	{
 		static const TMap<FName, int32> Styles = { { TEXT("press"), 8 }, { TEXT("power"), 15 }, { TEXT("video"), 20 }, { TEXT("taxi"), 13 }, { TEXT("rally"), 21 } };
 		return Styles.FindRef(Job);
+	}
+
+	/** The outside of a real car in one glowing colour, without weight or shadow. */
+	AAusterityStoryProp* MakeGhost(UWorld* World, int32 Style)
+	{
+		AAusterityStoryProp* Ghost = World->SpawnActor<AAusterityStoryProp>();
+		// Borrowed high above the city, where nothing meets it.
+		AActor* Real = StoryActors::SpawnCar(World, Style, FTransform(FVector(0, 0, 60000)));
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Story/M_Story.M_Story"));
+		const auto Coat = [&](const FLinearColor& Colour, float Glow) {
+			UMaterialInstanceDynamic* Paint = UMaterialInstanceDynamic::Create(Base, Ghost);
+			Paint->SetVectorParameterValue(TEXT("Color"), Colour);
+			Paint->SetScalarParameterValue(TEXT("Glow"), Glow);
+			Paint->SetScalarParameterValue(TEXT("Wear"), 0);
+			return Paint;
+		};
+		if (Ghost && Real && Base)
+		{
+			UMaterialInstanceDynamic* const Pale = Coat(FLinearColor(0.3f, 0.8f, 0.9f), 1.4f);
+			UMaterialInstanceDynamic* const Dark = Coat(FLinearColor(0.02f, 0.14f, 0.2f), 0.7f);
+			static const TCHAR* const Inside[] = { TEXT("Interior"), TEXT("Dashboard"), TEXT("Seat"), TEXT("Pedal"), TEXT("Needle"), TEXT("SteeringWheel"), TEXT("GearLever"), TEXT("Handbrake"), TEXT("Pendant") };
+			static const TCHAR* const Shaded[] = { TEXT("Glass"), TEXT("Windscreen"), TEXT("RearScreen"), TEXT("Tyre") };
+			TInlineComponentArray<UStaticMeshComponent*> Parts(Real);
+			for (const UStaticMeshComponent* Part : Parts)
+			{
+				const FString Name = Part->GetName();
+				const auto Is = [&Name](const TCHAR* Word) { return Name.StartsWith(Word); };
+				if (!Part->GetStaticMesh() || !Part->IsVisible() || Algo::AnyOf(Inside, Is)) continue;
+				UStaticMeshComponent* Copy = NewObject<UStaticMeshComponent>(Ghost);
+				Copy->SetupAttachment(Ghost->GetRootComponent());
+				Copy->SetStaticMesh(Part->GetStaticMesh());
+				Copy->SetRelativeTransform(Part->GetComponentTransform().GetRelativeTransform(Real->GetActorTransform()));
+				Copy->SetCollisionProfileName(TEXT("NoCollision"));
+				Copy->SetCastShadow(false);
+				for (int32 Slot = 0; Slot < Copy->GetNumMaterials(); Slot++) Copy->SetMaterial(Slot, Algo::AnyOf(Shaded, Is) ? Dark : Pale);
+				Copy->RegisterComponent();
+				Ghost->AddInstanceComponent(Copy);
+			}
+		}
+		if (Real) Real->Destroy();
+		return Ghost;
 	}
 }
 
@@ -409,6 +452,8 @@ bool UAusterityPlan::Begin(FName Id)
 		return false;
 	}
 	Track(NAME_None);
+	// The card about the last attempt goes.
+	UAusterityEvents::Send(this, TEXT("verdict"));
 	Cue(TEXT("mission"));
 	if (Id == TEXT("press")) return Life()->Play(TEXT("job:press"), MakeUnique<FLifePress>());
 	if (Id == TEXT("power")) return Life()->Play(TEXT("job:power"), MakeUnique<FLifeSwitchboard>(Archive.Has(Id)));
@@ -597,20 +642,18 @@ void UAusterityPlan::MoveRival()
 	}
 	if (!Rival)
 	{
-		Rival = GetWorld()->SpawnActor<AAusterityStoryProp>();
-		const FLinearColor Pale(0.35f, 0.8f, 0.9f), Glass(0.02f, 0.12f, 0.16f);
-		Rival->Part(EShape::Box, FVector(0, 0, 52), FVector(430, 162, 42), Pale);
-		Rival->Part(EShape::Box, FVector(-15, 0, 92), FVector(216, 138, 40), Glass);
-		Rival->Part(EShape::Box, FVector(-15, 0, 114), FVector(180, 132, 5), Pale);
-		for (const FVector2D& At : { FVector2D(128, 72), FVector2D(128, -72), FVector2D(-128, 72), FVector2D(-128, -72) })
-			Rival->Part(EShape::Cylinder, FVector(At, 29), FVector(58, 58, 16), Glass, FRotator(0, 0, 90));
-		Rival->Sign(Archive.Ghost ? TEXT("RECORDUL TĂU") : TEXT("FIUL MINISTRULUI"), FVector(-216, 0, 62), 180, 16, FColor::White);
-		Rival->Glow(FVector(-240, 0, 80), Pale, 1500, 500);
+		// The car that set the time: the player's own, or the state's Dacia 1410 Sport.
+		Rival = MakeGhost(GetWorld(), Archive.Ghost ? Archive.Ghost->Style : 16);
+		if (!Rival) return;
+		Rival->Glow(FVector(-260, 0, 80), FLinearColor(0.35f, 0.8f, 0.9f), 1500, 500);
 	}
 	FTransform At = Pace(Run->Time);
 	FVector Ground = At.GetLocation();
 	Ground.Z = StoryActors::Ground(GetWorld(), Ground).Get(Rival->GetActorLocation().Z);
 	Rival->SetActorLocationAndRotation(Ground, At.GetRotation());
+	// Driving through it must not fill the windscreen.
+	const double Off = FVector::Dist2D(Ground, StoryWorld::Where(this));
+	Rival->Show(Off > 380 && Off < 15100);
 }
 
 // ---- Ultima tură ----

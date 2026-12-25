@@ -107,16 +107,31 @@ private:
 	bool bParried = false, bStruck = false;
 	double NextGuard = 0, NextStep = 0, NextCard = 0;
 	double OwnHealth = 100;
+	/** Who watches from the stands. They are there while the player is near. */
+	struct FFan
+	{
+		FVector At;
+		TWeakObjectPtr<AActor> Body;
+		double Next = 0;
+	};
+	TArray<FFan> Fans;
 
 	// The van
 	TWeakObjectPtr<AActor> Prize;
 	bool bSeated = false;
+	/** The one of the last attempt, which stands about for a while. */
+	TWeakObjectPtr<AActor> Spent;
 
 	// The loudspeakers
 	UPROPERTY() TArray<TObjectPtr<AAusterityLamp>> Bank;
 	int32 Wave = 0, Lit = 0;
 	double NextWave = 0;
 	FName Weapon;
+	/** The equaliser behind them, and the five that hover there before anybody has started. */
+	UPROPERTY() TObjectPtr<AAusterityStoryProp> Wall;
+	UPROPERTY() TArray<TObjectPtr<AAusterityLamp>> Resting;
+	TWeakObjectPtr<class UInstancedStaticMeshComponent> Bars[3];
+	double NextBeat = 0;
 
 	// The lap
 	int32 NextGate = 0;
@@ -141,6 +156,7 @@ private:
 	void Finish(bool bWon, const FString& Why = FString());
 
 	void TickRing(float Seconds);
+	void TickFans();
 	void HearRing(const AusEvents& Events);
 	void StageRound(int32 Round);
 	void Hit(bool bPowerful);
@@ -148,6 +164,8 @@ private:
 	void NextBank();
 	void Struck(AAusterityLamp* Lamp);
 	void TickGallery();
+	void TickWall();
+	void DropWall();
 	void TickLap();
 	void ShowArches();
 	double Metres(const FVector& To) const;

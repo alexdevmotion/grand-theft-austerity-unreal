@@ -234,10 +234,6 @@
 			"Enabled": true
 		},
 		{
-			"Name": "SkeletalReduction",
-			"Enabled": true
-		},
-		{
 			"Name": "ProxyLODPlugin",
 			"Enabled": true
 		},

@@ -347,8 +347,8 @@ def owner(b, p, zones):
     if max(abs(lo[0]), abs(hi[0])) < 0.93 * F.wide and lo[1] > 0.3:
         for name, z0, z1 in (('Bonnet', -F.end - 0.02, sh.cowl), ('Boot', sh.deck, F.end + 0.03)):
             if name in b.parts and lo[2] > z0 and hi[2] < z1:
-                y = float(F.lid(abs(mid[0]), np.clip(mid[2], -F.end, F.end)))
-                if y - 0.03 < lo[1] and hi[1] < y + 0.35:
+                up = p.v[:, 1] - F.lid(np.abs(p.v[:, 0]), np.clip(p.v[:, 2], -F.end, F.end))
+                if up.min() > -0.03 and up.max() < 0.35:
                     return name
     return 'Body'
 
@@ -440,7 +440,8 @@ def body(b):
         elif p.files & {'runningGear'}:
             b.part('Interior', 'cabin').add(piece)
         else:
-            b.at(owner(b, p, zones)).add(piece)
+            for q in lids(b, piece) if new else [piece]:
+                b.at(owner(b, q if q is not piece else p, zones)).add(q)
     if rig:
         haul.weatherstrips(b)
     interior_mirror(b)
@@ -455,6 +456,19 @@ def clothe(shell, piece):
         moved = shell.adhere(piece.v)
     piece.v = moved
     return piece
+
+
+def lids(b, piece):
+    """Stripes that run over the bonnet or the boot lid and on: cut them at the shut line, so the lid takes its share along."""
+    F, sh = b.shell.form, b.shell
+    lo, hi, mid = piece.lo, piece.hi, piece.mid
+    if hi[0] - lo[0] > 1.2 or hi[1] - lo[1] > 0.4 or np.abs(piece.v[:, 1] - F.lid(np.abs(piece.v[:, 0]), np.clip(piece.v[:, 2], -F.end, F.end))).max() > 0.05:
+        return [piece]
+    rows = [piece]
+    for name, z in (('Bonnet', sh.cowl - 0.004), ('Boot', sh.deck + 0.004)):
+        if name in b.parts and lo[2] < z - 0.02 and hi[2] > z + 0.02:
+            rows = [q for p in rows for q in p.split(lambda v: v[:, 2] - z) if q is not None]
+    return rows
 
 
 def on_end(F, p):

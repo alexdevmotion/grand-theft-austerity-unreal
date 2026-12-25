@@ -32,7 +32,7 @@ MODERN = (NOVA, CIELO, LIBERTA, PAPUC, TICO, LOGAN, W124, M3, R5, CLUB, SPORT, A
 # Pieces of the reference that this module draws again.
 OLD = {'saloon:194', 'saloon:197', 'saloon:208', 'saloon:220', 'saloon:221', 'saloon:222', 'saloon:223', 'saloon:224', 'saloon:225',
        'bodyPanels:251', 'bodyPanels:262', 'bodyPanels:273', 'bodyPanels:285', 'bodyPanels:300', 'bodyPanels:301', 'bodyPanels:302', 'bodyPanels:303',
-       'cockpit:134', 'rally:219', 'prize:120'}
+       'cockpit:134', 'rally:219', 'rally:222', 'rally:223', 'rally:234', 'rally:251', 'rally:262', 'prize:120'}
 
 
 def replaced(p):
@@ -76,7 +76,8 @@ def upholster(v, f, zones, seam=None, grid=None):
 
 
 def cushion(size, r, n, bend=None):
-    """A rounded block centred on the origin. `bend(p, face)` moves its points."""
+    """A rounded block centred on the origin, bent by `bend(p)`. Returns points, faces and the points before bending: an insert
+    chosen by those ends on whole rows and columns."""
     W = np.asarray(size, float) / 2
     sides = []
     for a in range(3):
@@ -91,9 +92,7 @@ def cushion(size, r, n, bend=None):
     inner = np.clip(p, -W + r, W - r)
     d = p - inner
     p = inner + d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9) * r
-    if bend:
-        p = bend(p)
-    return p, cube.f
+    return bend(p) if bend else p, cube.f, p
 
 
 def groove(x, at, w):
@@ -123,7 +122,7 @@ def seat(style, look, prize=False):
             line = -0.0055 * np.exp(-(((k - np.round(k)) * step) / 0.0042) ** 2) * inside
         line = line - 0.006 * (groove(np.abs(x), 0.172, 0.004) * (np.abs(z) < 0.22) + groove(np.abs(z), 0.212, 0.005) * (np.abs(x) < 0.172))
         return np.stack([x, y + up * (lift + dish + nose + line), z - 0.012 * smoothstep(-y / 0.05) * np.sign(z) * (np.abs(z) > 0.2)], 1)
-    v, f = cushion((w, 0.15, 0.53), 0.036, (44, 8, 66), sit)
+    v, f, _ = cushion((w, 0.15, 0.53), 0.036, (44, 8, 66), sit)
     v = v + [0, 0.432, -0.105]
     low = lambda c, n: n[:, 1] < -0.8
     mid = lambda c, n: (np.abs(c[:, 0]) < 0.171) & (np.abs(c[:, 2] + 0.105) < 0.211) & (n[:, 1] > 0.5)
@@ -149,20 +148,18 @@ def seat(style, look, prize=False):
         narrow = 1 - (0.40 * smoothstep((t - 0.72) / 0.16) if kind == 'tomb' else 0.10 * smoothstep((t - 0.55) / 0.45))
         zz = z - ahead * (wing + lumbar + line)
         return np.stack([x * narrow, y, zz + 0.03 * smoothstep((t - 0.55) / 0.5)], 1)
-    v, f = cushion((w - 0.02, tall, 0.118), 0.034, (44, 60, 8), lean)
+    v, f, rest = cushion((w - 0.02, tall, 0.118), 0.034, (44, 60, 8), lean)
     a = 0.262
     c, s = np.cos(a), np.sin(a)
     centre_at = np.array([0, cy, 0.0586 + (cy - 0.73) * 0.268 + 0.064])
     turn = lambda p: np.stack([p[:, 0], p[:, 1] * c - p[:, 2] * s, p[:, 1] * s + p[:, 2] * c], 1) + centre_at
-    back = lambda p: np.stack([p[:, 0], (p[:, 1] - centre_at[1]) * c + (p[:, 2] - centre_at[2]) * s, 0 * p[:, 0]], 1)
     v = turn(v)
     top = 0.62 if kind == 'tomb' else 0.92
 
     def panel(q, n):
-        l = back(q)
-        t = (l[:, 1] + tall / 2) / tall
-        return (np.abs(l[:, 0]) < 0.162) & (t > 0.06) & (t < top) & (n[:, 2] < -0.6)
-    out += upholster(v, f, [(panel, cloth, centre), (None, 'Vinyl', main)])
+        t = q[:, 4] / tall + 0.5
+        return (np.abs(q[:, 3]) < 0.162) & (t > 4 / 60) & (t < top) & (q[:, 5] < -0.05)
+    out += upholster(v, f, [(panel, cloth, centre), (None, 'Vinyl', main)], grid=rest)
     # Piping round the front of the backrest.
     if kind in ('pleat', 'skai', 'low') or style in (ACR, M3):
         loop = rounded_rect(w - 0.062, tall - 0.045, 0.05, 6)
@@ -173,11 +170,12 @@ def seat(style, look, prize=False):
     if kind not in ('low', 'tomb'):
         def soft(p):
             x, y, z = p.T
-            return np.stack([x * (1 - 0.12 * smoothstep(y / 0.09)), y, z - 0.012 * np.exp(-(x / 0.09) ** 2) * (z < 0) * -1 + 0.02 * smoothstep(y / 0.1)], 1)
-        v, f = cushion((0.285, 0.175, 0.098), 0.036, (24, 16, 10), soft)
+            seam = 0.005 * (z < -0.03) * (groove(np.abs(x), 0.1069, 0.004) * (np.abs(y) < 0.056) + groove(np.abs(y), 0.0547, 0.004) * (np.abs(x) < 0.108))
+            return np.stack([x * (1 - 0.12 * smoothstep(y / 0.09)), y, z + seam - 0.012 * np.exp(-(x / 0.09) ** 2) * (z < 0) * -1 + 0.02 * smoothstep(y / 0.1)], 1)
+        v, f, rest = cushion((0.285, 0.175, 0.098), 0.036, (48, 32, 10), soft)
         v = v + [0, 1.098, 0.2]
-        face = lambda q, n: (np.abs(q[:, 0]) < 0.105) & (np.abs(q[:, 1] - 1.098) < 0.062) & (n[:, 2] < -0.6)
-        out += upholster(v, f, [(face, cloth, centre), (None, 'Vinyl', main)])
+        face = lambda q, n: (np.abs(q[:, 3]) < 0.107) & (np.abs(q[:, 4]) < 0.055) & (q[:, 5] < -0.04)
+        out += upholster(v, f, [(face, cloth, centre), (None, 'Vinyl', main)], grid=rest)
         for x in (-0.072, 0.072):
             out.append(rod((x, 0.95, 0.168), (x, 1.05, 0.195), 0.0062, n=12, mat='Chrome', tint=0xb0b2b0))
             out.append(lathe([(0.0, 0.0), (0.0, 0.013), (0.006, 0.011), (0.007, 0.0)], 16, axis='y', mat='Plastic', tint=0x17181a).moved(lambda q, x=x: q + [x, 0.972, 0.172]))
@@ -188,6 +186,61 @@ def seat(style, look, prize=False):
     for x in (-0.262, 0.262):
         out.append(rod((x * 0.93, 0.475, 0.1), (x * 1.02, 0.475, 0.1), 0.031, n=28, chamfer=0.004, mat='Plastic', tint=0x1d1d1f))
     out.append(tube(spline([(-0.05, 0.34, -0.345), (-0.05, 0.352, -0.385), (0.05, 0.352, -0.385), (0.05, 0.34, -0.345)], 6), 0.0055, 8, mat='Steel', tint=0x3a3b3c))
+    return out
+
+
+def bucket(look):
+    """The rally car's one-piece seat about x = 0: a moulded shell with a quilted middle, high sides and wings at the shoulders.
+    Heights, widths and lean are the original's."""
+    _, pad, centre, cloth, *_ = look
+    # Height, half width, middle of the thickness, how far the sides stand ahead of the middle.
+    rows = np.array([(0.455, 0.226, 0.082, 0.045), (0.60, 0.219, 0.108, 0.050), (0.727, 0.216, 0.132, 0.047), (0.83, 0.230, 0.148, 0.056), (0.895, 0.236, 0.158, 0.068),
+                     (0.94, 0.212, 0.167, 0.040), (0.985, 0.158, 0.174, 0.012), (1.03, 0.130, 0.182, 0.006), (1.10, 0.130, 0.198, 0.012), (1.182, 0.122, 0.216, 0.006)])
+    fine = spline(rows, 12)
+    lo, hi = rows[0, 0], rows[-1, 0]
+    at = lambda y, k: np.interp(y, fine[:, 0], fine[:, k])
+    across = lambda x: smoothstep((np.abs(x) - 0.58) / 0.24)
+    quilt = lambda k: np.exp(-(((k - np.round(k)) * 0.062) / 0.0042) ** 2)
+
+    def back(p):
+        x, y, z = p.T
+        h = y + (lo + hi) / 2
+        ahead = smoothstep((0.012 - z) / 0.05)
+        inside = (np.abs(x) < 0.61) & (h > 0.50) & (h < 1.15)
+        line = 0.0045 * quilt(h / 0.062) * inside + 0.006 * groove(np.abs(x), 0.625, 0.016) * smoothstep((1.152 - h) / 0.03)
+        belly = 0.010 * np.exp(-((h - 0.62) / 0.09) ** 2) * (1 - x ** 2)
+        lip = 0.010 * smoothstep((np.abs(x) - 0.9) / 0.1)
+        return np.stack([x * at(h, 1), h, z + at(h, 2) + ahead * (line - belly - at(h, 3) * across(x) + lip)], 1)
+    v, f, rest = cushion((2.0, hi - lo, 0.118), 0.034, (2 * 32, 84, 8), None)
+    # The block is two units wide while it is rounded, so its edges are rounded again at the width they get.
+    edge = np.clip((np.abs(rest[:, 0]) - 0.78) / 0.22, 0, 1)
+    turn = 1 - 0.5 * edge ** 3
+    u = np.clip(rest[:, 0], -1, 1)
+    p = np.stack([u, rest[:, 1], rest[:, 2] * turn], 1)
+    # Rounded shoulders on the head piece.
+    top = np.clip((rest[:, 1] - (hi - lo) / 2 + 0.05) / 0.05, 0, 1)
+    p[:, 0] *= 1 - 0.30 * (1 - np.sqrt(np.maximum(0, 1 - top ** 2)))
+    v = back(p)
+    front = lambda q, n: (np.abs(q[:, 3]) < 0.625) & (np.abs(q[:, 4]) < (hi - lo) / 2 - 0.035) & (q[:, 5] < -0.05)
+    shell = lambda q, n: q[:, 5] > 0.02
+    out = upholster(v, f, [(front, cloth, centre), (shell, 'Plastic', 0x1a1c1f), (None, 'Vinyl', pad)], grid=rest)
+
+    def sit(p):
+        x, y, z = p.T
+        up = smoothstep((y + 0.01) / 0.05)
+        side = 0.085 * smoothstep((np.abs(x) - 0.142) / 0.045) * smoothstep((z + 0.245) / 0.10)
+        inside = (np.abs(x) < 0.146) & (np.abs(z) < 0.2)
+        line = -0.0045 * quilt(z / 0.062) * inside - 0.006 * groove(np.abs(x), 0.1500, 0.004)
+        dish = -0.012 * np.exp(-(x / 0.13) ** 2) * np.exp(-((z - 0.05) / 0.15) ** 2)
+        nose = 0.012 * smoothstep((-z - 0.12) / 0.08) - 0.026 * smoothstep((-z - 0.19) / 0.05)
+        return np.stack([x * (1 - 0.05 * smoothstep(-y / 0.06)), y + up * (side + line + dish + nose), z], 1)
+    v, f, rest = cushion((0.48, 0.165, 0.48), 0.034, (64, 10, 60), sit)
+    v = v + [0, 0.42, -0.105]
+    mid = lambda q, n: (np.abs(q[:, 3]) < 0.150) & (np.abs(q[:, 5]) < 0.2) & (q[:, 4] > 0.07)
+    out += upholster(v, f, [(lambda q, n: q[:, 4] < -0.06, None, 0), (mid, cloth, centre), (None, 'Vinyl', pad)], grid=rest)
+    # Side mounts on the floor.
+    for x in (-0.215, 0.215):
+        out.append(box((x, 0.352, -0.10), (0.006, 0.07, 0.36), 0.002, mat='Steel', tint=0x4c4f50))
     return out
 
 
@@ -212,17 +265,18 @@ def bench(look, lo, hi, blo, bhi):
         dish = -0.016 * np.minimum(1, np.exp(-((u - bays[0]) / 0.13) ** 2) + np.exp(-((u - bays[1]) / 0.13) ** 2))
         seam = -0.006 * sum(groove(np.abs(u - b), 0.17, 0.004) for b in bays)
         return np.stack([x, y + up * (dish + line + seam), z], 1)
-    v, f = cushion(size, 0.04, n, sit)
+    v, f, _ = cushion(size, 0.04, n, sit)
     v = v + (lo + hi) / 2 + [0, 0.012, 0]
     W = size[0]
     zone = lambda c, q: (np.minimum(np.abs(c[:, 0] / W - bays[0]), np.abs(c[:, 0] / W - bays[1])) < 0.17) & (q[:, 1] > 0.5)
     out += upholster(v, f, [(lambda c, q: q[:, 1] < -0.8, None, 0), (zone, cloth, centre), (None, 'Vinyl', main)])
     tall = bhi[1] - blo[1] + 0.03
     slope = 0.36
+    width = bhi[0] - blo[0]
 
     def lean(p):
         x, y, z = p.T
-        u = x / size[0]
+        u = x / width
         k = y / 0.05
         ahead = smoothstep(-z / 0.04)
         inside = np.minimum(np.abs(u - bays[0]), np.abs(u - bays[1])) < 0.17
@@ -230,10 +284,10 @@ def bench(look, lo, hi, blo, bhi):
         dish = -0.012 * np.minimum(1, np.exp(-((u - bays[0]) / 0.13) ** 2) + np.exp(-((u - bays[1]) / 0.13) ** 2))
         seam = -0.006 * sum(groove(np.abs(u - b), 0.17, 0.004) for b in bays)
         return np.stack([x, y, z - ahead * (line + dish + seam) + slope * y], 1)
-    v, f = cushion((bhi[0] - blo[0], tall, 0.13), 0.04, (72, 30, 8), lean)
+    v, f, rest = cushion((width, tall, 0.13), 0.04, (72, 30, 8), lean)
     v = v + [(blo[0] + bhi[0]) / 2, (blo[1] + bhi[1]) / 2, bhi[2] - 0.06 - slope * tall / 2]
-    zone = lambda c, q: (np.minimum(np.abs(c[:, 0] / W - bays[0]), np.abs(c[:, 0] / W - bays[1])) < 0.17) & (q[:, 2] < -0.5)
-    out += upholster(v, f, [(zone, cloth, centre), (None, 'Vinyl', main)])
+    zone = lambda c, q: (np.minimum(np.abs(c[:, 3] / width - bays[0]), np.abs(c[:, 3] / width - bays[1])) < 0.17) & (np.abs(c[:, 4]) < tall / 2 - 0.02) & (c[:, 5] < -0.04)
+    out += upholster(v, f, [(zone, cloth, centre), (None, 'Vinyl', main)], grid=rest)
     return out
 
 
@@ -306,7 +360,7 @@ def card(F, z0, z1, look, modern, lead):
         def rest(p):
             x, y, z = p.T
             return np.stack([x, y - 0.012 * smoothstep((z + 0.05) / 0.2) * (y > 0) + 0.012 * smoothstep((-z - 0.05) / 0.1), z], 1)
-        v, f = cushion((0.066, 0.052, 0.34), 0.019, (8, 8, 26), rest)
+        v, f, _ = cushion((0.066, 0.052, 0.34), 0.019, (8, 8, 26), rest)
         out += upholster(v + [x_at(ay, az) - 0.022, ay, az], f, [(None, 'Vinyl', main)])
         out.append(box((x_at(ay, az) - 0.025, ay + 0.029, az - 0.09), (0.03, 0.006, 0.085), 0.003, mat='Plastic', tint=0x0c0c0d))
     # Window winder.
@@ -514,7 +568,7 @@ def controls(b, style, look, modern, at):
     if kind in ('sport', 'tomb', 'cloth', 'rally'):
         def grip(p):
             return p * np.array([1, 1, 1]) * (1 - 0.16 * smoothstep(-p[:, 1:2] / 0.05))
-        v, f = cushion((0.042, 0.082, 0.046), 0.018, (10, 16, 10), grip)
+        v, f, _ = cushion((0.042, 0.082, 0.046), 0.018, (10, 16, 10), grip)
         lever.add(*upholster(v + knob, f, [(None, 'Vinyl', 0x161618)]))
     else:
         lever.add(ellipsoid(knob, (0.0245, 0.0265, 0.0245), 28, mat='Bakelite', tint=0x17120f if style not in (0,) else 0x3a1210))
@@ -727,6 +781,13 @@ def fit_out(b):
                 q.normals = None if p.normals is None else p.normals.copy()
                 keep.append(q)
             part.add(keep)
+    else:
+        for x in (-0.367, 0.367):
+            room.add([p.moved(lambda v, x=x: v + [x * dx, 0, 0]) for p in bucket(look)])
+        # The stopwatch's plate ends above the switches, whose names it half covered.
+        for p in b.ref.prims:
+            if p.site and 'rally-dashboard:195' in p.site:
+                p.v = p.v + np.outer(p.v[:, 1] < 0.85, [0, 0.029, 0])
     if rear:
         lo, hi = old[603][0].lo.copy(), old[603][0].hi.copy()
         blo, bhi = old[604][0].lo.copy(), old[604][0].hi.copy()

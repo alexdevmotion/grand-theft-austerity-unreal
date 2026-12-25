@@ -189,6 +189,8 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
 	else if (Name == TEXT("player.detained")) Verdict = FVerdict{false, TEXT("Detained   /   Miliția"), TEXT("Reținut"), Chase > 0 ? FString::Printf(TEXT("%.2f s"), Chase) : FString()};
+	// An empty one takes the last card down when the next attempt begins.
+	else if (Name == TEXT("verdict") && Event.Text.IsEmpty()) Verdict.Reset();
 	else if (Name == TEXT("verdict"))
 	{
 		const UiJson::FObject Slip = UiJson::Parse(Event.Text);
