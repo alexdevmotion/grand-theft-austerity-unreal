@@ -34,7 +34,7 @@ namespace
 	uint32 Sectors(uint32 Course)
 	{
 		AusPassState Pass;
-		return aus_pass_begin(Course, &Pass) == 0 ? Pass.sectors : 0;
+		return aus_pass_begin(Course, &Pass) == AUS_OK ? Pass.sectors : 0;
 	}
 }
 

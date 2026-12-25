@@ -43,12 +43,16 @@ After `git pull`, run `Tools/bootstrap.sh` again or at least `Tools/get-art.sh`.
 
 - the app is not native arm64, or its signature does not verify
 - the Blood library is not linked in
-- a file from `Data/` is not in the package
+- a file from `Data/` is not in the package, or is still a Git LFS pointer
 - the app contains native shader libraries (`*.metallib`)
 - a material misses a usage flag, so the engine would draw it in its grey default material
 - the game crashes, reports a missing file, or quits with a problem during a short offscreen launch
 
 It leaves a picture of the first view in `Saved/Harness/check/start.png` and the logs in `Saved/Logs/package/`.
+
+## The game target can fail where the editor compiles
+
+Unreal compiles several source files of a module as one. It groups them differently for the game and for the editor, so names that are private to two files can clash in only one of the two. If `Tools/package.sh` stops with "redefinition" errors after `Tools/ue build` went through, set `bUseUnity = false` in the module's `Build.cs`, as AusterityUI, AusterityStory and AusterityStreets do.
 
 ## Shader libraries: an engine bug in 5.9
 
