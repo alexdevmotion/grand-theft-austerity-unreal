@@ -150,6 +150,7 @@ private:
 	TWeakObjectPtr<AActor> DriverRef;
 	EAusterityDriver Driver = EAusterityDriver::Nobody;
 	EAusterityView CurrentView = EAusterityView::Chase;
+	bool bEyes = false;
 	float Doors[2] = {0, 0};
 	float DoorGoal[2] = {0, 0};
 	float ParkedFor = 0;
@@ -183,6 +184,7 @@ private:
 	void Notice(const TCHAR* Text) const;
 	FTransform SeatOrigin() const;
 	void Wear(float Dt);
+	void LendEyes(bool bOn);
 	void Signal();
 	void Swim(float Dt);
 	void HurtWheel(int32 Wheel, float Amount, const FVector& Push);

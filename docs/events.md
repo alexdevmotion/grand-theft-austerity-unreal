@@ -103,8 +103,10 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `player.heal` | | Health to add | Food, supper and the village table. |
 | `player.equip` | `spanner`, `signal`, `pulse`, `fists` | Flares for `signal`, else 1 | Bought or taken from the wardrobe: put it in his hand. |
 | `player.outfit` | `courier`, `palton`, `munte`, … from `rack` in `Data/story/life.json` | 1 worn, 0 only trying it on | |
-| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. When `Source` has scene components called `GripLeft` and `GripRight`, his hands stay on them while they are visible. |
 | `player.view` | `indoors` | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
+| `player.hands` | What is in them: `bow`, `spray`, `oars`, `volley`, `swim`, or `own` when free | 1 full, 0 free | Somebody else's tool. No blows, dodges or devices while it is held, but he can aim. |
+| `player.view` | `indoors`, or `seat` from a car's cockpit view | 1 enter, 0 leave | A coach, a gondola or a boat is too tight for the camera behind him: first person, then his own choice again. |
 | `player.sit` | `bench` | 1 sits, 0 rises | On a seat in the train. Nobody poses him for it yet. |
 | `life.goods` | `bread`, `cake` | How many | Bought away from the city's counters, for the kitchen of No. 16. |
 | `life.dance` | `ring` | 1 starts, 0 ends | The half minute at Disco Ring brings its own copy of the song, in step with the arrows. The bed `disco` should be quiet meanwhile. |
@@ -162,4 +164,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`, with `?Style=<n>` for another car) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

@@ -36,6 +36,8 @@ public:
 	void SetFirstPerson(bool bOn);
 	bool IsBoarding() const { return Ride.Step != FAusterityRide::EStep::None; }
 	bool IsSeated() const { return Ride.Step == FAusterityRide::EStep::Seated; }
+	/** Down behind something low while somebody aims at him. */
+	bool IsDucked() const { return bDucked; }
 	/** Blows and shots that reached somebody, for tests. */
 	int32 Blows = 0;
 
@@ -151,6 +153,8 @@ private:
 	bool bGuardDown = false, bAim = false, bTrigger = false;
 	/** Another area has put something in his hands, such as a bow or oars: no punches, and aiming draws nothing. */
 	bool bHandsFull = false;
+	/** Where that thing is held: its owner's components called GripLeft and GripRight, while they are visible. */
+	TWeakObjectPtr<USceneComponent> Grips[2];
 	/** His own choice of view while a ride has another. */
 	TOptional<bool> ViewBefore;
 	TWeakObjectPtr<AActor> Foe;
@@ -167,4 +171,13 @@ private:
 	void Fall(const FVector& Direction);
 	void Send(const TCHAR* Id, float Strength, const FVector& At = FVector::ZeroVector, AActor* Target = nullptr);
 	void ShowHeld();
+
+	// ---- Cover ----
+	/** Whoever aimed or fired at him last, and until when he minds. */
+	TWeakObjectPtr<AActor> Threat;
+	float ThreatUntil = 0, NextCover = 0;
+	bool bDucked = false;
+	void TakeCover();
+	/** Something solid stands between him and a shot from there. */
+	bool IsCoveredFrom(const AActor* From) const;
 };

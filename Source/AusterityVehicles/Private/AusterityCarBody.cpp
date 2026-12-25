@@ -16,6 +16,8 @@
 
 namespace
 {
+	/** Candela, for the exposure of our nights. Other cars' lamps throw no shadows, so they shine through a car in front onto its windscreen. */
+	constexpr float MyBeam = 2400, TheirBeam = 700;
 	UStaticMesh* Shape(const TCHAR* Name)
 	{
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));
@@ -126,18 +128,28 @@ void UAusterityCarBody::Dress(AAusterityCar& Car, const FAusterityCarModel& Mode
 	if (bStandIn) AddStandIn(Car, Model);
 	const FVector Size = Model.Size * 100;
 	Bonnet = FVector(Eye.X + Size.X * 0.2, 0, FMath::Min(Eye.Z + 4, Size.Z * 0.84));
+	BonnetFall = 0;
+	if (Meshes)
+		for (const FAusterityCarMeshes::FPart& Part : Meshes->Parts)
+			if (Part.Name == TEXT("Bonnet") && Part.Bounds.IsValid)
+			{
+				// At the hinge, a hand above the metal. A short, steep bonnet needs the lens tipped down to stay in the picture.
+				Bonnet = FVector(Part.Pivot.X, 0, Part.Pivot.Z + 13);
+				BonnetFall = FMath::RadiansToDegrees(FMath::Atan2(13 - Part.Bounds.Min.Z, FMath::Max(30.0, Part.Bounds.Max.X)));
+			}
 
 	for (int32 Side = -1; Side <= 1; Side += 2)
 	{
 		USpotLightComponent* Beam = NewObject<USpotLightComponent>(&Car, Side < 0 ? TEXT("BeamL") : TEXT("BeamR"), RF_Transient);
 		Beam->SetMobility(EComponentMobility::Movable);
 		Beam->SetupAttachment(Car.GetRootComponent());
-		Beam->SetRelativeLocationAndRotation(FVector(Size.X / 2 - 4, Side * Size.Y * 0.34, 62), FRotator(-3.2, Side * 1.5, 0));
+		// In front of the bumper, or the shadowed one would only light the inside of its own headlamp.
+		Beam->SetRelativeLocationAndRotation(FVector(Size.X / 2 + 3, Side * Size.Y * 0.34, 62), FRotator(-1.6, Side * 1.5, 0));
 		Beam->SetIntensityUnits(ELightUnits::Candelas);
-		Beam->SetIntensity(9000);
+		Beam->SetIntensity(MyBeam);
 		Beam->SetLightColor(FLinearColor(1.0f, 0.83f, 0.6f));
-		Beam->SetInnerConeAngle(9);
-		Beam->SetOuterConeAngle(33);
+		Beam->SetInnerConeAngle(6);
+		Beam->SetOuterConeAngle(27);
 		Beam->SetAttenuationRadius(6500);
 		Beam->SetSourceRadius(6);
 		Beam->SetCastShadows(Side < 0);
@@ -297,8 +309,8 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 	const bool bPower = Car.VehicleStatus().Fuel >= 0;
 	Glow = FMath::FInterpTo(Glow, Car.bHeadlamps && bPower ? 1 : 0, Dt, 14);
 	Tell(TEXT("Headlamps"), Glow);
-	const float Tail = Car.bHeadlamps ? 0.22f : 0;
-	Tell(TEXT("Brake"), Frame.Brake > 0.04f && Frame.Gear >= 0 ? 1 : Tail);
+	// The lens takes its tail light from the headlamp switch.
+	Tell(TEXT("Brake"), Frame.Brake > 0.04f && Frame.Gear >= 0 ? 1 : 0);
 	Tell(TEXT("Reverse"), Frame.Gear < 0 && Frame.bEngineOn ? 1 : 0);
 	Tell(TEXT("Dash"), Car.bHeadlamps ? 1 : 0.12f);
 	Tell(TEXT("Wetness"), Rain);
@@ -322,7 +334,7 @@ void UAusterityCarBody::Animate(AAusterityCar& Car, float Dt)
 		const bool bMine = Car.VehicleStatus().Driver == EAusterityDriver::Player;
 		const bool bShow = bLit && !bOut && (bMine || Side == 0);
 		if (Beam->IsVisible() != bShow) Beam->SetVisibility(bShow);
-		if (bShow) Beam->SetIntensity(9000 * Glow);
+		if (bShow) Beam->SetIntensity((bMine ? MyBeam : TheirBeam) * Glow);
 	}
 }
 
@@ -433,7 +445,8 @@ void UAusterityCarBody::ShowDamage(AAusterityCar& Car)
 	Tell(TEXT("DamageLeft"), D.Left);
 	Tell(TEXT("DamageRight"), D.Right);
 	Tell(TEXT("DamageRoof"), D.Roof);
-	Tell(TEXT("Damage"), D.Worst());
+	// The rest of the paint only gets a few scratches. At full strength they covered the whole car like camouflage.
+	Tell(TEXT("Damage"), D.Worst() * 0.25f);
 	for (const FFragile& Piece : Fragile)
 		if (UStaticMeshComponent* Seen = Part(Piece.Part)) Seen->SetVisibility(!((Piece.bLamp ? D.LampsOut : D.GlassOut) & Piece.Bit));
 	for (int32 End = 0; End < 2; ++End)

@@ -12,9 +12,9 @@
 | 105 foley composites | `foley.ts`, `street.ts`, `wild.ts` | playable | The `foley` take sends their events |
 | Three floor characters and climbing water in Scara B | `foley.ts` | playable | `stairs` take: the taps of the three floors peak at −25, −29 and −22 dBFS with different spectra, and the water climbs from −41 to −33 LUFS over an ambience of −58. Not measured in the built stairwell |
 | Four stations, news, songs, pirate tapes, pocket set | `airwaves.json`, `wireless.ts`, `tape.ts` | playable | `radio` take and `Austerity.Audio.Radio`. A car radio song sits 1 to 3 dB under a cruising engine |
-| Speech over ducked music and engines | `src/audio.ts` | verified | `mix` take: speech −17 to −19 LUFS, and a Dacia at full load drops from −18 to −32 under it, so a line stands 14 dB above the engine. The output never peaked above −2.8 dBFS |
+| Speech over ducked music and engines | `src/audio.ts` | verified | `mix` take: speech −17 to −19 LUFS, and a Dacia at full load drops from −18 to −32 under it, so a line stands 14 dB above the engine. `Tools/audio/understand.py Saved/Audio/mix`: a speech recogniser writes down the same words from the whole mix as from the voices alone (93 % over full load, 100 % over a cruise and over the radio). The output never peaked above −2.8 dBFS |
 | Siren, helicopter, Miliția radio, traffic, crowd, weather | `dispatch.ts`, `street.ts`, `field.ts` | playable | `pursuit`, `street` and `weather` takes: sirens −27 to −30 LUFS beside pursuit engines at −20 to −22, a full street −20 to −23 |
-| Trams | `field.json` | partial | Recordings and code exist. No tram announces itself yet |
+| Trams and buses | `field.json` | playable | `Austerity.Audio.Traffic` and the `street` take. Streets announces every tram and bus within 120 m five times a second |
 | Voice limits and occlusion | | partial | 64 voices at most. Not measured in the full city |
 | „S-a dat apă!” and „Închide, că se duce!” | caption only | playable | Made by `Tools/audio/shout.py`. A speech recogniser writes down both lines. No actor recorded them, see the register in `docs/provenance.md` |
 | Packaged game with sound | | missing | Not run yet |

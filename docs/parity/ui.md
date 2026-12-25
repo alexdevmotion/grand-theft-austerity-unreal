@@ -4,33 +4,33 @@ Proof prints come from `Tools/ue game "/Engine/Maps/Entry?Start=free" -UiGallery
 
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
-| Objective, marker, stars, money, speed and gear, prompt, toast | `src/hud.ts`, `hud.css` | partial | Gallery `hud0`, `hud1`, `hud2` |
+| Objective, marker, stars, money, speed and gear, prompt, toast | `src/hud.ts`, `hud.css` | playable | Scripts `interface`, `opening`, `escape` and `garage-drives`: slip, marker, dial and gear at 46 km/h, five stars, door toast. Gallery `hud0`, `hud1`, `hud2` |
 | Weapon belt, charges, crosshair | `src/combat/hud.ts` | partial | Gallery `hud2`. Needs `UAusterityState::Hands` from the player pawn |
-| Round mini-map with district names, route and militia | `src/cartography.ts` | partial | Gallery `hud0`, `hud1` |
-| Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | partial | Gallery `hud2` |
+| Round mini-map with district names, route and militia | `src/cartography.ts` | playable | Scripts `interface` and `garage-drives` with patrols on it. Gallery `hud0`, `hud1` |
+| Romanian subtitles, optional English, speaker, sizes, sound captions | `src/subtitles.ts` | playable | Scripts `opening` and `garage-drives` (a line, its English, the speaker, `[horn]`). Gallery `hud2` |
 | Guard, dodge and counter cues, blow results, bar over the opponent, which side they are on, corners of the boxing match | `src/combat/hud.ts` | partial | Gallery `hud5`, `hud6`, `hud7`. Works from `action` and `bout` |
 | Miliția filter with the open lane | `src/hud.ts` | partial | Gallery `hud7`. Listens to `roadblock` |
-| Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | partial | Gallery `hud3`, `hud4` |
+| Keys that matter right now, by what is in hand, the car, the outing and what can be given up | `src/hud.ts` | playable | Scripts `interface` on foot and `garage-drives` at the wheel. Gallery `hud3`, `hud4` |
 | Name of the car, its bruises by side, repair sheet | `src/hud.ts` | partial | Gallery `hud1`, `hud8`. |
-| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | `/Game/UI/Workshop/M_Tape`, Y after the tapes job |
+| Camcorder look and the glitch when a bump wears the tapes | `src/render/film.ts` | partial | Test `Austerity.UI.Camcorder`: Y after the tapes job. Script `hud` takes its picture. `/Game/UI/Workshop/M_Tape` |
 | Floor plan of the dispatch office on the mini-map | `src/cartography.ts` | partial | Gallery `hud5` |
 | Chase result, detained, wound at the edges, radio station | `src/hud.ts` | partial | Gallery `hud3`, `hud4`. Listens to `player.detained`, `verdict`, `radio.station` |
 | Medal banner | `src/achievements` | partial | Gallery `hud2`. Listens to the `medal` event |
-| Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | partial | Gallery `title`, `ask`, `credits` |
-| Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | partial | Gallery `outings`, `night`, `jobs`. They open `?Start=outing\|night\|job` with `?Outing=<id>` |
-| Garage: Atelier 06 with the real car on the turntable, door, damage, fast cars and classics, logbook notes | `src/garage.ts`, `src/render/depot.ts` | partial | Script `interface`. Opens `?Start=garage` with `?Style` and `?Mode` |
-| Achievements cabinet | `src/achievements` | partial | Gallery `medals`. Reads Profile `medals` |
-| Canal 0 opening and the news after the valves | `src/arrival.ts` | partial | Gallery `opening0` to `opening7`, `news` |
-| Pause | `src/game.ts` | partial | Gallery `pause` |
-| Settings: picture, sound, subtitles, comfort, driving, controls | `src/settings.ts`, `src/controls.ts` | partial | Gallery `settings*`, tests `Austerity.UI.Settings` and `Austerity.UI.Graphics` |
-| The bill | `src/paperwork.ts` | partial | Gallery `bill` |
-| Meter register, accounting | `src/paperwork.ts` | partial | Gallery `meter_register`, `accounting` |
-| Pipes, tuner, valves, dispatch | `src/arrival.ts`, `src/paperwork.ts` | partial | Gallery `pipes*`, `tuner`, `valves`, `dispatch` |
-| Factory line, press | `src/life/shift.ts` | partial | Gallery `shift`, `press` |
-| Țambal and dance, typewriter, junction box, chess, tapes | `src/life/concert.ts`, `src/plan` | partial | Gallery `rhythm`, `dance`, `typewriter`, `switchboard`, `chess`, `cinema*` |
-| Counters, bag, ledger, wardrobe, savings book, radio, television, postcards | `src/life/counters.ts`, `passbook.ts`, `wireless.ts` | partial | Gallery `form*`. Story owns the pages, the interface draws them. `form_riser` is the pencilled note behind the riser cover |
-| City map with places, pins, route, tracks and bus map | `src/cartography.ts` | partial | Gallery `map`, `buses`, test `Austerity.UI.Map` |
-| Photo mode, album, contact sheet | `src/photo` | partial | Gallery `photo`, `album` |
+| Title with the apometru key art, Continue, New story, credits and notices | `src/home.css`, `src/game.ts` | playable | Script `interface`. Gallery `title`, `ask`, `credits` |
+| Six starts of 1989, night events, street jobs | `src/life/menu.ts`, `src/night` | playable | Script `interface` opens the night chooser with the keyboard, `Austerity.UI.Reach` walks all three. They open `?Start=outing\|night\|job` with `?Outing=<id>`. Best times and recovered annexes come from the Profile. G picks another car for a job, `?Style=<n>`. Gallery `outings`, `night`, `jobs` |
+| Garage: Atelier 06 with the real car on the turntable, door, damage, fast cars and classics, logbook notes | `src/garage.ts`, `src/render/depot.ts` | playable | Script `interface`. Opens `?Start=garage` with `?Style` and `?Mode` |
+| Achievements cabinet | `src/achievements` | partial | `Austerity.UI.Reach` finds all 48. Reads Profile `medals`. Gallery `medals` |
+| Canal 0 opening and the news after the valves | `src/arrival.ts` | playable | Script `opening`: card, ident, wall of sets, Cotroceni, walking. The news after the valves has only been seen in the gallery. Gallery `opening0` to `opening7`, `news` |
+| Pause | `src/game.ts` | playable | Script `interface`. Gallery `pause` |
+| Settings: picture, sound, subtitles, comfort, driving, controls | `src/settings.ts`, `src/controls.ts` | playable | Script `interface`, tests `Austerity.UI.Settings`, `Austerity.UI.Graphics` and `Austerity.UI.Reach` (every row by arrows and by the cross). Gallery `settings*` |
+| The bill | `src/paperwork.ts` | playable | Script `escape` reads and takes it. Test `Austerity.UI.Panels`. Gallery `bill` |
+| Meter register, accounting | `src/paperwork.ts` | partial | Test `Austerity.UI.Panels`. Gallery `meter_register`, `accounting` |
+| Pipes, tuner, valves, dispatch | `src/arrival.ts`, `src/paperwork.ts` | partial | Test `Austerity.UI.Panels`. Gallery `pipes*`, `tuner`, `valves`, `dispatch` |
+| Factory line, press | `src/life/shift.ts` | partial | Test `Austerity.UI.Panels`. Gallery `shift`, `press` |
+| Țambal and dance, typewriter, junction box, chess, tapes | `src/life/concert.ts`, `src/plan` | partial | Test `Austerity.UI.Panels`. Gallery `rhythm`, `dance`, `typewriter`, `switchboard`, `chess`, `cinema*` |
+| Counters, bag, ledger, wardrobe, savings book, radio, television, postcards | `src/life/counters.ts`, `passbook.ts`, `wireless.ts` | partial | Test `Austerity.UI.Panels`. Gallery `form*`. Story owns the pages, the interface draws them. `form_riser` is the pencilled note behind the riser cover |
+| City map with places, pins, route, tracks and bus map | `src/cartography.ts` | playable | Script `interface`, test `Austerity.UI.Map`. Gallery `map`, `buses` |
+| Photo mode, album, contact sheet | `src/photo` | playable | Script `interface` takes a picture, prints it and finds it in the album. Gallery `photo`, `album` |
 
 ## Different from the original
 

@@ -251,7 +251,8 @@
    "scrap": "ANEXA 1   /   Din 1983, bunicul își declara mașina de scris la Miliție. Azi declarăm tastatura. Formularul acceptă numai litere de mână.",
    "line": "Mara|Tasta cu Ă se bloca. Așa a recunoscut tata mașina lui în poza din dosar.",
    "x": -309.36,
-   "z": 266
+   "z": 266,
+   "type": "Underground press"
   },
   {
    "id": "power",
@@ -261,7 +262,8 @@
    "scrap": "ANEXA 2   /   La opt se stingea lumina. Mama urca șapte etaje cu sacoșele. În tabelul de la partid, blocul nostru economisise un lift întreg.",
    "line": "Nicu, antenistul|S-a aprins scara! La șapte aștepta o femeie cu două sacoșe. I-am trimis liftul.",
    "x": 190.64,
-   "z": 55
+   "z": 55,
+   "type": "Switchboard"
   },
   {
    "id": "video",
@@ -271,7 +273,9 @@
    "scrap": "ANEXA 3   /   După film n-a oprit nimeni videoul. Sub generic, un funcționar dicta lista celor scutiți de la plata apei calde. La litera P a zis „tot Partidul”.",
    "line": "Alex, contabilul|Ai prins tot. Și când a zis „opriți camera”. Mai ales atunci.",
    "x": 3.5,
-   "z": 132
+   "z": 132,
+   "type": "Five-star getaway",
+   "style": 20
   },
   {
    "id": "taxi",
@@ -281,7 +285,9 @@
    "scrap": "ANEXA 4   /   Șoferul ultimei curse a păstrat foaia de parcurs. Când autobuzele n-au mai venit, motorina lor pleca la coloana oficială.",
    "line": "Dispecerat|Au ajuns toți. Banii de benzină sunt sub preș. Și-un borcan de zacuscă.",
    "x": -246,
-   "z": -296.5
+   "z": -296.5,
+   "type": "Last service",
+   "style": 13
   },
   {
    "id": "rally",
@@ -291,7 +297,9 @@
    "scrap": "ANEXA 5   /   Raliul avea un singur concurent înscris. Fiul ministrului. Pe spatele diplomei am găsit tabelul cu mașinile de protocol.",
    "line": "Ilie|Fiul ministrului are aurul. Eu am cheile de la garaj. Facem schimb?",
    "x": 137,
-   "z": 303.5
+   "z": 303.5,
+   "type": "Time trial",
+   "style": 21
   }
  ],
  "tapes": [

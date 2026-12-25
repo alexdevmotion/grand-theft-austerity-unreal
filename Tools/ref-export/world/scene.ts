@@ -14,7 +14,7 @@ const cell = { solid: 32, block: 128, soft: 128 }
 type Kind = keyof typeof cell
 const names = ['render', 'brick', 'metal', 'light', 'ash', 'canvas', 'fabric', 'fabric', 'beacon', 'wood', 'boarding', 'vertical', 'frost', 'shingle', 'conifer', 'conifer', 'wallpaper', 'textile', 'cable', 'shopfront', 'neon', 'floodlit']
 /** Nothing walks on, or bumps into, these. */
-const soft = /^(cable|conifer|fabric|light|beacon|neon|glow|sign|glass)|__m$/
+const soft = /^(cable|cascade|conifer|fabric|light|beacon|neon|glow|sign|glass)|__m$/
 // The story spawns Punct termic, the barricade and the valves itself, because they change with its stage.
 const skipped = /^Punct termic$|^Vana · |^Ministry barricade$|\/ contur$|^Distant street$|^Contact shadows$|^Shop light$|^Baked contacts$|^Gutter light$|^I\.T\.B\. \/ autobuz$|^Streetlight$|^Lamp|^Semafoare$|^Dîmbovi|^Dâmbovița$|^Umbr|^Foot contact$|^Reflexe$|^Abur|^Pescăruși|^Păsări|catadioptri$|contact$|^Mingi de plajă|^Plajă · alegere$|^Cupa|^Forum •|^Sticle și/
 /** Fairground rides turn, so each moving part is a mesh of its own, placed by rides.json. */
@@ -121,7 +121,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
       const shader = mat.type === 'ShaderMaterial'
       if (mat.type === 'MeshBasicMaterial' && mat.transparent && paint && Math.max(paint.w, paint.h) <= 256) continue
       let base = ''
-      if (shader) base = /Vitrin|geam/i.test(title) ? 'glass' : /Seara la bloc/.test(title) ? 'evening' : /Dincolo de dig/.test(title) ? 'backdrop' : mats.length > 1 ? 'casement' : ''
+      if (shader) base = /Vitrin|geam/i.test(title) ? 'glass' : /Seara la bloc/.test(title) ? 'evening' : /Dincolo de dig/.test(title) ? 'backdrop' : /praguri de ap/.test(title) ? 'cascade' : mats.length > 1 ? 'casement' : ''
       if (shader && !base) continue
       const flat = !finish && !emitted
       const own = tint ?? (mat.color && (flat || mat.type === 'MeshBasicMaterial') ? mat.color : { r: 1, g: 1, b: 1 })
@@ -151,8 +151,9 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
         }
         // Glazing of the flats: the place in the pane, then a number for the flat, whether somebody is home, whether it is a loggia.
         const pane = base === 'evening' && !!uv
+        if (base === 'cascade') { su = ids.map((i) => uv.getX(i)); sv = ids.map((i) => uv.getY(i)) }
         if (pane) { su = ids.map((i) => uv.getX(i)); sv = ids.map((i) => 1 - uv.getY(i)) }
-        let textured = !!su && !pane
+        let textured = !!su && !pane && base !== 'cascade'
         if (textured && emitted) textured = emitted.paint[(a >> 2) * 2] === 1
         else if (textured && finish) {
           // Batches made elsewhere point plain faces at the white corner of the sheet.
@@ -271,7 +272,7 @@ export async function exportScene(parts: Part[], solids: Box[], send: Send, log:
             if (c) m.getColorAt(i, c)
             add(name, m, k.premultiply(m.matrixWorld), title, c)
           }
-        } else if (name !== 'range' || m.geometry.attributes.finish || /creasta|granit/.test(title)) add(name, m, m.matrixWorld, name === 'metro' ? title + '|' + station : title)
+        } else if (name !== 'range' || m.geometry.attributes.finish || /creasta|granit|praguri de ap/.test(title)) add(name, m, m.matrixWorld, name === 'metro' ? title + '|' + station : title)
       }
       for (const c of o.children) walk(c, station)
     }

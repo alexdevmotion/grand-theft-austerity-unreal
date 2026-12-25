@@ -205,6 +205,7 @@ void AAusterityCoast::Row(float Dt)
 	USkeletalMeshComponent* Look = AwayKit::Seen(*Body);
 	Boat->SetVisibility(bBoat);
 	for (const auto& Oar : Oars) Oar->SetVisibility(bBoat);
+	for (const auto& Grip : Grips) Grip->SetVisibility(bBoat);
 	if (bBoat)
 	{
 		const double Bow = Level(1.7, 0), Stern = Level(-1.7, 0), Left = Level(0, -0.69), Right = Level(0, 0.69);
@@ -220,6 +221,8 @@ void AAusterityCoast::Row(float Dt)
 			const double Up = 0.112 + Now.effort * (-0.028 + 0.136 * Lift + 0.055 * Pull * (1 - 0.5 * Lift)), Back = -0.02 + Now.effort * (0.397 * Pull - 0.232);
 			const FVector Lock(35.5, S * 72, 15.5), Handle(-Back * 100, -S * FMath::Sqrt(FMath::Max(0.0, 0.602 * 0.602 - Up * Up - Back * Back)) * 100, Up * 100);
 			Oars[I]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(Handle, FVector::ForwardVector).ToQuat(), Lock) * Hull);
+			// The wrist is behind the fist.
+			Grips[I]->SetWorldLocation(Hull.TransformPosition(Lock + Handle * 0.93 + FVector(-9, 0, 2)));
 		}
 		if (Look)
 		{
@@ -271,6 +274,7 @@ void AAusterityCoast::Ashore()
 	SetBuoys();
 	Boat->SetVisibility(false);
 	for (const auto& Oar : Oars) Oar->SetVisibility(false);
+	for (const auto& Grip : Grips) Grip->SetVisibility(false);
 	AwayBoard::Hide(this);
 	ACharacter* Body = AwayKit::Walker(this);
 	if (!Body) return;

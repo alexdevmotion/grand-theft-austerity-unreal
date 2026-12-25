@@ -27,7 +27,7 @@ void AAusterityCoast::Lend(ACharacter& Body, const TCHAR* What)
 	Body.GetCharacterMovement()->StopMovementImmediately();
 	Body.GetCharacterMovement()->DisableMovement();
 	Body.GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	UAusterityEvents::Send(this, TEXT("player.hands"), What, 1);
+	UAusterityEvents::Send(this, TEXT("player.hands"), What, 1, FVector::ZeroVector, this);
 }
 
 void AAusterityCoast::GiveBack(ACharacter& Body, const FVector& Ground, float Yaw)

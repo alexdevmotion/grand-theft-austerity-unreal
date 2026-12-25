@@ -46,6 +46,8 @@ public:
 	AAusterityStockTrial();
 	virtual void Tick(float Dt) override;
 	static void StartFromCommandLine(UWorld& World);
+	static AAusterityStockTrial* Start(UWorld& World, const FString& Folder);
+	bool IsRunning() const { return Test < 4; }
 
 private:
 	UPROPERTY() TObjectPtr<AAusterityCourse> Yard;
@@ -55,6 +57,7 @@ private:
 	int32 Test = 0;
 	bool bStock = false;
 	bool bPlaced = false;
+	bool bExit = false;
 	double Clock = 0, Mark = -1;
 	FVector Last = FVector::ZeroVector;
 

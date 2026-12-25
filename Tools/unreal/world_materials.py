@@ -231,6 +231,8 @@ float open = 1 - inside;
 float wet = saturate(Wetness * open * lerp(.35 + .75 * smoothstep(.2, .55, streak), 1, saturate(Up)));
 float3 cut = float3(0, 0, 1), glint = 0; float hole = 0, gleam = 0;
 //CUT
+float cover = Snow * open * smoothstep(.6, .85, Up) * smoothstep(.3, .46, broad + .1);
+base = lerp(base, float3(.68, .71, .75), cover); rough = lerp(rough, .72, cover); metal *= 1 - cover;
 float zone = 1;
 if (Rows < 1) {
   // The mountain sheet keeps its two window panes in the last column.
@@ -333,6 +335,14 @@ if (Rain > .01 && far < .3) {
 }
 n = normalize(lerp(n, still, puddle));
 n = normalize(float3(n.xy * (1 - .35 * film), n.z));
+// Snow settles on pavements first and tyres sweep it off the lanes.
+#if ROAD
+float settle = -.02 - .32 * track;
+#else
+float settle = .17;
+#endif
+float cover = saturate(Snow * Open) * smoothstep(.36, .6, broad * .55 + mid * .25 + .2 * (1 - tall) + settle);
+base = lerp(base, float3(.68, .71, .75) * (.84 + .2 * fine), cover); rough = lerp(rough, .72, cover); n = normalize(lerp(n, float3(0, 0, 1), cover * .55)); puddle *= 1 - cover;
 Normal = n; Rough = saturate(rough); AO = ao; Specular = lerp(.35, .28, puddle);
 return saturate(base);
 '''
@@ -473,7 +483,7 @@ def surface(name, sheet, masked, world, defaults, cut=None):
         inputs['Sheet'] = g.texture('Sheet', C)
     for key, value in {'Tile': 2, 'Detail': .5, 'BumpScale': 1, 'RoughScale': 1, 'Metallic': 0, 'Grime': 1, 'Shine': 0, 'Turn': 0, 'Seed': 0, 'Windows': 0, 'Lens': 0, 'Cut': 1 if cut else 0, 'Odds': .34, 'Rows': 1}.items():
         inputs[key] = g.scalar(key, value)
-    for key in ('Wetness', 'Night', 'Power'):
+    for key in ('Wetness', 'Night', 'Power', 'Snow'):
         inputs[key] = g.shared(world, key)
     code = SURFACE.replace('#if SHEET', '#if %d' % int(sheet))
     if cut:
@@ -518,7 +528,7 @@ def ground(name, road, world, tail=None):
         inputs[key + 'N'] = g.texture(key + 'N', N, S.SAMPLERTYPE_NORMAL)
         if key in ('Tar', 'Pave', 'Mud'):
             inputs[key + 'R'] = g.texture(key + 'R', R, S.SAMPLERTYPE_MASKS)
-    for key in ('Wetness', 'Rain', 'Damp', 'Salt'):
+    for key in ('Wetness', 'Rain', 'Damp', 'Salt', 'Snow'):
         inputs[key] = g.shared(world, key)
     if tail:
         inputs['StoneC'] = g.texture('StoneC', scans('gravel')[0])
@@ -620,6 +630,29 @@ return lerp(lerp(Shallow.rgb, Deep.rgb, saturate(Depth * .45)), .45, foam * .6);
     g.out(P.MP_NORMAL, r['Normal'])
     g.out(P.MP_ROUGHNESS, r['Rough'])
     g.out(P.MP_SPECULAR, g.scalar('Specular', .3))
+    return g.done()
+
+
+def cascade(world):
+    """The fall at Bâlea. `Place` is across the stream (-1 to 1) and down its course in metres, longer where it drops."""
+    g = Graph(HOME + '/M_Cascade', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    r = g.hlsl(COMMON + r'''
+float t = View.GameTime * 5.7, c = Place.x, y = Place.y;
+float strand = f.noise(float2(c * 6.5, y * .19)), sheet = f.noise(float2(c * 11, y * .62 - t * .55));
+float air = f.noise(float2(c * 23, y * 1.9 - t * 1.6)), foam = f.fbm(float2(c * 4.7, y * 1.1 - t));
+float crash = 1 - smoothstep(0, .44, abs(frac(y / 24 - .3) - .5));
+float white = smoothstep(.3, .74, .24 * sheet + .18 * air + .26 * strand + .24 * foam + .16 * crash);
+float edge = 1 - smoothstep(.72, 1.05, abs(c) + .32 * (sheet - .46));
+Alpha = saturate(edge * (.34 + .62 * white));
+Rough = lerp(.12, .75, white);
+Normal = normalize(float3((air - .5) * .5, (sheet - .5) * .5, 1));
+return lerp(float3(.03, .075, .08), float3(.78, .84, .87), white);
+''', {'Place': g.uv(1)}, {'Base': 3, 'Normal': 3, 'Rough': 1, 'Alpha': 1}, 'cascade')
+    g.out(P.MP_BASE_COLOR, r['Base'])
+    g.out(P.MP_NORMAL, r['Normal'])
+    g.out(P.MP_ROUGHNESS, r['Rough'])
+    g.out(P.MP_OPACITY, r['Alpha'])
     return g.done()
 
 
@@ -804,6 +837,7 @@ def build(sections):
     made['rail'] = instance(HOME + '/MI_rail', simple('M_Plain', (.3, .29, .28, 1), .28, 1), {'Roughness': .24, 'Metallic': 1}, {'Tint': (.42, .4, .38, 1)})
     made['groove'] = instance(HOME + '/MI_groove', asset(HOME + '/M_Plain'), {'Roughness': .8, 'Metallic': 0}, {'Tint': (.012, .011, .01, 1)})
     made['glass'] = instance(HOME + '/MI_glass', glass(world))
+    made['cascade'] = instance(HOME + '/MI_cascade', cascade(world))
     made['rain'] = instance(HOME + '/MI_rain', rain(world))
     made['flame'] = instance(HOME + '/MI_flame', puff(world, False))
     made['smoke'] = instance(HOME + '/MI_smoke', puff(world, True))
