@@ -14,12 +14,15 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | Pulse, Scatter, Arc, spanner, signal pistol | `src/combat/arsenal.ts`, `signal.ts` | playable | Stage `fight` |
 | Health, recovery, going down and getting up | `src/action.ts` | playable | Stage `fight` |
 | Getting in and out on both sides, pulling a driver out, hands on the wheel | `src/motor.ts` `Transfer`, `src/takeover.ts` | partial | Stage `car` |
-| Passers-by on the pavements: stroll, cross, wait, queue, sit, chat, sweep, shelter, watch from balconies | `src/life/footpath.ts`, `queue.ts` | partial | Stage `town` |
+| Passers-by on the pavements: stroll, cross, wait, queue, sit, chat, sweep, shelter, watch from balconies | `src/life/footpath.ts`, `queue.ts` | partial | Stage `town` saw strolling, waiting, shopping, sitting and sweeping |
 | Drivers with bodies in the nearest cars | | partial | Stage `town` |
-| Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | partial | Compiled, not staged |
-| Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | partial | Stage `faces`. Lips not checked against a playing line |
-| Bow and bear spray | `src/combat/hunting.ts` | missing | |
-| Automatic cover | not in the original | missing | The pose exists, nothing asks for it |
+| Seven outfits from the rack, whole bodies on the same skeleton. The bag stays on | `src/models/hero-coats.ts`, `wardrobe.ts` | partial | Stage `clothes`. The work jacket is drawn as overalls |
+| The camera in a narrow stairwell | `src/render/camera-arm.ts` | playable | Stage `stairwell`, four corners |
+| Good blows for the medals: `feat` with `combo`, `parry`, `pulse`, `scatter`, `arc` | `src/achievements` | partial | Stage `fight` |
+| Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | playable | Stage `nerves` |
+| Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | playable | Stage `talk` starts and stops the lips with a line, `faces` |
+| Bow and bear spray | `src/combat/hunting.ts` | | Belongs to away: `AwayHunt.cpp` and its own page. `player.hands` keeps his fists down meanwhile |
+| Automatic cover | not in the original | missing | The pose exists, nothing asks for it. Walls and cars stop shots without it |
 
 ## How the moves work
 
