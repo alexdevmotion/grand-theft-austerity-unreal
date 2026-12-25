@@ -1,5 +1,6 @@
 #include "StoryRunner.h"
 
+#include "AusterityAxes.h"
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
@@ -252,6 +253,7 @@ void FStoryRunner::Script()
 	const auto Stop = [this](const TCHAR* Stage) { return !Options.StopAt.IsNone() && Options.StopAt == Stage; };
 
 	if (Options.bThen) return AddRepair();
+	if (Options.bPortrait) return AddPortrait();
 	Add(TEXT("start"), nullptr, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 60);
 	AddArrive(TEXT("brief"), 0, 75);
 
@@ -546,6 +548,42 @@ void FStoryRunner::AddRepair()
 	Add(TEXT("2039: his own name"), [this] { Check(UAusterityLife::Get(World.Get())->RiserHand() == TEXT("ilie"), TEXT("the campaign finds the name from 1989")); });
 }
 
+void FStoryRunner::AddPortrait()
+{
+	const auto Life = [this]() -> UAusterityLife& { return *UAusterityLife::Get(World.Get()); };
+	const auto View = [this](const TCHAR* Name) { if (Options.OnView) Options.OnView(Name); };
+	const FStoryPose Gate = FLifeFamily::Gate();
+	Add(TEXT("portrait: arrive"), [this, Life] {
+		if (!Life().IsThen()) Check(Life().BeginOuting(TEXT("ignat")), TEXT("Ignat in Satul Nou starts"));
+	}, [Life] { return Life().IsThen() && !Life().IsArriving(); }, 90);
+	Add(TEXT("portrait: the red Dacia"), [this, Life, Gate] {
+		Shortcuts.Add(TEXT("the savings book is stamped and the red Dacia is brought to the gate"));
+		for (int32 Step = 1; Step <= 4; Step++) Life().Pocket.StampPassbook(Step);
+		IFileManager::Get().Delete(*FLifeFamily::Print());
+		StoryWorld::PutInCar(World.Get(), StoryActors::SpawnCar(World.Get(), 8, FTransform(FRotator(0, Gate.Yaw, 0), Gate.At + FVector(0, 0, 10)), TEXT("prize")));
+	}, [this, Life] { return Spent > 3 && Life().Family.IsNearby(); }, 20);
+	Add(TEXT("portrait: E"), [this, Life] { Check(Life().Family.Use() && Life().Family.IsActive(), TEXT("Dad comes out to the gate")); });
+	const TPair<double, const TCHAR*> Cuts[] = { { 1.6, TEXT("portrait-1-car") }, { 4.2, TEXT("portrait-2-dad") }, { 9.6, TEXT("portrait-3-newspaper") }, { 15.2, TEXT("portrait-4-come") } };
+	for (const TPair<double, const TCHAR*>& Cut : Cuts)
+		Add(Cut.Value, nullptr, [this, View, Life, When = Cut.Key, Name = Cut.Value] {
+			// Measured from the caption clock of the scene, which a picture does not stop.
+			if (Life().Family.Seconds() < When) return false;
+			View(Name);
+			return true;
+		}, 30);
+	Add(TEXT("portrait: ready"), nullptr, [Life] { return Life().Family.IsReady(); }, 30);
+	Add(TEXT("portrait: shutter"), [this, Life] { Life().Family.Expose(); }, [Life] { return FLifeFamily::HasPrint(); }, 10);
+	Add(TEXT("portrait: leave"), [this, Life, View] {
+		Check(FLifeFamily::HasPrint(), TEXT("the print is on disk"));
+		View(TEXT("portrait-5-print"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("portrait: home"), [this, Life] {
+		Life().Family.Finish();
+		MoveOnFoot(AusterityAxes::FromRef(593.3, 0, 1.15), 0);
+	}, [this] { return Settled(3); }, 40);
+	Add(TEXT("portrait: beside the telephone"), [View] { View(TEXT("portrait-6-home")); }, [this] { return Spent > 1.5f; });
+}
+
 // ---- In the running game ----
 
 bool UAusterityPlaythrough::ShouldCreateSubsystem(UObject* Outer) const
@@ -571,6 +609,7 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 	for (const EAusteritySlot Slot : { EAusteritySlot::Campaign, EAusteritySlot::Outing, EAusteritySlot::Profile }) Save->Clear(Slot);
 	FStoryRunner::FOptions Options;
 	Options.bThen = Ending == TEXT("1989");
+	Options.bPortrait = Ending == TEXT("portrait");
 	Options.bBlock = Ending == TEXT("block");
 	Options.bReload = FParse::Param(FCommandLine::Get(), TEXT("AusterityReload"));
 	if (!StopAt.IsEmpty()) Options.StopAt = FName(StopAt);

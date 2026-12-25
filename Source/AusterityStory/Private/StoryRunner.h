@@ -21,6 +21,8 @@ public:
 		bool bBlock = false;
 		/** The outing to București ’89 instead: mend the riser, then find it in the campaign. */
 		bool bThen = false;
+		/** Dad, the red Dacia and one photograph instead. */
+		bool bPortrait = false;
 		/** Load the checkpoint from disk after every stage and compare. */
 		bool bReload = false;
 		/** Give up here, for a short run. */
@@ -84,6 +86,7 @@ private:
 	void AddRiser();
 	/** One shift, one spanner, one elbow. */
 	void AddRepair();
+	void AddPortrait();
 	/** The E a player would press here. */
 	void PressUse(const FString& Name);
 	void Check(bool bOk, const FString& What);
@@ -100,7 +103,7 @@ private:
 	void OnLine(const FAusterityLine& Line);
 };
 
-/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989 [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. */
+/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989|portrait [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. */
 UCLASS()
 class UAusterityPlaythrough : public UTickableWorldSubsystem
 {

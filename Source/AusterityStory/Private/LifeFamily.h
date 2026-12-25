@@ -27,6 +27,7 @@ public:
 
 	bool IsActive() const { return bActive; }
 	bool IsReady() const { return Time >= Duration; }
+	double Seconds() const { return Time; }
 	int32 Angle() const { return Pose; }
 	int32 Stock() const { return Film; }
 	/** The red Dacia at the gate, with nothing else going on. */

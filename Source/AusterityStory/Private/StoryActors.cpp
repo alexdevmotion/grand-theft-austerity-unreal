@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "StoryJson.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -68,6 +69,10 @@ void AAusterityStoryPoint::Interact(APawn* Player)
 AAusterityStoryProp::AAusterityStoryProp()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	static const ConstructorHelpers::FObjectFinder<UObject> Cube(TEXT("/Engine/BasicShapes/Cube.Cube")), Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")),
+		Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere")), Plane(TEXT("/Engine/BasicShapes/Plane.Plane")),
+		Paper(TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Opaque.Widget3DPassThrough_Opaque"));
+	if (HasAnyFlags(RF_ClassDefaultObject)) Packed = { Cube.Object, Cylinder.Object, Sphere.Object, Plane.Object, Paper.Object };
 }
 
 UStaticMeshComponent* AAusterityStoryProp::Part(EShape Kind, const FVector& Centre, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn, bool bSolid)
