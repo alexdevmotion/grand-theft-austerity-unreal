@@ -92,11 +92,7 @@ void UAusterityStreets::Tick(float Dt)
 
 void UAusterityStreets::SetYear(int32 Year)
 {
-	if (!bRunning || Impl->Year == Year) return;
-	Impl->Year = Year;
-	Impl->District = Year < 2000 ? Streets::District::Period : Streets::District::City;
-	Impl->SetFleet();
-	Impl->Clear();
+	if (bRunning) Impl->SetYear(Year);
 }
 
 void UAusterityStreets::SetBlackout(bool bOut)
@@ -116,7 +112,11 @@ void UAusterityStreets::SetTraffic(bool bOn)
 	if (!bRunning) return;
 	Impl->bTraffic = bOn;
 	Impl->Traffic.population = 0;
-	if (bOn) Impl->SetFleet();
+	if (bOn)
+	{
+		Impl->SetFleet();
+		Impl->Kerb.Load(static_cast<uint32>(Impl->Year));
+	}
 	else Impl->Clear();
 }
 

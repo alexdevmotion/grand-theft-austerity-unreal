@@ -5,11 +5,14 @@
 #include "AusterityLog.h"
 #include "AusterityState.h"
 #include "Coach.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Figure.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Patrols.h"
 #include "StreetsView.h"
 #include "Trouble.h"
@@ -29,13 +32,16 @@ FStreets::FStreets(UWorld* InWorld) : World(InWorld), Traffic(Map), Kerb(InWorld
 	{
 		Events->On(TEXT("vehicle.takeover")).AddRaw(this, &FStreets::OnTakeover);
 		Events->On(TEXT("vehicle.driver_out")).AddRaw(this, &FStreets::OnDriverOut);
+		Events->On(TEXT("session.start")).AddRaw(this, &FStreets::OnSession);
+		Events->On(TEXT("life.start")).AddRaw(this, &FStreets::OnSession);
+		Events->On(TEXT("life.blackout")).AddRaw(this, &FStreets::OnPower);
 	}
 }
 
 FStreets::~FStreets()
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(World))
-		for (const TCHAR* Name : { TEXT("vehicle.takeover"), TEXT("vehicle.driver_out") }) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : { TEXT("vehicle.takeover"), TEXT("vehicle.driver_out"), TEXT("session.start"), TEXT("life.start"), TEXT("life.blackout") }) Events->On(Name).RemoveAll(this);
 }
 
 Json FStreets::ReadJson(const FString& Relative)
@@ -98,6 +104,7 @@ bool FStreets::Load()
 		UAusterityEvents::Send(World, TEXT("traffic"), Id, A.shape.style, At, Source);
 	};
 	SetFleet();
+	if (bTraffic) Kerb.Load(static_cast<uint32>(Year));
 	Trouble = MakeUnique<FTrouble>(World, *this);
 	Trouble->Load();
 	Patrols = MakeUnique<FPatrols>(World, *this);
@@ -113,8 +120,6 @@ void FStreets::SetFleet()
 	Traffic.population = Fixed > 0 ? Fixed : FleetData["population"][TCHAR_TO_UTF8(Names[static_cast<int32>(District)])].integer(160);
 	Traffic.trams = District == Streets::District::City || District == Streets::District::Period ? 2 : 0;
 	Traffic.buses = District == Streets::District::City || District == Streets::District::Period ? FleetData["buses"].integer(3) : 0;
-	if (Trouble) Trouble->Clear();
-	if (bTraffic) Kerb.Load(static_cast<uint32>(Year));
 	Traffic.density = [this](const Link& L) {
 		const std::string& Name = Map.classes.empty() || L.tram ? std::string() : Map.classes[L.cls].name;
 		if (Name == "pass") return 0.25;
@@ -122,6 +127,64 @@ void FStreets::SetFleet()
 		if (Name == "avenue" || Name == "seaside") return 0.7;
 		return 1.0;
 	};
+	Fetch();
+}
+
+void FStreets::Fetch()
+{
+	static FStreamableManager Loader;
+	static const Json Fleet = ReadJson(TEXT("vehicles/meshes.json"));
+	TArray<FSoftObjectPath> Wanted;
+	for (const auto& [Slug, Car] : Fleet["cars"].fields)
+	{
+		const int32 Style = Car["style"].integer(-1);
+		const std::string Edition = Car["edition"].text;
+		const bool bPatrol = Edition == "cruiser" || Edition == "patrol";
+		bool bSeen = bPatrol;
+		for (const Shape& S : Traffic.fleet) bSeen |= Edition.empty() && S.style == Style && S.weight > 0;
+		if (!bSeen) continue;
+		const FString Folder = UTF8_TO_TCHAR(Car["folder"].text.c_str());
+		for (const Json& Part : Car["parts"].items)
+		{
+			const FString Mesh = UTF8_TO_TCHAR(Part["mesh"].text.c_str());
+			if (!Mesh.IsEmpty() && FPackageName::DoesPackageExist(Folder / Mesh)) Wanted.AddUnique(FSoftObjectPath(Folder / Mesh + TEXT(".") + Mesh));
+		}
+	}
+	// The old mix may go once the new one is here.
+	if (Wanted.Num()) Showroom = Loader.RequestAsyncLoad(MoveTemp(Wanted));
+}
+
+void FStreets::SetYear(int32 NewYear)
+{
+	if (Year == NewYear) return;
+	Year = NewYear;
+	District = DistrictHere();
+	SetFleet();
+	Clear();
+	if (bTraffic) Kerb.Load(static_cast<uint32>(Year));
+}
+
+Streets::District FStreets::DistrictHere() const
+{
+	const int Edge = Map.nearestEdge(Traffic.focus);
+	const std::string Name = Edge >= 0 && !Map.classes.empty() ? Map.classes[Map.edges[Edge].cls].name : std::string();
+	if (Name == "pass") return Streets::District::Mountain;
+	if (Year < 2000) return Streets::District::Period;
+	// The ring road is where the blocks end.
+	const bool bOutside = FMath::Max(FMath::Abs(Traffic.focus.x), FMath::Abs(Traffic.focus.y)) > 660;
+	return bOutside || Name == "seaside" || Name == "causeway" ? Streets::District::Outer : Streets::District::City;
+}
+
+void FStreets::OnSession(const FAusterityEvent& Event)
+{
+	const FString Id = Event.Id.ToString();
+	if (Event.Name == TEXT("life.start") || Id.StartsWith(TEXT("outing"))) SetYear(1989);
+	else if (Id == TEXT("story") || Id == TEXT("free")) SetYear(2039);
+}
+
+void FStreets::OnPower(const FAusterityEvent& Event)
+{
+	if (Trouble) Trouble->CutPower(Event.Value > 0);
 }
 
 const Shape* FStreets::ShapeOf(int32 Style) const
@@ -214,7 +277,7 @@ void FStreets::CollectObstacles(const AActor* Player)
 	for (const FOther& Other : Others)
 	{
 		const AActor* Actor = Other.Actor.Get();
-		if (!Actor || Actor == Player) continue;
+		if (!Actor || Actor == Player || (Other.bPerson && StreetPeople::IsRiding(Actor))) continue;
 		if (!IsTraffic(Actor) && !(Patrols && Patrols->Owns(Actor)) && !Trouble->Owns(Actor)) Add(Actor, Other.bPerson, Next++);
 	}
 }
@@ -422,6 +485,12 @@ void FStreets::Tick(float Dt)
 	{
 		NextSurvey = Now + 0.3;
 		Survey();
+		// Whoever is on the road stays there. The new mix comes in out of sight.
+		if (const Streets::District Here = DistrictHere(); Here != District && bTraffic)
+		{
+			District = Here;
+			SetFleet();
+		}
 	}
 	CollectObstacles(Player);
 	if (Patrols) Patrols->AddToTraffic();

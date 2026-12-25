@@ -413,6 +413,12 @@ void FPatrols::MoveRunners(double Dt)
 			const int Edge = Force.map.nearestEdge(To, &Along, &Side);
 			if (Edge >= 0 && FMath::Abs(Side) < Force.map.edges[Edge].half) Cost += 2.5;
 			if (!Walls.way(R.At, To, 0.35)) Cost += 8;
+			// Round the cars, first of all the one just left.
+			const Box Step{ R.At + heading(R.Yaw + Turn) * 1.4, R.Yaw + Turn, 2.4, 0.8 };
+			const Suspect& S = Force.suspect;
+			if (S.driving && overlap(Step, { S.pose.at, S.pose.yaw, S.length, S.width })) Cost += 7;
+			for (const Bystander& O : Force.others)
+				if (!O.person && dist2(O.box.at, R.At) < 60 && overlap(Step, O.box)) Cost += 7;
 			if (Cost < Best) Best = Cost, Yaw = R.Yaw + Turn;
 		}
 		R.Yaw = wrap(R.Yaw + clamp(wrap(Yaw - R.Yaw), -4 * Dt, 4 * Dt));

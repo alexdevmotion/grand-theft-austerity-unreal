@@ -132,6 +132,18 @@ void AAusterityStreetFigure::PlayGesture(FName Gesture, float Duration)
 	if (Gesture == TEXT("aim") || Gesture == TEXT("punch")) RaiseLeft = Duration;
 }
 
+bool StreetPeople::HasCrowd()
+{
+	static const bool bCrowd = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityCrowd")) != nullptr;
+	return bCrowd;
+}
+
+bool StreetPeople::IsRiding(const AActor* Actor)
+{
+	const AActor* Parent = Actor ? Actor->GetAttachParentActor() : nullptr;
+	return Parent && Parent->Implements<UAusterityVehicle>();
+}
+
 AActor* StreetPeople::Spawn(UWorld* World, FName Id, const FVector& Feet, float Yaw)
 {
 	UClass* Class = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityPerson"));

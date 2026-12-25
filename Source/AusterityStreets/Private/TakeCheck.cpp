@@ -71,7 +71,17 @@ bool FTakeCheck::Tick(FStreets& Streets, double Dt, ACameraActor* Camera)
 		Player->Possess(Hero.Get());
 		State->PlayerOnFoot = Hero.Get();
 		State->PlayerVehicle.Reset();
-		State->SetHeat(Kinds[At] == TEXT("car") ? 0 : Kinds[At] == TEXT("van") ? 3 : 1);
+		State->SetHeat(0);
+		if (Kinds[At] != TEXT("car"))
+		{
+			// A patrol parked across the street with its crew in it.
+			const Vec Here = StreetUnits::From(Hero->GetActorLocation());
+			double S = 0;
+			const int Link = Streets.Map.nearest(Here, 0, 40, &S);
+			const Pose Post = Link >= 0 ? Streets.Map.links[Link].curve.sample(S + 14) : Pose{ Here + Vec{ 14, 0, 0 }, 0 };
+			Streets.Traffic.clearRoad(Post.at, 12);
+			Streets.Patrols->Force.watch(Post, Kinds[At] == TEXT("van") ? Militia::FirstVan : Militia::FirstCruiser);
+		}
 		bPulled = false;
 		Car.Reset();
 		Next(EStep::Look);
@@ -110,6 +120,8 @@ bool FTakeCheck::Tick(FStreets& Streets, double Dt, ACameraActor* Camera)
 	{
 		if (IAusterityVehicle* Vehicle = Cast<IAusterityVehicle>(Car.Get()))
 		{
+			// The test has its own foot. A controller would read the keyboard instead.
+			if (AController* Hands = Car->GetController()) Hands->UnPossess();
 			FAusterityDriveInput Input;
 			Input.Throttle = Time - Since > 2 ? 0.6f : 0;
 			Vehicle->SetDriveInput(Input);
