@@ -108,6 +108,22 @@ public:
 	/** Paused menus, cinematics and minigames that take the stick. */
 	bool bPlayerLocked = false;
 
+	/** What the player on foot holds and could use now, for the HUD. Written by the player pawn. */
+	struct FHands
+	{
+		/** False until a pawn writes it. */
+		bool bKnown = false;
+		/** `fists` `pulse` `scatter` `arc` `spanner` `signal` `bow` `spray`. */
+		FName Held = TEXT("fists");
+		/** Charges left and the size of the magazine. 0 and 0 for things without charges. */
+		int32 Cells = 0, Size = 0;
+		/** 0 to 1 while it recharges, or negative. */
+		float Recharge = -1;
+		bool bAiming = false;
+		/** The interact key works on this, and the vehicle key gets into that. */
+		TWeakObjectPtr<AActor> Use, Car;
+	} Hands;
+
 private:
 	FAusterityObjective CurrentObjective;
 	FAusterityPanelResult PanelDone;

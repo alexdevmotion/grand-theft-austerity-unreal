@@ -760,6 +760,21 @@ void AAusterityPlayer::Tick(float Dt)
 	Motion.Fight = FMath::FInterpTo(Motion.Fight, Fight.InStance(Clock) && AimBlend < 0.2f ? 1.f : 0.f, Dt, 9);
 	Motion.Guard = Smooth(Fight.Guard);
 	Motion.Aim = Smooth(AimBlend);
+	if (UAusterityState* State = UAusterityState::Get(this))
+	{
+		static const FName Names[] = {TEXT("fists"), TEXT("pulse"), TEXT("scatter"), TEXT("arc"), TEXT("spanner"), TEXT("signal")};
+		const FAusterityDevice& Device = AusterityDevice(Held);
+		const bool bDevice = Held != EAusterityWeapon::Fists && Held != EAusterityWeapon::Spanner;
+		UAusterityState::FHands& Hands = State->Hands;
+		Hands.bKnown = true;
+		Hands.Held = Names[int32(Held)];
+		Hands.Cells = bDevice ? Charge[int32(Held)] : 0;
+		Hands.Size = bDevice ? Device.Cells : 0;
+		Hands.Recharge = bDevice && Reload > 0 ? FMath::Clamp(1 - Reload / Device.Recharge, 0.f, 1.f) : -1;
+		Hands.bAiming = AimBlend > 0.3f;
+		Hands.Use = FocusActor;
+		Hands.Car = NearCar;
+	}
 	const FFindFloorResult& Floor = GetCharacterMovement()->CurrentFloor;
 	const FVector Planar = GetVelocity().GetSafeNormal2D();
 	Motion.Slope = Floor.bBlockingHit && !Planar.IsNearlyZero() ? -(Floor.HitResult.ImpactNormal | Planar) / FMath::Max(0.3, Floor.HitResult.ImpactNormal.Z) : 0;
