@@ -57,12 +57,11 @@ The stock vehicle would have given us less code of our own and Epic's debugging 
 ## Run it again
 
 ```sh
-Tools/ue test Austerity.Drive                  # limits for both cars, water, damage, boarding, T
-Tests/drive/course.sh Saved/Course             # 60 fps, then the same tapes at 30 and 120, then the keyboard
-Tests/drive/report.py Saved/Course docs/handling
-Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
-Tests/drive/stock.py Saved/Stock docs/handling
+Tools/ue test Austerity.Drive                   # limits for both cars, water, damage, boarding, T
+Tools/ue test Austerity.Measure -Measure=Saved/Measure   # 60 fps, the same tapes at 30 and 120, the keyboard, the stock vehicle
+Tests/drive/report.py Saved/Measure docs/handling
+Tests/drive/stock.py Saved/Measure/stock docs/handling
 Tests/drive/fleet.sh                            # all 32 vehicles without Unreal, in seconds
 ```
 
-`-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.
+To look at a section, start `/Engine/Maps/Entry?game=/Script/Engine.GameModeBase` with `Tools/ue game` and `-Course=<folder>`. `-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.

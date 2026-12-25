@@ -4,6 +4,7 @@
 #include "AusterityCarSim.h"
 #include "AusterityCourse.h"
 #include "AusterityEvents.h"
+#include "../AusterityStockTrial.h"
 #include "AusterityInterfaces.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/CapsuleComponent.h"
@@ -20,7 +21,9 @@
 #include "GameFramework/WorldSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -37,7 +40,10 @@ namespace
 		/** The fastest a car moved while somebody got in or out, m/s. */
 		float Shoved = 0;
 
-		FYard()
+		/** Seconds in a frame of this world. */
+		float Beat = Frame;
+
+		explicit FYard(bool bStreet = true)
 		{
 			Instance = NewObject<UGameInstance>(GEngine);
 			Instance->AddToRoot();
@@ -46,7 +52,7 @@ namespace
 			World->InitializeActorsForPlay(FURL());
 			World->BeginPlay();
 			World->GetWorldSettings()->NotifyBeginPlay();
-			Block(FVector(0, 0, -50), FVector(200000, 200000, 100));
+			if (bStreet) Block(FVector(0, 0, -50), FVector(200000, 200000, 100));
 			UAusterityEvents::Get(World)->On(NAME_None).AddLambda([this](const FAusterityEvent& Event) { Heard.Add(Event); });
 		}
 		~FYard()
@@ -88,13 +94,13 @@ namespace
 		}
 		void Step()
 		{
-			World->Tick(LEVELTICK_All, Frame);
+			World->Tick(LEVELTICK_All, Beat);
 			// Tick functions run once per engine frame.
 			++GFrameCounter;
 		}
 		void Tick(float Seconds, TFunction<bool()> Until = nullptr)
 		{
-			for (float Gone = 0; Gone < Seconds; Gone += Frame)
+			for (float Gone = 0; Gone < Seconds; Gone += Beat)
 			{
 				Step();
 				if (Until && Until()) return;
@@ -482,6 +488,34 @@ bool FDriveHandlingTest::RunTest(const FString&)
 		Between(*FString::Printf(TEXT("%s hill1 end_kmh"), Car), 12, 60);
 		Between(*FString::Printf(TEXT("%s hill3 end_kmh"), Car), -20, 8);
 	}
+	return true;
+}
+
+/** Every number in docs/handling.md in one go: Tools/ue test Austerity.Measure -Measure=<folder>. Without the folder there is nothing to do. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveMeasureTest, "Austerity.Measure.Course", Flags)
+bool FDriveMeasureTest::RunTest(const FString&)
+{
+	FString Folder;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Measure="), Folder)) return true;
+	Folder = FPaths::ConvertRelativePathToFull(Folder);
+	struct FJob { const TCHAR* Name; float Fps; bool bReplay, bKeys; TArray<FString> Only; };
+	// The tapes of the first run steer the next two.
+	const FJob Jobs[] = {{TEXT("60"), 60, false, false, {}}, {TEXT("30"), 30, true, false, {}}, {TEXT("120"), 120, true, false, {}},
+		{TEXT("keys/60"), 60, false, true, {TEXT("slalom"), TEXT("kerb"), TEXT("hairpin"), TEXT("highspeed")}}};
+	for (const FJob& Job : Jobs)
+	{
+		FYard Yard(false);
+		Yard.Beat = 1 / Job.Fps;
+		AAusterityCourse* Course = Yard.World->SpawnActor<AAusterityCourse>();
+		Yard.Tick(0.1f);
+		Course->Run({0, 7}, {TEXT("dry"), TEXT("wet")}, Job.Only, Folder / Job.Name, Job.bReplay, Job.bKeys);
+		Yard.Tick(7200, [&] { return !Course->IsRunning(); });
+		TestFalse(FString::Printf(TEXT("%s is finished"), Job.Name), Course->IsRunning());
+	}
+	FYard Yard(false);
+	const AAusterityStockTrial* Trial = AAusterityStockTrial::Start(*Yard.World, Folder / TEXT("stock"));
+	Yard.Tick(600, [&] { return !Trial->IsRunning(); });
+	TestFalse(TEXT("The stock vehicle is finished"), Trial->IsRunning());
 	return true;
 }
 
