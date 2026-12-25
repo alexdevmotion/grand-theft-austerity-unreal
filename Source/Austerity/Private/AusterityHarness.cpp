@@ -1066,8 +1066,8 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	// How far it is clear with this much to the side of the lane.
 	const auto Clear = [&](double Aside)
 	{
-		// Trams move as WorldDynamic, people as Pawn.
-		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
+		// Trams move as WorldDynamic, people as Pawn. Loose things on the road are PhysicsBody, and a car drives through those.
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_WorldDynamic) | ECC_TO_BITFIELD(ECC_Pawn));
 		for (double Ahead = 450; Ahead < Reach; Ahead += 250)
 		{
 			const FTransform At = PathAt(Along + Ahead, Total);
