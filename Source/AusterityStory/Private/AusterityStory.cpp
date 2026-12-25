@@ -97,6 +97,8 @@ void UAusterityStory::OnSession(const FAusterityEvent& Event)
 	if (Kind == TEXT("continue") && Continue()) return;
 	if (Kind == TEXT("story") || Kind == TEXT("new") || Kind == TEXT("continue")) return Begin();
 	Stop();
+	// The state outlives a level, and with it the card of whatever was played before. The test course writes its own.
+	if (Kind != TEXT("course")) State()->SetObjective(FAusterityObjective());
 	if (Kind != TEXT("outing") && Kind != TEXT("job") && Kind != TEXT("night")) return;
 	const FName Place(Route);
 	if (Plan->QuickStart(Place) || Night->QuickStart(Place) || Life()->BeginOuting(Place)) return;
