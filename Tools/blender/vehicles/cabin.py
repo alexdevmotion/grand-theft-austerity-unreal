@@ -527,7 +527,7 @@ def controls(b, style, look, modern, at):
     gaiter = []
     for k, (h, r) in enumerate([(-0.012, 0.062), (0.0, 0.056), (0.012, 0.058), (0.022, 0.044), (0.034, 0.047), (0.044, 0.033), (0.056, 0.036), (0.066, 0.022), (0.078, 0.012)]):
         gaiter.append((h, r))
-    b.part('Interior', 'cabin').add(lathe(gaiter, 32, axis='y', mat='Vinyl' if modern else 'Rubber', tint=0x151516).moved(lambda q: q + foot + [0, 0, 0.0]).flip())
+    b.part('Interior', 'cabin').add(lathe(gaiter, 32, axis='y', mat='Vinyl' if modern else 'Rubber', tint=0x151516).moved(lambda q: q + foot))
     b.info['gearLever'] = dict(part='GearLever', pivot=[round(float(v), 4) for v in foot], knob=[round(float(v), 4) for v in knob], gears=int(gate),
                                throw=dict(along=0.17, across=0.15), note='along turns about +x: positive pulls the knob back; across turns about -z: positive moves it to the right')
     # Handbrake between the seats.

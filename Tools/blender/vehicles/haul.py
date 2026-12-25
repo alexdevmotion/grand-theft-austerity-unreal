@@ -313,7 +313,7 @@ def fit_out(b, rig):
         lever.add(tube(spline([tuple(foot - [0, 0.02, 0]), tuple((foot + knob) / 2 + [0, 0, -0.012]), tuple(knob)], 8), 0.0065, 12, mat='Steel', tint=0x2c2d2e))
         lever.add(ellipsoid(knob, (0.019, 0.025, 0.019), 24, mat='Bakelite', tint=0x8d1f1a))
         room.add(lathe([(-0.012, 0.05), (0.0, 0.046), (0.012, 0.047), (0.022, 0.036), (0.034, 0.038), (0.046, 0.022), (0.056, 0.011)], 28, axis='y', mat='Rubber', tint=0x151516)
-                 .moved(lambda q: q + foot).flip())
+                 .moved(lambda q: q + foot))
     # Belts.
     t = plan['belt']
     for s in (-1, 1):

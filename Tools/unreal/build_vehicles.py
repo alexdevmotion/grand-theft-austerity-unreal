@@ -2,6 +2,7 @@
 
 Each GLB in SourceArt/Vehicles becomes one static mesh per part, named as Data/vehicles/meshes.json says, with material
 instances for its slots. A car is skipped while its GLB, its entry and this folder's scripts are unchanged.
+Arguments after a + go to showroom.py in the same run; a - before it imports nothing.
 """
 import hashlib
 import json
@@ -82,7 +83,7 @@ def build(car, force=False):
     if 'paintB' in look:
         car_wide['PaintB'] = linear(look['paintB'])
 
-    def choose(slot):
+    def choose(slot, inside=False):
         kind, image = split(slot)
         if kind not in mats.SLOTS:
             return None
@@ -96,10 +97,15 @@ def build(car, force=False):
         known = {str(n) for n in unreal.MaterialEditingLibrary.get_scalar_parameter_names(master)} | \
                 {str(n) for n in unreal.MaterialEditingLibrary.get_vector_parameter_names(master)}
         extra = {k: v for k, v in car_wide.items() if k in known}
+        if inside and 'Exposed' in known and mats.SLOTS[kind][1].get('Exposed', 0.0 if master.get_name() in ('M_CarSoft', 'M_CarDial') else 1.0) > 0:
+            name += '_In'
+            extra['Exposed'] = 0.0
         return mats.instance(name, folder, kind, extra, sheet)
 
-    assign(made, choose, save=False)
     parts = {p['mesh']: p for p in car['parts']}
+    inside = {n for n, p in parts.items() if p['group'] in ('cabin', 'seat', 'prop') or p['name'] == 'MirrorGlassI'}
+    assign({n: m for n, m in made.items() if n not in inside}, choose, save=False)
+    assign({n: m for n, m in made.items() if n in inside}, lambda slot: choose(slot, True), save=False)
     rows = {}
     for name, mesh in made.items():
         if not isinstance(mesh, unreal.StaticMesh):
@@ -132,6 +138,15 @@ def check(slug, part, row):
 
 
 def main(args):
+    if '+' in args:
+        k = args.index('+')
+        if args[:k] != ['-']:
+            try:
+                main(args[:k])
+            except SystemExit:
+                pass
+        import showroom
+        return showroom.main(args[k + 1:])
     force = '--force' in args
     wanted = [a for a in args if not a.startswith('-')]
     mats.build(force='--materials' in args)

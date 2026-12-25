@@ -132,4 +132,5 @@ def main(args):
     say('showroom:', len(wanted), 'cars,', len(views), 'views')
 
 
-main(sys.argv[1:])
+if __name__ == '__main__':
+    main(sys.argv[1:])

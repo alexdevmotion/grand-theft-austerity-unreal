@@ -10,7 +10,7 @@ import detail
 import haul
 import prints
 from form import Form
-from meshlib import Piece, Ref, box, grid_faces, rod, unit
+from meshlib import Piece, Ref, box, grid_faces, rod, rounded_rect, srgb, unit
 from shell import REPLACED, Shell, fits
 
 FL, FR = 'FL', 'FR'
@@ -207,6 +207,27 @@ CABIN = ('Dashboard', 'Truck dashboard', 'Cab trim and switchgear', 'Instrument 
 OPEN = 1.152
 
 
+# The second colour of a two-tone car.
+SECOND = {'dacia1300-scarab': classify.VIOLET, 'militia-cruiser': 0x164889}
+
+
+def waistline(b):
+    """The patrol car is blue below the waistline. The press itself is cut there, so the line stays sharp."""
+    line = lambda v: v[:, 1] - 0.661 + 0.072 * np.maximum(0, np.abs(v[:, 2]) - 1.47)
+    for name in ('Body', 'DoorFL', 'DoorFR', 'DoorRL', 'DoorRR'):
+        part = b.parts[name]
+        rows = []
+        for p in part.pieces:
+            if p.mat != 'Paint':
+                rows.append(p)
+                continue
+            white, blue = p.split(line)
+            if blue is not None:
+                blue.mat, blue.tint = 'PaintB', srgb(SECOND[b.slug])
+            rows += [q for q in (white, blue) if q is not None]
+        part.pieces[:] = rows
+
+
 def pressed(b):
     """The new body shell, both sides."""
     sh = Shell(b.ref)
@@ -336,11 +357,13 @@ def body(b):
     ref, s = b.ref, b.spec
     rig = b.rig
     paint = rig.paint if rig else s.get('color', -1)
-    second = classify.VIOLET if ref.slug == 'dacia1300-scarab' else None
+    second = SECOND.get(ref.slug)
     frames(b)
     new = fits(ref)
     if new:
         pressed(b)
+        if b.slug == 'militia-cruiser':
+            waistline(b)
     zones = bumper_zone(ref) if new else rig.zones if rig else {}
     plates = wide_plates(b, zones)
     for name, (lo, hi) in zones.items():
@@ -362,7 +385,7 @@ def body(b):
             continue
         if p.meta.get('proxy') or p.finish < -0.4 and not (p.at('mirrors') and p.finish > -0.8):
             continue
-        if new and (p.site and p.site[0] in REPLACED or cabin.replaced(p)):
+        if new and (p.site and (p.site[0] in REPLACED or p.site[0] == 'cruiser:29') or cabin.replaced(p)):
             continue
         fam = classify.family(p, paint, second)
         door = next((t for n, t in hinge.items() if p.mesh.startswith(n)), None)
@@ -370,8 +393,10 @@ def body(b):
             side = 'L' if p.mid[0] < 0 else 'R'
             b.part('MirrorGlass' + side, 'mirror', b.parts['DoorF' + side].pivot, parent='DoorF' + side).add(p.piece('Mirror'))
             continue
-        if fam is None:
+        if fam is None or p.at('cockpit:242', 'aro-cab:290'):
             continue
+        if fam == 'LensFog' and p.mid[2] > 0:
+            fam = 'LensTail'
         if fam == 'Chrome' and p.at('truck-cab:315'):
             side = 'L' if p.mid[0] < 0 else 'R'
             b.part('MirrorGlass' + side, 'mirror', b.parts['DoorF' + side].pivot).add(p.piece('Mirror'))
@@ -410,7 +435,24 @@ def body(b):
             b.part('Interior', 'cabin').add(piece)
         else:
             b.at(owner(b, p, zones)).add(piece)
+    interior_mirror(b)
     printed(b, hinge, zones)
+
+
+def interior_mirror(b):
+    """The glass of the mirror over the dashboard. Its texture coordinates run once across it, for a rendered picture."""
+    g = b.ref.head.get('rearGlass')
+    if not g:
+        return
+    c = np.array([g['x'], g['y'], g['z']])
+    frame = [p.hi[2] for p in b.ref.prims if p.mesh == 'Dashboard' and np.abs(p.mid - c).max() < 0.03 and p.dims[0] > g['w'] and p.finish > -0.4]
+    c[2] = max([c[2]] + frame) + 0.0006
+    w, h = g['w'] - 0.006, g['h'] - 0.006
+    q = rounded_rect(w, h, 0.012, 5)
+    v = np.concatenate([np.column_stack([q, np.zeros(len(q))]), [[0, 0, 0]]]) + c
+    n = len(q)
+    uv = np.concatenate([q, [[0, 0]]]) / [w, h] + 0.5
+    b.part('MirrorGlassI', 'mirror', c).add(Piece(v, np.stack([np.full(n, n), np.arange(n), (np.arange(n) + 1) % n], 1), uv, 'Mirror', 0xffffff))
 
 
 def is_plate(ref, label, piece):
@@ -522,7 +564,7 @@ def layout(b):
     g = h.get('rearGlass')
     mirrors = []
     if g:
-        mirrors.append(dict(name='interior', centre=r([g['x'], g['y'], g['z']]), normal=[0, 0, 1], width=g['w'], height=g['h']))
+        mirrors.append(dict(name='interior', part='MirrorGlassI', centre=r([g['x'], g['y'], g['z']]), normal=[0, 0, 1], width=g['w'], height=g['h']))
     for side in 'LR':
         p = b.parts.get('MirrorGlass' + side)
         if p and p.pieces:
@@ -533,7 +575,7 @@ def layout(b):
                                 width=r(q.hi[0] - q.lo[0]), height=r(q.hi[1] - q.lo[1])))
     b.info['mirrors'] = mirrors
     fade, rust, dirt, flake = AGE[h['style']]
-    second = classify.VIOLET if b.slug == 'dacia1300-scarab' else None
+    second = SECOND.get(b.slug)
     b.info['look'] = {k: v for k, v in dict(paintA=b.rig.paint if b.rig else s.get('color'), paintB=second, fade=fade, rust=rust, dirt=dirt, salt=0.0, flake=flake).items() if v is not None}
     hub = s['hub']
     b.info['damage'] = dict(field='high' if size['heavy'] or 'end' not in s else 'low', halfLength=r(size['d'] / 2), shoulder=r(size['w'] * 0.48))

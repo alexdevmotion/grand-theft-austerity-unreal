@@ -93,7 +93,16 @@ if (wet > 0.01)
 }
 '''
 
-PAINT = COMMON + r'''
+# Nothing in the cabin gets rained on. Exposed is 1 outside and 0 inside.
+SHELTER = r'''
+wet *= Exposed;
+bead *= Exposed;
+ripple *= Exposed;
+dirt *= lerp(0.12, 1, Exposed);
+salt *= Exposed;
+'''
+
+PAINT = COMMON + SHELTER + r'''
 float4 pit = TRI(Rust, 0.83);
 float4 pit2 = TRI(Rust, 3.1);
 float3 base = lerp(PaintColor, Tint.rgb, UseTint);
@@ -214,7 +223,7 @@ Occlusion = saturate(seam);
 return base;
 '''
 
-GLASS = COMMON + r'''
+GLASS = COMMON + SHELTER + r'''
 float3 V = normalize(float3(View.y, View.z, -View.x));
 float facing = saturate(abs(dot(V, n0)));
 float fres = 0.04 + 0.96 * pow(1 - facing, 5);
@@ -473,7 +482,8 @@ def build(force=False):
     lib.connect_material_expressions(g.colour('PaintB', (0.12, 0.06, 0.14, 1)), '', pick, 'B')
     lib.connect_material_expressions(g.scalar('Second', 0.0, 'Slot'), '', pick, 'Alpha')
     out = dict(solid, Coat=1, CoatRoughness=1)
-    e = g.program(PAINT, dict(common(g), PaintColor=pick, UseTint=g.scalar('UseTint', 0.0, 'Slot'), Flake=g.scalar('Flake', 0.0)), out, 'Paint')
+    e = g.program(PAINT, dict(common(g), PaintColor=pick, UseTint=g.scalar('UseTint', 0.0, 'Slot'), Flake=g.scalar('Flake', 0.0),
+                               Exposed=g.scalar('Exposed', 1.0, 'Slot')), out, 'Paint')
     wire(g, e, out)
     made['M_CarPaint'] = g.finish()
 
@@ -496,7 +506,7 @@ def build(force=False):
     out = dict(Specular=1, Roughness=1, Normal=3, Opacity=1, Emissive=3)
     e = g.program(GLASS, dict(common(g), Cracks=g.texture('Cracks', t['cracks']), Prism=g.texture('Prism', t['prism']), View=g.view(), Lit=light(g),
                               GlassColor=g.colour('GlassColor', (0.12, 0.17, 0.15, 1), 'Slot'), Body=g.scalar('Body', 0.09, 'Slot'),
-                              LensGain=g.scalar('LensGain', 0.0, 'Slot'), Mist=g.scalar('Mist'), GlowColor=g.colour('GlowColor', (30, 26, 19, 1), 'Slot')), out, 'Glass')
+                              LensGain=g.scalar('LensGain', 0.0, 'Slot'), Exposed=g.scalar('Exposed', 1.0, 'Slot'), Mist=g.scalar('Mist'), GlowColor=g.colour('GlowColor', (30, 26, 19, 1), 'Slot')), out, 'Glass')
     wire(g, e, out)
     made['M_CarGlass'] = g.finish()
 
@@ -541,7 +551,7 @@ SLOTS = {
     'Under': ('M_CarSoft', dict(Rough=0.92, Shine=0.2, Exposed=1.0, DetailStrength=0.4, DetailTile=6.0)),
     'Shadow': ('M_CarSoft', dict(Rough=1.0, Shine=0.0, DetailStrength=0.0)),
     'Glass': ('M_CarGlass', {}),
-    'Water': ('M_CarGlass', dict(GlassColor=(0.16, 0.34, 0.4), Body=0.3)),
+    'Water': ('M_CarGlass', dict(Exposed=0.0, GlassColor=(0.16, 0.34, 0.4), Body=0.3)),
     'GlassDark': ('M_CarGlass', dict(GlassColor=(0.02, 0.025, 0.025), Body=0.55)),
     'LensHead': ('M_CarGlass', dict(LensGain=1.0, Body=0.07, GlassColor=(0.6, 0.62, 0.6), FromHeadlamps=1.0, FromReverse=1.0)),
     'LensFog': ('M_CarGlass', dict(LensGain=1.0, Body=0.45, GlassColor=(0.75, 0.42, 0.04), GlowColor=(30, 17, 3), FromHeadlamps=1.0)),

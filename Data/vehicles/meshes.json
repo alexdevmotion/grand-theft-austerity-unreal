@@ -78,7 +78,7 @@
         {"part": "LampIndicatorRR", "position": [0.677, 0.619, 2.109], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -528,6 +528,13 @@
           "bounds": [[-0.751, 0.635, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1300_scarab_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1300_scarab_PlateF",
           "group": "plate",
@@ -656,7 +663,7 @@
         {"part": "LampIndicatorRR", "position": [0.619, 0.7725, 1.6976], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.432, -0.306], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.432, -0.306], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -1054,6 +1061,13 @@
           "bounds": [[-0.76, 0.808, -0.73], [0.76, 1.699, 1.358]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_aro10_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.432, -0.3054],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_aro10_PlateF",
           "group": "plate",
@@ -1182,7 +1196,7 @@
         {"part": "LampIndicatorRR", "position": [0.743, 0.947, 1.8895], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.555, -0.442], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.555, -0.442], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -1573,6 +1587,13 @@
           "bounds": [[-0.825, 0.9, -0.853], [0.825, 1.771, -0.348]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_aro244_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.555, -0.4414],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "SteeringWheel",
           "mesh": "SM_aro244_SteeringWheel",
           "group": "cabin",
@@ -1687,7 +1708,7 @@
         {"part": "LampReverseR", "position": [0.385, 0.6657, 2.0631], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.182, -0.46], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.182, -0.46], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -2099,6 +2120,13 @@
           "group": "cabin",
           "pivot": [0.0, 0.0, 0.0],
           "bounds": [[-0.77, 0.558, -0.884], [0.77, 1.302, 0.684]]
+        },
+        {
+          "name": "MirrorGlassI",
+          "mesh": "SM_bmw_m3_e30_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.182, -0.4594],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
         },
         {
           "name": "PlateF",
@@ -2700,7 +2728,7 @@
         {"part": "LampIndicatorRR", "position": [0.679, 0.661, 2.1022], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.507], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.507], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -3125,6 +3153,13 @@
           "bounds": [[-0.773, 0.635, -0.931], [0.773, 1.45, 1.629]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_break_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.5064],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_break_PlateF",
           "group": "plate",
@@ -3251,7 +3286,7 @@
         {"part": "LampTailR", "position": [0.682, 0.54, 1.9519], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.688, -1.242], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.688, -1.242], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -3578,6 +3613,13 @@
           "bounds": [[-0.817, 1.064, -1.832], [0.817, 1.925, 1.766]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_d6_estafette_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.688, -1.2414],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_d6_estafette_PlateF",
           "group": "plate",
@@ -3707,7 +3749,7 @@
         {"part": "LampIndicatorRR", "position": [0.6435, 0.6677, 1.9358], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.437], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.437], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -4149,6 +4191,13 @@
           "bounds": [[-0.773, 0.635, -0.861], [0.773, 1.395, 0.701]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_liberta_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4364],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_liberta_PlateF",
           "group": "plate",
@@ -4277,7 +4326,7 @@
         {"part": "LampTailR", "position": [0.6182, 0.8306, 2.0203], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.303, -0.505], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.303, -0.505], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -4681,6 +4730,13 @@
           "bounds": [[-0.8, 0.679, -0.929], [0.8, 1.49, 0.725]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_logan_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.303, -0.5044],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_logan_PlateF",
           "group": "plate",
@@ -4812,7 +4868,7 @@
         {"part": "LampIndicatorRR", "position": [0.6253, 0.59, 1.8923], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.244, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -5230,6 +5286,13 @@
           "bounds": [[-0.735, 0.62, -0.901], [0.735, 1.375, 0.686]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_nova_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.244, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_nova_PlateF",
           "group": "plate",
@@ -5358,7 +5421,7 @@
         {"part": "LampReverseR", "position": [0.692, 0.6679, 2.2672], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.324, -0.757], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.324, -0.757], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -5734,6 +5797,13 @@
           "bounds": [[-0.76, 0.7, -1.181], [0.76, 1.466, 0.025]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia_papuc_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.324, -0.7564],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia_papuc_PlateF",
           "group": "plate",
@@ -5863,7 +5933,7 @@
         {"part": "LampIndicatorRR", "position": [0.579, 0.599, 1.8824], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.244, -0.389], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.389], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -6266,6 +6336,13 @@
           "bounds": [[-0.698, 0.62, -0.813], [0.698, 1.371, 0.823]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1100_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.244, -0.3884],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1100_PlateF",
           "group": "plate",
@@ -6395,7 +6472,7 @@
         {"part": "LampIndicatorRR", "position": [0.677, 0.619, 2.109], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -6413,7 +6490,7 @@
           "height": 0.0907
         }
       ],
-      "look": {"paintA": 15314743, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
+      "look": {"paintA": 8107435, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
       "damage": {"field": "low", "halfLength": 2.17, "shoulder": 0.8208},
       "plate": {"campaign": "B 64 NBR", "outing1989": "3-B-4864", "sheet": "plate", "sheet1989": "plate1989"},
       "collision": {
@@ -6806,6 +6883,13 @@
           "bounds": [[-0.751, 0.635, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1300_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1300_PlateF",
           "group": "plate",
@@ -6937,7 +7021,7 @@
         {"part": "LampIndicatorRR", "position": [0.677, 0.619, 2.109], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -6955,7 +7039,7 @@
           "height": 0.0907
         }
       ],
-      "look": {"paintA": 15314743, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
+      "look": {"paintA": 14626848, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
       "damage": {"field": "low", "halfLength": 2.17, "shoulder": 0.8208},
       "plate": {"campaign": "1-B-2436", "outing1989": "1-B-2436", "sheet": "plate", "sheet1989": "plate1989"},
       "collision": {
@@ -7356,6 +7440,13 @@
           "bounds": [[-0.751, 0.635, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1300_prize_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1300_prize_PlateF",
           "group": "plate",
@@ -7489,7 +7580,7 @@
         {"part": "LampIndicatorRR", "position": [0.606, 0.647, 2.1035], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.242, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.242, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -7911,6 +8002,13 @@
           "bounds": [[-0.751, 0.618, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1310_acr_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.242, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1310_acr_PlateF",
           "group": "plate",
@@ -8043,7 +8141,7 @@
         {"part": "LampIndicatorRR", "position": [0.606, 0.647, 2.1035], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -8492,6 +8590,13 @@
           "bounds": [[-0.751, 0.635, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1310_tx_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1310_tx_PlateF",
           "group": "plate",
@@ -8621,7 +8726,7 @@
         {"part": "LampReverseR", "position": [0.4008, 0.598, 1.9688], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.196, -0.462], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.196, -0.462], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -9029,6 +9134,13 @@
           "bounds": [[-0.744, 0.572, -0.886], [0.744, 1.311, 0.54]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia1410_sport_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.196, -0.4614],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia1410_sport_PlateF",
           "group": "plate",
@@ -9148,7 +9260,7 @@
         {"part": "LampTailR", "position": [0.516, 0.553, 1.4167], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.227, -0.357], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.227, -0.357], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -9498,6 +9610,13 @@
           "bounds": [[-0.652, 0.603, -0.701], [0.652, 1.344, 0.784]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_dacia500_lastun_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.227, -0.3564],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_dacia500_lastun_PlateF",
           "group": "plate",
@@ -9614,13 +9733,13 @@
         {"part": "LampHeadR", "position": [0.51, 0.566, -2.0929], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.7441, 0.613, -1.568], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.7442, 0.613, -1.568], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.2646, 1.0622, 1.049], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampTailL", "position": [-0.5473, 0.639, 2.0714], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorRL", "position": [-0.6833, 0.7567, 2.0497], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.547, 0.639, 2.0714], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorRR", "position": [0.6832, 0.7567, 2.0495], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.244, -0.497], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.497], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -9747,7 +9866,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.849, 0.097, -2.226], [0.849, 1.557, 2.226]]
+          "bounds": [[-0.849, 0.097, -2.226], [0.849, 1.535, 2.226]]
         },
         {
           "name": "DoorFL",
@@ -9993,6 +10112,14 @@
           "bounds": [[0.669, 0.487, -2.057], [0.819, 0.739, -1.079]]
         },
         {
+          "name": "LampTailR",
+          "mesh": "SM_daewoo_cielo_LampTailR",
+          "group": "lamp",
+          "pivot": [0.0, 0.0, 0.0],
+          "breakable": true,
+          "bounds": [[-0.23, 0.567, -0.04], [0.759, 1.557, 2.138]]
+        },
+        {
           "name": "LampTailL",
           "mesh": "SM_daewoo_cielo_LampTailL",
           "group": "lamp",
@@ -10007,14 +10134,6 @@
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
           "bounds": [[-0.729, 0.709, 2.024], [-0.638, 0.804, 2.075]]
-        },
-        {
-          "name": "LampTailR",
-          "mesh": "SM_daewoo_cielo_LampTailR",
-          "group": "lamp",
-          "pivot": [0.0, 0.0, 0.0],
-          "breakable": true,
-          "bounds": [[0.335, 0.567, 2.005], [0.759, 0.71, 2.138]]
         },
         {
           "name": "LampIndicatorRR",
@@ -10046,6 +10165,13 @@
           "group": "cabin",
           "pivot": [0.0, 0.0, 0.0],
           "bounds": [[-0.75, 0.62, -0.921], [0.75, 1.349, 0.733]]
+        },
+        {
+          "name": "MirrorGlassI",
+          "mesh": "SM_daewoo_cielo_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.244, -0.4964],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
         },
         {
           "name": "PlateF",
@@ -10177,7 +10303,7 @@
         {"part": "LampTailR", "position": [0.567, 0.6477, 1.5736], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.244, -0.527], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.527], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -10596,6 +10722,13 @@
           "bounds": [[-0.663, 0.62, -0.871], [0.663, 1.391, 1.122]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_daewoo_tico_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.244, -0.5264],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_daewoo_tico_PlateF",
           "group": "plate",
@@ -10723,7 +10856,7 @@
         {"part": "LampIndicatorRR", "position": [0.506, 0.444, 1.4321], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.185, -0.335], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.185, -0.335], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -11114,6 +11247,13 @@
           "bounds": [[-0.632, 0.561, -0.679], [0.632, 1.308, 0.657]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_fiat126p_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.185, -0.3344],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_fiat126p_PlateF",
           "group": "plate",
@@ -11242,7 +11382,7 @@
         {"part": "LampTailR", "position": [0.689, 0.628, 2.3258], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.297, -0.492], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.297, -0.492], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -11660,6 +11800,13 @@
           "bounds": [[-0.822, 0.673, -0.916], [0.822, 1.47, 0.814]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_gaz24_volga_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.297, -0.4914],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_gaz24_volga_PlateF",
           "group": "plate",
@@ -11792,7 +11939,7 @@
         {"part": "LampReverseR", "position": [0.4124, 0.6708, 1.9701], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.239, -0.459], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.239, -0.459], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -12228,6 +12375,13 @@
           "bounds": [[-0.777, 0.615, -0.883], [0.777, 1.37, 0.785]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_lada2105_vfts_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.239, -0.4584],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_lada2105_vfts_PlateF",
           "group": "plate",
@@ -12361,7 +12515,7 @@
         {"part": "LampIndicatorRR", "position": [0.588, 0.7233, 2.2579], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.237, -0.452], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.237, -0.452], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -12811,6 +12965,13 @@
           "bounds": [[-0.797, 0.613, -0.876], [0.797, 1.372, 0.757]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_mercedes_500e_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.237, -0.4514],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_mercedes_500e_PlateF",
           "group": "plate",
@@ -12942,7 +13103,7 @@
         {"part": "LampIndicatorRR", "position": [0.677, 0.619, 2.109], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.259, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -12960,7 +13121,7 @@
           "height": 0.0907
         }
       ],
-      "look": {"paintA": 15314743, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
+      "look": {"paintA": 14606290, "paintB": 1460361, "fade": 0.25, "rust": 0.18, "dirt": 0.15, "salt": 0.0, "flake": 0.0},
       "damage": {"field": "low", "halfLength": 2.17, "shoulder": 0.8208},
       "plate": {"campaign": "4-B-4712", "outing1989": "4-B-4712", "sheet": "plate", "sheet1989": "plate1989"},
       "collision": {
@@ -13114,7 +13275,7 @@
           "pivot": [-0.7947, 0.55, 0.104],
           "axis": [0, 1, 0],
           "open": -1.0944,
-          "bounds": [[-0.045, -0.255, -0.026], [0.227, 0.833, 0.778]]
+          "bounds": [[-0.045, -0.238, -0.026], [0.227, 0.833, 0.777]]
         },
         {
           "name": "GlassDoorRL",
@@ -13132,7 +13293,7 @@
           "pivot": [0.7947, 0.55, 0.104],
           "axis": [0, 1, 0],
           "open": 1.0944,
-          "bounds": [[-0.227, -0.255, -0.026], [0.045, 0.833, 0.778]]
+          "bounds": [[-0.227, -0.238, -0.026], [0.045, 0.833, 0.777]]
         },
         {
           "name": "GlassDoorRR",
@@ -13353,6 +13514,13 @@
           "bounds": [[-0.751, 0.635, -0.901], [0.751, 1.399, 0.655]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_militia_cruiser_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.259, -0.4764],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_militia_cruiser_PlateF",
           "group": "plate",
@@ -13474,13 +13642,15 @@
         {"part": "LampIndicatorFL", "position": [-0.826, 0.742, -2.478], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampHeadR", "position": [0.627, 0.745, -2.475], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFR", "position": [0.826, 0.742, -2.478], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.848, 0.945, 2.4385], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorRL", "position": [-0.848, 1.142, 2.4385], "direction": [0, 0, 1], "parameter": "Indicator"},
         {"part": "LampReverseL", "position": [-0.848, 0.765, 2.4385], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampTailR", "position": [0.848, 0.945, 2.4385], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorRR", "position": [0.848, 1.142, 2.4385], "direction": [0, 0, 1], "parameter": "Indicator"},
         {"part": "LampReverseR", "position": [0.848, 0.765, 2.4385], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.175, 2.072, -1.802], "normal": [0, 0, 1], "width": 0.255, "height": 0.077},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.175, 2.072, -1.802], "normal": [0, 0, 1], "width": 0.255, "height": 0.077},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -13784,6 +13954,14 @@
           "bounds": [[0.8, 0.666, -2.489], [0.852, 0.817, -2.467]]
         },
         {
+          "name": "LampTailL",
+          "mesh": "SM_militia_van_LampTailL",
+          "group": "lamp",
+          "pivot": [0.0, 0.0, 0.0],
+          "breakable": true,
+          "bounds": [[-0.911, 0.809, 2.417], [-0.785, 1.081, 2.46]]
+        },
+        {
           "name": "LampIndicatorRL",
           "mesh": "SM_militia_van_LampIndicatorRL",
           "group": "lamp",
@@ -13798,6 +13976,14 @@
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
           "bounds": [[-0.911, 0.73, 2.417], [-0.785, 0.799, 2.46]]
+        },
+        {
+          "name": "LampTailR",
+          "mesh": "SM_militia_van_LampTailR",
+          "group": "lamp",
+          "pivot": [0.0, 0.0, 0.0],
+          "breakable": true,
+          "bounds": [[0.785, 0.809, 2.417], [0.911, 1.081, 2.46]]
         },
         {
           "name": "LampIndicatorRR",
@@ -13837,6 +14023,13 @@
           "group": "cabin",
           "pivot": [0.0, 0.0, 0.0],
           "bounds": [[-0.99, 1.158, -2.317], [0.99, 2.218, -1.567]]
+        },
+        {
+          "name": "MirrorGlassI",
+          "mesh": "SM_militia_van_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.175, 2.072, -1.8014],
+          "bounds": [[-0.124, -0.035, 0.0], [0.124, 0.035, 0.0]]
         },
         {
           "name": "PlateF",
@@ -13971,7 +14164,7 @@
         {"part": "LampIndicatorRR", "position": [0.5315, 0.6496, 1.9222], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.267, -0.445], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.267, -0.445], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -14399,6 +14592,13 @@
           "bounds": [[-0.702, 0.643, -0.869], [0.702, 1.408, 0.77]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_moskvich412_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.267, -0.4444],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_moskvich412_PlateF",
           "group": "plate",
@@ -14524,7 +14724,7 @@
         {"part": "LampIndicatorRR", "position": [0.593, 0.6124, 1.7634], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.244, -0.407], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.407], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -14929,6 +15129,13 @@
           "bounds": [[-0.736, 0.62, -0.831], [0.736, 1.362, 0.904]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_oltcit_club_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.244, -0.4064],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_oltcit_club_PlateF",
           "group": "plate",
@@ -15049,7 +15256,7 @@
         {"part": "LampReverseR", "position": [0.507, 0.53, 2.0173], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.155, -0.521], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.155, -0.521], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -15441,6 +15648,13 @@
           "bounds": [[-0.795, 0.531, -0.945], [0.795, 1.255, 0.469]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_porsche_930_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.155, -0.5204],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_porsche_930_PlateF",
           "group": "plate",
@@ -15570,7 +15784,7 @@
         {"part": "LampReverseR", "position": [0.634, 0.516, 1.7055], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.215, -0.438], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.215, -0.438], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -15973,6 +16187,13 @@
           "group": "cabin",
           "pivot": [0.0, 0.0, 0.0],
           "bounds": [[-0.799, 0.591, -0.862], [0.799, 1.324, 1.042]]
+        },
+        {
+          "name": "MirrorGlassI",
+          "mesh": "SM_renault5_turbo_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.215, -0.4374],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
         },
         {
           "name": "PlateF",
@@ -16550,7 +16771,7 @@
         {"part": "LampTailR", "position": [0.5185, 0.615, 2.0004], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.231, -0.406], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.231, -0.406], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -16977,6 +17198,13 @@
           "bounds": [[-0.749, 0.607, -0.83], [0.749, 1.368, 0.741]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_skoda120l_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.231, -0.4054],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_skoda120l_PlateF",
           "group": "plate",
@@ -17099,7 +17327,7 @@
         {"part": "LampTailR", "position": [0.5913, 0.6627, 1.7171], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.257, -0.347], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.257, -0.347], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -17458,6 +17686,13 @@
           "bounds": [[-0.69, 0.633, -0.771], [0.69, 1.399, 0.824]]
         },
         {
+          "name": "MirrorGlassI",
+          "mesh": "SM_trabant601_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.257, -0.3464],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
+        },
+        {
           "name": "PlateF",
           "mesh": "SM_trabant601_PlateF",
           "group": "plate",
@@ -17588,7 +17823,7 @@
         {"part": "LampTailR", "position": [0.645, 0.567, 2.0861], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
-        {"name": "interior", "centre": [-0.092, 1.27, -0.478], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
+        {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.27, -0.478], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
         {
           "name": "left",
           "part": "MirrorGlassL",
@@ -18012,6 +18247,13 @@
           "group": "cabin",
           "pivot": [0.0, 0.0, 0.0],
           "bounds": [[-0.765, 0.646, -0.902], [0.765, 1.413, 1.792]]
+        },
+        {
+          "name": "MirrorGlassI",
+          "mesh": "SM_wartburg353_tourist_MirrorGlassI",
+          "group": "mirror",
+          "pivot": [-0.092, 1.27, -0.4774],
+          "bounds": [[-0.105, -0.028, 0.0], [0.105, 0.028, 0.0]]
         },
         {
           "name": "PlateF",
