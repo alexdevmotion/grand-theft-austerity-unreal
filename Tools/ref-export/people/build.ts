@@ -67,8 +67,14 @@ for (const [name, body] of Object.entries(await patches()))
     .flatten({ background: '#352d3e' }).png().toFile(join(out, 'textures', `patch_${name}.png`))
 for (const p of cast) {
   if (only.length && !only.includes(p.id)) continue
-  const { id, kit: role, head, headColor, hem, ...params } = p
+  const { id, kit: role, head, headColor, hem, drop, ...params } = p
   const c = await buildHuman(lib, params)
+  if (drop) {
+    // The finishing pass finds materials by their place, so the list closes up behind the part.
+    const kept = c.mesh.groups.filter((g) => c.mesh.materials[g.material].name !== drop)
+    c.mesh.materials = kept.map((g) => c.mesh.materials[g.material])
+    c.mesh.groups = kept.map((g, i) => ({ ...g, material: i }))
+  }
   if (role) sew(c, role)
   for (const f of textureFiles(c.mesh)) await writeFile(join(out, 'textures', f.replace(/\//g, '_')), await lib.texture(f, false))
   // Slot names carry the group index, so the finishing pass can look each one up in the JSON.

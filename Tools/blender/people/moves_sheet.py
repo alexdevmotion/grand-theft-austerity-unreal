@@ -1,6 +1,6 @@
 """Draw baked moves on a finished person: one row per move, a few moments across.
 
-blender -b --python moves_sheet.py -- <person.blend> <moves.bin> <out-folder> <set> [move,move,...] [columns] [view]
+blender -b --python moves_sheet.py -- <person.blend> <moves.bin> <out-folder> <set> [move,move,...] [columns] [view] [x,y,z,distance for a close-up]
 """
 import json
 import math
@@ -41,6 +41,11 @@ cam.data.lens = 62
 s.camera = cam
 cam.location = {'quarter': (2.7, 3.6, 1.5), 'side': (4.4, .2, 1.1), 'front': (0, 4.5, 1.2), 'back': (-2.6, -3.7, 1.6)}[view]
 cam.rotation_euler = (Vector((0, .1, .88)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+if len(args) > 7:
+    x, y, z, away = map(float, args[7].split(','))
+    at = Vector((x, y, z))
+    cam.location = at + (cam.location - Vector((0, .1, .88))).normalized() * away
+    s.render.resolution_x, s.render.resolution_y = 800, 800
 for clip in head['clips']:
     if clip['set'] != which or (only and clip['name'] not in only):
         continue
