@@ -10,7 +10,11 @@
     Tools/ue game /Game/Maps/Romania -AusterityPlay=<name>          in a game window
     <app>/Contents/MacOS/Austerity -AusterityPlay=/full/path.json   in the packaged game
 
+`Tools/play.sh` plays all of them in the packaged game, one after the other, and writes a table to `Saved/Play/results.txt`. Give it names to play only those. `story:city` and `story:block` play the whole campaign to that ending. `--again` leaves out what has already passed with this build of the app.
+
 Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
+
+Every script starts as a new player. Its saves go to `ScriptProgress/` in the results folder, so a run never touches your own progress, and every measurement uses the default preset.
 
 `limit` is the time a script may take, in seconds. It counts from the first frame the map draws, and stands still while another session loads. Loading has its own `load_limit`, 1800 seconds unless the script says otherwise, because a cold shader cache can hold back the first frame for minutes. `"strict": true` ends the run at its first failure, for long scripts where every step needs the one before it.
 

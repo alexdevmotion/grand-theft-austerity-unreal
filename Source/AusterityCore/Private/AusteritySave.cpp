@@ -4,7 +4,9 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Misc/Base64.h"
 #include "Misc/SecureHash.h"
@@ -44,7 +46,15 @@ UAusteritySave* UAusteritySave::Get(const UObject* WorldContext)
 void UAusteritySave::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	if (Directory.IsEmpty()) Directory = FPaths::ProjectSavedDir() / TEXT("Progress");
+	if (!Directory.IsEmpty()) return;
+	Directory = FPaths::ProjectSavedDir() / TEXT("Progress");
+	// A scripted run (docs/testing.md) starts as a new player and leaves the real one's progress alone.
+	// Decided here, because the settings and the controls read their saves before the script starts.
+	const TCHAR* Line = FCommandLine::Get();
+	FString Script, Out;
+	if (GIsEditor || !(FParse::Value(Line, TEXT("AusterityPlay="), Script) || FParse::Value(Line, TEXT("AusterityPerf="), Script) || FParse::Param(Line, TEXT("AusterityCheck")))) return;
+	Directory = (FParse::Value(Line, TEXT("AusterityOut="), Out) ? Out : FPaths::ProjectSavedDir()) / TEXT("ScriptProgress");
+	IFileManager::Get().DeleteDirectory(*Directory, false, true);
 }
 
 void UAusteritySave::SetDirectory(const FString& Path)
