@@ -27,7 +27,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - „S-a dat apă!” and „Închide, că se duce!” are two processed synthetic voices, not actors.
 - The lines of the four new systems and of the places you visit after the ending are captions without a recording.
 - Neighbours without a model of their own share a body with somebody else in the cast.
-- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, single stages work, among them the bill, the register, the pipes, the tuner, the lift and the valves. The block ending has only been played by the script.
+- The campaign has not been played from start to end in one piece with keys alone. A script that moves Ilie between the places plays the city ending whole; with keys, the stages work one by one, and both endings have been played from the Ministry gate to the last shout, with most of the two long drives skipped and the wanted stars cleared.
 - The four new systems were played by scripts that move Ilie between places, not by a person who has to find them.
 - The new rules have no balance test: nobody has judged whether the valve, the brake fault or the power cut are clear or fun.
 - The queues, apartment 16, Unirea, the circus, the savings book, Ignat and the family portrait are tested by their rules and papers, not yet played in the finished city.
@@ -52,9 +52,9 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 ### The cars
 
-- There is no engine bay, and the bonnet and boot lid have no underside, so both stay shut in the garage.
+- There is no engine bay, and the bonnet and boot lid have no underside, so both stay shut in the garage. Rear doors open only there, and no window winds down.
+- On a rainy night with a cold engine the mist on the windscreen is too thick and looks blocky.
 - The needles for fuel, temperature and pressure are painted on the dial and do not move, as in the original.
-- Rear doors open only in the garage, and no window winds down.
 - Most cars share the same seat, door card and pedal shapes in their own colours and fabrics, so those are not true to each model.
 - Sizes are the original game's, not the factory's: the Dacia 1300 has a wheelbase 8 cm too long. For the ROMAN, the DAC and the Lăstun we found no reliable figures to compare.
 - We looked at the outside of all 32 vehicles in the packaged game, but at the driver's seat of the yellow Dacia only. The prize Dacia and the Miliția cruiser were checked only in Blender renders.
@@ -81,7 +81,7 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 
 - Trees, spruces, grass and most boulders are shapes grown by a script, not scans, and look plain up close.
 - The clouds are the engine's sample clouds. Their cover does not change with the weather, only the light under them does.
-- Sand on the beach at noon came out darker than in the original.
+- In the original, coloured paper falls in the dispatch office once the hot water runs. Here it does not.
 - Fire and smoke are flat cards with a moving pattern.
 - The blocks on the horizon are plain dark shapes without windows.
 - Furniture and other things indoors keep the original's simple shapes under the new surfaces.
@@ -102,8 +102,8 @@ What is missing, what needs permission, and what was changed on purpose. Sources
 - Gamepad hints always show Xbox letters, also for other controllers.
 - A screen reader finds nothing. The original's menus were web pages with labels, and these are drawn.
 - Only the subtitles can be made larger. All other text has one size for each window height.
-- Some papers were tested with scripted keys and printed with sample data, but not seen in the running city: the newspaper press, the bag, the savings book, the radio and television pages, the țambal and the videotapes.
-- The plate for the cable car, the Miliția filter at a roadblock and the short cues to guard or dodge have not been seen in the running game yet.
+- Some papers were tested with scripted keys and printed with sample data, but not seen in the running city: the factory press, the bag, the savings book, the radio and television pages, the țambal and the videotapes.
+- The Miliția filter at a roadblock and the short cues to guard or dodge have not been seen in the running game yet.
 
 ## Different from the original on purpose
 

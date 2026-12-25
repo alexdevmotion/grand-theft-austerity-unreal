@@ -61,3 +61,8 @@ City ending in package 4 (2acb9e5) between 07:38 and 07:48 on 25 December, unles
 | Drive home and the two windows | not reached | |
 
 The block ending has not been started by keys.
+
+## Known gaps
+
+- At the coast the paper at the top left keeps saying “Visit the B.T.T. counter for a summer pass” after the pass is bought. The original (`src/life/life.ts`, `atSea`) shows that line only without a pass and within 35 m of the camp, then “Bilet la mare · games, radio & hotel”, or Cătălin at the Obelisk when he has the hotel key. The port shows the start’s fixed line from `Data/story/life.json`. The place to change is the `Route` branch in `Source/AusterityStory/Private/LifeStatus.cpp`.
+- When a saved game is loaded with the car standing in a lane, new traffic can queue against its doors before Ilie reaches it.
