@@ -91,15 +91,52 @@ bool FAusterityUiGraphicsTest::RunTest(const FString&)
 {
 	const TArray<UiJson::FObject> Presets = UiJson::List(AusterityData::Load(TEXT("ui/graphics.json")), TEXT("presets"));
 	TestEqual(TEXT("three presets"), Presets.Num(), 3);
+	const auto Groups = [](const UiJson::FObject& Preset)
+	{
+		TArray<FString> Out;
+		for (const auto& Pair : UiJson::Obj(Preset, TEXT("vars"))->Values)
+			if (const FString Name(Pair.Key); Name.StartsWith(TEXT("sg."))) Out.Add(Name);
+		Out.Sort();
+		return Out;
+	};
 	float Before = 0;
 	for (const UiJson::FObject& Each : Presets)
 	{
+		TestTrue(TEXT("every preset names the same groups, so none is left over from the last one"), Groups(Each) == Groups(Presets[0]));
 		const float Scale = UiJson::Num(Each, TEXT("scale"));
 		TestTrue(TEXT("each preset draws more than the last"), Scale > Before && Scale <= 100);
 		Before = Scale;
 		for (const auto& Pair : UiJson::Obj(Each, TEXT("vars"))->Values)
 			TestNotNull(*FString::Printf(TEXT("%s exists"), *FString(Pair.Key)), IConsoleManager::Get().FindConsoleVariable(*FString(Pair.Key)));
 	}
+
+	// A group writes r.Shadow.DistanceScale too, and the exception is written down before it.
+	IConsoleVariable* Shadows = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality"));
+	IConsoleVariable* Reach = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.DistanceScale"));
+	if (!TestTrue(TEXT("the group and one of its variables"), Shadows && Reach)) return false;
+	const FString Was = Shadows->GetString();
+	const auto Press = [](const TCHAR* Json) { UiGraphics::ApplyVars(UiJson::Parse(Json)); };
+	Press(TEXT(R"({"sg.ShadowQuality": "1"})"));
+	const float Low = Reach->GetFloat();
+	Press(TEXT(R"({"sg.ShadowQuality": "3"})"));
+	const float High = Reach->GetFloat();
+	TestNotEqual(TEXT("the group moves it"), Low, High);
+	Press(TEXT(R"({"r.Shadow.DistanceScale": "0.42", "sg.ShadowQuality": "1"})"));
+	TestEqual(TEXT("the single variable comes after its group"), Reach->GetFloat(), 0.42f);
+	TestEqual(TEXT("and the group is set"), Shadows->GetInt(), 1);
+	Press(TEXT(R"({"r.Shadow.DistanceScale": "0.42", "sg.ShadowQuality": "1"})"));
+	TestEqual(TEXT("the same preset again changes nothing"), Reach->GetFloat(), 0.42f);
+	Press(TEXT(R"({"sg.ShadowQuality": "1"})"));
+	TestEqual(TEXT("a preset without it gives it back to the group"), Reach->GetFloat(), Low);
+	Press(TEXT(R"({"r.Shadow.DistanceScale": "0.42", "sg.ShadowQuality": "1"})"));
+	Press(TEXT(R"({"sg.ShadowQuality": "3"})"));
+	TestEqual(TEXT("also when the group changes with it"), Reach->GetFloat(), High);
+	Press(*FString::Printf(TEXT("{\"r.Shadow.DistanceScale\": \"%g\", \"sg.ShadowQuality\": \"3\"}"), High));
+	AddExpectedMessagePlain(TEXT("was ignored as it is lower priority"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+	Shadows->Set(TEXT("1"), ECVF_SetByGameSetting);
+	TestEqual(TEXT("a value that the group had anyway is held as well"), Reach->GetFloat(), High);
+	Press(TEXT("{}"));
+	Shadows->Set(*Was, ECVF_SetByGameSetting);
 	return true;
 }
 

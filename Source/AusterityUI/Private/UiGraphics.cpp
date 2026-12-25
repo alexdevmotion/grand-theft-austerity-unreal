@@ -24,13 +24,30 @@ namespace
 	{
 		return Prefs.RenderScale > 0 ? Prefs.RenderScale : UiJson::Num(Chosen(Prefs), TEXT("scale"), 60);
 	}
+	/** What we gave a variable, and how it reads back: "1.0" comes back as "1". */
+	struct FGiven { FString Value, Reads; };
+	TMap<FString, FGiven>& Given()
+	{
+		static TMap<FString, FGiven> All;
+		return All;
+	}
+
+	/** Writes the variable even if it already has the value, because only then it is ours and a quality group leaves it alone. */
 	void Put(const FString& Name, const FString& Value)
 	{
-		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(*Name))
+		IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(*Name);
+		if (!Variable)
 		{
-			if (Variable->GetString() != Value) Variable->Set(*Value, ECVF_SetByGameSetting);
+			UE_LOG(LogAusterity, Warning, TEXT("graphics.json names %s, which does not exist"), *Name);
+			return;
 		}
-		else UE_LOG(LogAusterity, Warning, TEXT("graphics.json names %s, which does not exist"), *Name);
+		const uint32 Owner = Variable->GetFlags() & ECVF_SetByMask;
+		const FGiven* Last = Given().Find(Name);
+		if (Owner == ECVF_SetByGameSetting && Last && Last->Value == Value && Last->Reads == Variable->GetString()) return;
+		// The project, the command line and the console win.
+		if (Owner > ECVF_SetByGameSetting) return;
+		Variable->Set(*Value, ECVF_SetByGameSetting);
+		Given().Add(Name, {Value, Variable->GetString()});
 	}
 }
 
@@ -50,14 +67,44 @@ FString UiGraphics::Describe(const FAusterityPreferences& Prefs)
 		int32(Size.X), int32(Size.Y), FMath::RoundToInt32(Size.X * Part), FMath::RoundToInt32(Size.Y * Part));
 }
 
+void UiGraphics::ApplyVars(const TSharedPtr<FJsonObject>& Vars)
+{
+	// What was applied last, and which of it were single variables.
+	static FString Last;
+	static TArray<FString> Singles;
+	FString All;
+	TArray<TPair<FString, FString>> Groups, Next;
+	for (const auto& Each : Vars->Values)
+	{
+		const FString Name(Each.Key);
+		FString Value;
+		if (!Each.Value->TryGetString(Value)) continue;
+		(Name.StartsWith(TEXT("sg.")) ? Groups : Next).Emplace(Name, Value);
+		All += Name + TEXT("=") + Value + LINE_TERMINATOR;
+	}
+	if (All != Last)
+	{
+		// Let go of the last preset's own variables. They fall back to what their group or the project says.
+		for (const FString& Each : Singles)
+		{
+			if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(*Each)) Variable->Unset(ECVF_SetByGameSetting);
+			Given().Remove(Each);
+		}
+		Singles.Reset();
+		Last = All;
+	}
+	// A group writes all its variables, so it goes first and the exceptions after it.
+	for (const auto& Each : Groups) Put(Each.Key, Each.Value);
+	for (const auto& Each : Next)
+	{
+		Put(Each.Key, Each.Value);
+		Singles.AddUnique(Each.Key);
+	}
+}
+
 void UiGraphics::Apply(const FAusterityPreferences& Prefs, bool bWindow)
 {
-	if (const UiJson::FObject Vars = UiJson::Obj(Chosen(Prefs), TEXT("vars")))
-		for (const auto& Each : Vars->Values)
-		{
-			FString Value;
-			if (Each.Value->TryGetString(Value)) Put(FString(Each.Key), Value);
-		}
+	if (const UiJson::FObject Vars = UiJson::Obj(Chosen(Prefs), TEXT("vars"))) ApplyVars(Vars);
 	Put(TEXT("r.ScreenPercentage"), FString::SanitizeFloat(Scale(Prefs)));
 	Put(TEXT("r.MotionBlurQuality"), Prefs.bMotionBlur ? TEXT("3") : TEXT("0"));
 	if (GEngine) GEngine->DisplayGamma = 2.2f * Prefs.Brightness;
