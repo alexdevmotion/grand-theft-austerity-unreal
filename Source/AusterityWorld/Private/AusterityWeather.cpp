@@ -335,9 +335,10 @@ void AAusterityWeather::Apply()
 	P.AutoExposureMethod = AEM_Histogram;
 	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = true;
 	P.AutoExposureMinBrightness = FMath::Lerp(5.f, -2.2f, NightNow);
-	P.AutoExposureMaxBrightness = FMath::Lerp(14.f, 6.f, NightNow);
+	// Sand under an August sun asks for 16 EV. Holding the lens at 14 left it no brighter than a pavement.
+	P.AutoExposureMaxBrightness = FMath::Lerp(14.f - .25f * Summer, 6.f, NightNow);
 	P.bOverride_AutoExposureBias = true;
-	P.AutoExposureBias = Now.Exposure + FMath::Lerp(-.3f, -1.1f, NightNow);
+	P.AutoExposureBias = Now.Exposure + FMath::Lerp(-.3f + .65f * Summer, -1.1f, NightNow);
 	P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = true;
 	P.AutoExposureSpeedUp = 3;
 	P.AutoExposureSpeedDown = 1.5f;

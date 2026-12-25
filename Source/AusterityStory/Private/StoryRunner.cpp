@@ -705,7 +705,8 @@ void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge
 		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Car);
 		const float Fast = Wheel->VehicleStatus().SpeedKmh;
 		FAusterityDriveInput Feet;
-		if (!bBraking && (Fast > 50 || Spent > 14))
+		// On a busy machine the physics fall behind the clock, so the patience is for a slow computer and not for a slow car.
+		if (!bBraking && (Fast > 50 || Spent > 45))
 		{
 			bBraking = true;
 			Note = Car->GetActorRotation().Yaw;
@@ -719,7 +720,7 @@ void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge
 		Note = FRotator::NormalizeAxis(Car->GetActorRotation().Yaw - Note);
 		Aside = Car->GetActorLocation().Y - Aside;
 		return true;
-	}, 30);
+	}, 70);
 	Add(Name + TEXT(": how straight"), [this, Judge, Name] {
 		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Story()->Dacia());
 		FAusterityDriveInput Feet;

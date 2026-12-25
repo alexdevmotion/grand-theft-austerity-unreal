@@ -49,7 +49,7 @@ None of them came near 60, because most of the frame was a fixed cost. These sin
 - **Clouds.** 38 steps towards the view and 3 towards the light, 14 and 2 in the sky capture, no cloud shadow map, and the capture at a quarter of its resolution: the beach went from 28 ms to 16.2 ms. The edges of the clouds got rougher.
 - **Occlusion queries off.** The render thread stopped waiting for the GPU. The average stayed the same, the 1% low rose by 2 to 3 fps. `r.HZBOcclusion 2` instead made the frame 3 ms longer.
 - **Global illumination, shadows, anti-aliasing, post processing and effects at 1**, on top of the cheap clouds: 29.7 to 23.2 ms at AFI, 16.2 to 13.9 ms at the beach, with hardly any difference in the pictures.
-- **Not taken:** cascaded shadow maps (9 ms slower than virtual ones at AFI), `r.Nanite.MaxPixelsPerEdge 2` (no gain), TAAU in place of TSR (about 3 ms, but moving cars break up into speckles), 75 % output resolution (about 4 ms, visibly soft), a frozen sky capture (no gain once the clouds were cheap).
+- **Not taken:** cascaded shadow maps (9 ms slower than virtual ones at AFI), `r.Nanite.MaxPixelsPerEdge 2` (no gain), TAAU in place of TSR (about 3 ms, but moving cars break up into speckles), 75 % output resolution (about 4 ms, visibly soft), a frozen sky capture (no gain once the clouds were cheap). `r.Nanite.MinPixelsPerEdgeHW 64` looked faster once at AFI, within the noise there, and has not been compared at the beach yet.
 
 "Mac 60" has these values. Lumen reflections stay on for the wet streets.
 

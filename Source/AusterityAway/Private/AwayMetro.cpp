@@ -313,26 +313,33 @@ void AAusterityMetro::Tick(float Dt)
 	if (Leaving >= 0 && (Leaving += Dt) > FadeTime + 0.05f && Ride)
 	{
 		const FStop& Stop = Stops[Ride->station];
-		if (ACharacter* Body = AwayKit::Walker(this)) Rise(*Body);
 		if (InHand) if (IAusterityPlayerBody* Hands = Cast<IAusterityPlayerBody>(AwayKit::Walker(this))) Hands->Carry(InHand);
-		Ride.Reset();
-		Leaving = -1;
+		End();
 		// He came down facing the stairs and comes up with his back to them.
 		AwayKit::Place(this, Stop.Landing, Stop.Yaw + 180);
-		UAusterityEvents::Send(this, TEXT("acoustics"), TEXT("hall"), 0);
-		UAusterityEvents::Send(this, TEXT("player.view"), TEXT("indoors"), 0);
 		State->bPlayerLocked = false;
 		AwayKit::Fade(this, 1, 0, 0.5f);
-		AwayBoard::Hide(this);
-		Spot->SetActorLocation(FVector(0, 0, -1e6));
-		for (AActor* Somebody : People)
-			if (Somebody) Somebody->Destroy();
-		People.Reset();
-		Dressed = -1;
-		Save();
 		return;
 	}
 	if (Ride) Underground(Dt);
+}
+
+/** The ride is over, wherever he is now. */
+void AAusterityMetro::End()
+{
+	if (ACharacter* Body = AwayKit::Walker(this)) Rise(*Body);
+	Ride.Reset();
+	Leaving = -1;
+	Way.Reset();
+	UAusterityEvents::Send(this, TEXT("acoustics"), TEXT("hall"), 0);
+	UAusterityEvents::Send(this, TEXT("player.view"), TEXT("indoors"), 0);
+	AwayBoard::Hide(this);
+	Spot->SetActorLocation(FVector(0, 0, -1e6));
+	for (AActor* Somebody : People)
+		if (Somebody) Somebody->Destroy();
+	People.Reset();
+	Dressed = -1;
+	Save();
 }
 
 // ---- One frame below ----
@@ -342,6 +349,8 @@ void AAusterityMetro::Underground(float Dt)
 	ACharacter* Body = AwayKit::Walker(this);
 	if (!Body) return;
 	const FVector Feet = AwayKit::Feet(*Body);
+	// Something else took him away: an arrest, a hospital, a story.
+	if (FMath::Abs(Feet.Z - World({}).Z) > 1500) return End();
 	Away::Rider Me;
 	Me.at = Frame(Feet);
 	Me.yaw = YawToRef(Body->GetControlRotation().Yaw);
