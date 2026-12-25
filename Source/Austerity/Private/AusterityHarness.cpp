@@ -441,7 +441,7 @@ bool UAusterityHarness::Tick(float)
 			Step = Steps[Index]->AsObject();
 			StepStart = Now;
 			StepBegun = true;
-			Along = 0; StuckFor = 0; Backing = 0; Path.Reset();
+			Along = 0; StuckFor = 0; Backing = 0; Swerve = 0; Path.Reset();
 			if (const AActor* Player = PlayerActor()) StepOrigin = Player->GetActorLocation();
 		}
 		if (!Run(Now - StepStart, Dt)) return true;
@@ -986,8 +986,26 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		if (Gap < Nearest) { Nearest = Gap; Mark = Try; }
 	}
 	Along = Mark;
+	// Go round whatever is in the way, as far as the road allows, and slow down behind it if there is no room.
+	const auto Free = [&](double Aside)
+	{
+		FCollisionQueryParams Except(SCENE_QUERY_STAT(HarnessRoad), false, Actor);
+		if (const AActor* Player = PlayerActor()) Except.AddIgnoredActor(Player);
+		const FCollisionObjectQueryParams Cars(ECC_TO_BITFIELD(ECC_Vehicle) | ECC_TO_BITFIELD(ECC_PhysicsBody));
+		for (double Ahead = 450; Ahead < 900 + FMath::Max(Speed, 0.0) * 170; Ahead += 250)
+		{
+			const FTransform At = PathAt(Along + Ahead, Total);
+			const FVector Spot(At.TransformPositionNoScale(FVector(0, Aside, 0)).X, At.TransformPositionNoScale(FVector(0, Aside, 0)).Y, Here.Z + 60);
+			if (Actor->GetWorld()->OverlapAnyTestByObjectType(Spot, At.GetRotation(), Cars, FCollisionShape::MakeBox(FVector(130, 115, 45)), Except)) return false;
+		}
+		return true;
+	};
+	bool bRoom = false;
+	for (const double Aside : { Swerve, 0.0, 270.0, -270.0, 480.0, -480.0 })
+		if (Free(Aside)) { Swerve = Aside; bRoom = true; break; }
+	if (bRoom && Swerve != 0 && Free(0)) Swerve = 0;
 	const double Look = 500 + FMath::Max(Speed, 0.0) * 55;
-	const FVector Goal = PathAt(Along + Look, Total).GetLocation();
+	const FVector Goal = PathAt(Along + Look, Total).TransformPositionNoScale(FVector(0, Swerve, 0));
 	const FVector Local = Actor->GetActorTransform().InverseTransformPositionNoScale(Goal);
 	const double Bearing = FMath::Atan2(Local.Y, Local.X);
 	// Pure pursuit with a 2.5 m wheelbase and 0.6 rad of lock.
@@ -1001,6 +1019,7 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 		const double Corner = FMath::Sqrt(3.5 * 8 / FMath::Max(Bend, 0.02));
 		Target = FMath::Min(Target, FMath::Sqrt(Corner * Corner + 2 * 3.5 * FMath::Max(0.0, Ahead / 100 - 4)));
 	}
+	if (!bRoom) Target = FMath::Min(Target, 3.0);
 	FAusterityDriveInput Input;
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);

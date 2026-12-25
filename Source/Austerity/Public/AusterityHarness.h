@@ -82,6 +82,8 @@ private:
 	/** Seconds left of backing away from an obstacle. */
 	double Backing = 0;
 	bool bStopping = false;
+	/** How far the automatic driver goes round something, to the right of its path. */
+	double Swerve = 0;
 	/** Which key of a fight is down, and for how much longer. */
 	int32 Move = -1;
 	double MoveLeft = 0;
