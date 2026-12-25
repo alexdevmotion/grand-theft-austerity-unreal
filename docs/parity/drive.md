@@ -5,15 +5,24 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Feature | Original | Status | Proof |
 | --- | --- | --- | --- |
 | One car class for all 32 vehicles, numbers from `fleet.json` | `src/fleet.ts` | verified | `Austerity.Drive.Fleet`, `Austerity.Drive.Rest` |
-| Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | `Austerity.Drive.Handling`, course telemetry in [handling.md](../handling.md) |
+| Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | playable | `Austerity.Drive.Handling`, telemetry in [handling.md](../handling.md) |
+| Keyboard: rise, hold, release and countersteer. Pad: curve, dead zone and rumble. Automatic or manual gearbox, four aids | `src/controls.ts`, `src/controller` | playable | `Tests/sim/vehicles.c`, the course on keys |
+| Handling course: 15 sections, two cars, dry and wet, 30, 60 and 120 fps | new | playable | `Tests/drive/course.sh`, [handling.md](../handling.md) |
 | Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding` |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
 | A blocked door or a change of mind ends it cleanly | `checkDoor` | playable | `Austerity.Drive.Interrupted` |
-| Damage, fuel and engine survive a checkpoint | `src/checkpoint.ts` | verified | `Austerity.Drive.Checkpoint` |
+| Chase, cockpit and bonnet cameras, look around and back | `src/render/camera-arm.ts`, `src/render/driver.ts` | playable | Pictures from `-CourseView=all` |
+| Cockpit: needles, steering wheel, pedals, lever, handbrake, wipers, demister, pendant | new | playable | Pictures from `-CourseView=all` |
+| Mirrors that show the road behind. One small capture per frame, only in the cockpit | `src/render/rearview.ts` | partial | The panes were wound the wrong way. Fixed, new picture due |
+| Headlamps, tail, brake, reverse, indicators, beacon | `src/render/headlamps.ts` | playable | Pictures from `-CourseView=all` |
 | Damage has a direction and changes the handling. An extreme hit takes one wheel | new | playable | `Austerity.Drive.Damage` |
+| Lamps, glass and bumpers break. The hit zone gets dents and scratches from a mask, the body itself keeps its shape | new | partial | `Austerity.Drive.Damage` |
 | Hold T by the car: 2.5 seconds with the spanner put it right | `src/simulation.ts` | playable | `Austerity.Drive.Damage` |
 | T brings the car | `src/simulation.ts` | playable | `Austerity.Drive.Call` |
 | Deep water drowns the engine, then a tow to dry ground with the dents kept | `src/water.ts` | playable | `Austerity.Drive.Water` |
+| Damage, fuel and engine survive a checkpoint | `src/checkpoint.ts` | verified | `Austerity.Drive.Checkpoint` |
+| Garage: 31 cars in Sunset, Night and Pursuit without touching the campaign | `src/garage.ts` | partial | Compiles. `Tests/functional/garage-drives.json` has not run yet |
+| Turntable with opening doors and a damage preview | `src/garage.ts` | partial | Compiles. `-Atelier` has not run yet |
 
 ## How a body gets into a car
 
