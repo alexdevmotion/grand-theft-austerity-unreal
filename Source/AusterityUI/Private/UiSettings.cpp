@@ -295,7 +295,7 @@ namespace
 				Toggle(TEXT("Motion blur"), TEXT("Smears fast movement, as a film camera does."), &P::bMotionBlur);
 				Toggle(TEXT("Full screen"), TEXT("Off puts the game in a window."), &P::bFullscreen);
 				Toggle(TEXT("VSync"), TEXT("Waits for the display, so the picture never tears."), &P::bVSync);
-				Toggle(TEXT("Frame rate"), TEXT("A small counter in the corner."), &P::bFrameRate);
+				Toggle(TEXT("Show frame rate"), TEXT("A small counter in the corner."), &P::bFrameRate);
 			}
 			else if (Page == TEXT("sound"))
 			{

@@ -17,6 +17,7 @@
 #include "LifeContacts.h"
 #include "LifeData.h"
 #include "StoryActors.h"
+#include "StoryAfter.h"
 
 using StoryJson::Child;
 using StoryJson::Children;
@@ -42,6 +43,8 @@ FStoryPose UAusterityLife::Station(FName Id)
 	const FStoryPlaces& Places = FStoryPlaces::Get();
 	if (Id == TEXT("father"))
 		if (const TSharedPtr<FJsonObject> Village = Child(*FLifeData::Get().Root, TEXT("father"))) return FStoryPlaces::Pose(*Village);
+	if (Id == TEXT("riser"))
+		if (const TSharedPtr<FJsonObject> Hatch = Child(*FStoryAfter::Get().Riser, TEXT("at"))) return FStoryPlaces::Pose(*Hatch);
 	if (const FLifeStop* Stop = FLifeData::Get().Stop(Id)) return Stop->Landing;
 	return Places.Read(TEXT("stations"), *Id.ToString());
 }
@@ -53,6 +56,8 @@ void UAusterityLife::OnWorldBeginPlay(UWorld& World)
 	if (!World.IsGameWorld() || !Events || !State()) return;
 	for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open") }) Events->On(Name).AddUObject(this, &UAusterityLife::OnRequest);
 	Events->On(TEXT("player.detained")).AddUObject(this, &UAusterityLife::OnDetained);
+	Events->On(TEXT("photo.print")).AddUObject(this, &UAusterityLife::OnPrint);
+	for (const TCHAR* Name : { TEXT("metro.board"), TEXT("metro.arrive") }) Events->On(Name).AddUObject(this, &UAusterityLife::OnRails);
 	State()->OnPanelAction.AddUObject(this, &UAusterityLife::OnPanelAction);
 	Pocket.Purse = [this] { return State() ? State()->Money() : 0; };
 	Pocket.Pay = [this](int32 Delta, const FString& Reason) { State()->AddMoney(Delta, Reason); };
@@ -61,7 +66,7 @@ void UAusterityLife::OnWorldBeginPlay(UWorld& World)
 void UAusterityLife::Deinitialize()
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
-		for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open"), TEXT("player.detained") }) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : { TEXT("life.travel"), TEXT("life.track"), TEXT("life.open"), TEXT("player.detained"), TEXT("photo.print"), TEXT("metro.board"), TEXT("metro.arrive") }) Events->On(Name).RemoveAll(this);
 	if (UAusterityState* Shared = State()) Shared->OnPanelAction.RemoveAll(this);
 	Super::Deinitialize();
 }
@@ -189,6 +194,7 @@ void UAusterityLife::Stop()
 {
 	if (Running == EMode::Off) return;
 	Arrival.Cancel();
+	Family.Finish();
 	Sunday.Clear();
 	KeptSunday.Reset();
 	Shift.Reset();
@@ -273,6 +279,7 @@ void UAusterityLife::Tick(float Seconds)
 		KeptSunday.Reset();
 	}
 	Sunday.Tick(Seconds);
+	Family.Tick(Seconds);
 	TickLines(Seconds);
 	MovePeople(Seconds);
 
@@ -355,7 +362,7 @@ void UAusterityLife::OnBagKey() { if (Running != EMode::Off && !State()->HasPane
 void UAusterityLife::OnBusKey() { if (Running != EMode::Off && !State()->HasPanel() && !StoryWorld::IsDriving(this)) OpenBus(); }
 void UAusterityLife::OnCancelKey() { if (Running != EMode::Off && !State()->HasPanel()) Cancel(); }
 /** From the driver's seat. On foot the points answer E. */
-void UAusterityLife::OnUseKey() { if (Running != EMode::Off && !State()->HasPanel() && StoryWorld::IsDriving(this)) Sunday.Use(); }
+void UAusterityLife::OnUseKey() { if (Running != EMode::Off && !State()->HasPanel() && StoryWorld::IsDriving(this) && !Sunday.Use()) Family.Use(); }
 void UAusterityLife::OnRadioKey() { if (Running != EMode::Off && !StoryWorld::IsDriving(this)) ToggleRadio(); }
 
 void UAusterityLife::OnRequest(const FAusterityEvent& Event)
@@ -365,6 +372,28 @@ void UAusterityLife::OnRequest(const FAusterityEvent& Event)
 	else if (Event.Name == TEXT("life.track")) Event.Id.IsNone() ? Untrack() : Track(Event.Id);
 	else if (const FString Why = CannotTravel(); !Why.IsEmpty()) Toast(Why);
 	else Travel(Event.Id);
+}
+
+/** Fotoclub pays once for each view in a book, 10 lei and 45 more for the full roll. */
+void UAusterityLife::OnPrint(const FAusterityEvent& Event)
+{
+	if (Running == EMode::Off) return;
+	static const FName Roll[] = { TEXT("press"), TEXT("arch"), TEXT("committee"), TEXT("concert"), TEXT("hotel"), TEXT("theatre"), TEXT("unirea"), TEXT("village") };
+	static const FName Road[] = { TEXT("semnal"), TEXT("epava"), TEXT("forum"), TEXT("radio"), TEXT("fulger"), TEXT("cabana"), TEXT("cascada"), TEXT("streza") };
+	int32 Frame = MakeArrayView(Roll).Find(Event.Id);
+	if (Frame == INDEX_NONE)
+	{
+		Frame = MakeArrayView(Road).Find(Event.Id);
+		if (Frame == INDEX_NONE) return;
+		Frame += 12;
+	}
+	if (const int32 Lei = Pocket.Photograph(Frame)) Toast(FString::Printf(TEXT("Fotoclub   /   +%d lei"), Lei));
+}
+
+/** The trains under the city belong to AusterityAway, which has taken the fare. The book only keeps the stations. */
+void UAusterityLife::OnRails(const FAusterityEvent& Event)
+{
+	if (Running != EMode::Off) Pocket.ReachMetro(FMath::RoundToInt32(Event.Value), false);
 }
 
 /** The campaign has its own arrests. On an outing the neighbours pay and the day goes on. */
@@ -708,6 +737,7 @@ void UAusterityLife::OpenBus()
 /** X: put away whatever is going on, from the shift to the place in line. */
 void UAusterityLife::Cancel()
 {
+	if (Family.IsActive()) return Family.Finish();
 	if (Sunday.Phase() != FLifeSunday::EPhase::None) return Sunday.Stop();
 	Approach.Reset();
 	if (Shift)

@@ -11,7 +11,9 @@
 #include "AusteritySave.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "LifeData.h"
 #include "StoryActors.h"
+#include "StoryAfter.h"
 #include "StoryScript.h"
 #include "StorySet.h"
 #include "StoryWorld.h"
@@ -160,6 +162,7 @@ void UAusterityStory::BuildSet()
 	UWorld* World = GetWorld();
 	Set = World->SpawnActor<AAusterityCampaignSet>();
 	Set->Build();
+	After = World->SpawnActor<AAusterityAftermath>();
 	Marker = AAusterityStoryPoint::Spawn(World, TEXT("objective"), FVector::ZeroVector,
 		[this] {
 			const uint32 Now = Rules.State.stage;
@@ -222,6 +225,8 @@ void UAusterityStory::ClearSet()
 	Marker = nullptr;
 	if (Set) Set->Destroy();
 	Set = nullptr;
+	if (After) After->Destroy();
+	After = nullptr;
 }
 
 /** Everything the current stage shows, on starting it and on loading it. */
@@ -234,6 +239,7 @@ void UAusterityStory::Present(bool bLoaded)
 	UpdateObjective();
 	UAusterityEvents::Send(this, TEXT("story.stage"), Stage());
 	SayLine(Beat.Line);
+	ShowAftermath();
 	StoryWorld::Cue(this, TEXT("start"));
 	if (bLoaded) UAusterityEvents::Send(this, TEXT("pursuit.calm"), NAME_None, 6);
 	State()->bPlayerLocked = false;
@@ -261,6 +267,7 @@ void UAusterityStory::Tick(float Seconds)
 		if (Open >= 1)
 		{
 			bFlowing = true;
+			ShowAftermath();
 			const FName Supply = Rules.State.supply == AUS_SUPPLY_BLOCK ? TEXT("block") : TEXT("city");
 			UAusterityEvents::Send(this, TEXT("story.news"), Supply, 5.2);
 			UAusterityEvents::Send(this, TEXT("water.rise"), NAME_None, 0, FStoryPlaces::Get().Read(TEXT("stations"), TEXT("landing")).At);
@@ -301,6 +308,14 @@ void UAusterityStory::Tick(float Seconds)
 		Detained();
 	}
 	UpdateObjective();
+}
+
+/** The laundry, the bath and the queues follow the water. */
+void UAusterityStory::ShowAftermath()
+{
+	if (!After) return;
+	const bool bWater = Rules.State.stage == AUS_STAGE_FREE && bFlowing;
+	After->Set(!bWater ? FName() : Rules.State.supply == AUS_SUPPLY_BLOCK ? FName(TEXT("block")) : FName(TEXT("city")));
 }
 
 /** Nothing points at it. The notice only says where home is. */
@@ -463,6 +478,7 @@ void UAusterityStory::Apply(const TArray<AusEvent>& Events)
 			case AUS_EV_SHARED:
 				if (Slips) StoryWorld::Receipt(this, StoryJson::Child(*Slips, TEXT("redone")), 12);
 				Set->Show(Rules);
+				ShowAftermath();
 				StoryWorld::Cue(this, TEXT("waterOn"));
 				UAusterityEvents::Send(this, TEXT("story.ending"), TEXT("city"), 1);
 				break;
@@ -600,6 +616,9 @@ void UAusterityStory::WarmUp(int32 Fountain)
 	SipWait = 3.2f;
 	StoryWorld::Toast(this, FString::Printf(TEXT("Warm   /   %d s of sprint"), FMath::RoundToInt32(Events[0].value)));
 	Apply(Events);
+	if (!Fountain) return;
+	StoryWorld::Cue(this, TEXT("well"));
+	SayLine(FLifeData::Get().Line(TEXT("Ilie|Au dat drumul și la fântâni. Mâine vin cu covorul.")));
 }
 
 void UAusterityStory::Share() { Apply(Rules.Act(AUS_ACT_SHARE)); }
@@ -777,6 +796,7 @@ TSharedRef<FJsonObject> UAusterityStory::Capture() const
 	const APawn* Pawn = StoryWorld::Player(this);
 	Out->SetObjectField(TEXT("rules"), Rules.Save());
 	Out->SetBoolField(TEXT("coda"), Coda.IsDone());
+	if (After && bFlowing) Out->SetObjectField(TEXT("after"), After->Save());
 	if (Life()->Mode() == UAusterityLife::EMode::Campaign) Out->SetObjectField(TEXT("life"), Life()->Capture());
 	Out->SetNumberField(TEXT("lei"), State()->Money());
 	Out->SetNumberField(TEXT("stars"), State()->Stars());
@@ -820,6 +840,7 @@ void UAusterityStory::Restore(const FJsonObject& Saved)
 	Car = Other && StoryWorld::LoadPose(StoryJson::Child(*Other, TEXT("pose"))) ? StoryWorld::LoadCar(this, Other, Kerb) : Yellow.Get();
 	if (Car != Yellow) Car->Tags.Add(TEXT("StoryCar"));
 	BuildSet();
+	if (const TSharedPtr<FJsonObject> Street = StoryJson::Child(Saved, TEXT("after"))) After->Load(*Street);
 
 	if (IAusterityPersistent* Body = Cast<IAusterityPersistent>(StoryWorld::Player(this)))
 		if (const TSharedPtr<FJsonObject> Condition = StoryJson::Child(Saved, TEXT("body"))) Body->LoadState(*Condition);

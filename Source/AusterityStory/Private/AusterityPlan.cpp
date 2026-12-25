@@ -195,7 +195,7 @@ void UAusterityPlan::Build()
 	{
 		const FName Id = Each.Id;
 		Point(FName(TEXT("job:") + Id.ToString()), Each.Goal.At + FVector(0, 0, 105), Each.bCar ? 300 : 255, Each.bCar ? 5 : 25,
-			[this, Id] { return FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { Begin(Id); });
+			[this, Id] { return FString(Archive.Has(Id) ? TEXT("Replay ") : TEXT("")) + Job(Id)->Name + (Job(Id)->bCar ? TEXT(" · Bring a car") : TEXT("")); }, [this, Id] { if (!Life()->IsArriving()) Begin(Id); });
 	}
 	for (const FTape& Each : Tapes)
 	{
@@ -205,7 +205,7 @@ void UAusterityPlan::Build()
 		Crate->Part(EShape::Box, FVector(0, 0, 33), FVector(39, 47, 5), FLinearColor(0.2f, 0.12f, 0.05f));
 		// A television with a cassette on top.
 		Crate->Part(EShape::Box, FVector(-2, 0, 58), FVector(32, 40, 34), FLinearColor(0.03f, 0.03f, 0.035f));
-		Crate->Part(EShape::Box, FVector(-19, -3, 59), FVector(2, 28, 24), Cyan * 0.5f);
+		AAusterityStoryProp::Shine(Crate->Part(EShape::Box, FVector(-19, -3, 59), FVector(2, 28, 24), Cyan), Cyan * 0.5f, 3);
 		Crate->Part(EShape::Box, FVector(0, 0, 77), FVector(11, 19, 3), FLinearColor(0.04f, 0.04f, 0.04f));
 		Crate->Part(EShape::Box, FVector(0, 0, 78.6), FVector(8, 15, 0.4), FLinearColor(0.8f, 0.76f, 0.62f));
 		Crate->Sign(Each.Label, FVector(-20.5, 0, 40), 180, 6, FColor(244, 223, 170));
@@ -248,8 +248,8 @@ void UAusterityPlan::ShowGate(const FVector& At, const FVector& Next, const FStr
 	AAusterityStoryProp* Gate = GetWorld()->SpawnActor<AAusterityStoryProp>(Ground, FRotator(0, Yaw, 0));
 	if (bBay)
 	{
-		for (const double Side : { -130.0, 130.0 }) Gate->Part(EShape::Box, FVector(0, Side, 1.5), FVector(640, 14, 2), Colour);
-		for (const double End : { -320.0, 320.0 }) Gate->Part(EShape::Box, FVector(End, 0, 1.5), FVector(14, 274, 2), Colour);
+		for (const double Side : { -130.0, 130.0 }) AAusterityStoryProp::Shine(Gate->Part(EShape::Box, FVector(0, Side, 1.5), FVector(640, 14, 2), Colour), Colour, 2);
+		for (const double End : { -320.0, 320.0 }) AAusterityStoryProp::Shine(Gate->Part(EShape::Box, FVector(End, 0, 1.5), FVector(14, 274, 2), Colour), Colour, 2);
 		Gate->Sign(Label, FVector(0, 0, 3), 0, 60, Colour.ToFColor(true))->SetRelativeRotation(FRotator(90, 180, 0));
 		Gate->Glow(FVector(0, 0, 220), Colour, 900, 700);
 	}
@@ -257,7 +257,7 @@ void UAusterityPlan::ShowGate(const FVector& At, const FVector& Next, const FStr
 	{
 		for (const double Side : { -520.0, 520.0 })
 		{
-			Gate->Part(EShape::Cylinder, FVector(0, Side, 210), FVector(16, 16, 420), Colour);
+			AAusterityStoryProp::Shine(Gate->Part(EShape::Cylinder, FVector(0, Side, 210), FVector(16, 16, 420), Colour), Colour, 5);
 			Gate->Glow(FVector(-40, Side * 0.92, 300), Colour, 2600, 1500);
 		}
 		Gate->Part(EShape::Box, FVector(0, 0, 440), FVector(8, 1056, 90), Colour * 0.35f);

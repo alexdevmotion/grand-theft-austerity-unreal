@@ -483,7 +483,8 @@ namespace
 		{
 			const UiJson::FObject Book = UiJson::Obj(Print, TEXT("savings"));
 			constexpr float Tall = 168, Wide = 300;
-			if (!Book) return 0;
+			// An absent object reads as an empty one, and only the C.E.C. counter hands you a book.
+			if (!Book || UiJson::Str(Book, TEXT("number")).IsEmpty()) return 0;
 			if (!bDraw) return Tall + 22;
 			Ui.Push(X + Width / 2, Y + Tall / 2, -1.6f);
 			for (const float Side : {-Wide, 0.f})
