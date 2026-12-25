@@ -258,7 +258,15 @@ bool UAusterityNight::Begin(FName Id)
 	{
 		// Beside the loading bay, facing the road.
 		const FVector Bay = AusterityAxes::FromRef(-638.65, 0, -150);
-		Prize = StoryWorld::SpawnCar(this, MinistryVan, FTransform(FRotator(0, 180, 0), Bay));
+		// Another go must not drop the new van on the roof of the old one.
+		FCollisionQueryParams Except(SCENE_QUERY_STAT(LoadingBay), false);
+		if (AActor* Old = Spent.Get(); Old && State()->PlayerVehicle != Old && FVector::Dist2D(Old->GetActorLocation(), Bay) < 1500)
+		{
+			Except.AddIgnoredActor(Old);
+			Old->Destroy();
+		}
+		if (!GetWorld()->OverlapAnyTestByObjectType(Bay + FVector(0, 0, 120), FQuat::Identity, FCollisionObjectQueryParams(ECC_Vehicle), FCollisionShape::MakeBox(FVector(260, 105, 60)), Except))
+			Prize = StoryWorld::SpawnCar(this, MinistryVan, FTransform(FRotator(0, 180, 0), Bay));
 		if (!Prize.IsValid())
 		{
 			Toast(TEXT("Loading bay blocked   /   Try again when clear"));
@@ -266,6 +274,8 @@ bool UAusterityNight::Begin(FName Id)
 		}
 		bSeated = false;
 	}
+	// The card about the last attempt goes.
+	UAusterityEvents::Send(this, TEXT("verdict"));
 	Track(NAME_None);
 	UAusterityPlan::Get(this)->Track(NAME_None);
 	Running = Id;
@@ -319,6 +329,7 @@ void UAusterityNight::Put()
 	Opponent.Reset();
 	// The player may still sit in the van. It stays as an ordinary car.
 	if (Prize.IsValid() && State() && State()->PlayerVehicle != Prize) Prize->SetLifeSpan(20);
+	if (Prize.IsValid()) Spent = Prize;
 	Prize.Reset();
 	for (AAusterityLamp* Lamp : Bank)
 		if (Lamp) Lamp->Destroy();
