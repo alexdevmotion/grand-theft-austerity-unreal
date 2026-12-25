@@ -119,6 +119,8 @@ private:
 	// The van
 	TWeakObjectPtr<AActor> Prize;
 	bool bSeated = false;
+	/** The one of the last attempt, which stands about for a while. */
+	TWeakObjectPtr<AActor> Spent;
 
 	// The loudspeakers
 	UPROPERTY() TArray<TObjectPtr<AAusterityLamp>> Bank;

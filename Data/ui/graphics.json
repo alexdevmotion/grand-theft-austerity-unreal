@@ -24,8 +24,7 @@
     "r.LightMaxDrawDistanceScale": "0.5",
     "r.VolumetricCloud.ShadowMap": "0",
     "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "4",
-    "r.AllowOcclusionQueries": "0",
-    "r.Nanite.MinPixelsPerEdgeHW": "64"
+    "r.AllowOcclusionQueries": "0"
    }
   },
   {
@@ -51,8 +50,7 @@
     "r.LightMaxDrawDistanceScale": "1",
     "r.VolumetricCloud.ShadowMap": "0",
     "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "4",
-    "r.AllowOcclusionQueries": "0",
-    "r.Nanite.MinPixelsPerEdgeHW": "64"
+    "r.AllowOcclusionQueries": "0"
    }
   },
   {
@@ -78,8 +76,7 @@
     "r.LightMaxDrawDistanceScale": "1",
     "r.VolumetricCloud.ShadowMap": "1",
     "r.SkyLight.RealTimeReflectionCapture.VolumetricCloudResolutionDivider": "2",
-    "r.AllowOcclusionQueries": "1",
-    "r.Nanite.MinPixelsPerEdgeHW": "32"
+    "r.AllowOcclusionQueries": "1"
    }
   }
  ]

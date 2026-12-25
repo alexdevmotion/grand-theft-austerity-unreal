@@ -99,7 +99,7 @@ void AAusterityMountain::Release()
 		Cloud.Pitch = FMath::ClampAngle(Player->GetControlRotation().Pitch, -30, 30);
 		Cloud.Nozzle = AwayKit::Feet(*Body) + FRotator(0, Cloud.Yaw, 0).Vector() * 60 + FVector(0, 0, 134);
 		UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-		UMaterialInterface* Mist = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Away/Materials/M_AwayGlass.M_AwayGlass"));
+		UMaterialInterface* Mist = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Away/Materials/M_AwayMist.M_AwayMist"));
 		for (int32 I = 0; I < 7; I++)
 		{
 			UStaticMeshComponent* Puff = NewObject<UStaticMeshComponent>(this);
@@ -111,11 +111,7 @@ void AAusterityMountain::Release()
 			Puff->RegisterComponent();
 			if (Mist)
 				if (UMaterialInstanceDynamic* Own = Puff->CreateDynamicMaterialInstance(0, Mist))
-				{
-					Own->SetVectorParameterValue(TEXT("Tint"), FLinearColor(0.62f, 0.3f, 0.12f));
-					Own->SetScalarParameterValue(TEXT("Rough"), 1);
-					Own->SetScalarParameterValue(TEXT("Shine"), 0);
-				}
+					Own->SetScalarParameterValue(TEXT("Opacity"), 0);
 			Loose.Add(Puff);
 			Cloud.Puffs.Add(Puff);
 		}
