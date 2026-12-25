@@ -32,9 +32,9 @@ if [ $editor = 0 ]; then
   [ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1)
   [ -d "$app" ] || { echo "no packaged game, run Tools/package.sh first"; exit 1; }
   app=$(cd "$app" && pwd)
-  run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=free")
+  run=("$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)" "/Game/Maps/Romania?Start=story")
 else
-  run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" "/Game/Maps/Romania?Start=free" -game)
+  run=("${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PWD/Austerity.uproject" "/Game/Maps/Romania?Start=story" -game)
 fi
 # macOS slows down an app without a window on the screen. Cocoa reads the last argument.
 args=(-NSAppSleepDisabled YES -AusterityPerf="$script" -AusterityOut="$out" -ResX=${size%x*} -ResY=${size#*x} -nosplash -unattended -NoVerifyGC)
@@ -60,4 +60,11 @@ ${lock[@]+"${lock[@]}"} /bin/bash -c 'python3 Tools/perf/machine.py sample "$0/m
 [ $status = 0 ] || { echo "[perf] exit code $status"; grep -E '\[harness\]|Fatal|Assertion' "$out/game.log" | tail -15; }
 [ -f "$out/frames.csv" ] || { echo "[perf] no frames were recorded, see $out/game.log"; exit 1; }
 python3 Tools/perf/report.py "$out"
+# A packaged game always exits with 0, so ask the result.
+python3 - "$out/result.json" <<'PY' || status=1
+import json, sys
+failures = json.load(open(sys.argv[1]))['failures']
+for f in failures: print('[perf] FAILED', f)
+sys.exit(1 if failures else 0)
+PY
 exit $status
