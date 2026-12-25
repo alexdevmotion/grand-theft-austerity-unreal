@@ -99,6 +99,13 @@ int32 FAusterityStreet::Engines() const
 	return Count;
 }
 
+int32 FAusterityStreet::Rolling() const
+{
+	int32 Count = 0;
+	for (const auto& [Key, M] : Movers) Count += M.Voice != 0;
+	return Count;
+}
+
 UAusterityEngineVoice* FAusterityStreet::Make(FCar& Car, bool bStereo)
 {
 	AActor* Actor = Car.Actor.Get();

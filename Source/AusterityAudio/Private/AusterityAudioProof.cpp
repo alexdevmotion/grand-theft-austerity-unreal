@@ -315,6 +315,14 @@ void AAusterityAudioProof::Start()
 	Next = 0;
 	Clock = -1.5f;
 	Length = 0;
+	if (IsListening())
+	{
+		Clock = 0;
+		Length = 60;
+		FParse::Value(FCommandLine::Get(), TEXT("AudioSeconds="), Length);
+		for (int32 T = 0; T < Length; T += 5) At(T, *FString::Printf(TEXT("second %d"), T), [] {});
+		return;
+	}
 	if (UAusterityState* State = UAusterityState::Get(this))
 	{
 		State->Rain = 0;
@@ -384,7 +392,7 @@ void AAusterityAudioProof::Tick(float Dt)
 	}
 	if (Always) Always(Dt);
 	// The game may still be putting its own player down.
-	if (UAusterityState* State = UAusterityState::Get(this)) State->PlayerVehicle = Mine.Get();
+	if (UAusterityState* State = UAusterityState::Get(this); State && !IsListening()) State->PlayerVehicle = Mine.Get();
 	while (Next < Steps.Num() && Clock >= Steps[Next].At)
 	{
 		FStep& Step = Steps[Next++];
