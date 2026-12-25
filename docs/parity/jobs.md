@@ -25,7 +25,7 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 | Archive slips, best times, profile apart from the campaign | `archive.ts` | partial | the jobs' scripts read them from the profile |
 | Eight lost tapes and Radio 89,9 | `src/plan/cinema.ts` | partial | `tapes` |
 | Book of jobs: pages, pins, clues, from the map and the pause menu | `src/plan/book.ts`, `src/night/menu.ts` | partial | `book` |
-| Protocol garage: all five annexes, any car at the kerb, three lent at most | `book.ts` | partial | `protocol` in the packaged game: 31 cars in the book, the ordered car stands at the kerb and drives. The corrected script has to pass once more |
+| Protocol garage: all five annexes, any car at the kerb, three lent at most | `book.ts` | playable | `protocol` passed in the packaged game on 25 December: 31 cars in the book, Five orders the Dacia Nova, it stands at the kerb and Ilie sits in it. Pictures `3-delivered` and `4-behind-the-wheel` looked at. The script orders one car; the limit of three is not in it |
 | Quick starts bring their own 75 lei and car, the campaign waits | `src/main.ts` | partial | `campaign-apart` |
 | PECO: Cora's cars, the queue, the pump, a parcel and the waybill | `src/life/sunday.ts`, `peco-strip.ts` | partial | `peco` |
 | Garage drives and the best escape of each car | `src/garage.ts` | partial | `garage-drives`, owner drive |
