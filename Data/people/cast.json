@@ -6,7 +6,7 @@
    "height": 1.793,
    "speakers": [
     "Ilie",
-    "Ilie Scărescu"
+    "Ilie Bolojănescu"
    ],
    "slots": [
     {
@@ -194,7 +194,8 @@
    "name": "Alex",
    "height": 1.812,
    "speakers": [
-    "Alex"
+    "Alex",
+    "Alex Socotescu"
    ],
    "slots": [
     {
@@ -274,7 +275,8 @@
    "height": 1.734,
    "speakers": [
     "Nicu",
-    "Nicușor"
+    "Nicușor",
+    "Nicușor Dănescu"
    ],
    "slots": [
     {
@@ -348,6 +350,7 @@
    "elder": true,
    "speakers": [
     "Tanti Anica",
+    "Tanti Anica Toderescu",
     "Anica"
    ],
    "slots": [
@@ -445,7 +448,8 @@
    "woman": true,
    "elder": true,
    "speakers": [
-    "Mama"
+    "Mama",
+    "Mama Marei"
    ],
    "slots": [
     {
@@ -1105,7 +1109,7 @@
     {
      "slot": "Hair",
      "kind": "hair",
-     "map": "hair_short03_dye.png",
+     "map": "hair_ponytail01_dye.png",
      "tint": "#bc9765"
     },
     {
@@ -1617,7 +1621,7 @@
     {
      "slot": "Hair",
      "kind": "hair",
-     "map": "hair_short03_dye.png",
+     "map": "hair_long01_dye.png",
      "tint": "#a39a8f"
     },
     {

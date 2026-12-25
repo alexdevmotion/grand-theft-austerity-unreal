@@ -70,7 +70,7 @@ namespace VehicleSynth
 		float Doppler = 1;
 	};
 
-	enum class Event : uint8_t { Horn, Joint, Kerb, Shift, Backfire, Door, AirBrake, Bump };
+	enum class Event : uint8_t { Horn, Joint, Kerb, Shift, Backfire, Door, AirBrake, Bump, Relay, Hot };
 
 	struct Profile
 	{
@@ -104,6 +104,8 @@ namespace VehicleSynth
 		/** 0 cold to 1 fully warm. Set it to start a scene with a hot engine. */
 		float Heat() const;
 		void SetHeat(float Heat);
+		/** Continue a car that another voice was playing: no starter, and as warm as it was. */
+		void Join(bool bRunning, float Heat);
 		Levels TakeLevels();
 
 	private:

@@ -314,6 +314,8 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 	Out.Boost = Output.boost;
 	Out.Slip = Output.slip;
 	Out.SteerFeedback = Output.steer_feedback;
+	Out.CargoX = State.cargo_x;
+	Out.CargoY = State.cargo_y;
 	Out.Gear = Output.gear;
 	Out.bShifting = Output.shifting != 0;
 	Out.bEngineOn = Output.engine_on != 0;

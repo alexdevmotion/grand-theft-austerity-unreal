@@ -42,7 +42,8 @@ private:
 	struct FFrame
 	{
 		float Time, Frame, Game, Render, Rhi, Gpu, Speed, ScreenFraction;
-		uint32 MemoryMb;
+		uint32 MemoryMb, FreeMb, SwapMb;
+		uint64 SwapIoMb;
 		int32 Draws, Primitives;
 		FVector Ref;
 		int16 Segment;
@@ -60,6 +61,10 @@ private:
 	TSharedPtr<FJsonObject> Step;
 	int32 Index = -1;
 	double StepStart = 0, ScriptStart = 0, LastTime = 0, Limit = 600;
+	/** Loading has its own limit and does not count against the script. */
+	double LoadStart = 0, LoadLimit = 1800, LoadSeconds = 0;
+	bool Loading = false;
+	TWeakObjectPtr<const UWorld> LoadedWorld, Leaving;
 	bool StepBegun = false;
 	TArray<FString> Failures, Log;
 	TArray<FFrame> Frames;
@@ -93,6 +98,7 @@ private:
 	void Axis(const FKey& Key, float Value, double Dt);
 	void ReleaseAll();
 	void Teleport(const FJsonObject& Where);
+	void MoveBeside(const FString& Driver, int32 Side);
 	void Shot(const FString& Label);
 	bool BuildPath(const FJsonObject& From);
 	FTransform PathAt(double Distance, double& Total) const;

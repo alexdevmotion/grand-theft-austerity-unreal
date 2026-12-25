@@ -22,6 +22,34 @@ namespace Streets
 		double brakeSpeed(double gap, double end, double braking) { return std::sqrt(end * end + 2 * braking * std::max(0.0, gap)); }
 	}
 
+	Shape tramShape()
+	{
+		Shape s;
+		s.style = -1;
+		s.kind = Kind::Tram;
+		s.length = 13.64;
+		s.width = 2.56;
+		s.height = 3.2;
+		s.base = 7;
+		s.pull = 1.1;
+		s.top = 14;
+		return s;
+	}
+
+	Shape busShape()
+	{
+		Shape s;
+		s.style = -2;
+		s.kind = Kind::Bus;
+		s.length = 11.1;
+		s.width = 2.5;
+		s.height = 3.05;
+		s.base = 5.47;
+		s.pull = 1.05;
+		s.top = 19;
+		return s;
+	}
+
 	void Traffic::reset(int slots)
 	{
 		agents.assign(slots, Agent());
@@ -57,6 +85,12 @@ namespace Streets
 	{
 		const Link& from = map.links[lane];
 		if (from.next.size() == 1) return from.next[0];
+		if (a.target >= 0)
+		{
+			const std::vector<float>& away = map.busStops[a.target].away;
+			const int best = *std::min_element(from.next.begin(), from.next.end(), [&](int l, int r) { return away[l] < away[r]; });
+			if (away[best] < 1e8f) return best;
+		}
 		double total = 0;
 		std::array<double, 16> weight{};
 		const size_t count = std::min(from.next.size(), weight.size());
@@ -157,6 +191,8 @@ namespace Streets
 			double s = a.s + ahead;
 			while (s > map.links[link].curve.length && step < a.planned)
 			{
+				// The rails end here. The way back starts from the other cab.
+				if (map.links[link].tram && !map.links[link].turn && !map.links[a.plan[step]].turn) break;
 				s -= map.links[link].curve.length;
 				link = a.plan[step++];
 			}
@@ -210,7 +246,8 @@ namespace Streets
 			if (gap >= lead.gap) return;
 			lead.gap = gap;
 			lead.speed = b.v;
-			lead.parked = b.dead || b.held;
+			lead.parked = b.dead || b.held || (b.shape.kind == Kind::Bus && b.dwell > 2.5);
+			lead.bus = b.shape.kind == Kind::Bus;
 			lead.person = false;
 			lead.side = b.off;
 			lead.half = b.shape.width * 0.5;
@@ -421,7 +458,7 @@ namespace Streets
 			}
 			else if (turn.rank != other.rank) yield = turn.rank > other.rank;
 			else yield = a.arrived > b.arrived || (a.arrived == b.arrived && i > first);
-			if (insisting && !other.tram) yield = theyInsist && b.waited > a.waited;
+			if (insisting && !other.tram && !turn.tram) yield = theyInsist && b.waited > a.waited;
 			else if (theyInsist && !turn.tram) yield = true;
 			if (!yield) continue;
 			const double eta = b.v < 1 ? 1.2 + std::sqrt(2 * theirs / b.shape.pull) : theirs / std::max(2.0, b.v);
@@ -524,6 +561,19 @@ namespace Streets
 		a.passUntil = past;
 		stats.passes++;
 		return true;
+	}
+
+	/** Brakes for a stop and opens the doors there. Returns the pedal. */
+	double Traffic::callAt(Agent& a, const Stop& stop, int index_, double want, double dwell)
+	{
+		const double gap = stop.at - a.nose() - a.s;
+		if (stop.link != a.link || gap < -2 || a.nextStop == index_) return Far;
+		if (gap < 1.1 && a.v < 0.35)
+		{
+			a.dwell = dwell + random.next() * 5;
+			a.nextStop = index_;
+		}
+		return follow(a.v, want, std::max(0.05, gap + standGap - 0.3), a.v, 0.3, a.shape.pull, 1.4);
 	}
 
 	void Traffic::think(int i, double dt)
@@ -649,7 +699,7 @@ namespace Streets
 				{
 					a.blocked += dt;
 					a.laneWait = std::min(a.laneWait, time);
-					if (a.blocked > 12 && link.inner >= 0) passThrough(i, parked);
+					if (a.blocked > 12 && link.inner >= 0 && !parked.bus) passThrough(i, parked);
 				}
 			}
 		}
@@ -678,28 +728,58 @@ namespace Streets
 			if (a.shadow < 0) a.goal = shy;
 		}
 
-		// Trams call at their stops.
-		if (link.tram)
+		// Trams and buses call at their stops.
+		if (a.dwell > 0)
 		{
-			if (a.dwell > 0)
+			a.dwell -= dt;
+			acc = a.v > 0.05 ? -2 : 0;
+			if (a.dwell <= 0)
 			{
-				a.dwell -= dt;
-				acc = a.v > 0.05 ? -2 : 0;
-				if (a.dwell <= 0) report(a, Sound::Bell);
+				if (link.tram) report(a, Sound::Bell);
+				else if (a.shape.kind == Kind::Bus) sendBus(a);
+			}
+		}
+		else if (link.tram)
+			for (size_t n = 0; n < map.tramStops.size(); n++)
+			{
+				const int before = a.nextStop;
+				acc = std::min(acc, callAt(a, map.tramStops[n], static_cast<int>(n), want, 7));
+				stats.tramCalls += a.nextStop != before;
+				// At the end of the line the driver changes cabs once the other track is free.
+				if (a.dwell > 0 || !a.planned || map.links[a.plan[0]].turn || link.curve.length - a.s - a.nose() > 2 || a.v > 0.1) continue;
+				if (roomAt(a.plan[0], a.nose() + 1, a.shape.length, 8, i)) a.s = link.curve.length;
+				acc = 0;
+			}
+		else if (a.shape.kind == Kind::Bus && a.target >= 0 && !link.turn && a.shadow < 0)
+		{
+			const BusStop& bus = map.busStops[a.target];
+			const Stop& stop = bus.stop;
+			if (a.link == stop.link && stop.at > a.s + a.nose() - 2)
+			{
+				// Pull in close to the kerb.
+				const double gap = stop.at - a.nose() - a.s;
+				if (gap < 24) a.goal = std::max(0.0, map.classes[link.cls].half - link.offset - a.shape.width * 0.5 - 0.25);
+				const int before = a.nextStop;
+				acc = std::min(acc, callAt(a, stop, a.target, want, 10));
+				a.indicator = 1;
+				stats.busCalls += a.nextStop != before;
 			}
 			else
-				for (size_t n = 0; n < map.tramStops.size(); n++)
+			{
+				a.nextStop = -1;
+				// Get over in time for the turn or the stop.
+				const auto cost = [&](int l)
 				{
-					const Stop& stop = map.tramStops[n];
-					const double gap = stop.at - a.nose() - a.s;
-					if (stop.link != a.link || gap < -2 || a.nextStop == static_cast<int>(n)) continue;
-					acc = std::min(acc, follow(a.v, want, std::max(0.05, gap + standGap - 0.3), a.v, 0.3, a.shape.pull, 1.4));
-					if (gap < 1.1 && a.v < 0.35)
-					{
-						a.dwell = 7 + random.next() * 5;
-						a.nextStop = static_cast<int>(n);
-					}
-				}
+					if (l < 0) return 1e9f;
+					if (l == stop.link && stop.at > a.s + 20) return 0.0f;
+					float best = 1e9f;
+					for (const int n : map.links[l].next) best = std::min(best, bus.away[n]);
+					return best;
+				};
+				const float here = cost(a.link);
+				for (const int l : { link.outer, link.inner })
+					if (l >= 0 && cost(l) + 20 < here && changeLane(i, l, true)) break;
+			}
 		}
 		if (a.held) acc = a.v > 0 ? -4 : 0;
 		if (a.v < 0.02 && acc < 0) acc = 0;
@@ -732,7 +812,9 @@ namespace Streets
 		else
 		{
 			const Link& link0 = map.links[a.link];
-			const double v = std::max(0.0, a.v + a.a * dt);
+			double v = std::max(0.0, a.v + a.a * dt);
+			// Stand still instead of creeping into the bumper ahead.
+			if (v < 0.06 && a.a < 0.12) v = 0;
 			a.s += (a.v + v) * 0.5 * dt;
 			a.v = v;
 			// Sideways only while rolling, at the angle of a real lane change.
@@ -743,7 +825,8 @@ namespace Streets
 			a.off += a.drift * dt;
 		}
 		stats.metres += std::max(0.0, a.s - before);
-		if (a.shadow >= 0 && std::fabs(a.off) < 1.1) a.shadow = -1;
+		// The tail swings through the old lane until the car is straight again.
+		if (a.shadow >= 0 && std::fabs(a.off) < 1.1 && std::fabs(wrap(a.pose.yaw - map.links[a.link].curve.sample(a.s).yaw)) < 0.09) a.shadow = -1;
 
 		const Link* link = &map.links[a.link];
 		if (!link->turn && a.planned && map.links[a.plan[0]].turn && !a.redCounted && a.s + a.nose() > link->curve.length + 0.4)
@@ -830,7 +913,38 @@ namespace Streets
 		touching.swap(now);
 	}
 
-	bool Traffic::spawnOne(bool initial)
+	void Traffic::sendBus(Agent& a)
+	{
+		const int count = static_cast<int>(map.busStops.size());
+		const int last = a.target;
+		a.target = -1;
+		if (!count) return;
+		if (last >= 0)
+			for (int k = 1; k < count && a.target < 0; k++)
+				if (map.busStops[(last + k) % count].line == map.busStops[last].line) a.target = (last + k) % count;
+		double best = Far;
+		// Out of the depot, make for the stop nearest the player, so somebody sees it call.
+		if (a.target < 0)
+			for (int k = 0; k < count; k++)
+			{
+				const double d = dist(map.busStops[k].at, focus) + map.busStops[k].away[a.link] * 0.2;
+				if (k != last && d < best) best = d, a.target = k;
+			}
+		a.planned = 0;
+		extendPlan(a);
+	}
+
+	void Traffic::spawnBus(bool initial)
+	{
+		if (map.busStops.empty()) return;
+		int running = 0;
+		for (const Agent& a : agents) running += a.active && a.shape.kind == Kind::Bus;
+		if (running >= buses) return;
+		const Shape shape = busShape();
+		spawnOne(initial, &shape);
+	}
+
+	bool Traffic::spawnOne(bool initial, const Shape* only)
 	{
 		if (fleet.empty()) return false;
 		map.around(focus, radius, scratch);
@@ -855,13 +969,15 @@ namespace Streets
 			double weights = 0;
 			for (const Shape& f : fleet) weights += f.weight;
 			double roll = random.next() * weights;
-			const Shape* shape = &fleet.back();
+			const Shape* shape = only ? only : &fleet.back();
 			for (const Shape& f : fleet)
-				if ((roll -= f.weight) <= 0)
+				if (!only && (roll -= f.weight) <= 0)
 				{
 					shape = &f;
 					break;
 				}
+			// Buses keep to the streets with a kerb lane.
+			if (only && (link.outer >= 0 || link.count < 2) && attempt < 9) continue;
 			const double margin = shape->length * 0.5 + 3;
 			if (link.curve.length < margin * 2 + 4) continue;
 			const double s = random.range(margin, link.curve.length - margin - 2);
@@ -878,6 +994,12 @@ namespace Streets
 			if (slot < 0) return false;
 			Agent& a = agents[slot];
 			a.v = std::min(link.speed * a.pace * 0.7, brakeSpeed(link.curve.length - s - a.nose() - 3, 0, 1.6));
+			if (shape->kind == Kind::Bus)
+			{
+				a.pace = 0.95;
+				a.headway = 1.7;
+				sendBus(a);
+			}
 			enter(id, slot, s);
 			return true;
 		}
@@ -889,15 +1011,7 @@ namespace Streets
 		int running = 0;
 		for (const Agent& a : agents) running += a.active && a.shape.kind == Kind::Tram;
 		if (running >= trams) return;
-		Shape shape;
-		shape.style = -1;
-		shape.kind = Kind::Tram;
-		shape.length = 13.64;
-		shape.width = 2.56;
-		shape.height = 3.2;
-		shape.base = 7;
-		shape.pull = 1.1;
-		shape.top = 14;
+		const Shape shape = tramShape();
 		// One on each track, whatever is near.
 		for (size_t i = 0; i < map.tramStops.size() && running < trams; i++)
 		{
@@ -920,6 +1034,7 @@ namespace Streets
 		index();
 		spawnTrams();
 		index();
+		for (int i = 0; i < buses; i++) spawnBus(true);
 		for (int i = 0, failed = 0; i < population && failed < 40; i++)
 			if (!spawnOne(true)) failed++;
 	}
@@ -949,6 +1064,7 @@ namespace Streets
 		if (count >= population || spawnWait > 0) return;
 		spawnOne(false);
 		spawnTrams();
+		if (random.next() < 0.1) spawnBus(false);
 		spawnWait = count < population / 2 ? 0 : 0.1;
 	}
 

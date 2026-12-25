@@ -1,6 +1,6 @@
 """Build /Game/People from SourceArt/People and Data/people/cast.json.
 
-    Tools/ue py Tools/unreal/build_people.py [id ...] [--materials] [--force]
+    Tools/ue py Tools/unreal/build_people.py [id ...] [--force]
 
 Idempotent: textures and meshes are skipped while their source is unchanged. Masters and instances are rebuilt when this
 file changes. Meshes come in facing +X with a Root bone on the ground.
@@ -258,6 +258,16 @@ float n = sin(p.x * 5.1 + 2.3 * sin(p.y * 4.3 + T)) * sin(p.y * 6.2 + 1.7 * sin(
 return ring * ring * (.62 + .38 * n) * Fade * .34;''', 1, UV=g.node('TextureCoordinate'), Fade=g.scalar('Fade', 1), T=g.node('Time')))
     g.finish()
 
+    # Beams, flares and the lamp on an emitter.
+    g = Graph('M_Person_Glow', model=model.MSM_UNLIT, blend=blend.BLEND_ADDITIVE, two_sided=True)
+    g.out('EMISSIVE_COLOR', g.code('return C.rgb * Fade * 24;', C=g.colour('Colour'), Fade=g.scalar('Fade', 1)))
+    g.finish()
+
+    # Tubes and lamps on the tools, coloured per vertex.
+    g = Graph('M_Person_Lamp', model=model.MSM_UNLIT, two_sided=True)
+    g.out('EMISSIVE_COLOR', g.code('return V * V * Fade * 9;', V=g.node('VertexColor'), Fade=g.scalar('Fade', 1)))
+    made['lamp'] = g.finish()
+
     # One painted sheet for the crowd copy of a person.
     g = Graph('M_Person_Crowd', two_sided=True)
     c, r = weather(g, (g.map('Map', white), 'RGB'), g.scalar('Roughness', .78))
@@ -299,9 +309,10 @@ def instance(person, spec, masters_by_kind):
 _held = []
 
 
-def pipeline(skeleton):
+def pipeline(skeleton, prop=False):
     p = unreal.InterchangeGenericAssetsPipeline()
-    p.set_editor_property('import_offset_rotation', unreal.Rotator(roll=0, pitch=0, yaw=90))
+    # Props are drawn in the wrist's own frame, which the importer turns the same way as the bone. No extra yaw.
+    p.set_editor_property('import_offset_rotation', unreal.Rotator(roll=0, pitch=0, yaw=0 if prop else 90))
     p.set_editor_property('use_source_name_for_asset', False)
     common = p.get_editor_property('common_meshes_properties')
     common.set_editor_property('vertex_color_import_option', unreal.InterchangeVertexColorImportOption.IVCIO_REPLACE)
@@ -309,7 +320,8 @@ def pipeline(skeleton):
     common.set_editor_property('recompute_tangents', True)
     common.set_editor_property('use_full_precision_u_vs', True)
     mesh = p.get_editor_property('mesh_pipeline')
-    mesh.set_editor_property('import_static_meshes', False)
+    mesh.set_editor_property('import_static_meshes', prop)
+    mesh.set_editor_property('import_skeletal_meshes', not prop)
     mesh.set_editor_property('import_morph_targets', True)
     mesh.set_editor_property('create_physics_asset', False)
     p.get_editor_property('animation_pipeline').set_editor_property('import_animations', False)
@@ -350,7 +362,79 @@ def mesh(name, skeleton):
         library.delete_asset(path)
     library.rename_loaded_asset(found, path)
     library.delete_directory(folder)
+    if name.endswith('_crowd'):
+        levels(found, 'Crowd', (1, .35, .12))
+    else:
+        levels(found, 'Person', (1, .42, .16, .06))
     return stamp(path, mark)
+
+
+def props(kinds):
+    """What a hand holds: SourceArt/People/Props/<name>.glb to SM_<Name>, hung on RightHand without an offset."""
+    for file in sorted(os.listdir(os.path.join(ART, 'Props'))):
+        if not file.endswith('.glb'):
+            continue
+        name = 'SM_' + ''.join(w.title() for w in file[:-4].split('_'))
+        path, folder = f'{HOME}/Meshes/{name}', f'{HOME}/Import/{name}'
+        source = os.path.join(ART, 'Props', file)
+        mark = digest(source) + '-1'
+        if fresh(path, mark):
+            made = library.load_asset(path)
+        else:
+            if library.does_directory_exist(folder):
+                library.delete_directory(folder)
+            params = unreal.ImportAssetParameters()
+            params.set_editor_property('is_automated', True)
+            params.set_editor_property('override_pipelines', [unreal.SoftObjectPath(pipeline(None, True).get_path_name())])
+            data = unreal.InterchangeManager.create_source_data(source)
+            unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(folder, data, params)
+            made = next((o for o in map(library.load_asset, library.list_assets(folder, recursive=True)) if isinstance(o, unreal.StaticMesh)), None)
+            if not made:
+                raise RuntimeError(f'{file} gave no mesh')
+            if library.does_asset_exist(path):
+                library.delete_asset(path)
+            library.rename_loaded_asset(made, path)
+            library.delete_directory(folder)
+            stamp(path, mark)
+        for i, slot in enumerate(made.static_materials):
+            made.set_material(i, kinds[{'Glow': 'lamp'}.get(str(slot.material_slot_name), str(slot.material_slot_name).lower())])
+        library.save_loaded_asset(made, only_if_is_dirty=False)
+        box = made.get_bounding_box()
+        say(name, [str(m.material_slot_name) for m in made.static_materials], box.min.to_tuple(), box.max.to_tuple())
+
+
+def levels(made, kind, shares):
+    """Lighter copies for the distance. Needs the SkeletalReduction plugin."""
+    path = f'{HOME}/Meshes/LOD_{kind}'
+    plan = library.load_asset(path) if library.does_asset_exist(path) else None
+    if not plan:
+        factory = unreal.DataAssetFactory()
+        factory.set_editor_property('data_asset_class', unreal.SkeletalMeshLODSettings)
+        plan = tools.create_asset(f'LOD_{kind}', f'{HOME}/Meshes', unreal.SkeletalMeshLODSettings, factory)
+    groups = []
+    for i, share in enumerate(shares):
+        group = unreal.SkeletalMeshLODGroupSettings()
+        group.set_editor_property('screen_size', unreal.PerPlatformFloat((1.0, .3, .12, .05)[i]))
+        group.set_editor_property('lod_hysteresis', .02)
+        cut = group.get_editor_property('reduction_settings')
+        cut.set_editor_property('termination_criterion', unreal.SkeletalMeshTerminationCriterion.SMTC_NUM_OF_TRIANGLES)
+        cut.set_editor_property('num_of_triangles_percentage', share)
+        cut.set_editor_property('base_lod', 0)
+        # Faces stay alive for two levels, then the morphs go.
+        cut.set_editor_property('remap_morph_targets', i < 2)
+        group.set_editor_property('reduction_settings', cut)
+        groups.append(group)
+    plan.set_editor_property('lod_groups', groups)
+    library.save_loaded_asset(plan)
+    again = unreal.EditorSkeletalMeshLibrary
+    # The first pass adds the levels, the plan then says how light each one is, the second pass cuts them.
+    again.regenerate_lod(made, len(shares))
+    made.set_editor_property('lod_settings', plan)
+    again.regenerate_lod(made, len(shares))
+    counts = [again.get_num_verts(made, i) for i in range(again.get_lod_count(made))]
+    say(made.get_name(), 'vertices per level', counts)
+    if len(counts) != len(shares) or counts[-1] > counts[0] * .6:
+        raise RuntimeError(f'{made.get_name()}: the lighter copies are missing {counts}')
 
 
 def dress(made, specs):
@@ -378,10 +462,11 @@ def main():
     flag = f'{HOME}/Materials/M_Person_Crowd'
     if fresh(flag, SELF):
         kinds = {k: library.load_asset(f'{HOME}/Materials/M_Person_{k.title()}') for k in
-                 ('cloth', 'skin', 'eye', 'cornea', 'hair', 'fuzz', 'teeth', 'trim', 'metal', 'crowd')}
+                 ('cloth', 'skin', 'eye', 'cornea', 'hair', 'fuzz', 'teeth', 'trim', 'metal', 'lamp', 'crowd')}
     else:
         kinds = masters(white, flat, sample)
         stamp(flag, SELF)
+    props(kinds)
     skeleton_path = f'{HOME}/Meshes/SKEL_Person'
     for p in picked:
         skeleton = library.load_asset(skeleton_path) if library.does_asset_exist(skeleton_path) else None
