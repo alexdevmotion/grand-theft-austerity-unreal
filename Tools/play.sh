@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1)
+[ -n "$app" ] || app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1 || true)
 [ -d "$app" ] || { echo "no packaged game, run Tools/package.sh first"; exit 1; }
 app=$(cd "$app" && pwd)
 binary=$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)

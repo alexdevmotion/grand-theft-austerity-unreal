@@ -55,7 +55,7 @@ Tools/build-content.sh --changed
 step "Quick tests"
 Tools/smoke.sh --all
 
-if [ $package = 1 ]; then step "Package"; Tools/package.sh; app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1); fi
+if [ $package = 1 ]; then step "Package"; Tools/package.sh; app=$(ls -dt Packages/*.app Packages/*/*.app 2>/dev/null | head -1 || true); fi
 if [ $run = 1 ]; then
   step "Starting the game"
   if [ $package = 1 ]; then open "$app"; else exec Tools/ue run /Game/Maps/Romania -game -fullscreen; fi
