@@ -9,7 +9,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | 18 people on one 53-bone skeleton with clothes, hair and hats, four levels of detail | `src/models/people` | playable | Stage `lineup` and `faces` |
 | 105 moves for men and women, recorded walk and run, the rest authored | `src/models/gestures.ts`, `footwork.ts` | playable | Stage `moves`, test `Austerity.People.Moves` |
 | Walk, run, sprint, steps, vault, climb, jump, wade | `src/locomotion.ts` | playable | Test `Austerity.People.Walk`, stage `player` |
-| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. Dark quills stood in his view when he ran. They were taken for lashes, and two repairs of the body that throws his shadow changed nothing. They are 88 loose strands of his hairline in the slot `Trim`, which first person hides since 854930f. The same picture at 07:24, `portrait-eyes-run`, is clear. A new game began with a look at Ilie's face: 1278 by 124 pixels of mouse arrived before the first frame. da5dc15 ignores the mouse for 0.3 s after he is placed and steps of more than 400 pixels, which no run has confirmed yet |
+| First and third person with the same body | `src/render/camera-arm.ts`, `src/models/first-person.ts` | partial | Stage `player`. Dark quills stood in his view when he ran. They were taken for lashes, and two repairs of the body that throws his shadow changed nothing. They are 88 loose strands of his hairline in the slot `Trim`, which first person hides since 854930f. The same picture at 07:24, `portrait-eyes-run`, is clear, and so is running over the square and the beach in the fourth package. A new game began with a look at Ilie's face: 1278 by 124 pixels of mouse arrived before the first frame. da5dc15 ignores the mouse for 0.3 s after he is placed and steps of more than 400 pixels. The same script then logged that one step and read the view behind him, in an editor run at 08:17 and not yet in a package. The camera in a car has no such guard |
 | Combinations, heavy blows, guard, parry, counter, dodge | `src/action.ts` | playable | Tests `Austerity.People.Fight` and `Blows`, stage `fight` |
 | Pulse, Scatter, Arc, spanner, signal pistol | `src/combat/arsenal.ts`, `signal.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
 | Health, recovery, going down and getting up | `src/action.ts` | playable | Test `Austerity.People.Blows`, stage `fight` |
@@ -22,7 +22,7 @@ The stage is a set of short scenes inside the game: `Tools/ue game "/Engine/Maps
 | Fear, stepping aside, being knocked over, remembering a blow for five minutes | `src/life/footpath.ts`, `queue.ts` | playable | Stage `nerves` |
 | Passers-by stay on the kerb while a siren is within 80 m | | partial | Written, no run has shown it |
 | Lips move with story lines, eyes meet, lids blink, breath shows in the cold | | playable | Stage `talk` starts and stops the lips with a line, `faces` |
-| Front crawl and breaststroke in the original's time, started over with each cycle of the water | `src/models/water-sports.ts` | partial | Drawn as stick figures from `moves.bin`. Not seen in the water yet |
+| Front crawl and breaststroke in the original's time, started over with each cycle of the water | `src/models/water-sports.ts` | partial | Seen in the sea in the fourth package: frog kick and alternating arms. He lies too high, almost on the surface, and swims with his backpack on |
 | Bow and bear spray | `src/combat/hunting.ts` | | Belongs to away: `AwayHunt.cpp` and its own page. `player.hands` keeps his fists down meanwhile |
 | Automatic cover: standing still behind a bonnet or a low wall he ducks while an officer aims, and the shot stops there | not in the original | partial | Test `Austerity.People.Cover`: behind a low wall he ducks and the shot stops there, in the open it hurts. No bonnet in it, and not seen in a picture |
 
@@ -41,10 +41,10 @@ Night of 25 December 2026, 1600×900, editor build in game mode, other work runn
 | `lineup` and `faces` | No checks, pictures only | 18 people of one kind, natural eyes and hairlines. Brown slits under the chins of Anton, Nicu, Tata, the commuter and the worker, from the neck piece pulling the lip edge along. Closed since: the portraits of 06:55 show Nicu, Tata, the commuter and the worker without them, Anton only in Blender |
 | `town` | 3 of 3 in the third package at 07:49: 72 passers-by and 85 people in all, 9 of 9 balconies have a building behind them | Pavements, stops, benches and stalls are alive, balconies are real. That package has the older light copies of the crowd |
 
-Changed after these runs and seen only in Blender or in a portrait:
+Changed after these runs and seen in the fourth package:
 
-- The eleven light copies for the crowd have new sheets: hair without black patches, solid beards, brows that blend into the skin, no lining of the mouth outside the chin.
-- Alex's photo camera hangs on the chest. It had a joint of its own beside the skeleton, which made the engine complain at every start. Alex has been seen standing, not walking.
+- The eleven light copies for the crowd have new sheets: hair without black patches, solid beards, brows that blend into the skin, no lining of the mouth outside the chin. By day at AFI and Piața Victoriei nothing of the old faults shows. Only two to four people stand in one view there, far from the 60 the brief asked for in sight.
+- Alex's photo camera hangs on the chest. It had a joint of its own beside the skeleton, which made the engine complain at every start. Alex stands and moves the arms correctly at the meeting place, and has not been seen walking.
 
 What the crowd costs in the packaged game at 1600 x 900, from the same view with everybody, with nobody and with everybody again:
 
