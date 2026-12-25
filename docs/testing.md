@@ -36,7 +36,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
-| `{"profile": {"plan": {"archive": {"done": ["video"]}}}}` | Replaces sections of the Profile slot, for what an earlier evening unlocks |
+| `{"profile": {"plan": {"archive": {"done": ["viteza"]}}}}` | Replaces sections of the Profile slot, for what an earlier evening unlocks |
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
 | `{"shot": "gate"}` | Saves a picture |

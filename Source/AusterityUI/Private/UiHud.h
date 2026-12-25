@@ -3,6 +3,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityState.h"
 #include "UiClash.h"
+#include "UiStrip.h"
 #include "UiPrint.h"
 #include "UiStage.h"
 
@@ -84,6 +85,7 @@ public:
 	float Chase = 0;
 
 	FUiClash Clash;
+	FUiStrip Strip;
 	/** The camcorder is on. */
 	bool bRecording = false;
 
@@ -118,6 +120,9 @@ public:
 	/** The car he has just got into. */
 	FString RideName;
 	float RideAge = 100;
+	/** On the pass: how steep in per cent, and how high in metres. */
+	bool bOnPass = false;
+	float Slope = 0, Climbed = 0;
 	float Health = 1;
 	float HealthAge = 100;
 
