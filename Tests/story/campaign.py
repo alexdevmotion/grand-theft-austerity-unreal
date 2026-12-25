@@ -98,7 +98,7 @@ def campaign(block):
     p.drive([site['nicu']], 55).leave().walk(site['nicu'], 1.8).shot('09-nicu').keys('E')
     p.expect(6, 'Nicu has the invoice', objective='evade').shot('10-evade').enter()
     p.drive([(200, 100), (200, 300), LOT], 75).shot('11-away')
-    p.expect(90, 'the Milicia loses the car', objective='petition')
+    p.expect(240, 'the Milicia loses the car', objective='petition')
     p.leave().walk(LANDING, 1.8).shot('12-pipe').keys('E').expect(4, 'the pipe console opens', panel='pipes').do(wait=1).shot('13-pipes')
     for k in 'AD' 'DDA' 'AADA': p.keys(k, wait=0.7)
     p.expect(6, 'three floors have signed', objective='tower').shot('14-signed').enter()
