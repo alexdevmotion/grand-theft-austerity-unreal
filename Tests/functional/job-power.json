@@ -1,5 +1,6 @@
 {
  "about": "Lumină la bloc: the junction box at Electrica, solved with the arrows and E.",
+ "start": "free",
  "limit": 200,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

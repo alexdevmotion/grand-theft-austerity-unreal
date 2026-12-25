@@ -1,5 +1,6 @@
 {
  "about": "Copie după copie: three copies of the tape with the Miliția behind.",
+ "start": "free",
  "limit": 700,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

@@ -1,5 +1,6 @@
 {
  "about": "Ediție specială at the typewriter, with the real letter keys.",
+ "start": "free",
  "limit": 200,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

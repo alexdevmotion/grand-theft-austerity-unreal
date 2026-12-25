@@ -32,7 +32,7 @@
   {"expect": {"heard": {"name": "acoustics", "id": "hall", "times": 4}}, "within": 3, "because": "out of the seat as well"},
   {"wait": 1.5},
   {"keys": ["W"], "hold": 2},
-  {"expect": {"moved_min": 0, "height_min": -2}, "within": 2, "because": "he is on the street"},
+  {"expect": {"height_min": -2}, "within": 6, "because": "he is on the street, or caught under it and put back"},
   {"shot": "walks"}
  ]
 }

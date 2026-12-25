@@ -1,5 +1,6 @@
 {
  "about": "The second rally runs against the ghost of the first.",
+ "start": "free",
  "limit": 900,
  "steps": [
   {"expect": {"vehicle": false}, "within": 60, "because": "the game is running"},

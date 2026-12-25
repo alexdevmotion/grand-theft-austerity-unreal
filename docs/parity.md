@@ -14,19 +14,19 @@ A feature counts as done when it is verified or playable.
 
 | Area | Verified | Playable | Headless | Partial | Missing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Story, both endings, București ’89](parity/story.md) | 0 | 6 | 20 | 3 | 0 |
-| [Night events, Planul cincinal, PECO](parity/jobs.md) | 0 | 6 | 0 | 13 | 0 |
-| [Driving and cameras](parity/drive.md) | 6 | 14 | 0 | 1 | 0 |
-| [The 31 cars and the Ministry van](parity/cars.md) | 0 | 9 | 0 | 0 | 2 |
+| [Story, both endings, București ’89](parity/story.md) | 0 | 1 | 25 | 4 | 0 |
+| [Night events, Planul cincinal, PECO](parity/jobs.md) | 0 | 8 | 0 | 11 | 0 |
+| [Driving and cameras](parity/drive.md) | 7 | 14 | 0 | 0 | 0 |
+| [The 31 cars and the Ministry van](parity/cars.md) | 7 | 2 | 0 | 0 | 2 |
 | [People, movement and combat](parity/people.md) | 0 | 12 | 0 | 6 | 1 |
-| [Traffic and the Miliția](parity/streets.md) | 9 | 10 | 0 | 0 | 0 |
-| [City, coast and mountains as places](parity/world.md) | 0 | 3 | 0 | 13 | 0 |
-| [Metro, Transfăgărășan, Costinești](parity/away.md) | 0 | 0 | 0 | 25 | 0 |
-| [Interface](parity/ui.md) | 0 | 13 | 0 | 15 | 0 |
+| [Traffic and the Miliția](parity/streets.md) | 11 | 8 | 0 | 0 | 0 |
+| [City, coast and mountains as places](parity/world.md) | 0 | 15 | 0 | 1 | 0 |
+| [Metro, Transfăgărășan, Costinești](parity/away.md) | 7 | 17 | 0 | 12 | 0 |
+| [Interface](parity/ui.md) | 0 | 25 | 0 | 7 | 0 |
 | [Sound](parity/audio.md) | 5 | 9 | 0 | 0 | 0 |
 | [Rules in Blood](parity/sim.md) | 35 | 0 | 0 | 2 | 0 |
 | [Packaging, performance and tests](parity/qa.md) | 0 | 2 | 0 | 4 | 1 |
-| **Total** | **55** | **84** | **20** | **82** | **4** |
+| **Total** | **72** | **113** | **25** | **47** | **4** |
 
 <!-- end of counts -->
 
