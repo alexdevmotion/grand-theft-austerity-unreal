@@ -16,7 +16,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Mirrors that show the road behind. One small capture per frame, only in the cockpit | `src/render/rearview.ts` | partial | The panes were wound the wrong way. Fixed, new picture due |
 | Headlamps, tail, brake, reverse, indicators, beacon | `src/render/headlamps.ts` | playable | Pictures from `-CourseView=all` |
 | Damage has a direction and changes the handling. An extreme hit takes one wheel | new | playable | `Austerity.Drive.Damage` |
-| Lamps, glass and bumpers break. The hit zone gets dents and scratches from a mask, the body itself keeps its shape | new | partial | `Austerity.Drive.Damage` |
+| Lamps, glass and bumpers break. The hit zone crumples: the material moves its vertices, the collision hulls keep their shape | `src/models/vehicles/damage.ts` | playable | `Austerity.Drive.Damage`, `-Atelier` pictures |
 | Hold T by the car: 2.5 seconds with the spanner put it right | `src/simulation.ts` | playable | `Austerity.Drive.Damage` |
 | T brings the car | `src/simulation.ts` | playable | `Austerity.Drive.Call` |
 | Deep water drowns the engine, then a tow to dry ground with the dents kept | `src/water.ts` | playable | `Austerity.Drive.Water` |
