@@ -221,7 +221,7 @@ namespace
 			Hud->Hands.Size = 12;
 			Hud->Hands.bAiming = true;
 			Hud->DrawnAge = 1;
-			Hud->Medals = {TEXT("shift")};
+			Hud->Medals = {{TEXT("shift"), 7}};
 			Hud->MedalAge = 2;
 			Hud->Solved = TEXT("The bill for Scara B");
 			Hud->SolvedAge = 0.8f;
@@ -244,8 +244,10 @@ bool UiGallery::Run(UUiStage& Stage)
 	if (FParse::Value(FCommandLine::Get(), TEXT("UiBackdrop="), Backdrop))
 		if (UTexture2D* Still = FImageUtils::ImportFileAsTexture2D(Backdrop)) { Back = TEXT("backdrop"); Stage.Art().Put(Back, Still); }
 
-	FString Json;
-	FFileHelper::LoadFileToString(Json, *(FPaths::ProjectDir() / TEXT("SourceArt/UI/proofs.json")));
+	// A packaged game has no SourceArt, so there the samples come from the checkout.
+	FString Json, Where = FPaths::ProjectDir() / TEXT("SourceArt/UI/proofs.json");
+	FParse::Value(FCommandLine::Get(), TEXT("UiProofs="), Where);
+	FFileHelper::LoadFileToString(Json, *Where);
 	const UiJson::FObject Samples = UiJson::Parse(Json);
 	if (UAusterityState* State = Stage.State()) State->PanelDial = UiJson::Num(Samples, TEXT("dial"));
 

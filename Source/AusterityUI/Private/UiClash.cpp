@@ -143,6 +143,8 @@ void FUiClash::Find(FUi& Ui)
 	const UAusterityState* State = Stage->State();
 	const AActor* Us = Body();
 	if (!Player || !Player->PlayerCameraManager || !State || !Us || Bout || State->bPlayerLocked) return;
+	// Behind the wheel only somebody with a pistol matters.
+	if (State->PlayerVehicle.IsValid() && Shot <= 0) return;
 	const auto Fits = [&](AActor* Actor, double Range)
 	{
 		const IAusterityPerson* Person = Cast<IAusterityPerson>(Actor);
