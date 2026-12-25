@@ -140,6 +140,8 @@ private:
 	void Eye(float Dt, FMinimalViewInfo& Out);
 	void Arm(float Dt, FMinimalViewInfo& Out);
 	void HideFor(bool bHidden);
+	/** The body that only throws his shadow in first person wears what he wears. */
+	void DressShade();
 
 	// ---- Cars ----
 	FAusterityRide Ride;
