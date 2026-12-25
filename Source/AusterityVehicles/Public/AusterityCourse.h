@@ -78,6 +78,8 @@ public:
 	 */
 	static void StartFromCommandLine(UWorld& World);
 	FTransform StartOf(const FString& Section) const;
+	/** The yard lies where the city has pavements. A measured run must not meet a passer-by. */
+	static void KeepPeopleOut();
 
 private:
 	struct FTapeKey { double Time; FAusterityDriveInput Input; };
@@ -114,6 +116,7 @@ private:
 	double Settle = 0;
 	/** Seconds between pictures, 0 for none. */
 	double ShotEvery = 0;
+	bool bTurnView = false;
 	double NextShot = 0;
 	int32 Shots = 0;
 	/** Set when a section reaches the moment that matters: the brake goes on, the throttle lifts. */

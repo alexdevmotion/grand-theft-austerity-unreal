@@ -66,10 +66,10 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.39, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampFogL", "position": [-0.613, 0.338, -2.1851], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampFogR", "position": [0.613, 0.338, -2.1851], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampFogL", "position": [-0.613, 0.338, -2.183], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampFogR", "position": [0.613, 0.338, -2.183], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.521, 0.619, 2.1118], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -335,7 +335,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.674, 0.521, -2.141], [-0.43, 0.689, -2.127]]
+          "bounds": [[-0.674, 0.521, -2.14], [-0.43, 0.689, -2.126]]
         },
         {
           "name": "LampHeadR",
@@ -343,7 +343,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.521, -2.141], [0.674, 0.689, -2.127]]
+          "bounds": [[0.43, 0.521, -2.14], [0.674, 0.689, -2.126]]
         },
         {
           "name": "LampFogL",
@@ -351,7 +351,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.685, 0.297, -2.192], [-0.54, 0.379, -2.178]]
+          "bounds": [[-0.685, 0.297, -2.19], [-0.54, 0.379, -2.176]]
         },
         {
           "name": "LampFogR",
@@ -359,7 +359,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.54, 0.297, -2.192], [0.685, 0.379, -2.178]]
+          "bounds": [[0.54, 0.297, -2.19], [0.685, 0.379, -2.176]]
         },
         {
           "name": "Interior",
@@ -446,7 +446,7 @@
           "mesh": "SM_dacia1300_scarab_RoofLoad",
           "group": "load",
           "pivot": [0.0, 0.0, 0.0],
-          "bounds": [[-0.655, 1.33, -0.286], [0.655, 1.764, 0.62]]
+          "bounds": [[-0.655, 1.33, -0.286], [0.655, 1.764, 0.619]]
         },
         {
           "name": "LampIndicatorFL",
@@ -651,10 +651,10 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.752, 0.38, -0.685], "axis": [0, 1, 0], "open": 1.152, "stand": [1.31, 0, 0.415]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.513, 0.732, -1.7669], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.513, 0.732, -1.7669], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.7242, 0.733, -1.3212], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.7242, 0.733, -1.3212], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampHeadL", "position": [-0.513, 0.732, -1.778], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.513, 0.732, -1.778], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.7242, 0.733, -1.3239], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.7242, 0.733, -1.3239], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.619, 0.63, 1.6976], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampReverseL", "position": [-0.619, 0.722, 1.6968], "direction": [0, 0, 1], "parameter": "Reverse"},
         {"part": "LampIndicatorRL", "position": [-0.619, 0.7725, 1.6976], "direction": [0, 0, 1], "parameter": "Indicator"},
@@ -891,7 +891,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.596, 0.649, -1.774], [-0.43, 0.815, -1.76]]
+          "bounds": [[-0.596, 0.649, -1.787], [-0.43, 0.815, -1.769]]
         },
         {
           "name": "LampHeadR",
@@ -899,7 +899,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.649, -1.774], [0.596, 0.815, -1.76]]
+          "bounds": [[0.43, 0.649, -1.787], [0.596, 0.815, -1.769]]
         },
         {
           "name": "Interior",
@@ -979,7 +979,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.799, 0.636, -1.725], [-0.649, 0.831, -0.917]]
+          "bounds": [[-0.799, 0.636, -1.731], [-0.649, 0.831, -0.917]]
         },
         {
           "name": "LampIndicatorFR",
@@ -987,7 +987,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.649, 0.636, -1.725], [0.799, 0.831, -0.917]]
+          "bounds": [[0.649, 0.636, -1.731], [0.799, 0.831, -0.917]]
         },
         {
           "name": "LampTailL",
@@ -1079,7 +1079,7 @@
           "name": "PlateR",
           "mesh": "SM_aro10_PlateR",
           "group": "plate",
-          "pivot": [-0.342, 0.701, 1.7079],
+          "pivot": [-0.342, 0.701, 1.7096],
           "bounds": [[-0.252, -0.061, -0.004], [0.252, 0.061, 0.006]]
         },
         {
@@ -1318,7 +1318,7 @@
           "pivot": [-0.855, 0.461, -0.821],
           "axis": [0, 1, 0],
           "open": -1.152,
-          "bounds": [[-0.174, -0.011, -0.015], [0.265, 1.297, 0.955]]
+          "bounds": [[-0.174, -0.03, -0.015], [0.265, 1.316, 0.964]]
         },
         {
           "name": "GlassDoorFL",
@@ -1336,7 +1336,7 @@
           "pivot": [0.855, 0.461, -0.821],
           "axis": [0, 1, 0],
           "open": 1.152,
-          "bounds": [[-0.265, -0.011, -0.015], [0.174, 1.297, 0.955]]
+          "bounds": [[-0.265, -0.03, -0.015], [0.174, 1.316, 0.964]]
         },
         {
           "name": "GlassDoorFR",
@@ -1696,16 +1696,16 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.7675, 0.38, -0.839], "axis": [0, 1, 0], "open": 1.152, "stand": [1.3815, 0, 0.396]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.5255, 0.58, -2.1149], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.5255, 0.58, -2.1149], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.625, 0.4775, -1.6225], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.625, 0.4775, -1.6225], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.541, 0.636, 2.0444], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.693, 0.6647, 2.0395], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseL", "position": [-0.385, 0.6657, 2.0631], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampTailR", "position": [0.541, 0.636, 2.0444], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRR", "position": [0.693, 0.6647, 2.0395], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseR", "position": [0.385, 0.6657, 2.0631], "direction": [0, 0, 1], "parameter": "Reverse"}
+        {"part": "LampHeadL", "position": [-0.5255, 0.58, -2.1355], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.5255, 0.58, -2.1355], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.625, 0.4775, -1.623], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.625, 0.4775, -1.623], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.541, 0.636, 2.0453], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.693, 0.6647, 2.0443], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseL", "position": [-0.385, 0.6657, 2.0669], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampTailR", "position": [0.541, 0.636, 2.0453], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRR", "position": [0.693, 0.6647, 2.0443], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseR", "position": [0.385, 0.6657, 2.0669], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.182, -0.46], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -1835,7 +1835,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.874, 0.072, -2.15], [0.874, 1.36, 2.135]]
+          "bounds": [[-0.874, 0.072, -2.156], [0.874, 1.36, 2.135]]
         },
         {
           "name": "DoorFL",
@@ -1889,7 +1889,7 @@
           "pivot": [0.0, 0.902, 1.505],
           "axis": [1, 0, 0],
           "open": -1.15,
-          "bounds": [[-0.723, -0.045, -0.015], [0.723, 0.191, 0.54]]
+          "bounds": [[-0.723, -0.045, -0.015], [0.723, 0.191, 0.574]]
         },
         {
           "name": "Windscreen",
@@ -1929,7 +1929,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, -1.7013],
           "detach": true,
-          "bounds": [[-0.834, -0.07, -0.463], [0.834, 0.069, -0.078]]
+          "bounds": [[-0.834, -0.07, -0.463], [0.834, 0.069, 0.0]]
         },
         {
           "name": "BumperR",
@@ -1937,7 +1937,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, 1.7013],
           "detach": true,
-          "bounds": [[-0.834, -0.061, 0.078], [0.834, 0.061, 0.456]]
+          "bounds": [[-0.834, -0.061, 0.0], [0.834, 0.061, 0.456]]
         },
         {
           "name": "LampHeadL",
@@ -1945,7 +1945,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.698, 0.501, -2.125], [-0.353, 0.659, -2.105]]
+          "bounds": [[-0.698, 0.501, -2.157], [-0.353, 0.659, -2.114]]
         },
         {
           "name": "LampHeadR",
@@ -1953,7 +1953,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.353, 0.501, -2.125], [0.698, 0.659, -2.105]]
+          "bounds": [[0.353, 0.501, -2.157], [0.698, 0.659, -2.114]]
         },
         {
           "name": "Interior",
@@ -2040,7 +2040,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.835, 0.216, -2.153], [-0.414, 0.739, -1.092]]
+          "bounds": [[-0.835, 0.216, -2.154], [-0.414, 0.739, -1.092]]
         },
         {
           "name": "LampIndicatorFR",
@@ -2048,7 +2048,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.414, 0.216, -2.153], [0.835, 0.739, -1.092]]
+          "bounds": [[0.414, 0.216, -2.154], [0.835, 0.739, -1.092]]
         },
         {
           "name": "LampTailL",
@@ -2056,7 +2056,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.765, 0.554, 2.006], [-0.317, 0.717, 2.082]]
+          "bounds": [[-0.765, 0.554, 2.007], [-0.317, 0.717, 2.083]]
         },
         {
           "name": "LampIndicatorRL",
@@ -2064,7 +2064,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.758, 0.619, 2.008], [-0.628, 0.71, 2.071]]
+          "bounds": [[-0.758, 0.619, 2.009], [-0.628, 0.71, 2.08]]
         },
         {
           "name": "LampReverseL",
@@ -2072,7 +2072,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.438, 0.627, 2.038], [-0.332, 0.705, 2.088]]
+          "bounds": [[-0.438, 0.627, 2.043], [-0.332, 0.705, 2.09]]
         },
         {
           "name": "LampTailR",
@@ -2080,7 +2080,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.317, 0.554, 2.006], [0.765, 0.717, 2.082]]
+          "bounds": [[0.317, 0.554, 2.007], [0.765, 0.717, 2.083]]
         },
         {
           "name": "LampIndicatorRR",
@@ -2088,7 +2088,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.628, 0.619, 2.008], [0.758, 0.71, 2.071]]
+          "bounds": [[0.628, 0.619, 2.009], [0.758, 0.71, 2.08]]
         },
         {
           "name": "LampReverseR",
@@ -2096,7 +2096,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.332, 0.627, 2.038], [0.438, 0.705, 2.088]]
+          "bounds": [[0.332, 0.627, 2.043], [0.438, 0.705, 2.09]]
         },
         {
           "name": "MirrorGlassL",
@@ -2140,7 +2140,7 @@
           "name": "PlateR",
           "mesh": "SM_bmw_m3_e30_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.636, 2.0962],
+          "pivot": [0.0, 0.636, 2.0991],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -2393,7 +2393,7 @@
           "pivot": [-1.17, 1.24, -3.22],
           "axis": [0, 1, 0],
           "open": -1.152,
-          "bounds": [[-0.045, 0.0, 0.0], [0.157, 1.572, 1.128]]
+          "bounds": [[-0.045, -0.019, -0.019], [0.157, 1.591, 1.147]]
         },
         {
           "name": "GlassDoorFL",
@@ -2411,7 +2411,7 @@
           "pivot": [1.17, 1.24, -3.22],
           "axis": [0, 1, 0],
           "open": 1.152,
-          "bounds": [[-0.157, 0.0, 0.0], [0.045, 1.572, 1.128]]
+          "bounds": [[-0.157, -0.019, -0.019], [0.045, 1.591, 1.147]]
         },
         {
           "name": "GlassDoorFR",
@@ -2718,8 +2718,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.791, 0.55, 0.076], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.365, 0, 1.222]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.544, 0.602, -2.1786], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.544, 0.602, -2.1784], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.544, 0.602, -2.1578], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.544, 0.602, -2.1579], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.614, 0.46, -2.0913], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.614, 0.46, -2.0913], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.679, 0.537, 2.1022], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -2855,7 +2855,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.838, 0.097, -2.203], [0.838, 1.689, 2.199]]
+          "bounds": [[-0.838, 0.097, -2.205], [0.838, 1.689, 2.199]]
         },
         {
           "name": "DoorFL",
@@ -2992,7 +2992,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.713, 0.528, -2.191], [-0.375, 0.676, -2.166]]
+          "bounds": [[-0.713, 0.528, -2.179], [-0.375, 0.676, -2.137]]
         },
         {
           "name": "LampHeadR",
@@ -3000,7 +3000,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.375, 0.528, -2.191], [0.713, 0.676, -2.166]]
+          "bounds": [[0.375, 0.528, -2.179], [0.713, 0.676, -2.137]]
         },
         {
           "name": "Interior",
@@ -3163,7 +3163,7 @@
           "name": "PlateF",
           "mesh": "SM_dacia_break_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.366, -2.2099],
+          "pivot": [0.0, 0.366, -2.2124],
           "parent": "BumperF",
           "bounds": [[-0.266, -0.061, -0.006], [0.266, 0.061, 0.005]]
         },
@@ -3171,7 +3171,7 @@
           "name": "PlateR",
           "mesh": "SM_dacia_break_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.581, 2.1269],
+          "pivot": [0.0, 0.581, 2.1294],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -3276,8 +3276,8 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.842, 0.38, -1.621], "axis": [0, 1, 0], "open": 1.152, "stand": [1.4, 0, -0.538]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.637, 0.6027, -1.9331], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.637, 0.6027, -1.9331], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.637, 0.6027, -1.9332], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.637, 0.6027, -1.9332], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.717, 0.5095, -1.9025], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.717, 0.5095, -1.9025], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorRL", "position": [-0.682, 0.656, 1.9509], "direction": [0, 0, 1], "parameter": "Indicator"},
@@ -3408,7 +3408,7 @@
           "pivot": [-0.842, 0.38, -1.621],
           "axis": [0, 1, 0],
           "open": -1.152,
-          "bounds": [[-0.188, 0.32, 0.033], [0.124, 1.432, 1.018]]
+          "bounds": [[-0.188, 0.31, 0.018], [0.124, 1.451, 1.031]]
         },
         {
           "name": "GlassDoorFL",
@@ -3426,7 +3426,7 @@
           "pivot": [0.842, 0.38, -1.621],
           "axis": [0, 1, 0],
           "open": 1.152,
-          "bounds": [[-0.124, 0.32, 0.033], [0.188, 1.432, 1.018]]
+          "bounds": [[-0.124, 0.31, 0.018], [0.188, 1.451, 1.031]]
         },
         {
           "name": "GlassDoorFR",
@@ -3876,7 +3876,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.838, 0.097, -2.002], [0.838, 1.746, 2.051]]
+          "bounds": [[-0.838, 0.097, -2.01], [0.838, 1.746, 2.051]]
         },
         {
           "name": "DoorFL",
@@ -4209,7 +4209,7 @@
           "name": "PlateR",
           "mesh": "SM_dacia_liberta_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.619, 1.9813],
+          "pivot": [0.0, 0.619, 1.9852],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -4318,8 +4318,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.8175, 0.55, 0.109], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.395, 0, 1.283]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.4922, 0.6327, -2.063], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.4912, 0.6326, -2.063], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.4922, 0.6327, -2.0634], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.4912, 0.6326, -2.0634], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.8556, 0.719, -1.176], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.8556, 0.719, -1.176], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.6183, 0.8307, 2.0206], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -4453,7 +4453,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.889, 0.097, -2.101], [0.889, 1.637, 2.092]]
+          "bounds": [[-0.889, 0.097, -2.119], [0.889, 1.637, 2.07]]
         },
         {
           "name": "DoorFL",
@@ -4567,7 +4567,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.4305, -1.6775],
           "detach": true,
-          "bounds": [[-0.861, -0.089, -0.436], [0.861, 0.084, -0.045]]
+          "bounds": [[-0.861, -0.089, -0.436], [0.861, 0.084, 0.0]]
         },
         {
           "name": "BumperR",
@@ -4575,7 +4575,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.3837, 1.6775],
           "detach": true,
-          "bounds": [[-0.861, -0.173, 0.045], [0.861, 0.173, 0.44]]
+          "bounds": [[-0.861, -0.174, 0.0], [0.861, 0.173, 0.44]]
         },
         {
           "name": "LampHeadL",
@@ -4862,10 +4862,10 @@
         {"part": "LampHeadR", "position": [0.5038, 0.555, -1.9108], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.7276, 0.6075, -1.4552], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.7277, 0.6075, -1.4552], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.5525, 0.5213, 1.9255], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.6253, 0.59, 1.8925], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.5524, 0.5212, 1.9253], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRR", "position": [0.6253, 0.59, 1.8923], "direction": [0, 0, 1], "parameter": "Indicator"}
+        {"part": "LampTailL", "position": [-0.5525, 0.5213, 1.923], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.637, 0.5865, 1.8848], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.5524, 0.5212, 1.9228], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRR", "position": [0.6369, 0.5865, 1.8846], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.477], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -4995,7 +4995,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.83, 0.097, -2.009], [0.83, 1.723, 2.024]]
+          "bounds": [[-0.828, 0.097, -1.994], [0.828, 1.723, 2.024]]
         },
         {
           "name": "DoorFL",
@@ -5109,7 +5109,15 @@
           "group": "bumper",
           "pivot": [0.0, 0.3445, -1.5784],
           "detach": true,
-          "bounds": [[-0.587, -0.111, -0.455], [0.587, 0.158, -0.363]]
+          "bounds": [[-0.83, -0.137, -0.455], [0.83, 0.158, 0.0]]
+        },
+        {
+          "name": "BumperR",
+          "mesh": "SM_dacia_nova_BumperR",
+          "group": "bumper",
+          "pivot": [0.0, 0.3445, 1.5639],
+          "detach": true,
+          "bounds": [[-0.83, -0.137, 0.0], [0.83, 0.137, 0.445]]
         },
         {
           "name": "LampHeadL",
@@ -5236,7 +5244,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.744, 0.304, 1.848], [-0.361, 0.739, 2.003]]
+          "bounds": [[-0.744, 0.304, 1.843], [-0.361, 0.739, 2.003]]
         },
         {
           "name": "LampIndicatorRL",
@@ -5244,7 +5252,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.721, 0.549, 1.858], [-0.529, 0.631, 1.927]]
+          "bounds": [[-0.745, 0.549, 1.843], [-0.529, 0.624, 1.927]]
         },
         {
           "name": "LampTailR",
@@ -5252,7 +5260,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.361, 0.304, 1.848], [0.744, 0.738, 2.003]]
+          "bounds": [[0.361, 0.304, 1.843], [0.744, 0.738, 2.003]]
         },
         {
           "name": "LampIndicatorRR",
@@ -5260,7 +5268,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.529, 0.549, 1.858], [0.722, 0.63, 1.927]]
+          "bounds": [[0.529, 0.549, 1.842], [0.745, 0.624, 1.927]]
         },
         {
           "name": "MirrorGlassL",
@@ -5304,7 +5312,7 @@
           "name": "PlateR",
           "mesh": "SM_dacia_nova_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.619, 1.9598],
+          "pivot": [0.0, 0.619, 1.9672],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -5411,8 +5419,8 @@
       "lamps": [
         {"part": "LampHeadL", "position": [-0.4864, 0.683, -2.2433], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampHeadR", "position": [0.4852, 0.683, -2.2436], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.691, 0.6838, -2.2039], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.6911, 0.6838, -2.2039], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFL", "position": [-0.691, 0.6838, -2.2006], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.6911, 0.6838, -2.2008], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.692, 0.626, 2.2562], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorRL", "position": [-0.692, 0.5841, 2.2562], "direction": [0, 0, 1], "parameter": "Indicator"},
         {"part": "LampReverseL", "position": [-0.692, 0.6679, 2.2672], "direction": [0, 0, 1], "parameter": "Reverse"},
@@ -5446,23 +5454,23 @@
         "hulls": [
           [
             [-0.861, 0.25, -2.392],
-            [-0.861, 0.25, 2.333],
+            [-0.861, 0.25, 2.32],
             [-0.861, 0.79, -2.392],
-            [-0.861, 0.79, 2.333],
-            [0.859, 0.25, -2.392],
-            [0.859, 0.25, 2.333],
-            [0.859, 0.79, -2.392],
-            [0.859, 0.79, 2.333]
+            [-0.861, 0.79, 2.32],
+            [0.855, 0.25, -2.392],
+            [0.855, 0.25, 2.32],
+            [0.855, 0.79, -2.392],
+            [0.855, 0.79, 2.32]
           ],
           [
-            [-1.005, 0.79, -2.215],
-            [-1.005, 0.79, 2.263],
-            [-1.005, 1.535, -2.215],
-            [-1.005, 1.535, 2.263],
-            [1.005, 0.79, -2.215],
-            [1.005, 0.79, 2.263],
-            [1.005, 1.535, -2.215],
-            [1.005, 1.535, 2.263]
+            [-1.005, 0.79, -2.21],
+            [-1.005, 0.79, 2.281],
+            [-1.005, 1.535, -2.21],
+            [-1.005, 1.535, 2.281],
+            [1.005, 0.79, -2.21],
+            [1.005, 0.79, 2.281],
+            [1.005, 1.535, -2.21],
+            [1.005, 1.535, 2.281]
           ]
         ]
       },
@@ -5534,7 +5542,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.861, 0.097, -2.392], [0.859, 1.535, 2.354]]
+          "bounds": [[-0.861, 0.097, -2.392], [0.855, 1.535, 2.354]]
         },
         {
           "name": "DoorFL",
@@ -5603,7 +5611,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.4165, -1.9183],
           "detach": true,
-          "bounds": [[-0.587, -0.138, -0.436], [0.587, 0.045, -0.354]]
+          "bounds": [[-0.859, -0.138, -0.436], [0.859, 0.133, 0.0]]
         },
         {
           "name": "BumperR",
@@ -5611,7 +5619,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.4165, 1.8644],
           "detach": true,
-          "bounds": [[-0.28, -0.073, 0.472], [0.28, 0.096, 0.511]]
+          "bounds": [[-0.859, -0.133, 0.0], [0.859, 0.133, 0.511]]
         },
         {
           "name": "LampHeadL",
@@ -5715,7 +5723,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.757, 0.601, -2.225], [-0.625, 0.766, -2.183]]
+          "bounds": [[-0.757, 0.601, -2.225], [-0.625, 0.766, -2.176]]
         },
         {
           "name": "LampIndicatorFR",
@@ -5723,7 +5731,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.625, 0.601, -2.225], [0.757, 0.766, -2.183]]
+          "bounds": [[0.625, 0.601, -2.225], [0.757, 0.766, -2.177]]
         },
         {
           "name": "LampTailL",
@@ -5927,10 +5935,10 @@
       "lamps": [
         {"part": "LampHeadL", "position": [-0.532, 0.544, -1.8884], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampHeadR", "position": [0.532, 0.544, -1.8884], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampTailL", "position": [-0.501, 0.5377, 1.8733], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.579, 0.599, 1.8824], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.501, 0.5377, 1.8733], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRR", "position": [0.579, 0.599, 1.8824], "direction": [0, 0, 1], "parameter": "Indicator"}
+        {"part": "LampTailL", "position": [-0.501, 0.5377, 1.8739], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.579, 0.599, 1.8852], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.501, 0.5377, 1.8739], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRR", "position": [0.579, 0.599, 1.8852], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.389], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -6286,7 +6294,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.62, 0.442, 1.831], [-0.382, 0.633, 1.915]]
+          "bounds": [[-0.62, 0.442, 1.831], [-0.382, 0.633, 1.917]]
         },
         {
           "name": "LampIndicatorRL",
@@ -6294,7 +6302,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.608, 0.566, 1.869], [-0.55, 0.632, 1.896]]
+          "bounds": [[-0.608, 0.566, 1.87], [-0.55, 0.632, 1.9]]
         },
         {
           "name": "LampTailR",
@@ -6302,7 +6310,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.382, 0.442, 1.831], [0.62, 0.633, 1.915]]
+          "bounds": [[0.382, 0.442, 1.831], [0.62, 0.633, 1.917]]
         },
         {
           "name": "LampIndicatorRR",
@@ -6310,7 +6318,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.55, 0.566, 1.869], [0.608, 0.632, 1.896]]
+          "bounds": [[0.55, 0.566, 1.87], [0.608, 0.632, 1.9]]
         },
         {
           "name": "MirrorGlassL",
@@ -6346,14 +6354,14 @@
           "name": "PlateF",
           "mesh": "SM_dacia1100_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.362, -2.0047],
+          "pivot": [0.0, 0.362, -2.0097],
           "bounds": [[-0.266, -0.061, -0.006], [0.266, 0.061, 0.005]]
         },
         {
           "name": "PlateR",
           "mesh": "SM_dacia1100_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.51, 1.9097],
+          "pivot": [0.0, 0.51, 1.9147],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -6462,8 +6470,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.365, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.521, 0.619, 2.1118], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -6729,7 +6737,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.674, 0.521, -2.141], [-0.43, 0.689, -2.127]]
+          "bounds": [[-0.674, 0.521, -2.14], [-0.43, 0.689, -2.126]]
         },
         {
           "name": "LampHeadR",
@@ -6737,7 +6745,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.521, -2.141], [0.674, 0.689, -2.127]]
+          "bounds": [[0.43, 0.521, -2.14], [0.674, 0.689, -2.126]]
         },
         {
           "name": "Interior",
@@ -7011,8 +7019,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.365, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.521, 0.619, 2.1118], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -7278,7 +7286,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.674, 0.521, -2.141], [-0.43, 0.689, -2.127]]
+          "bounds": [[-0.674, 0.521, -2.14], [-0.43, 0.689, -2.126]]
         },
         {
           "name": "LampHeadR",
@@ -7286,7 +7294,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.521, -2.141], [0.674, 0.689, -2.127]]
+          "bounds": [[0.43, 0.521, -2.14], [0.674, 0.689, -2.126]]
         },
         {
           "name": "Interior",
@@ -7568,9 +7576,9 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.375, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.3875, 0.547, -2.19], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.3875, 0.547, -2.19], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampTailR", "position": [0.548, 0.4207, 2.0963], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampHeadL", "position": [-0.3875, 0.547, -2.1896], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.3875, 0.547, -2.1896], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampTailR", "position": [0.548, 0.4207, 2.0974], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampIndicatorFL", "position": [-0.622, 0.415, -2.17], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.622, 0.415, -2.17], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.548, 0.551, 2.1043], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -7821,7 +7829,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.342, -1.711],
           "detach": true,
-          "bounds": [[-0.824, -0.127, -0.479], [0.824, 0.134, -0.096]]
+          "bounds": [[-0.824, -0.127, -0.479], [0.824, 0.134, 0.0]]
         },
         {
           "name": "BumperR",
@@ -7829,7 +7837,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.411, 1.728],
           "detach": true,
-          "bounds": [[-0.824, -0.054, 0.096], [0.824, 0.054, 0.456]]
+          "bounds": [[-0.824, -0.054, 0.0], [0.824, 0.054, 0.456]]
         },
         {
           "name": "LampHeadL",
@@ -7837,7 +7845,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.698, 0.381, -2.244], [-0.077, 0.713, -2.136]]
+          "bounds": [[-0.698, 0.381, -2.244], [-0.077, 0.713, -2.135]]
         },
         {
           "name": "LampHeadR",
@@ -7845,7 +7853,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.077, 0.381, -2.244], [0.698, 0.713, -2.136]]
+          "bounds": [[0.077, 0.381, -2.244], [0.698, 0.713, -2.135]]
         },
         {
           "name": "Interior",
@@ -7904,7 +7912,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.361, 0.241, 2.072], [0.734, 0.6, 2.121]]
+          "bounds": [[0.361, 0.241, 2.074], [0.734, 0.6, 2.121]]
         },
         {
           "name": "LampIndicatorFL",
@@ -8129,8 +8137,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.365, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.5245, 0.531, -2.1565], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.5245, 0.531, -2.1565], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.5245, 0.531, -2.1562], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.5245, 0.531, -2.1562], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.622, 0.415, -2.17], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.622, 0.415, -2.17], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.548, 0.551, 2.1043], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -8382,7 +8390,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.342, -1.711],
           "detach": true,
-          "bounds": [[-0.824, -0.127, -0.479], [0.824, 0.134, -0.096]]
+          "bounds": [[-0.824, -0.127, -0.479], [0.824, 0.134, 0.0]]
         },
         {
           "name": "BumperR",
@@ -8390,7 +8398,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.411, 1.728],
           "detach": true,
-          "bounds": [[-0.824, -0.054, 0.096], [0.824, 0.054, 0.456]]
+          "bounds": [[-0.824, -0.054, 0.0], [0.824, 0.054, 0.456]]
         },
         {
           "name": "LampHeadL",
@@ -8398,7 +8406,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.698, 0.381, -2.177], [-0.351, 0.681, -2.136]]
+          "bounds": [[-0.698, 0.381, -2.177], [-0.351, 0.681, -2.135]]
         },
         {
           "name": "LampHeadR",
@@ -8406,7 +8414,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.351, 0.381, -2.177], [0.698, 0.681, -2.136]]
+          "bounds": [[0.351, 0.381, -2.177], [0.698, 0.681, -2.135]]
         },
         {
           "name": "Interior",
@@ -8714,16 +8722,16 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.7665, 0.38, -0.841], "axis": [0, 1, 0], "open": 1.152, "stand": [1.3575, 0, 0.385]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.5085, 0.593, -2.0309], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.5085, 0.593, -2.0309], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.5085, 0.593, -2.055], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.5085, 0.593, -2.055], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.6028, 0.4828, -1.5566], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.6028, 0.4828, -1.5566], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.531, 0.598, 1.9513], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.6578, 0.6221, 1.9463], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseL", "position": [-0.4008, 0.598, 1.9688], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampTailR", "position": [0.531, 0.598, 1.9513], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRR", "position": [0.6578, 0.6221, 1.9463], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseR", "position": [0.4008, 0.598, 1.9688], "direction": [0, 0, 1], "parameter": "Reverse"}
+        {"part": "LampTailL", "position": [-0.531, 0.598, 1.9522], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.6578, 0.6221, 1.9503], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseL", "position": [-0.4008, 0.598, 1.9721], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampTailR", "position": [0.531, 0.598, 1.9522], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRR", "position": [0.6578, 0.6221, 1.9503], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseR", "position": [0.4008, 0.598, 1.9721], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.196, -0.462], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -8853,7 +8861,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.844, 0.112, -2.058], [0.844, 1.455, 2.043]]
+          "bounds": [[-0.844, 0.112, -2.079], [0.844, 1.455, 2.043]]
         },
         {
           "name": "DoorFL",
@@ -8907,7 +8915,7 @@
           "pivot": [0.0, 0.857, 1.182],
           "axis": [1, 0, 0],
           "open": -1.15,
-          "bounds": [[-0.652, -0.116, -0.015], [0.652, 0.011, 0.765]]
+          "bounds": [[-0.652, -0.116, -0.015], [0.652, 0.011, 0.761]]
         },
         {
           "name": "Windscreen",
@@ -8947,7 +8955,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, -1.6082],
           "detach": true,
-          "bounds": [[-0.81, -0.07, -0.463], [0.81, 0.069, -0.076]]
+          "bounds": [[-0.81, -0.07, -0.463], [0.81, 0.069, 0.0]]
         },
         {
           "name": "BumperR",
@@ -8955,7 +8963,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, 1.6082],
           "detach": true,
-          "bounds": [[-0.809, -0.061, 0.076], [0.809, 0.061, 0.469]]
+          "bounds": [[-0.809, -0.061, 0.0], [0.809, 0.061, 0.469]]
         },
         {
           "name": "LampHeadL",
@@ -8963,7 +8971,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.682, 0.512, -2.043], [-0.335, 0.674, -2.019]]
+          "bounds": [[-0.682, 0.512, -2.079], [-0.335, 0.674, -2.031]]
         },
         {
           "name": "LampHeadR",
@@ -8971,7 +8979,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.335, 0.512, -2.043], [0.682, 0.674, -2.019]]
+          "bounds": [[0.335, 0.512, -2.079], [0.682, 0.674, -2.031]]
         },
         {
           "name": "Interior",
@@ -9068,7 +9076,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.717, 0.53, 1.914], [-0.345, 0.666, 1.988]]
+          "bounds": [[-0.717, 0.53, 1.915], [-0.345, 0.666, 1.989]]
         },
         {
           "name": "LampIndicatorRL",
@@ -9076,7 +9084,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.712, 0.584, 1.915], [-0.603, 0.66, 1.977]]
+          "bounds": [[-0.712, 0.584, 1.917], [-0.603, 0.66, 1.984]]
         },
         {
           "name": "LampReverseL",
@@ -9084,7 +9092,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.445, 0.539, 1.944], [-0.357, 0.657, 1.994]]
+          "bounds": [[-0.445, 0.539, 1.949], [-0.357, 0.657, 1.995]]
         },
         {
           "name": "LampTailR",
@@ -9092,7 +9100,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.345, 0.53, 1.914], [0.717, 0.666, 1.988]]
+          "bounds": [[0.345, 0.53, 1.915], [0.717, 0.666, 1.989]]
         },
         {
           "name": "LampIndicatorRR",
@@ -9100,7 +9108,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.603, 0.584, 1.915], [0.712, 0.66, 1.977]]
+          "bounds": [[0.603, 0.584, 1.917], [0.712, 0.66, 1.984]]
         },
         {
           "name": "LampReverseR",
@@ -9108,7 +9116,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.357, 0.539, 1.944], [0.445, 0.657, 1.994]]
+          "bounds": [[0.357, 0.539, 1.949], [0.445, 0.657, 1.995]]
         },
         {
           "name": "MirrorGlassL",
@@ -9152,7 +9160,7 @@
           "name": "PlateR",
           "mesh": "SM_dacia1410_sport_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.598, 2.0034],
+          "pivot": [0.0, 0.598, 2.0068],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -9387,7 +9395,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.713, 0.097, -1.486], [0.713, 1.384, 1.444]]
+          "bounds": [[-0.713, 0.097, -1.486], [0.713, 1.384, 1.449]]
         },
         {
           "name": "DoorFL",
@@ -9628,7 +9636,7 @@
           "name": "PlateR",
           "mesh": "SM_dacia500_lastun_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.603, 1.4337],
+          "pivot": [0.0, 0.603, 1.4406],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -9734,9 +9742,9 @@
         {"part": "LampIndicatorFL", "position": [-0.7441, 0.613, -1.568], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.7442, 0.613, -1.568], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailR", "position": [0.2646, 1.0622, 1.049], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampTailL", "position": [-0.5473, 0.639, 2.0714], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.6833, 0.7567, 2.0497], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampIndicatorRR", "position": [0.6832, 0.7567, 2.0495], "direction": [0, 0, 1], "parameter": "Indicator"}
+        {"part": "LampTailL", "position": [-0.5473, 0.639, 2.0687], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.6917, 0.762, 2.0411], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampIndicatorRR", "position": [0.6915, 0.762, 2.0409], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.244, -0.497], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -9866,7 +9874,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.849, 0.097, -2.226], [0.849, 1.535, 2.226]]
+          "bounds": [[-0.845, 0.097, -2.236], [0.845, 1.535, 2.236]]
         },
         {
           "name": "DoorFL",
@@ -9991,12 +9999,20 @@
           "bounds": [[0.619, 0.894, 0.546], [0.745, 1.311, 1.22]]
         },
         {
+          "name": "BumperF",
+          "mesh": "SM_daewoo_cielo_BumperF",
+          "group": "bumper",
+          "pivot": [0.0, 0.376, -1.7252],
+          "detach": true,
+          "bounds": [[-0.849, -0.022, -0.483], [0.849, 0.022, 0.0]]
+        },
+        {
           "name": "BumperR",
           "mesh": "SM_daewoo_cielo_BumperR",
           "group": "bumper",
           "pivot": [0.0, 0.376, 1.7252],
           "detach": true,
-          "bounds": [[-0.253, 0.009, 0.484], [0.253, 0.032, 0.522]]
+          "bounds": [[-0.849, -0.022, 0.0], [0.849, 0.032, 0.522]]
         },
         {
           "name": "LampHeadL",
@@ -10125,7 +10141,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.76, 0.567, 2.005], [-0.335, 0.71, 2.138]]
+          "bounds": [[-0.76, 0.567, 1.999], [-0.335, 0.71, 2.138]]
         },
         {
           "name": "LampIndicatorRL",
@@ -10133,7 +10149,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.729, 0.709, 2.024], [-0.638, 0.804, 2.075]]
+          "bounds": [[-0.746, 0.72, 2.007], [-0.638, 0.804, 2.075]]
         },
         {
           "name": "LampIndicatorRR",
@@ -10141,7 +10157,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.638, 0.709, 2.024], [0.729, 0.804, 2.075]]
+          "bounds": [[0.638, 0.72, 2.007], [0.745, 0.804, 2.075]]
         },
         {
           "name": "MirrorGlassL",
@@ -10177,14 +10193,14 @@
           "name": "PlateF",
           "mesh": "SM_daewoo_cielo_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.366, -2.2366],
+          "pivot": [0.0, 0.366, -2.2466],
           "bounds": [[-0.266, -0.061, -0.006], [0.266, 0.061, 0.005]]
         },
         {
           "name": "PlateR",
           "mesh": "SM_daewoo_cielo_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.314, 2.2366],
+          "pivot": [0.0, 0.314, 2.2466],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -10430,7 +10446,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.728, 0.097, -1.611], [0.728, 1.74, 1.736]]
+          "bounds": [[-0.728, 0.097, -1.618], [0.728, 1.74, 1.677]]
         },
         {
           "name": "DoorFL",
@@ -10846,8 +10862,8 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.6405, 0.38, -0.634], "axis": [0, 1, 0], "open": 1.152, "stand": [1.1985, 0, 0.398]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.456, 0.532, -1.2753], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.456, 0.532, -1.274], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.456, 0.532, -1.4256], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.456, 0.532, -1.4253], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.5373, 0.5062, -1.1128], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.5373, 0.5062, -1.1128], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.506, 0.562, 1.4319], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -10983,7 +10999,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.678, 0.097, -1.522], [0.678, 1.367, 1.497]]
+          "bounds": [[-0.678, 0.097, -1.524], [0.678, 1.367, 1.497]]
         },
         {
           "name": "DoorFL",
@@ -11093,7 +11109,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.537, 0.466, -1.282], [-0.375, 0.598, -1.268]]
+          "bounds": [[-0.537, 0.466, -1.433], [-0.375, 0.598, -1.419]]
         },
         {
           "name": "LampHeadR",
@@ -11101,7 +11117,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.375, 0.466, -1.281], [0.537, 0.598, -1.267]]
+          "bounds": [[0.375, 0.466, -1.432], [0.537, 0.598, -1.418]]
         },
         {
           "name": "Interior",
@@ -11257,7 +11273,7 @@
           "name": "PlateF",
           "mesh": "SM_fiat126p_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.278, -1.5288],
+          "pivot": [0.0, 0.278, -1.5315],
           "parent": "BumperF",
           "bounds": [[-0.252, -0.061, -0.006], [0.252, 0.061, 0.004]]
         },
@@ -11265,7 +11281,7 @@
           "name": "PlateR",
           "mesh": "SM_fiat126p_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.501, 1.4487],
+          "pivot": [0.0, 0.501, 1.4516],
           "bounds": [[-0.252, -0.061, -0.004], [0.252, 0.061, 0.006]]
         },
         {
@@ -11509,7 +11525,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.933, 0.097, -2.418], [0.934, 1.53, 2.412]]
+          "bounds": [[-0.933, 0.097, -2.426], [0.934, 1.53, 2.412]]
         },
         {
           "name": "DoorFL",
@@ -11639,7 +11655,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.347, -1.9574],
           "detach": true,
-          "bounds": [[-0.907, -0.083, -0.46], [0.907, 0.074, -0.069]]
+          "bounds": [[-0.907, -0.083, -0.46], [0.907, 0.074, 0.0]]
         },
         {
           "name": "BumperR",
@@ -11647,7 +11663,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.371, 1.9574],
           "detach": true,
-          "bounds": [[-0.906, -0.083, 0.069], [0.906, 0.074, 0.46]]
+          "bounds": [[-0.906, -0.083, 0.0], [0.906, 0.074, 0.46]]
         },
         {
           "name": "LampHeadL",
@@ -11810,14 +11826,14 @@
           "name": "PlateF",
           "mesh": "SM_gaz24_volga_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.316, -2.4254],
+          "pivot": [0.0, 0.316, -2.4289],
           "bounds": [[-0.266, -0.061, -0.006], [0.266, 0.061, 0.005]]
         },
         {
           "name": "PlateR",
           "mesh": "SM_gaz24_volga_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.593, 2.3424],
+          "pivot": [0.0, 0.593, 2.3459],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -11927,16 +11943,16 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7335, 0.55, 0.129], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.3925, 0, 1.285]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.3567, 0.5849, -2.0447], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.3567, 0.5849, -2.0447], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.7666, 0.6503, -1.4998], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.7666, 0.6502, -1.5], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.537, 0.642, 1.9604], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.6584, 0.6698, 1.9597], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseL", "position": [-0.4124, 0.6708, 1.9701], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampTailR", "position": [0.537, 0.642, 1.9604], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRR", "position": [0.6584, 0.6698, 1.9597], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseR", "position": [0.4124, 0.6708, 1.9701], "direction": [0, 0, 1], "parameter": "Reverse"}
+        {"part": "LampHeadL", "position": [-0.3567, 0.5849, -2.0446], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.3567, 0.5849, -2.0446], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.7666, 0.6503, -1.5008], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.7666, 0.6502, -1.501], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.537, 0.642, 1.9608], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.6584, 0.6698, 1.9615], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseL", "position": [-0.4124, 0.6708, 1.9716], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampTailR", "position": [0.537, 0.642, 1.9608], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRR", "position": [0.6584, 0.6698, 1.9615], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseR", "position": [0.4124, 0.6708, 1.9716], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.239, -0.459], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -12066,7 +12082,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.893, 0.097, -2.089], [0.893, 1.517, 2.04]]
+          "bounds": [[-0.893, 0.097, -2.093], [0.893, 1.517, 2.04]]
         },
         {
           "name": "DoorFL",
@@ -12196,7 +12212,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, -1.6087],
           "detach": true,
-          "bounds": [[-0.845, -0.07, -0.461], [0.845, 0.069, -0.085]]
+          "bounds": [[-0.845, -0.07, -0.461], [0.845, 0.069, 0.0]]
         },
         {
           "name": "BumperR",
@@ -12204,7 +12220,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.401, 1.6087],
           "detach": true,
-          "bounds": [[-0.845, -0.061, 0.085], [0.845, 0.061, 0.468]]
+          "bounds": [[-0.845, -0.061, 0.0], [0.845, 0.061, 0.468]]
         },
         {
           "name": "LampHeadL",
@@ -12212,7 +12228,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.664, 0.451, -2.092], [-0.049, 0.719, -1.997]]
+          "bounds": [[-0.664, 0.451, -2.096], [-0.049, 0.719, -1.994]]
         },
         {
           "name": "LampHeadR",
@@ -12220,7 +12236,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.049, 0.451, -2.092], [0.664, 0.719, -1.997]]
+          "bounds": [[0.049, 0.451, -2.096], [0.664, 0.719, -1.994]]
         },
         {
           "name": "Interior",
@@ -12293,7 +12309,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.862, 0.562, -1.997], [-0.671, 0.739, -1.003]]
+          "bounds": [[-0.862, 0.562, -1.999], [-0.671, 0.739, -1.003]]
         },
         {
           "name": "LampIndicatorFR",
@@ -12301,7 +12317,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.671, 0.561, -1.997], [0.862, 0.739, -1.003]]
+          "bounds": [[0.671, 0.561, -1.999], [0.862, 0.739, -1.003]]
         },
         {
           "name": "LampTailL",
@@ -12309,7 +12325,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.715, 0.563, 1.932], [-0.359, 0.721, 1.988]]
+          "bounds": [[-0.715, 0.563, 1.933], [-0.359, 0.721, 1.989]]
         },
         {
           "name": "LampIndicatorRL",
@@ -12317,7 +12333,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.711, 0.626, 1.933], [-0.606, 0.714, 1.987]]
+          "bounds": [[-0.711, 0.626, 1.933], [-0.606, 0.714, 1.99]]
         },
         {
           "name": "LampReverseL",
@@ -12325,7 +12341,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.454, 0.633, 1.946], [-0.37, 0.708, 1.994]]
+          "bounds": [[-0.454, 0.633, 1.948], [-0.37, 0.708, 1.995]]
         },
         {
           "name": "LampTailR",
@@ -12333,7 +12349,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.359, 0.563, 1.932], [0.715, 0.721, 1.988]]
+          "bounds": [[0.359, 0.563, 1.933], [0.715, 0.721, 1.989]]
         },
         {
           "name": "LampIndicatorRR",
@@ -12341,7 +12357,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.606, 0.626, 1.933], [0.711, 0.714, 1.987]]
+          "bounds": [[0.606, 0.626, 1.933], [0.711, 0.714, 1.99]]
         },
         {
           "name": "LampReverseR",
@@ -12349,7 +12365,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.37, 0.633, 1.946], [0.454, 0.708, 1.994]]
+          "bounds": [[0.37, 0.633, 1.948], [0.454, 0.708, 1.995]]
         },
         {
           "name": "MirrorGlassL",
@@ -12393,7 +12409,7 @@
           "name": "PlateR",
           "mesh": "SM_lada2105_vfts_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.642, 2.0017],
+          "pivot": [0.0, 0.642, 2.0034],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -12503,16 +12519,16 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.806, 0.55, 0.202], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.409, 0, 1.334]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.5057, 0.4948, -2.2815], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.5057, 0.4948, -2.2815], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.7825, 0.641, -1.7644], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.7825, 0.641, -1.7646], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.588, 0.65, 2.236], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampReverseL", "position": [-0.588, 0.6647, 2.2579], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRL", "position": [-0.588, 0.7233, 2.2579], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.588, 0.65, 2.236], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampReverseR", "position": [0.588, 0.6647, 2.2579], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRR", "position": [0.588, 0.7233, 2.2579], "direction": [0, 0, 1], "parameter": "Indicator"}
+        {"part": "LampHeadL", "position": [-0.5057, 0.4948, -2.2829], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.5057, 0.4948, -2.2829], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.7825, 0.641, -1.7692], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.7825, 0.641, -1.7694], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.588, 0.65, 2.2383], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampReverseL", "position": [-0.588, 0.6647, 2.2601], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRL", "position": [-0.588, 0.7233, 2.2601], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.588, 0.65, 2.2383], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampReverseR", "position": [0.588, 0.6647, 2.2601], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRR", "position": [0.588, 0.7233, 2.2601], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.237, -0.452], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -12642,7 +12658,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.888, 0.087, -2.346], [0.888, 1.43, 2.335]]
+          "bounds": [[-0.888, 0.087, -2.346], [0.888, 1.43, 2.328]]
         },
         {
           "name": "DoorFL",
@@ -12772,7 +12788,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.3507, -1.8997],
           "detach": true,
-          "bounds": [[-0.861, -0.147, -0.465], [0.861, 0.156, -0.066]]
+          "bounds": [[-0.861, -0.147, -0.465], [0.861, 0.156, 0.0]]
         },
         {
           "name": "BumperR",
@@ -12780,7 +12796,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.3575, 1.8997],
           "detach": true,
-          "bounds": [[-0.861, -0.184, 0.066], [0.861, 0.154, 0.458]]
+          "bounds": [[-0.861, -0.184, 0.0], [0.861, 0.154, 0.458]]
         },
         {
           "name": "LampHeadL",
@@ -12788,7 +12804,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.675, 0.259, -2.353], [-0.336, 0.731, -2.21]]
+          "bounds": [[-0.675, 0.259, -2.354], [-0.336, 0.731, -2.212]]
         },
         {
           "name": "LampHeadR",
@@ -12796,7 +12812,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.336, 0.259, -2.353], [0.675, 0.731, -2.21]]
+          "bounds": [[0.336, 0.259, -2.354], [0.675, 0.731, -2.212]]
         },
         {
           "name": "Interior",
@@ -12883,7 +12899,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.881, 0.543, -2.263], [-0.684, 0.739, -1.266]]
+          "bounds": [[-0.881, 0.543, -2.272], [-0.684, 0.739, -1.266]]
         },
         {
           "name": "LampIndicatorFR",
@@ -12891,7 +12907,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.684, 0.543, -2.263], [0.881, 0.739, -1.266]]
+          "bounds": [[0.684, 0.543, -2.273], [0.881, 0.739, -1.266]]
         },
         {
           "name": "LampTailL",
@@ -12899,7 +12915,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.812, 0.562, 2.176], [-0.364, 0.738, 2.296]]
+          "bounds": [[-0.812, 0.562, 2.177], [-0.364, 0.738, 2.299]]
         },
         {
           "name": "LampReverseL",
@@ -12907,7 +12923,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.812, 0.65, 2.219], [-0.364, 0.679, 2.296]]
+          "bounds": [[-0.812, 0.65, 2.221], [-0.364, 0.679, 2.299]]
         },
         {
           "name": "LampIndicatorRL",
@@ -12915,7 +12931,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.812, 0.709, 2.219], [-0.364, 0.738, 2.296]]
+          "bounds": [[-0.812, 0.709, 2.221], [-0.364, 0.738, 2.299]]
         },
         {
           "name": "LampTailR",
@@ -12923,7 +12939,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.364, 0.562, 2.176], [0.812, 0.738, 2.296]]
+          "bounds": [[0.364, 0.562, 2.177], [0.812, 0.738, 2.299]]
         },
         {
           "name": "LampReverseR",
@@ -12931,7 +12947,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.364, 0.65, 2.219], [0.812, 0.679, 2.296]]
+          "bounds": [[0.364, 0.65, 2.221], [0.812, 0.679, 2.299]]
         },
         {
           "name": "LampIndicatorRR",
@@ -12939,7 +12955,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.364, 0.709, 2.219], [0.812, 0.738, 2.296]]
+          "bounds": [[0.364, 0.709, 2.221], [0.812, 0.738, 2.299]]
         },
         {
           "name": "MirrorGlassL",
@@ -12983,7 +12999,7 @@
           "name": "PlateR",
           "mesh": "SM_mercedes_500e_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.65, 2.2979],
+          "pivot": [0.0, 0.65, 2.3024],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -13093,8 +13109,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.7947, 0.55, 0.104], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.365, 0, 1.25]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.552, 0.605, -2.1344], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.552, 0.605, -2.133], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.702, 0.605, -2.0965], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.521, 0.619, 2.1118], "direction": [0, 0, 1], "parameter": "Brake"},
@@ -13360,7 +13376,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.674, 0.521, -2.141], [-0.43, 0.689, -2.127]]
+          "bounds": [[-0.674, 0.521, -2.14], [-0.43, 0.689, -2.126]]
         },
         {
           "name": "LampHeadR",
@@ -13368,7 +13384,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.521, -2.141], [0.674, 0.689, -2.127]]
+          "bounds": [[0.43, 0.521, -2.14], [0.674, 0.689, -2.126]]
         },
         {
           "name": "Interior",
@@ -13676,20 +13692,20 @@
           [
             [-1.128, 0.252, -2.517],
             [-1.128, 0.252, 2.51],
-            [-1.128, 1.214, -2.517],
-            [-1.128, 1.214, 2.51],
+            [-1.128, 1.215, -2.517],
+            [-1.128, 1.215, 2.51],
             [1.128, 0.252, -2.517],
             [1.128, 0.252, 2.51],
-            [1.128, 1.214, -2.517],
-            [1.128, 1.214, 2.51]
+            [1.128, 1.215, -2.517],
+            [1.128, 1.215, 2.51]
           ],
           [
-            [-1.189, 1.217, -2.382],
-            [-1.189, 1.217, 2.499],
+            [-1.189, 1.215, -2.382],
+            [-1.189, 1.215, 2.499],
             [-1.189, 3.012, -2.382],
             [-1.189, 3.012, 2.499],
-            [1.189, 1.217, -2.382],
-            [1.189, 1.217, 2.499],
+            [1.189, 1.215, -2.382],
+            [1.189, 1.215, 2.499],
             [1.189, 3.012, -2.382],
             [1.189, 3.012, 2.499]
           ]
@@ -13772,7 +13788,7 @@
           "pivot": [-1.012, 0.827, -2.055],
           "axis": [0, 1, 0],
           "open": -1.152,
-          "bounds": [[-0.177, -0.009, -0.131], [0.159, 1.376, 1.415]]
+          "bounds": [[-0.177, -0.028, -0.131], [0.159, 1.376, 1.434]]
         },
         {
           "name": "GlassDoorFL",
@@ -13790,7 +13806,7 @@
           "pivot": [1.012, 0.827, -2.055],
           "axis": [0, 1, 0],
           "open": 1.152,
-          "bounds": [[-0.159, -0.009, -0.131], [0.177, 1.376, 1.415]]
+          "bounds": [[-0.159, -0.028, -0.131], [0.177, 1.376, 1.434]]
         },
         {
           "name": "GlassDoorFR",
@@ -14152,16 +14168,16 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.711, 0.55, 0.086], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.285, 0, 1.191]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.509, 0.638, -1.6837], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.509, 0.638, -1.7253], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.664, 0.632, -1.9102], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.664, 0.632, -1.9102], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.486, 0.574, 1.9333], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampReverseL", "position": [-0.377, 0.573, 1.9523], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRL", "position": [-0.5315, 0.6495, 1.922], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.486, 0.574, 1.9333], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampReverseR", "position": [0.377, 0.573, 1.9523], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRR", "position": [0.5315, 0.6496, 1.9222], "direction": [0, 0, 1], "parameter": "Indicator"}
+        {"part": "LampHeadL", "position": [-0.509, 0.638, -2.0038], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.509, 0.638, -2.0037], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.664, 0.632, -1.9133], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.664, 0.632, -1.9133], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.486, 0.574, 1.9344], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampReverseL", "position": [-0.377, 0.573, 1.9554], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRL", "position": [-0.5315, 0.6495, 1.923], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.486, 0.574, 1.9344], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampReverseR", "position": [0.377, 0.573, 1.9554], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRR", "position": [0.5315, 0.6496, 1.9232], "direction": [0, 0, 1], "parameter": "Indicator"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.267, -0.445], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -14381,7 +14397,7 @@
           "pivot": [0.0, 0.833, 1.228],
           "axis": [1, 0, 0],
           "open": -1.15,
-          "bounds": [[-0.658, -0.09, -0.015], [0.657, 0.012, 0.679]]
+          "bounds": [[-0.659, -0.085, -0.015], [0.659, 0.012, 0.679]]
         },
         {
           "name": "Windscreen",
@@ -14421,7 +14437,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.611, 0.573, -1.691], [-0.407, 0.704, -1.677]]
+          "bounds": [[-0.611, 0.573, -2.021], [-0.407, 0.704, -1.986]]
         },
         {
           "name": "LampHeadR",
@@ -14429,7 +14445,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.407, 0.573, -1.732], [0.611, 0.704, -1.718]]
+          "bounds": [[0.407, 0.573, -2.021], [0.611, 0.704, -1.986]]
         },
         {
           "name": "Interior",
@@ -14510,7 +14526,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.685, 0.559, -1.924], [-0.643, 0.705, -1.897]]
+          "bounds": [[-0.685, 0.559, -1.932], [-0.643, 0.705, -1.895]]
         },
         {
           "name": "LampIndicatorFR",
@@ -14518,7 +14534,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.643, 0.559, -1.924], [0.685, 0.705, -1.897]]
+          "bounds": [[0.643, 0.559, -1.932], [0.685, 0.705, -1.895]]
         },
         {
           "name": "LampTailL",
@@ -14526,7 +14542,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.631, 0.535, 1.907], [-0.342, 0.613, 1.96]]
+          "bounds": [[-0.631, 0.535, 1.908], [-0.342, 0.613, 1.961]]
         },
         {
           "name": "LampReverseL",
@@ -14534,7 +14550,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.4, 0.539, 1.943], [-0.354, 0.608, 1.961]]
+          "bounds": [[-0.4, 0.539, 1.948], [-0.354, 0.608, 1.963]]
         },
         {
           "name": "LampIndicatorRL",
@@ -14542,7 +14558,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.704, 0.547, 1.881], [-0.359, 0.752, 1.963]]
+          "bounds": [[-0.704, 0.547, 1.881], [-0.359, 0.752, 1.965]]
         },
         {
           "name": "LampTailR",
@@ -14550,7 +14566,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.342, 0.535, 1.907], [0.631, 0.613, 1.96]]
+          "bounds": [[0.342, 0.535, 1.908], [0.631, 0.613, 1.961]]
         },
         {
           "name": "LampReverseR",
@@ -14558,7 +14574,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.354, 0.539, 1.943], [0.4, 0.608, 1.961]]
+          "bounds": [[0.354, 0.539, 1.948], [0.4, 0.608, 1.963]]
         },
         {
           "name": "LampIndicatorRR",
@@ -14566,7 +14582,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.359, 0.547, 1.882], [0.704, 0.752, 1.963]]
+          "bounds": [[0.359, 0.547, 1.882], [0.704, 0.752, 1.965]]
         },
         {
           "name": "MirrorGlassL",
@@ -14602,7 +14618,7 @@
           "name": "PlateF",
           "mesh": "SM_moskvich412_PlateF",
           "group": "plate",
-          "pivot": [0.0, 0.354, -2.0446],
+          "pivot": [0.0, 0.354, -2.0499],
           "parent": "BumperF",
           "bounds": [[-0.266, -0.061, -0.006], [0.266, 0.061, 0.005]]
         },
@@ -14610,7 +14626,7 @@
           "name": "PlateR",
           "mesh": "SM_moskvich412_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.551, 1.9606],
+          "pivot": [0.0, 0.551, 1.9659],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -15147,7 +15163,7 @@
           "name": "PlateR",
           "mesh": "SM_oltcit_club_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.566, 1.796],
+          "pivot": [0.0, 0.566, 1.8005],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -15245,15 +15261,15 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.734, 0.38, -0.9], "axis": [0, 1, 0], "open": 1.152, "stand": [1.41, 0, 0.315]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.5162, 0.4666, -2.0289], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.5162, 0.4666, -2.0289], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.593, 0.389, -2.0386], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.593, 0.389, -2.0386], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.0, 0.549, 1.9694], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampIndicatorRL", "position": [-0.663, 0.552, 1.9791], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseL", "position": [-0.507, 0.53, 2.0173], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRR", "position": [0.663, 0.552, 1.9791], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampReverseR", "position": [0.507, 0.53, 2.0173], "direction": [0, 0, 1], "parameter": "Reverse"}
+        {"part": "LampHeadL", "position": [-0.5162, 0.4666, -2.0303], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.5162, 0.4666, -2.0303], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.593, 0.389, -2.0444], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.593, 0.389, -2.0444], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.0, 0.549, 2.0074], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampIndicatorRL", "position": [-0.663, 0.552, 1.9907], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseL", "position": [-0.507, 0.53, 2.0596], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRR", "position": [0.663, 0.552, 1.9907], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampReverseR", "position": [0.507, 0.53, 2.0596], "direction": [0, 0, 1], "parameter": "Reverse"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.155, -0.521], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -15383,7 +15399,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.868, 0.095, -2.127], [0.868, 1.313, 2.144]]
+          "bounds": [[-0.868, 0.095, -2.134], [0.868, 1.313, 2.144]]
         },
         {
           "name": "DoorFL",
@@ -15477,7 +15493,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.382, -1.6663],
           "detach": true,
-          "bounds": [[-0.804, -0.069, -0.467], [0.804, 0.069, -0.058]]
+          "bounds": [[-0.804, -0.069, -0.467], [0.804, 0.069, 0.0]]
         },
         {
           "name": "BumperR",
@@ -15485,7 +15501,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.382, 1.6682],
           "detach": true,
-          "bounds": [[-0.804, -0.061, 0.061], [0.804, 0.061, 0.484]]
+          "bounds": [[-0.804, -0.061, 0.0], [0.804, 0.061, 0.484]]
         },
         {
           "name": "LampHeadL",
@@ -15493,7 +15509,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.678, 0.196, -2.133], [-0.354, 0.738, -1.925]]
+          "bounds": [[-0.678, 0.196, -2.136], [-0.354, 0.738, -1.925]]
         },
         {
           "name": "LampHeadR",
@@ -15501,7 +15517,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.354, 0.196, -2.133], [0.678, 0.738, -1.925]]
+          "bounds": [[0.354, 0.196, -2.136], [0.678, 0.738, -1.925]]
         },
         {
           "name": "Interior",
@@ -15574,7 +15590,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.684, 0.35, -2.123], [-0.502, 0.428, -1.954]]
+          "bounds": [[-0.684, 0.35, -2.131], [-0.502, 0.428, -1.958]]
         },
         {
           "name": "LampIndicatorFR",
@@ -15582,7 +15598,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.502, 0.35, -2.123], [0.684, 0.428, -1.954]]
+          "bounds": [[0.502, 0.35, -2.131], [0.684, 0.428, -1.958]]
         },
         {
           "name": "LampTailR",
@@ -15590,7 +15606,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.693, 0.488, 1.939], [0.693, 0.61, 2.0]]
+          "bounds": [[-0.693, 0.488, 1.945], [0.693, 0.61, 2.07]]
         },
         {
           "name": "LampIndicatorRL",
@@ -15598,7 +15614,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.716, 0.498, 1.933], [-0.609, 0.607, 2.025]]
+          "bounds": [[-0.716, 0.498, 1.932], [-0.609, 0.607, 2.049]]
         },
         {
           "name": "LampReverseL",
@@ -15606,7 +15622,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.538, 0.506, 1.988], [-0.477, 0.554, 2.047]]
+          "bounds": [[-0.538, 0.506, 2.027], [-0.477, 0.554, 2.093]]
         },
         {
           "name": "LampIndicatorRR",
@@ -15614,7 +15630,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.609, 0.498, 1.933], [0.716, 0.607, 2.025]]
+          "bounds": [[0.609, 0.498, 1.932], [0.716, 0.607, 2.049]]
         },
         {
           "name": "LampReverseR",
@@ -15622,7 +15638,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.477, 0.506, 1.988], [0.538, 0.554, 2.047]]
+          "bounds": [[0.477, 0.506, 2.027], [0.538, 0.554, 2.093]]
         },
         {
           "name": "MirrorGlassL",
@@ -15666,7 +15682,7 @@
           "name": "PlateR",
           "mesh": "SM_porsche_930_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.345, 2.1424],
+          "pivot": [0.0, 0.345, 2.1491],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -15772,10 +15788,10 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.728, 0.38, -0.817], "axis": [0, 1, 0], "open": 1.152, "stand": [1.414, 0, 0.37]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.4957, 0.424, -1.5491], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.4957, 0.424, -1.4609], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampIndicatorFL", "position": [-0.6181, 0.5373, -1.433], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampIndicatorFR", "position": [0.6181, 0.5373, -1.433], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampHeadL", "position": [-0.4957, 0.424, -1.7799], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.4957, 0.424, -1.7788], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampIndicatorFL", "position": [-0.6181, 0.5373, -1.4341], "direction": [0, 0, -1], "parameter": "Indicator"},
+        {"part": "LampIndicatorFR", "position": [0.6181, 0.5373, -1.4341], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorRL", "position": [-0.634, 0.762, 1.7009], "direction": [0, 0, 1], "parameter": "Indicator"},
         {"part": "LampTailL", "position": [-0.634, 0.642, 1.706], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampReverseL", "position": [-0.634, 0.516, 1.7055], "direction": [0, 0, 1], "parameter": "Reverse"},
@@ -15911,7 +15927,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.928, 0.082, -1.808], [0.929, 1.382, 1.829]]
+          "bounds": [[-0.928, 0.082, -1.892], [0.929, 1.382, 1.84]]
         },
         {
           "name": "DoorFL",
@@ -15996,7 +16012,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.375, -1.3638],
           "detach": true,
-          "bounds": [[-0.843, -0.069, -0.464], [0.843, 0.069, -0.072]]
+          "bounds": [[-0.843, -0.069, -0.464], [0.843, 0.069, 0.0]]
         },
         {
           "name": "BumperR",
@@ -16004,7 +16020,7 @@
           "group": "bumper",
           "pivot": [0.0, 0.375, 1.3638],
           "detach": true,
-          "bounds": [[-0.843, -0.075, 0.072], [0.843, 0.061, 0.465]]
+          "bounds": [[-0.843, -0.075, 0.0], [0.843, 0.061, 0.465]]
         },
         {
           "name": "LampHeadL",
@@ -16012,7 +16028,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.631, 0.23, -1.758], [-0.36, 0.619, -1.34]]
+          "bounds": [[-0.631, 0.23, -1.83], [-0.36, 0.619, -1.73]]
         },
         {
           "name": "LampHeadR",
@@ -16020,7 +16036,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.36, 0.23, -1.758], [0.631, 0.619, -1.164]]
+          "bounds": [[0.36, 0.23, -1.829], [0.631, 0.619, -1.729]]
         },
         {
           "name": "Interior",
@@ -16107,7 +16123,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.819, 0.336, -1.819], [-0.417, 0.739, -1.047]]
+          "bounds": [[-0.819, 0.336, -1.821], [-0.417, 0.739, -1.047]]
         },
         {
           "name": "LampIndicatorFR",
@@ -16115,7 +16131,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.417, 0.336, -1.819], [0.819, 0.739, -1.047]]
+          "bounds": [[0.417, 0.336, -1.821], [0.819, 0.739, -1.047]]
         },
         {
           "name": "LampIndicatorRL",
@@ -16207,7 +16223,7 @@
           "name": "PlateR",
           "mesh": "SM_renault5_turbo_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.615, 1.7582],
+          "pivot": [0.0, 0.615, 1.7621],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -16340,12 +16356,12 @@
             [1.259, 1.579, 3.867]
           ],
           [
-            [-1.266, 1.591, -3.796],
-            [-1.266, 1.591, 3.873],
+            [-1.266, 1.587, -3.796],
+            [-1.266, 1.587, 3.873],
             [-1.266, 3.158, -3.796],
             [-1.266, 3.158, 3.873],
-            [1.432, 1.591, -3.796],
-            [1.432, 1.591, 3.873],
+            [1.432, 1.587, -3.796],
+            [1.432, 1.587, 3.873],
             [1.432, 3.158, -3.796],
             [1.432, 3.158, 3.873]
           ]
@@ -16428,7 +16444,7 @@
           "pivot": [-1.115, 1.06, -3.415],
           "axis": [0, 1, 0],
           "open": -1.152,
-          "bounds": [[-0.045, 0.0, 0.0], [0.157, 1.572, 1.078]]
+          "bounds": [[-0.045, -0.019, -0.019], [0.157, 1.591, 1.097]]
         },
         {
           "name": "GlassDoorFL",
@@ -16446,7 +16462,7 @@
           "pivot": [1.115, 1.06, -3.415],
           "axis": [0, 1, 0],
           "open": 1.152,
-          "bounds": [[-0.157, 0.0, 0.0], [0.045, 1.572, 1.078]]
+          "bounds": [[-0.157, -0.019, -0.019], [0.045, 1.591, 1.097]]
         },
         {
           "name": "GlassDoorFR",
@@ -16759,16 +16775,16 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.741, 0.55, 0.14], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.315, 0, 1.232]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.527, 0.609, -1.7664], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.527, 0.609, -1.7506], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.527, 0.609, -2.0385], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.527, 0.609, -2.0384], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.61, 0.5065, -1.5458], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.61, 0.5065, -1.5458], "direction": [0, 0, -1], "parameter": "Indicator"},
-        {"part": "LampReverseL", "position": [-0.388, 0.615, 2.0083], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRL", "position": [-0.5212, 0.615, 1.9963], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailL", "position": [-0.5185, 0.615, 2.0004], "direction": [0, 0, 1], "parameter": "Brake"},
-        {"part": "LampReverseR", "position": [0.388, 0.615, 2.0083], "direction": [0, 0, 1], "parameter": "Reverse"},
-        {"part": "LampIndicatorRR", "position": [0.5212, 0.615, 1.9963], "direction": [0, 0, 1], "parameter": "Indicator"},
-        {"part": "LampTailR", "position": [0.5185, 0.615, 2.0004], "direction": [0, 0, 1], "parameter": "Brake"}
+        {"part": "LampReverseL", "position": [-0.388, 0.615, 2.0393], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRL", "position": [-0.5212, 0.615, 2.0146], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailL", "position": [-0.5185, 0.615, 2.0227], "direction": [0, 0, 1], "parameter": "Brake"},
+        {"part": "LampReverseR", "position": [0.388, 0.615, 2.0393], "direction": [0, 0, 1], "parameter": "Reverse"},
+        {"part": "LampIndicatorRR", "position": [0.5212, 0.615, 2.0146], "direction": [0, 0, 1], "parameter": "Indicator"},
+        {"part": "LampTailR", "position": [0.5185, 0.615, 2.0227], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
       "mirrors": [
         {"name": "interior", "part": "MirrorGlassI", "centre": [-0.092, 1.231, -0.406], "normal": [0, 0, 1], "width": 0.216, "height": 0.062},
@@ -16898,7 +16914,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.796, 0.097, -2.088], [0.796, 1.43, 2.071]]
+          "bounds": [[-0.796, 0.097, -2.088], [0.796, 1.43, 2.078]]
         },
         {
           "name": "DoorFL",
@@ -17028,7 +17044,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.626, 0.545, -1.773], [-0.428, 0.672, -1.759]]
+          "bounds": [[-0.626, 0.545, -2.051], [-0.428, 0.672, -2.026]]
         },
         {
           "name": "LampHeadR",
@@ -17036,7 +17052,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.428, 0.545, -1.758], [0.626, 0.672, -1.744]]
+          "bounds": [[0.428, 0.545, -2.051], [0.626, 0.672, -2.025]]
         },
         {
           "name": "Interior",
@@ -17132,7 +17148,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.426, 0.553, 1.999], [-0.35, 0.677, 2.017]]
+          "bounds": [[-0.426, 0.553, 2.029], [-0.35, 0.677, 2.05]]
         },
         {
           "name": "LampIndicatorRL",
@@ -17140,7 +17156,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.688, 0.553, 1.974], [-0.355, 0.677, 2.019]]
+          "bounds": [[-0.688, 0.553, 1.978], [-0.355, 0.677, 2.052]]
         },
         {
           "name": "LampTailL",
@@ -17148,7 +17164,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.6, 0.553, 1.986], [-0.437, 0.677, 2.015]]
+          "bounds": [[-0.6, 0.553, 2.002], [-0.437, 0.677, 2.044]]
         },
         {
           "name": "LampReverseR",
@@ -17156,7 +17172,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.35, 0.553, 1.999], [0.426, 0.677, 2.017]]
+          "bounds": [[0.35, 0.553, 2.029], [0.426, 0.677, 2.05]]
         },
         {
           "name": "LampIndicatorRR",
@@ -17164,7 +17180,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.355, 0.553, 1.974], [0.688, 0.677, 2.019]]
+          "bounds": [[0.355, 0.553, 1.978], [0.688, 0.677, 2.052]]
         },
         {
           "name": "LampTailR",
@@ -17172,7 +17188,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.437, 0.553, 1.986], [0.6, 0.677, 2.015]]
+          "bounds": [[0.437, 0.553, 2.002], [0.6, 0.677, 2.044]]
         },
         {
           "name": "MirrorGlassL",
@@ -17216,7 +17232,7 @@
           "name": "PlateR",
           "mesh": "SM_skoda120l_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.609, 2.0315],
+          "pivot": [0.0, 0.609, 2.0698],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {
@@ -17321,8 +17337,8 @@
         {"part": "DoorFR", "side": 1, "pivot": [0.727, 0.38, -0.726], "axis": [0, 1, 0], "open": 1.152, "stand": [1.285, 0, 0.43]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.552, 0.714, -1.7291], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.552, 0.714, -1.7291], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.552, 0.714, -1.7302], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.552, 0.714, -1.7302], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampTailL", "position": [-0.5913, 0.6627, 1.7175], "direction": [0, 0, 1], "parameter": "Brake"},
         {"part": "LampTailR", "position": [0.5913, 0.6627, 1.7171], "direction": [0, 0, 1], "parameter": "Brake"}
       ],
@@ -17454,7 +17470,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.775, 0.097, -1.733], [0.775, 1.478, 1.799]]
+          "bounds": [[-0.775, 0.097, -1.734], [0.775, 1.478, 1.799]]
         },
         {
           "name": "DoorFL",
@@ -17564,7 +17580,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.651, 0.615, -1.736], [-0.453, 0.813, -1.722]]
+          "bounds": [[-0.651, 0.615, -1.737], [-0.453, 0.813, -1.723]]
         },
         {
           "name": "LampHeadR",
@@ -17572,7 +17588,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.453, 0.615, -1.736], [0.651, 0.813, -1.722]]
+          "bounds": [[0.453, 0.615, -1.737], [0.651, 0.813, -1.723]]
         },
         {
           "name": "Interior",
@@ -17704,7 +17720,7 @@
           "name": "PlateR",
           "mesh": "SM_trabant601_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.602, 1.7142],
+          "pivot": [0.0, 0.602, 1.7182],
           "bounds": [[-0.266, -0.061, -0.004], [0.266, 0.061, 0.006]]
         },
         {
@@ -17813,8 +17829,8 @@
         {"part": "DoorRR", "side": 1, "pivot": [0.756, 0.55, 0.092], "axis": [0, 1, 0], "open": 1.0944, "stand": [1.33, 0, 1.212]}
       ],
       "lamps": [
-        {"part": "LampHeadL", "position": [-0.544, 0.443, -1.9604], "direction": [0, 0, -1], "parameter": "Headlamps"},
-        {"part": "LampHeadR", "position": [0.544, 0.443, -1.9634], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadL", "position": [-0.544, 0.443, -2.113], "direction": [0, 0, -1], "parameter": "Headlamps"},
+        {"part": "LampHeadR", "position": [0.544, 0.443, -2.113], "direction": [0, 0, -1], "parameter": "Headlamps"},
         {"part": "LampIndicatorFL", "position": [-0.665, 0.4188, -1.9495], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorFR", "position": [0.665, 0.4188, -1.9495], "direction": [0, 0, -1], "parameter": "Indicator"},
         {"part": "LampIndicatorRL", "position": [-0.645, 0.684, 2.0851], "direction": [0, 0, 1], "parameter": "Indicator"},
@@ -17950,7 +17966,7 @@
           "group": "body",
           "pivot": [0.0, 0.0, 0.0],
           "collision": true,
-          "bounds": [[-0.805, 0.097, -2.114], [0.805, 1.784, 2.164]]
+          "bounds": [[-0.805, 0.097, -2.136], [0.805, 1.784, 2.164]]
         },
         {
           "name": "DoorFL",
@@ -18087,7 +18103,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[-0.657, 0.221, -2.116], [-0.43, 0.665, -1.805]]
+          "bounds": [[-0.657, 0.221, -2.134], [-0.43, 0.665, -2.092]]
         },
         {
           "name": "LampHeadR",
@@ -18095,7 +18111,7 @@
           "group": "lamp",
           "pivot": [0.0, 0.0, 0.0],
           "breakable": true,
-          "bounds": [[0.43, 0.221, -2.116], [0.657, 0.665, -1.811]]
+          "bounds": [[0.43, 0.221, -2.134], [0.657, 0.665, -2.092]]
         },
         {
           "name": "Interior",
@@ -18267,7 +18283,7 @@
           "name": "PlateR",
           "mesh": "SM_wartburg353_tourist_PlateR",
           "group": "plate",
-          "pivot": [0.0, 0.561, 2.1001],
+          "pivot": [0.0, 0.561, 2.1021],
           "bounds": [[-0.266, -0.061, -0.005], [0.266, 0.061, 0.006]]
         },
         {

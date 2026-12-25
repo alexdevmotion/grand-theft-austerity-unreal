@@ -62,6 +62,8 @@ AAusterityPerson::AAusterityPerson()
 	Capsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
 	Capsule->InitCapsuleSize(Radius, HalfHeight);
 	Capsule->SetCollisionProfileName(TEXT("Pawn"));
+	// Seen and bumped into, but no weight: a kinematic body would stop a car dead before the crowd can bowl it over.
+	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Capsule->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	Capsule->SetCollisionResponseToChannel(ECC_GameTraceChannel1, ECR_Ignore);
 	Capsule->SetCanEverAffectNavigation(false);
@@ -100,6 +102,7 @@ void AAusterityPerson::BeginPlay()
 	Figure->bCrowdDetail = bPasserBy;
 	Figure->bFeet = !bPasserBy;
 	Figure->Become(Look);
+	if (bPasserBy && !bOfficer) Colours();
 	Facing = GetActorRotation().Yaw;
 	DutyYaw = Facing;
 	Clock = FMath::FRand() * 20;
@@ -118,6 +121,23 @@ void AAusterityPerson::BeginPlay()
 	else Floor = Here.Z - HalfHeight;
 	SetActorLocation(FVector(Here.X, Here.Y, Floor + HalfHeight), false, nullptr, ETeleportType::TeleportPhysics);
 	if (UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>()) Crowd->Join(this);
+}
+
+/** A dozen faces make a town once the coats differ. The material keeps each garment as light or dark as it was painted. */
+void AAusterityPerson::Colours()
+{
+	static const FLinearColor Dyes[] = {{0.30f, 0.17f, 0.09f}, {0.07f, 0.11f, 0.22f}, {0.16f, 0.18f, 0.09f}, {0.19f, 0.19f, 0.19f}, {0.28f, 0.07f, 0.07f},
+		{0.05f, 0.17f, 0.19f}, {0.34f, 0.26f, 0.16f}, {0.13f, 0.14f, 0.18f}, {0.20f, 0.11f, 0.18f}, {0.09f, 0.19f, 0.13f}};
+	const auto Dye = [this](int32 Index, float Calm) {
+		// One in six keeps what the painter gave him.
+		if (FMath::FRand() < 0.17f) return;
+		FLinearColor C = Dyes[FMath::RandRange(0, UE_ARRAY_COUNT(Dyes) - 1)];
+		const float Light = 0.3f * C.R + 0.59f * C.G + 0.11f * C.B;
+		C = FMath::Lerp(C / Light, FLinearColor::White, Calm) * FMath::FRandRange(0.7f, 1.2f);
+		Figure->SetCustomPrimitiveDataVector4(Index, FVector4(C.R, C.G, C.B, 1));
+	};
+	Dye(0, 0.15f);
+	Dye(4, 0.45f);
 }
 
 bool AAusterityPerson::FindFloor(const FVector& At, float Above, float Below, double& Out) const
@@ -503,7 +523,7 @@ void AAusterityPerson::Fidget(float Dt)
 {
 	if ((NextFidget -= Dt) > 0) return;
 	NextFidget = FMath::FRandRange(6.f, 17.f);
-	if (Figure->IsPlaying() || Fear > 0 || Aiming > 0 || IsHostile()) return;
+	if (Figure->IsPlaying() || Fear > 0 || Aiming > 0 || IsHostile() || Duty == EAusterityDuty::Sweep) return;
 	const UAusterityState* State = UAusterityState::Get(this);
 	const bool bRain = State && State->Rain > 0.2f && !Figure->bSheltered;
 	FAusterityPlay How;
@@ -538,7 +558,7 @@ void AAusterityPerson::BoardingEnded(AActor* Vehicle, EAusterityBoardingEnd End,
 	if (!IsRiding()) return;
 	const FVector Feet = Where.GetLocation();
 	Facing = Ride.Stand(*this, *Figure, &Feet);
-	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	bFloor = false;
 	SetDuty(EAusterityDuty::Stroll, Facing);
 	Dizzy = 1.4f;
@@ -571,7 +591,7 @@ void AAusterityPerson::Tick(float Dt)
 			Down = -1;
 			Life = FMath::Max(Life, 45.f);
 			Dizzy = 1.5f;
-			Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			Capsule->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 			FAusterityPlay How;
 			How.In = 0.25f;
 			How.Rate = 1.2f;

@@ -101,10 +101,8 @@ for m, raw in enumerate(names):
         uv[corner, 0] = x + np.clip(uv[corner, 0], 0, 1) * size
         uv[corner, 1] = 1 - (y + (1 - np.clip(uv[corner, 1], 0, 1)) * size)
 
-    if name in ('Skin', 'Mouth'):
+    if name == 'Skin':
         k = slot('Skin', kind='skin', map=tex['skin'], normal=tex['skin_n'])
-        if name == 'Mouth':
-            paint([.3, .22, .22])
     elif name == 'Skin details':
         drop |= faces
         continue
@@ -118,11 +116,15 @@ for m, raw in enumerate(names):
         paint(tint)
     elif name == 'Hair':
         k = slot('Hair', kind='hair', map=maps['map'], tint=spec['color'])
-    elif name in ('Teeth', 'Tongue'):
+    elif name in ('Teeth', 'Tongue', 'Mouth'):
         k = slot('Teeth', kind='teeth', map='teeth_teeth_base.jpg')
         if name == 'Tongue':
             uv[corner] = (.5, .02)
             paint([.42, .13, .12])
+        elif name == 'Mouth':
+            # The hollow behind the teeth. Nothing shades it in the game, so it is dark by itself.
+            uv[corner] = (.5, .02)
+            paint([.07, .014, .012])
         else:
             paint([.8, .74, .66])
     elif name.startswith('patch_'):
@@ -165,6 +167,15 @@ colour[face, 3] = np.clip(flush, 0, 1)[face]
 shade = 1 - .16 * (near((.032, .016, -.005), (.019, .011, .03)) + near((-.032, .016, -.005), (.019, .011, .03)))
 shade -= .10 * near((0, -.098, .02), (.022, .008, .03))
 colour[face, :3] *= shade[face, None]
+
+if info.get('head') == 'kerchief':
+    # Nobody is bald under a kerchief: grey hair, combed back from a middle parting, starts above the forehead.
+    arch = .066 * np.sqrt(np.clip(1 - (p[:, 0] / .068) ** 2, 0, 1))
+    arch = np.where(p[:, 2] < -.012, np.minimum(arch, .004), arch) + .002 * np.sin(p[:, 0] * 900)
+    hair = np.clip((p[:, 1] - arch) / .006, 0, 1)
+    strand = .8 + .2 * np.sin(p[:, 0] * 1500 + 40 * p[:, 2])
+    parting = 1 - .45 * np.exp(-(p[:, 0] / .0025) ** 2)
+    colour[face, :3] = (colour[:, :3] * (1 - hair[:, None]) + np.array([.33, .35, .4], np.float32) * (strand * parting * hair)[:, None])[face]
 
 uv_layer.data.foreach_set('uv', uv.ravel())
 me.materials.clear()
@@ -241,7 +252,64 @@ attribute.data.foreach_set('color', colour.ravel())
 bm = bmesh.new()
 bm.from_mesh(me)
 bm.faces.ensure_lookup_table()
+bm.verts.ensure_lookup_table()
+skins = {slots[n] for n in ('Skin', 'Limbs') if n in slots}
 bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(drop)[0]], context='FACES')
+# The studio cuts covered skin along whole triangles, which leaves teeth above a collar. Continue the neck down inside it.
+spot = lambda v: tuple(round(c, 5) for c in v.co)
+shared = {}
+for f in bm.faces:
+    if f.material_index in skins:
+        for e in f.edges:
+            shared.setdefault(frozenset(map(spot, e.verts)), []).append(e)
+low, high = B['Neck'][1] - .13, B['Neck'][1] + .07
+rim = [e[0] for e in shared.values() if len(e) == 1 and all(low < v.co.z < high and abs(v.co.x) < .13 for v in e[0].verts)]
+if rim:
+    middle = Vector((0, -B['Neck'][2], 0))
+    made = [v for v in bmesh.ops.extrude_edge_only(bm, edges=rim)['geom'] if isinstance(v, bmesh.types.BMVert)]
+    shapes = [bm.verts.layers.shape[k.name] for k in me.shape_keys.key_blocks]
+    for v in made:
+        away = Vector((v.co.x, v.co.y, 0)) - middle
+        by = Vector((0, 0, -.035)) - away.normalized() * .006
+        v.co = v.co + by
+        for k in shapes:
+            v[k] = v[k] + by
+    print('NECK', info['id'], len(rim))
+# The rig stands with its arms out. Once they hang, the outer deltoid is pushed up into a football shoulder, so take some off.
+bm.normal_update()
+shapes = [bm.verts.layers.shape[k.name] for k in me.shape_keys.key_blocks]
+for s in (-1, 1):
+    joint = B['LeftArm' if s > 0 else 'RightArm']
+    joint, outward = Vector((joint[0], -joint[2], joint[1])), Vector((.75 * s, 0, .66))
+    if (joint.x > 0) != (s > 0):
+        outward.x = -outward.x
+    for v in bm.verts:
+        d = (v.co - joint).length
+        if d < .24:
+            by = v.normal * -.021 * math.exp(-(d / .095) ** 2) * max(0, v.normal.dot(outward))
+            v.co = v.co + by
+            for k in shapes:
+                v[k] = v[k] + by
+# Under a closed coat the thighs come through the cloth at every step. Nobody sees how thin they are in there.
+coat = [f for f in bm.faces if table[f.material_index]['slot'] == 'Overcoat']
+if coat:
+    hem = min(v.co.z for f in coat for v in f.verts)
+    thighs = {v for f in bm.faces if any(w in table[f.material_index]['slot'] for w in ('Trousers', 'Jeans', 'Pants')) for v in f.verts}
+    for v in thighs:
+        deep = max(0, min(1, (v.co.z - hem - .03) / .12)) * max(0, min(1, (B['Hips'][1] + .02 - v.co.z) / .08))
+        by = v.normal * -.034 * deep
+        v.co = v.co + by
+        for k in shapes:
+            v[k] = v[k] + by
+# The studio's teeth sit high for these faces: only the lower row ever showed, like an underbite. Lower both.
+jaw = bm.verts.layers.shape['jawOpen']
+for v in {v for f in bm.faces if f.material_index == slots['Teeth'] for v in f.verts}:
+    row = colour[v.index, 0]
+    if row > .1:
+        drop = -.0054 if (v[jaw] - v.co).length < .004 else -.0056 if row > .5 else -.003
+        v.co.z += drop
+        for k in shapes:
+            v[k] = v[k] + Vector((0, 0, drop))
 col = bm.verts.layers.float_color['Color']
 deform = bm.verts.layers.deform.verify()
 uvl = bm.loops.layers.uv.active

@@ -76,7 +76,8 @@ int32 FAusterityPlaces::Humming() const
 
 void FAusterityPlaces::Tick(float Dt)
 {
-	Music = 0;
+	Music = bDance ? 1 : 0;
+	const float Hour = Rig.State ? Rig.State->Clock : 12;
 	for (int32 I = Beds.Num() - 1; I >= 0; I--)
 	{
 		FPlace& Place = Beds[I];
@@ -93,8 +94,8 @@ void FAusterityPlaces::Tick(float Dt)
 			Place.At = Actor->GetActorLocation();
 		}
 		const double Metres = Rig.Ears.Metres(Place.At);
-		static const FName Set(TEXT("television")), Fridge(TEXT("kitchen"));
-		const bool bPower = Place.Name == Set ? bTelevision && !bBlackout : Place.Name == Fridge ? !bBlackout : true;
+		static const FName Set(TEXT("television")), Fridge(TEXT("kitchen")), Disco(TEXT("disco"));
+		const bool bPower = Place.Name == Set ? bTelevision && !bBlackout : Place.Name == Fridge ? !bBlackout : (Place.Name != Disco || !bDance) && Bed.IsOpen(Hour);
 		if (!Bed.Cue.IsNone())
 		{
 			const bool bNear = bPower && Metres < Bed.Radius * (Place.Voice ? 1.08 : 1);
@@ -118,7 +119,7 @@ void FAusterityPlaces::Tick(float Dt)
 			}
 			else if (!bNear && Place.Voice)
 			{
-				Rig.Voices.Stop(Place.Voice, 0.4f);
+				Rig.Voices.Stop(Place.Voice, bDance ? 0.02f : 0.4f);
 				Place.Voice = 0;
 			}
 			const FAusterityCue* Cue = Place.Voice ? Rig.Book->Find(Bed.Cue) : nullptr;
@@ -314,7 +315,7 @@ void FAusterityPlaces::Talk()
 	}
 	// Let the player finish with the clerk before the queue starts again.
 	if (Rig.Speech->Busy()) NextWord = FMath::Max(NextWord, Rig.Now() + 3.25);
-	if (Near < 0 || Rig.Now() < NextWord || Talks[Near].Lines.IsEmpty()) return;
+	if (Near < 0 || Rig.Hushed() || Rig.Now() < NextWord || Talks[Near].Lines.IsEmpty()) return;
 	NextWord = Rig.Now() + 11 + 6 * FMath::FRand();
 	FTalk& Here = Talks[Near];
 	Rig.Speech->Place(Here.At);

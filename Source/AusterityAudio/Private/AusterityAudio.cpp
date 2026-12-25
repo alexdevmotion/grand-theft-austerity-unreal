@@ -297,6 +297,7 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 			return;
 		}
 		Shared.Fire(TEXT("cue"), TEXT("cassette"), 1, At, nullptr, false);
+		if (Id == TEXT("hit")) return; // a bump only rattles the cassette
 		Shared.Say(Id, nullptr, 95);
 		if (Id == TEXT("vhs9")) Shared.Fire(TEXT("cue"), TEXT("claps"), 1, At, nullptr, false);
 	}
@@ -320,6 +321,7 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 	else if (Name == TEXT("life.radio")) P.Places.Wireless(Id);
 	else if (Name == TEXT("life.blackout")) P.Places.Blackout(Value > 0);
 	else if (Name == TEXT("life.circus")) P.Places.Circus(Value > 0);
+	else if (Name == TEXT("life.dance")) P.Places.Dance(Value > 0);
 	else if (Name == TEXT("thunder") || Name == TEXT("weather.lightning")) P.Street.Thunder(Event.Location);
 	else if (Name == TEXT("mix")) Shared.Mix->SetSlider(Id, Value);
 	else if (Name == TEXT("mover")) P.Street.Move(Id, Event.Text.IsEmpty() ? Id : FName(Event.Text), At, Value, Source);
@@ -365,7 +367,11 @@ void UAusterityAudio::Heard(const FAusterityEvent& Event)
 			P.Street.Horn(Source, Style, At, 0);
 			if (Source == Shared.Ears.Car) P.Radio.Horn();
 		}
-		else if (What == TEXT("cooling")) P.Street.Cool(Source, Value);
+		else if (What == TEXT("cooling"))
+		{
+			P.Street.Cool(Source, Value);
+			Shared.HushUntil = Shared.Now() + Value;
+		}
 		else if (What == TEXT("siren")) P.Street.Siren(Source, Value > 0);
 		else if (What == TEXT("relay")) P.Street.Tell(Source, VehicleSynth::Event::Relay, Value);
 		else if (What == TEXT("joint"))

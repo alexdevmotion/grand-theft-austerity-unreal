@@ -1,5 +1,6 @@
 #include "StoryPanels.h"
 
+#include "StoryNetwork.h"
 #include "StoryScript.h"
 
 using namespace StoryJson;
@@ -254,7 +255,7 @@ FObject StoryPanels::Accounting(const FStoryRules& Rules, int32 Minutes, int32 F
 	return Out;
 }
 
-FObject StoryPanels::Dispatch(const FStoryRules& Rules, int32 Revision)
+FObject StoryPanels::Dispatch(const FStoryRules& Rules, int32 Revision, const FStoryNetworkNews& News)
 {
 	const uint32 Supply = Rules.State.supply;
 	const bool bCity = Supply == AUS_SUPPLY_CITY, bBlock = Supply == AUS_SUPPLY_BLOCK, bOpen = bCity || bBlock;
@@ -268,9 +269,10 @@ FObject StoryPanels::Dispatch(const FStoryRules& Rules, int32 Revision)
 	const auto Entry = [](const TCHAR* Time, const TCHAR* Text, const TCHAR* English) {
 		return Make({ { TEXT("time"), Time }, { TEXT("text"), Text }, { TEXT("english"), English } });
 	};
-	const int32 Block = bBlock ? 60 : bCity ? 38 : 11, City = bCity ? 38 : 9;
+	const int32 Block = bBlock ? 60 : bCity ? 38 : News.Block, City = bCity ? 38 : 9;
 	FList Log{ Entry(TEXT("03:10"), TEXT("Presiune scăzută la scara B. Cauză: apometru."), TEXT("Low pressure at entrance B. Cause: water meter.")),
 		Entry(TEXT("06:00"), TEXT("Bazin de protocol: 34 de grade. Consum normal."), TEXT("Protocol pool: 34 degrees. Normal consumption.")) };
+	Log.Append(News.Log);
 	if (bBlock) Log.Add(Entry(TEXT("19:42"), TEXT("Circuit manual: scara B. Restul orașului: în lucru."), TEXT("Manual circuit: entrance B. Rest of the city: in progress.")));
 	if (bCity) Log.Add(Entry(TEXT("19:42"), TEXT("Selectat tot. Semnat citeț."), TEXT("Everything selected. Signed legibly.")));
 	return Make({

@@ -23,7 +23,11 @@ struct FAusterityRig
 	/** The campaign stage from `story.stage`. */
 	FName Stage;
 
+	/** Until then music, loudspeakers and gossip leave the street to the car, the pipes and the windows. */
+	double HushUntil = 0;
+
 	double Now() const { return Voices.Now(); }
+	bool Hushed() const { return Now() < HushUntil; }
 	int32 Stars() const { return State ? State->Stars() : 0; }
 	bool Searching() const { return State && State->IsSearching(); }
 	/** Pursuit that music and radio should feel: a search is two stars calmer. */

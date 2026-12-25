@@ -2,6 +2,7 @@
 
 #include "AusterityNight.h"
 #include "AusterityPlan.h"
+#include "StoryGarage.h"
 
 #include "AusterityAxes.h"
 #include "AusterityControls.h"
@@ -18,6 +19,7 @@
 #include "LifeData.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
+#include "StoryCity.h"
 
 using StoryJson::Child;
 using StoryJson::Children;
@@ -258,9 +260,28 @@ void UAusterityLife::Arrive(const FStoryPose& At, TFunction<void()> Then) { Arri
 
 // ---- Every frame ----
 
+/** How long a repair by the road takes, and why T brings no car now. */
+void UAusterityLife::TellGarage()
+{
+	// The stamped file and a spanner are worth the same seconds as in the original.
+	const double Takes = (UAusterityPlan::Get(this)->File == 3 ? 1.25 : 2.5) * (Running != EMode::Off && Pocket.HasSpanner() ? 0.55 : 1);
+	if (Takes != RepairTime) Send(TEXT("vehicle.repair_time"), NAME_None, RepairTime = Takes);
+	const AAusterityGarage* Yard = Story()->Garage();
+	const FString Rule = UAusterityNight::Get(this)->IsActive() ? TEXT("{cancel}   /   Leave the event to recover a vehicle")
+		: Sunday.Phase() != FLifeSunday::EPhase::None ? TEXT("{cancel}   /   End the PECO run first")
+		: Yard && Yard->IsOnRamps() ? TEXT("Nea Fănică   /   The Dacia is on the ramps") : TEXT("");
+	if (Rule == CallRule) return;
+	CallRule = Rule;
+	FAusterityEvent Event;
+	Event.Name = TEXT("vehicle.call_rule");
+	Event.Text = Rule;
+	UAusterityEvents::Send(this, Event);
+}
+
 void UAusterityLife::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	TellGarage();
 	if (Running == EMode::Off || Arrival.Tick(this, Seconds)) return;
 	if (!bKeysBound) BindKeys();
 	// Each second on the street is a minute on the household clocks. The programme waits while nobody watches it.
@@ -672,17 +693,20 @@ bool UAusterityLife::Travel(FName Key)
 	if (!Stop || !CannotTravel().IsEmpty()) return false;
 	Close();
 	if (Pocket.Lei()) Pocket.Post(TEXT("Bilet I.T.B."), -1);
+	// Everybody whose tram has stopped is on this bus, and one of them works here.
+	const int32 Lifted = Story() && Story()->City() ? FMath::Min(Story()->City()->PocketMoney(), Pocket.Lei()) : 0;
+	if (Lifted > 0) Pocket.Post(TEXT("Buzunar · autobuz"), -Lifted);
 	Milk.Cancel();
 	Fruit.Cancel();
 	Plate = -1;
 	Cue(TEXT("door"));
 	StoryWorld::Fade(this, 3);
 	const FStoryPose At = Stop->Landing;
-	Arrive(At, [this, At, Name = Stop->Name] {
+	Arrive(At, [this, At, Lifted, Name = Stop->Name] {
 		StoryWorld::PutOnFoot(this, StoryWorld::Footing(this, At.At), At.Yaw);
 		State()->bPlayerLocked = false;
 		Cue(TEXT("door"));
-		Toast(Name + TEXT("   /   I.T.B."), 3);
+		Toast(Lifted > 0 ? FString::Printf(TEXT("%s   /   Packed. Somebody got off with your %d lei"), *Name, Lifted) : Name + TEXT("   /   I.T.B."), 3);
 		if (PinAt && Metres(*PinAt) < 4) Untrack();
 		if (Running == EMode::Outing) SaveOuting();
 		else if (Story()) Story()->SaveSoon();

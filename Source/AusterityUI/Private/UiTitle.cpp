@@ -6,6 +6,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "UiMenu.h"
 #include "UiPages.h"
+#include "UiWorkshop.h"
 
 using namespace UiPrint;
 
@@ -353,23 +354,52 @@ namespace
 	public:
 		virtual FName Name() const override { return TEXT("garage"); }
 		virtual bool IsOpaque() const override { return true; }
+		/** The room behind the list is really there, once a car stands in it. */
+		virtual bool ShowsWorld() const override { return Workshop.IsValid(); }
 		virtual bool Pauses() const override { return true; }
 		virtual void Back() override { Stage->Close(this); }
+		virtual void Closed() override { Workshop.Reset(); }
 		virtual void Open() override
 		{
 			const UiJson::FObject Fleet = AusterityData::Load(TEXT("vehicles/fleet.json"));
 			const TArray<UiJson::FObject> Known = UiJson::List(Fleet, TEXT("vehicles"));
+			const UiJson::FObject Meshes = UiJson::Obj(AusterityData::Load(TEXT("vehicles/meshes.json")), TEXT("cars"));
 			for (const UiJson::FObject& Each : UiMenu::List(TEXT("garage")))
 			{
 				FCar& Car = Cars.AddDefaulted_GetRef();
 				Car.Style = UiJson::Num(Each, TEXT("style"));
 				Car.Name = UiJson::Str(Each, TEXT("name"));
+				Car.Kind = UiJson::Str(Each, TEXT("kind"));
+				Car.Note = UiJson::Str(Each, TEXT("note"));
 				Car.Item = FName(*FString::Printf(TEXT("car%d"), Cars.Num()));
-				if (const UiJson::FObject* Sheet = Known.FindByPredicate([&](const UiJson::FObject& One) { return int32(UiJson::Num(One, TEXT("style"), -1)) == Car.Style; })) Car.Sheet = *Sheet;
+				if (const UiJson::FObject* Sheet = Known.FindByPredicate([&](const UiJson::FObject& One) { return int32(UiJson::Num(One, TEXT("style"), -1)) == Car.Style; })) 
+				{
+					Car.Sheet = *Sheet;
+					if (const UiJson::FObject Size = UiJson::Obj(UiJson::Obj(Meshes, *UiJson::Str(Car.Sheet, TEXT("mesh"))), TEXT("size")))
+					{
+						Car.Length = UiJson::Num(Size, TEXT("d"), Car.Length);
+						Car.Tall = UiJson::Num(Size, TEXT("height"), Car.Tall);
+						Car.bHeavy = UiJson::Flag(Size, TEXT("heavy"));
+					}
+				}
 			}
 			Modes = UiJson::Strings(UiMenu::Words(), TEXT("drives"));
 			if (Cars.Num()) Focus = Cars[0].Item;
+			Workshop = FUiWorkshop::Open(Stage->Player());
+			Present();
 		}
+		virtual bool Key(const FKey& Key, bool bRepeat) override
+		{
+			if (bRepeat) return false;
+			if (Key == EKeys::F || Key == EKeys::Gamepad_LeftTrigger) { Jump(16, 22); return true; }
+			if (Key == EKeys::C || Key == EKeys::Gamepad_RightTrigger) { Jump(22, Cars.Num()); return true; }
+			if (!Workshop) return false;
+			if (Key == EKeys::D || Key == EKeys::Gamepad_FaceButton_Left) { Workshop->ToggleDoor(); Stage->Cue(TEXT("tick")); return true; }
+			if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { Workshop->ToggleDamage(); Stage->Cue(TEXT("tick")); return true; }
+			return false;
+		}
+		virtual void Drag(FVector2f By) override { if (Workshop) Workshop->Turn(By.X * 0.3f, By.Y * 0.15f); }
+		virtual void Sticks(FVector2f Left, FVector2f Right, float Seconds) override { if (Workshop && Right.Size() > 0.15f) Workshop->Turn(-Right.X * 130 * Seconds, Right.Y * 40 * Seconds); }
 		virtual void Activate(FName Id) override
 		{
 			if (Age < 0.25f || Stage->IsTravelling() || !Cars.IsValidIndex(Shown)) return;
@@ -386,20 +416,39 @@ namespace
 		{
 			Since += Seconds;
 			const int32 Now = Cars.IndexOfByPredicate([&](const FCar& Each) { return Each.Item == Focus; });
-			if (Now >= 0 && Now != Shown) { Shown = Now; Since = 0; }
+			if (Now >= 0 && Now != Shown) { Shown = Now; Since = 0; bStale = true; }
+			// Holding the arrow runs down the list. The car is fetched where it stops.
+			if (bStale && Since > 0.14f) Present();
+			if (Workshop) Workshop->Tick(Seconds, Stage->IsReduced());
 			const float To = FMath::Clamp((Shown - 5) * 54.f, 0.f, FMath::Max(0.f, Cars.Num() * 54.f - 700));
 			Scroll = Stage->IsReduced() ? To : FMath::FInterpTo(Scroll, To, Seconds, 12);
 		}
 		virtual void Wheel(float Notches) override
 		{
+			if (Workshop && Pointing > 720) { Workshop->Zoom(-Notches * 0.08f); return; }
 			if (Cars.Num()) Focus = Cars[FMath::Clamp(Shown - FMath::RoundToInt(Notches), 0, Cars.Num() - 1)].Item;
 		}
 
 		virtual void Paint(FUi& Ui) override
 		{
-			Ui.Box(0, 0, Ui.W, Ui.H, Ink(0x10181a));
-			Ui.Cover(TEXT("night_circuit"), 0, 0, Ui.W, Ui.H, Ink(0xffffff, 0.24f), FVector2f(0.5f, 0.62f));
-			Ui.WashAcross(0, 0, Ui.W, Ui.H, Ink(0x081418, 0.9f), Ink(0x081418, 0.25f));
+			Pointing = Ui.Pointer.X;
+			// With the real car behind it the sheet moves aside.
+			const float Small = Workshop ? 0.64f : 1;
+			const float Side = Workshop ? Ui.W - 760 * Small - 56 : Ui.W - 760 - FMath::Max(80.f, (Ui.W - 1560) * 0.35f);
+			if (Workshop)
+			{
+				Workshop->Aim(((640 + Side) / 2 - Ui.W / 2) / (Ui.W / 2), Ui.W / Ui.H);
+				const float Dark = 1 - Entered(0.45f, 0.25f);
+				if (Dark > 0) Ui.Box(0, 0, Ui.W, Ui.H, Ink(0x081418, Dark));
+				Ui.WashAcross(0, 0, 900, Ui.H, Ink(0x081418, 0.88f), Ink(0x081418, 0));
+				Ui.WashDown(0, Ui.H - 190, Ui.W, 190, Ink(0x081418, 0), Ink(0x081418, 0.8f));
+			}
+			else if (!bLeaving)
+			{
+				Ui.Box(0, 0, Ui.W, Ui.H, Ink(0x10181a));
+				Ui.Cover(TEXT("night_circuit"), 0, 0, Ui.W, Ui.H, Ink(0xffffff, 0.24f), FVector2f(0.5f, 0.62f));
+				Ui.WashAcross(0, 0, Ui.W, Ui.H, Ink(0x081418, 0.9f), Ink(0x081418, 0.25f));
+			}
 			const float In = Entered(0.35f), Left = 104 - (1 - In) * 60, Wide = 600;
 			Ui.PushFade(In);
 			UiMenu::Masthead(Ui, Left, 74, TEXT("AUTOBAZA  /  EVIDENȚA VEHICULELOR"));
@@ -416,21 +465,67 @@ namespace
 				Ui.Fit(Left + 46, Y + 37, Wide - 60, Cars[At].Name, FUiText(EUiFace::Big, 29, Front).Haloed(bOn ? 0 : 0.4f));
 			}
 			Ui.PopClip();
-			if (Cars.IsValidIndex(Shown)) PaintSheet(Ui, Ui.W - 760 - FMath::Max(80.f, (Ui.W - 1560) * 0.35f), 96, Cars[Shown]);
+			if (Cars.IsValidIndex(Shown))
+			{
+				Ui.Push(Side, Workshop ? 210 : 96, 0, Small);
+				PaintSheet(Ui, 0, 0, Cars[Shown]);
+				Ui.Pop();
+				if (Workshop) PaintNote(Ui, (640 + Side) / 2, Ui.H - 128, Cars[Shown]);
+			}
 			Ui.PopFade();
-			Hints(Ui, Left, Ui.H - 50, {Arrows(TEXT("Choose")), {TEXT("=← →|LB RB"), TEXT("Drive")}, {TEXT("=Enter|A"), TEXT("Take the keys")}, BackOut(TEXT("Back"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f));
+			TArray<FHint> Keys = {Arrows(TEXT("Choose")), {TEXT("=← →|LB RB"), TEXT("Drive")}, {TEXT("=Enter|A"), TEXT("Take the keys")}};
+			if (Workshop)
+			{
+				Keys.Add({TEXT("=Mouse|RS"), TEXT("Walk round it")});
+				Keys.Add({TEXT("=D|X"), Workshop->IsDoorOpen() ? TEXT("Shut the door") : TEXT("Open the door")});
+				Keys.Add({TEXT("=X|Y"), Workshop->IsDamaged() ? TEXT("Repair it") : TEXT("Damage it")});
+			}
+			Keys.Add({TEXT("=F|LT"), Shown >= 16 && Shown < 22 ? TEXT("To the top") : TEXT("Fast cars")});
+			Keys.Add({TEXT("=C|RT"), Shown >= 22 ? TEXT("To the top") : TEXT("Classics")});
+			Keys.Add(BackOut(TEXT("Back")));
+			Hints(Ui, Left, Ui.H - 50, Keys, FUiText(EUiFace::Body, 19).Haloed(0.5f));
 		}
 
 	private:
 		struct FCar
 		{
 			int32 Style = 0;
-			FString Name;
+			FString Name, Kind, Note;
+			float Length = 4.3f, Tall = 1.4f;
+			bool bHeavy = false;
 			FName Item;
 			UiJson::FObject Sheet;
 		};
 		TArray<FCar> Cars;
+		TUniquePtr<FUiWorkshop> Workshop;
+		bool bStale = false;
+		float Pointing = 0;
 		TArray<FString> Modes;
+
+		/** To the fast ones or the old ones, and home again from among them. */
+		void Jump(int32 First, int32 End)
+		{
+			const int32 To = Shown >= First && Shown < End ? 0 : First;
+			if (Cars.IsValidIndex(To)) Focus = Cars[To].Item;
+			Stage->Cue(TEXT("tick"));
+		}
+
+		void Present()
+		{
+			bStale = false;
+			if (!Workshop || !Cars.IsValidIndex(Shown)) return;
+			const FCar& Car = Cars[Shown];
+			if (!Workshop->Show(Car.Style, Car.Length, Car.Tall, Car.bHeavy)) Workshop.Reset();
+			Stage->Settle();
+		}
+
+		/** What the last owner wrote in the logbook. */
+		void PaintNote(FUi& Ui, float X, float Y, const FCar& Car)
+		{
+			const FUiText Hand(EUiFace::Hand, 31, UiInk::Cream);
+			Ui.Text(X, Y - 34, Upper(Car.Kind), Caps(15, UiInk::Gold).Centre().Haloed(0.6f));
+			Ui.Fit(X, Y + 4, 760, Car.Note, Hand.Centre().Haloed(0.6f));
+		}
 		int32 Shown = 0, Mode = 0;
 		float Since = 100;
 
@@ -510,6 +605,9 @@ namespace
 			// What the keys are for.
 			const float My = 734, Each = Inner / FMath::Max(1, Modes.Num());
 			Ui.Text(Pad, My - 8, TEXT("SCOPUL DEPLASĂRII"), Caps(14));
+			const UAusteritySave* Save = Stage->Save();
+			const double Best = Save && Modes.IsValidIndex(Mode) && Modes[Mode] == TEXT("Pursuit") ? UiJson::Num(Save->Section(EAusteritySlot::Profile, TEXT("garage")), *FString::Printf(TEXT("escape%d"), Cars[Shown].Style)) : 0;
+			Ui.Text(Pad + Inner - 14, My - 8, Best > 0 ? FString::Printf(TEXT("Best escape %.1f s"), Best) : FString(TEXT("Your story stays as it is")), Typed(16).Right());
 			for (int32 At = 0; At < Modes.Num(); ++At)
 			{
 				const float Mx = Pad + Each * At;

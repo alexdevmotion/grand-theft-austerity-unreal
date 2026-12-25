@@ -62,6 +62,12 @@ while body.modifiers[0].name != 'Cut':
 bpy.ops.object.modifier_apply(modifier='Cut')
 body.vertex_groups.remove(body.vertex_groups['Keep'])
 
+# Which clothes a passer-by may have in another colour: 1 above the belt, 2 below it.
+ABOVE = ('Shirt', 'Jacket', 'Overcoat', 'Outfit', 'Blouse', 'BikerVest')
+BELOW = ('Trousers', 'Pants', 'Jeans', 'Skirt')
+wear = [next((n for n, words in ((1, ABOVE), (2, BELOW)) if any(w in m.name for w in words)), 0) for m in body.data.materials]
+worn = [wear[f.material_index] for f in body.data.polygons]
+
 # New layout on the light mesh, old pictures on the full one.
 sheet = body.data.uv_layers.new(name='Sheet')
 body.data.uv_layers.active = sheet
@@ -122,6 +128,11 @@ for layer in [l for l in body.data.uv_layers if l.name != 'Sheet']:
 for layer in list(body.data.color_attributes):
     body.data.color_attributes.remove(layer)
 bpy.data.objects.remove(high)
+marked = body.data.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+for f in body.data.polygons:
+    for i in f.loop_indices:
+        marked.data[i].color = (worn[f.index] == 1, worn[f.index] == 2, 0, 1)
+body.data.color_attributes.active_color = marked
 body.name = body.data.name = f'{pid}_crowd'
 for f in body.data.polygons:
     f.use_smooth = True
@@ -129,6 +140,6 @@ for f in body.data.polygons:
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(
     filepath=str(art / f'{pid}_crowd.glb'), export_format='GLB', export_image_format='NONE', export_animations=False,
-    export_materials='EXPORT', export_morph=False, export_skins=True, export_def_bones=False, export_yup=True,
+    export_materials='EXPORT', export_vertex_color='ACTIVE', export_active_vertex_color_when_no_material=True, export_morph=False, export_skins=True, export_def_bones=False, export_yup=True,
     export_rest_position_armature=True, export_tangents=False)
 print('CROWD', pid, total, '->', sum(len(f.vertices) - 2 for f in body.data.polygons), 'triangles')

@@ -294,6 +294,15 @@ void FAusterityCarSim::Step(const UWorld* World, const FAusterityRoad& Road, flo
 				Force += Tread;
 				Torque += FVector::CrossProduct((Touch.Point - Mass) / Metre, Tread);
 			}
+			if (Control.Immersion > 0)
+			{
+				// Water holds the car back and lifts it a little before it fills.
+				const double Deep = Control.Immersion, Weight = Params.mass;
+				const double Hold = Weight * (0.4 + 5.5 * Deep) * Deep;
+				Force -= V / Metre * Hold * (1 + 0.25 * V.Size() / Metre);
+				Force += FVector::UpVector * Weight * Gravity * 0.55 * Deep;
+				Torque -= W * Hold * 1.3;
+			}
 			Push.Force = Force * Newton;
 			Push.Torque = Torque * NewtonMetre;
 			Push.bPush = true;

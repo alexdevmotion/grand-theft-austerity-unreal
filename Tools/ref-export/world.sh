@@ -17,4 +17,5 @@ if [ "${1:-scene}" != data ]; then
   node cover.mjs
   $run clutter.mjs
   $run dress.mjs
+  node pack.mjs
 fi

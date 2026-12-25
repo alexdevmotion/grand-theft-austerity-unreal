@@ -77,6 +77,8 @@ public:
 
 	/** Dress as somebody from the cast. Returns false when there is no such mesh. */
 	bool Become(FName Id);
+	/** Change clothes without becoming somebody else. The meshes are SK_<person>_<outfit>. None, or one nobody has sewn, is what they always wear. */
+	void Wear(FName Outfit);
 	const FAusterityCastMember* Who() const { return Member; }
 	float Scale() const { return BodyScale; }
 

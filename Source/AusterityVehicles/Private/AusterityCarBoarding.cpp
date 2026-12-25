@@ -181,7 +181,7 @@ void AAusterityCar::MoveDoors(float Dt)
 {
 	if (Transfer)
 	{
-		const bool bWasWaiting = Transfer->IsApproaching(), bWasPulling = Transfer->IsPulling();
+		const bool bWasPulling = Transfer->IsPulling();
 		const FAusterityTransfer::EStep Step = Transfer->Tick(Dt);
 		if (!Transfer) return;
 		AActor* Person = Transfer->Person.Get();
@@ -190,8 +190,8 @@ void AAusterityCar::MoveDoors(float Dt)
 			const int32 Index = Transfer->Side > 0 ? 1 : 0;
 			DoorGoal[Index] = Transfer->Opening();
 			DoorGoal[1 - Index] = 0;
-			// The body leads the way out, so the view goes with it.
-			if (bWasWaiting && !Transfer->IsApproaching() && !Transfer->bEntering)
+			// The body leads the way out, so the view goes with it. A car that stands still has no waiting phase to come out of.
+			if (!Transfer->IsApproaching() && !Transfer->bEntering)
 				if (APlayerController* Player = Cast<APlayerController>(Controller))
 					if (APawn* Body = Cast<APawn>(Person))
 					{

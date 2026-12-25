@@ -3,6 +3,7 @@
 Run it with Tools/build-world.sh [steps] [regions]. That sets WORLD_STEPS (materials,meshes,props,rides,kit,clutter,level) and
 WORLD_REGIONS, which limits the import to region files whose name matches.
 """
+import gzip
 import json
 import os
 import re
@@ -26,6 +27,17 @@ FEEL = {'asphalt': 'Asphalt', 'paint': 'Asphalt', 'groove': 'Asphalt', 'rail': '
         'metal': 'Metal', 'wood': 'Wood', 'boarding': 'Wood', 'vertical': 'Wood', 'shingle': 'Wood', 'fabric': 'Fabric', 'textile': 'Fabric',
         'frost': 'Snow', 'conifer': 'Foliage', 'bark': 'Wood', 'lens': 'Glass', 'glass': 'Glass', 'casement': 'Glass', 'river': 'Water', 'lake': 'Water', 'sea': 'Water',
         'pass': 'Asphalt', 'slope': 'Grass', 'rock': 'Rock', 'blade': 'Grass', 'leaf': 'Foliage'}
+
+
+def unpack():
+    """Git holds the geometry as .glb.gz. The newer of the two files wins, so a fresh export is never undone."""
+    for folder, _, files_ in os.walk(os.path.join(ROOT, 'SourceArt/World')):
+        for f in files_:
+            packed = os.path.join(folder, f)
+            if not f.endswith('.glb.gz') or (os.path.exists(packed[:-3]) and os.path.getmtime(packed[:-3]) >= os.path.getmtime(packed)):
+                continue
+            with gzip.open(packed) as data, open(packed[:-3], 'wb') as out:
+                shutil.copyfileobj(data, out)
 
 
 def names_in(path):
@@ -262,6 +274,7 @@ def build_level():
     say(count, 'meshes placed')
 
 
+unpack()
 started = time.time()
 for step in steps:
     globals()['build_' + step]()

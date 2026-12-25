@@ -36,12 +36,12 @@ FQuat Turn(Axis, -Angle);
 | `steeringWheel` | Pivot and column axis. Positive turns left, as seen by the driver |
 | `needles` | `speed` and `tach`: pivot, axis, `sweep` radians from zero to `max`. Exported at zero |
 | `pedals` | `clutch`, `brake`, `throttle`: pivot, axis and `travel` in radians, pressed forward |
-| `gearLever` | Pivot, `knob`, number of `gears` and the `throw` in radians along and across the car |
+| `gearLever` | Pivot, `knob`, number of `gears` and the `throw` in radians along and across the car. The ARO also has a `TransferLever` part that stands still |
 | `handbrake` | Pivot, axis and `pull` in radians |
 | `wipers[]` | Pivot, axis and `sweep` from the parked position |
 | `seats`, `eye` | Origin of the seated character and the driver's eye |
 | `lamps[]` | Lens centre, direction and the material parameter that lights it |
-| `mirrors[]` | Glass centre, normal and size, for the reflection capture |
+| `mirrors[]` | Glass centre, normal and size, for the reflection capture. `MirrorGlassL`, `MirrorGlassR` and `MirrorGlassI` (over the dashboard) are separate parts whose `UV0` runs once across the glass, so a rendered picture fits as it is |
 | `damage` | Inputs for the dent field below |
 | `collision.hulls` | Convex hulls in car space: lower body, then greenhouse |
 | `plate` | Registration text in 2039 and in 1989, with the two sheets `T_<asset>_plate` and `T_<asset>_plate1989` |
@@ -50,6 +50,10 @@ FQuat Turn(Axis, -Angle);
 ## Material slots
 
 Slot names are the same on every car. Each slot becomes `MI_<asset>_<Slot>` under one master per family (`/Game/Vehicles/Materials/M_Car*`): `Paint`, `PaintB`, `Enamel`, `Chrome`, `Steel`, `Rim`, `Rubber`, `Tyre`, `Plastic`, `Vinyl`, `Cloth`, `Carpet`, `Wood`, `Bakelite`, `Glass`, `GlassDark`, `Water`, `Mirror`, `Reflector`, `LensHead`, `LensFog`, `LensTail`, `LensAmber`, `LensReverse`, `LampBulb`, `Bulb`, `BeaconBlue`, `BeaconRed`, `Under`, plus printed `Print:*` and `Dial:*` sheets.
+
+`PaintB` is the second colour of a two-tone car: the violet replacement panels of the Scara B and the blue lower half of the cruiser.
+
+Parts in the groups `cabin`, `seat` and `prop`, and the interior mirror, use a second set of instances that end in `_In`. There `Exposed` is 0, so rain, salt and most of the dirt stay outside.
 
 Vertex colour is the tint, stored with the sRGB curve because Unreal keeps it in bytes; the masters undo it. Alpha is occlusion. `UV0` is the surface in metres. `UV1` is the car-space `(x, y)` and `UV2.x` the car-space `z`, so dirt, rust and dents run across panel gaps.
 
@@ -83,6 +87,11 @@ blender --background --python-exit-code 1 --python Tools/blender/vehicles/build.
 Tools/ue py Tools/unreal/build_vehicles.py [slug ...] [--force] [--materials]
 Tools/ue py Tools/unreal/showroom.py daewoo-tico:wet dacia1300-scarab:crash --views=front34,cockpit
 Tools/ue game /Game/Vehicles/Showroom/Showroom -RenderOffscreen "-ExecCmds=Austerity.Shots Saved/showroom.json"
+
+# The last three in one go and in one editor slot, with the pictures in Saved/Shots and the logs in Saved/look. No names imports the whole fleet, "-" imports nothing.
+Tools/blender/vehicles/look.sh "daewoo-tico" "daewoo-tico:wet --views=front34,cockpit"
 ```
+
+The GLBs are Draco compressed. Unreal's importer reads them, other tools may need the extension.
 
 GLB nodes sit at the origin, because importers bake node transforms into the vertices. `build_vehicles.py` compares the bounds of every imported mesh with `parts[].bounds` and fails when an axis or a pivot is wrong.

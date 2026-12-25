@@ -17,7 +17,7 @@ REPLACED = ('saloon:91', 'saloon:134', 'saloon:192', 'saloon:194', 'saloon:245',
             'saloon:354', 'saloon:386', 'saloon:389', 'saloon:408', 'saloon:417', 'saloon:461',
             'bodyPanels:73', 'bodyPanels:111', 'bodyPanels:328', 'bodyPanels:331', 'bodyPanels:332', 'bodyPanels:455', 'bodyPanels:487', 'bodyPanels:495',
             'bodyPanels:553', 'bodyPanels:561', 'bodyPanels:569', 'bodyPanels:572', 'bodyPanels:595',
-            'coachwork:255', 'coachwork:259', 'coachwork:268', 'coachwork:329', 'coachwork:347', 'coachwork:376', 'coachwork:435')
+            'fascias:492', 'saloon:515', 'coachwork:255', 'coachwork:259', 'coachwork:268', 'coachwork:329', 'coachwork:347', 'coachwork:376', 'coachwork:435')
 
 
 def stops(length, near, count, bias=2.2):
@@ -78,6 +78,10 @@ def patch(P, N, mat, tint, hems='', shade=None, **kw):
         piece.flip()
         piece.normals = n
     return piece
+
+
+# Rows of a wing beyond its edge, towards the bonnet.
+TOP = np.array([0.06, 0.13, 0.22, 0.34, 0.5, 0.72, 1.0])
 
 
 class Shell:
@@ -161,7 +165,7 @@ class Shell:
         for t in side:
             rows.append(mix(start, np.minimum(1, hi), t))
         if hi.max() > 1:
-            for t in np.array([0.06, 0.13, 0.22, 0.34, 0.5, 0.72, 1.0]):
+            for t in TOP:
                 rows.append(mix(1.0, np.maximum(hi, 1), t))
         S = np.array(rows)
         return self.skin(np.repeat(zs[None], len(S), 0), S)
@@ -225,6 +229,7 @@ class Shell:
                 put('Body', self._deck_points(F.glass - 0.05, F.end, 0.98, u, 8), '', 'both', mid)
         self.deck = deck
         out['Body'] += self.jambs(doors)
+        mid['Body'] += [self.face(sign) for sign in (-1, 1)]
         self.doors = doors
         return out, mid
 
@@ -278,6 +283,26 @@ class Shell:
             zs = np.linspace(F.glass + 0.03, F.end - 0.01, 30)
             strip(self.skin(zs, np.full(30, 2 - self.edge_r)), (1, 0, 0))
         return out
+
+    def face(self, sign):
+        """The sheet that closes the nose or the tail, out to the middle of the rounded corners where the wings end."""
+        F = self.form
+        # The same stations as the wings and the lids, so the seams share their points.
+        k = (self.edge_f if sign < 0 else self.edge_r) - GAP / 2 / F.wide
+        high = 0.12 if F.pickup and sign > 0 else 1 - (self.edge_f if sign < 0 else self.edge_r) - 0.004
+        lid = np.linspace(0, 1, 21) * k
+        u = np.unique(np.round(np.concatenate([lid, 1 - high * TOP, [1.0]]), 6))
+        u = np.concatenate([-u[:0:-1], u])
+        v = stops(1, 0.75, 15)
+        U, V = np.meshgrid(u, v)
+        z = np.full(U.shape, sign * F.end)
+        top = F.lid(np.abs(U) * F.half(z, F.belt(z)), z)
+        Y = mix(F.sill, top, V)
+        Q, n = self.surf(np.stack([U * F.half(z, Y), Y, z], -1), 'low')
+        p = patch(Q, n, 'Paint', F.color)
+        p.shade = (0.57 + 0.43 * smoothstep(V / 0.72)).ravel()
+        p.role = 'face'
+        return p
 
     # --------------------------------------------------------- greenhouse
     def side_point(self, z, y):
@@ -597,10 +622,10 @@ class Shell:
             m = (which == k) & (f - np.maximum(fs, 0) > 0.0012) & (fs > -0.02) & (fs < 0.12)
             if not m.any():
                 continue
-            Q, n = F.surface(U[m], name)
-            to = Q + n * np.maximum(fs[m], 0)[:, None]
+            _, n = F.surface(U[m], name)
             fade = 1 - smoothstep(np.maximum(fs[m], 0) / 0.12)
-            moved[m] = P[m] + (to - P[m]) * fade[:, None]
+            # Straight down by what the corner lost. Going to the nearest point instead would slide layers through each other.
+            moved[m] = P[m] - n * ((f[m] - np.maximum(fs[m], 0)) * fade)[:, None]
         return moved
 
     def _sharp(self, P, k):

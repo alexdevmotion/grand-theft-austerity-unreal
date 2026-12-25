@@ -273,6 +273,24 @@ def parcel():
     return out
 
 
+def weatherstrips(b):
+    """Rubber around the inside of every door. The old doors stand a finger clear of the body and let the sun in."""
+    for tag in ('DoorFL', 'DoorFR', 'DoorRL', 'DoorRR'):
+        if tag not in b.parts:
+            continue
+        v = np.concatenate([q.v for q in b.parts[tag].pieces if q.mat == 'Paint'])
+        s = np.sign(v[:, 0].mean())
+        loop = detail.even(detail.hull2(v[:, [2, 1]]), 160)
+        near = np.hypot(loop[:, None, 0] - v[None, :, 2], loop[:, None, 1] - v[None, :, 1])
+        # Sparse panels have no point close by at the middle of a long edge: go by the nearest few.
+        reach = np.maximum(0.07, np.sort(near, 1)[:, 7:8])
+        x = np.where(near <= reach, np.abs(v[None, :, 0]), 9).min(1)
+        x = np.array([np.mean(np.take(x, range(i - 3, i + 4), mode='wrap')) for i in range(len(x))])
+        path = np.stack([s * (x - 0.004), loop[:, 1], loop[:, 0]], 1)
+        lip = [(-0.017, -0.004), (0.017, -0.004), (0.019, 0.0), (0.017, 0.004), (0.0, 0.007), (-0.017, 0.004), (-0.019, 0.0)]
+        b.at(tag).add(sweep(path, lip, closed=True, up=(1, 0, 0), mat='Rubber', tint=0x151618).outward())
+
+
 def fit_out(b, rig):
     """Seats, trims, controls and belongings."""
     plan, slug = rig.plan, rig.slug

@@ -23,6 +23,10 @@ public:
 		bool bThen = false;
 		/** Dad, the red Dacia and one photograph instead. */
 		bool bPortrait = false;
+		/** The gauges from Scara B to Primăverii and one valve instead. */
+		bool bHeat = false;
+		/** The brakes of the yellow Dacia instead, from the pull to the red hubcap. */
+		bool bGarage = false;
 		/** Load the checkpoint from disk after every stage and compare. */
 		bool bReload = false;
 		/** Give up here, for a short run. */
@@ -63,7 +67,8 @@ private:
 	bool bFinished = false;
 	float Spent = 0;
 	double Clock = 0;
-	double Note = 0;
+	double Note = 0, Aside = 0;
+	bool bBraking = false;
 	int32 Tapped = 0;
 	float Paced = 0;
 	/** Metres left to the door when the second window shouted. */
@@ -87,6 +92,15 @@ private:
 	/** One shift, one spanner, one elbow. */
 	void AddRepair();
 	void AddPortrait();
+	/** Follow the hot water to whoever has it. */
+	void AddTrail();
+	/** The neighbour at Scara B who wants to go to the TV tower. */
+	void AddNeighbour();
+	void AddGarage();
+	/** Up to 50 km/h on the boulevard and a hard stop with the wheel held straight. Leaves the turn in degrees in Note, below 0 is left. */
+	void AddBraking(const FString& Name, TFunction<void(double)> Judge);
+	/** Read one gauge, by the id of its manhole. */
+	void AddGauge(FName Node);
 	/** The E a player would press here. */
 	void PressUse(const FString& Name);
 	void Check(bool bOk, const FString& What);
@@ -103,7 +117,7 @@ private:
 	void OnLine(const FAusterityLine& Line);
 };
 
-/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989|portrait [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. */
+/** Runs the player above in the real game: -AusterityPlaythrough=city|block|1989|portrait|heat|garage [-AusterityReload] [-AusterityStopAt=stage] [-AusterityShots]. Join several with "+" to play them one after another. */
 UCLASS()
 class UAusterityPlaythrough : public UTickableWorldSubsystem
 {
@@ -118,9 +132,14 @@ public:
 
 private:
 	TSharedPtr<FStoryRunner> Runner;
+	/** Still to play. */
+	TArray<FString> Queue;
+	bool bAllPassed = true;
 	FString Folder;
 	bool bShots = false;
 	float ShotDue = -1;
 	FString ShotName;
 	float QuitIn = -1;
+
+	void Play(const FString& Ending);
 };

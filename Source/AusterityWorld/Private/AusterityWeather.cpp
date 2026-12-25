@@ -1,5 +1,6 @@
 #include "AusterityWeather.h"
 
+#include "AusterityEvents.h"
 #include "AusterityState.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -32,6 +33,11 @@ namespace
 		return FVector(North, East, Up);
 	}
 
+	// Sunset under clear air is violet: ozone takes the green out of it, and wet asphalt and grey concrete take that colour over whole.
+	TAutoConsoleVariable<float> DuskOzone(TEXT("Austerity.DuskOzone"), .3f, TEXT("Share of the ozone left at sunset. 1 is a violet sky."));
+	TAutoConsoleVariable<float> DuskCalm(TEXT("Austerity.DuskCalm"), .6f, TEXT("How far sky and skylight are pulled towards grey at sunset, 0 to 1."));
+	TAutoConsoleVariable<float> SkyFill(TEXT("Austerity.SkyFill"), 1.5f, TEXT("Strength of the skylight by day."));
+
 	FAutoConsoleCommandWithWorldAndArgs WeatherCommand(TEXT("Austerity.Weather"), TEXT("Austerity.Weather <preset> [seconds]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
@@ -56,11 +62,11 @@ const TMap<FName, FAusteritySky>& AAusterityWeather::Presets()
 			S.Hour = Hour; S.Rain = Rain; S.Wetness = Wet; S.Clouds = Clouds; S.Haze = Haze; S.Power = Power; S.Wind = Wind; S.Snowing = Snowing; S.Exposure = Exposure;
 			T.Add(Name, S);
 		};
-		Add(TEXT("dry_day"), 13.4f, 0, 0, .28f, .006f, 1, .25f, 0, 0);
+		Add(TEXT("dry_day"), 13.4f, 0, 0, .28f, .009f, 1, .25f, 0, 0);
 		Add(TEXT("wet_dusk"), 16.75f, .25f, .85f, .55f, .014f, 1, .35f, 0, 0);
 		Add(TEXT("night_rain"), 20.5f, .9f, 1, .95f, .020f, 1, .6f, 0, 0);
 		Add(TEXT("blackout"), 19.2f, 0, .45f, .35f, .014f, 0, .2f, 0, 0);
-		Add(TEXT("mountain_after_rain"), 14.6f, 0, .9f, .5f, .010f, 1, .3f, 0, 0);
+		Add(TEXT("mountain_after_rain"), 14.6f, 0, .9f, .5f, .016f, 1, .3f, 0, 0);
 		Add(TEXT("snow"), 10.5f, .6f, .35f, .9f, .025f, 1, .3f, 1, 0);
 		return T;
 	}();
@@ -166,6 +172,43 @@ void AAusterityWeather::BeginPlay()
 {
 	Super::BeginPlay();
 	SetPreset(StartPreset, 0);
+	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
+	{
+		Events->On(TEXT("sky.hour")).AddUObject(this, &AAusterityWeather::Hear);
+		Events->On(TEXT("life.blackout")).AddUObject(this, &AAusterityWeather::Hear);
+		Events->On(TEXT("city.lights")).AddUObject(this, &AAusterityWeather::Hear);
+	}
+}
+
+void AAusterityWeather::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
+		for (const TCHAR* Name : {TEXT("sky.hour"), TEXT("life.blackout"), TEXT("city.lights")}) Events->On(Name).RemoveAll(this);
+	Super::EndPlay(Reason);
+}
+
+void AAusterityWeather::Hear(const FAusterityEvent& Event)
+{
+	if (Event.Name == TEXT("life.blackout")) SetPower(Event.Value <= 0, .25f);
+	else if (Event.Name == TEXT("city.lights"))
+	{
+		Relit = FLinearColor(Event.Location.X, Event.Location.Y, 0, 16000);
+		RelitRate = 1 / FMath::Max(float(Event.Value), .1f);
+	}
+	else
+	{
+		const float Hour = FMath::Fmod(float(Event.Value) + 24, 24.f), Turn = FMath::Fmod(Hour - Now.Hour + 36, 24.f) - 12;
+		if (Blend < 1) To.Hour = Hour;
+		else if (FMath::Abs(Turn) < .1f) Now.Hour = To.Hour = Hour;
+		else
+		{
+			// A leap of the clock takes three seconds of sky.
+			From = To = Now;
+			To.Hour = Hour;
+			Blend = 0;
+			BlendSeconds = 3;
+		}
+	}
 }
 
 void AAusterityWeather::Tick(float DeltaSeconds)
@@ -197,6 +240,7 @@ void AAusterityWeather::Tick(float DeltaSeconds)
 		if (Now.Rain > .05f && Now.Snowing < .5f) Now.Wetness = FMath::Min(1, Now.Wetness + DeltaSeconds * Now.Rain / 120);
 	}
 	PowerScale = FMath::FInterpConstantTo(PowerScale, PowerTarget, DeltaSeconds, PowerRate);
+	Relit.B = FMath::Min(1, Relit.B + DeltaSeconds * RelitRate);
 	Apply();
 }
 
@@ -214,9 +258,12 @@ void AAusterityWeather::Apply()
 	const float Dark = 1 - FMath::SmoothStep(-11.f, -4.f, Height);
 	Moon->SetIntensity(.5f * (1 - .85f * Overcast) * Dark);
 	Moon->SetVisibility(Dark > .05f);
-	Ambient->SetIntensity(FMath::Lerp(1.f, .8f, NightNow));
+	const float Dusk = FMath::SmoothStep(-11.f, -5.f, Height) * (1 - FMath::SmoothStep(3.f, 14.f, Height)), Calm = Dusk * DuskCalm.GetValueOnGameThread();
+	Air->SetOtherAbsorptionScale(.001881f * FMath::Lerp(1.f, DuskOzone.GetValueOnGameThread(), Dusk));
+	Air->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor::White, FLinearColor(.8f, 1, .74f), Calm));
+	Ambient->SetIntensity(FMath::Lerp(SkyFill.GetValueOnGameThread(), .8f, NightNow));
 	// Blue skylight on grey concrete reads violet next to all the red. Take the edge off it.
-	Ambient->SetLightColor(FLinearColor(1, .95f, .84f));
+	Ambient->SetLightColor(FMath::Lerp(FLinearColor(1, .97f, .88f), FLinearColor(.84f, 1, .74f), Calm));
 	// Cities glow under low cloud. Keep a trace of it when the power is off, or the player sees nothing.
 	const float Power = Now.Power * PowerScale;
 	const FLinearColor Glow = FLinearColor(1, .56f, .26f) * (.018f * Power * (.4f + .6f * Now.Clouds)) + FLinearColor(.3f, .45f, .8f) * .004f;
@@ -244,7 +291,7 @@ void AAusterityWeather::Apply()
 	P.AutoExposureSpeedDown = 1.5f;
 	P.bOverride_LocalExposureHighlightContrastScale = P.bOverride_LocalExposureShadowContrastScale = true;
 	P.LocalExposureHighlightContrastScale = .78f;
-	P.LocalExposureShadowContrastScale = .82f;
+	P.LocalExposureShadowContrastScale = .74f;
 	P.bOverride_BloomIntensity = P.bOverride_BloomThreshold = true;
 	P.BloomIntensity = .55f;
 	P.BloomThreshold = -1;
@@ -270,6 +317,7 @@ void AAusterityWeather::Apply()
 	if (World && Shared)
 		if (UMaterialParameterCollectionInstance* I = World->GetParameterCollectionInstance(Shared))
 		{
+			I->SetVectorParameterValue(TEXT("Relit"), Relit);
 			I->SetScalarParameterValue(TEXT("Rain"), Now.Rain * (1 - Now.Snowing));
 			I->SetScalarParameterValue(TEXT("Wetness"), Now.Wetness);
 			I->SetScalarParameterValue(TEXT("Night"), NightNow);

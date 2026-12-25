@@ -11,6 +11,7 @@ struct FAusterityCarModel;
 class FAusterityCarSim;
 class UAusterityCarBody;
 class UAusterityCarCamera;
+class UAusterityCarMirrors;
 class UAusterityChassis;
 
 UENUM(BlueprintType)
@@ -53,6 +54,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Austerity") FAusterityCarDamage Damage;
 	/** The story's Dacia and the family car never leave with the traffic. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Austerity") bool bKeep = false;
+	/** On the turntable: nobody drives it and nothing happens to it. */
+	bool bExhibit = false;
 
 	UFUNCTION(BlueprintCallable, Category = "Austerity") void SetStyle(int32 NewStyle);
 	const FAusterityCarModel& Model() const;
@@ -105,6 +108,18 @@ public:
 
 	FAusterityCarHit OnHit;
 
+	/** Share of the car under water, 0 to 1. */
+	float Submerged() const { return Immersion; }
+	bool NeedsRepair() const;
+	/** Can somebody stand by one of the front doors? */
+	bool HasFreeDoor(const AActor* Who) const;
+	/** Work on the car for this long. Everything is straight once the time adds up to Seconds. */
+	void Mend(float Dt, float Seconds);
+	/** 0 to 1 while somebody is working on it. */
+	float RepairProgress() const { return Mending; }
+	/** The breakdown lorry puts the same car, with its dents, on its wheels at a place. */
+	void Tow(const FTransform& Where, const TCHAR* Why = nullptr);
+
 	// For UAusterityVehicleWorld.
 	int32 SimId() const { return Id; }
 	bool PrepareControl(FAusterityCarControl& Out);
@@ -125,6 +140,7 @@ private:
 	UPROPERTY() TObjectPtr<UAusterityChassis> Chassis;
 	UPROPERTY() TObjectPtr<UAusterityCarBody> Dress;
 	UPROPERTY() TObjectPtr<UAusterityCarCamera> Camera;
+	UPROPERTY() TObjectPtr<UAusterityCarMirrors> Mirrors;
 
 	TSharedPtr<FAusterityCarSim, ESPMode::ThreadSafe> Sim;
 	TSharedPtr<class FAusterityTransfer> Transfer;
@@ -138,6 +154,13 @@ private:
 	float DoorGoal[2] = {0, 0};
 	float ParkedFor = 0;
 	float Immersion = 0;
+	/** Seconds in the water, stuck in it, breathing it and drying out. */
+	float Wading = 0, Stranded = 0, Gulp = 0, Drying = 0;
+	/** The last dry places, oldest first. */
+	TArray<FTransform> Ashore;
+	float Mending = 0, LastMend = -10;
+	float Thump = 0, Rattle = 0;
+	uint64 LargeMotor = 0, SmallMotor = 0;
 	float LastHit = -10;
 	int32 Id = 0;
 	int32 Epoch = 0;
@@ -161,5 +184,8 @@ private:
 	FTransform SeatOrigin() const;
 	void Wear(float Dt);
 	void Signal();
+	void Swim(float Dt);
+	void HurtWheel(int32 Wheel, float Amount, const FVector& Push);
+	void Rumble(float Dt);
 	UFUNCTION() void OnBodyHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Impulse, const FHitResult& Hit);
 };

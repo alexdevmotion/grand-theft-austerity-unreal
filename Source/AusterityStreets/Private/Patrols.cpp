@@ -17,7 +17,7 @@ using namespace Streets;
 namespace
 {
 	constexpr double RulesStep = 1.0 / AUS_RULES_HZ;
-	const TCHAR* const Watch[] = { TEXT("vehicle.impact"), TEXT("impact"), TEXT("break"), TEXT("action"), TEXT("pursuit.calm"), TEXT("story.stage"), TEXT("session.start"), TEXT("session.request") };
+	const TCHAR* const Watch[] = { TEXT("vehicle.impact"), TEXT("impact"), TEXT("break"), TEXT("action"), TEXT("pursuit.calm"), TEXT("story.stage"), TEXT("session.start"), TEXT("session.request"), TEXT("vehicle.driver_out"), TEXT("vehicle.enter") };
 }
 
 FPatrols::FPatrols(UWorld* InWorld, FStreets& InStreets) : Walls(InStreets.Walls), Force(InStreets.Map, InStreets.Walls), World(InWorld), Streets(InStreets)
@@ -40,6 +40,8 @@ FPatrols::FPatrols(UWorld* InWorld, FStreets& InStreets) : Walls(InStreets.Walls
 		Events->On(TEXT("story.stage")).AddRaw(this, &FPatrols::OnStage);
 		Events->On(TEXT("session.start")).AddRaw(this, &FPatrols::OnSession);
 		Events->On(TEXT("session.request")).AddRaw(this, &FPatrols::OnSession);
+		Events->On(TEXT("vehicle.driver_out")).AddRaw(this, &FPatrols::OnEnter);
+		Events->On(TEXT("vehicle.enter")).AddRaw(this, &FPatrols::OnEnter);
 	}
 }
 
@@ -328,6 +330,17 @@ void FPatrols::WalkUnit(int32 Unit, double Dt)
 {
 	Patrol& P = Force.units[Unit];
 	AActor* Person = Bodies[Unit].Person.Get();
+	// The arm goes back before the blow lands, so there is time to guard. Militia lands it at 0.46 of the swing.
+	if (const bool bSwings = P.swing > 0; bSwings != Bodies[Unit].bSwinging)
+	{
+		Bodies[Unit].bSwinging = bSwings;
+		const double Whole = 0.92 - 0.035 * Force.rules.stars;
+		if (IAusterityPerson* Officer = bSwings ? Cast<IAusterityPerson>(Person) : nullptr)
+		{
+			Officer->PlayGesture(TEXT("punch"), Whole);
+			UAusterityEvents::Send(World, TEXT("action"), TEXT("windup"), 0.46 * Whole, Person->GetActorLocation(), Person, Streets.PlayerActor());
+		}
+	}
 	const Vec Way = P.aim - P.pose.at;
 	const double Left = FMath::Sqrt(dot(Way, Way)), Pace = Left > 0.05 ? FMath::Min(P.wish, Left / FMath::Max(Dt, 0.001)) : 0;
 	const Vec Go = Left > 0.05 ? Way * (Pace / Left) : Vec{};
@@ -545,8 +558,28 @@ void FPatrols::Arrest()
 void FPatrols::OnCalm(const FAusterityEvent& Event)
 {
 	bAnswered = true;
-	if (Event.Id == TEXT("detained")) Force.detained();
+	if (Event.Id == TEXT("detained"))
+	{
+		Force.detained();
+		bGridDue = bGridRules;
+		// The garage asks for the next five stars in the same breath, so the old ones have to be out by now.
+		if (UAusterityState* Shared = State(); Shared && bGridRules) Shared->SetHeat(ShownStars = Force.rules.stars);
+	}
 	Force.calm(Event.Value);
+}
+
+void FPatrols::OnEnter(const FAusterityEvent& Event)
+{
+	if (Event.Name == TEXT("vehicle.driver_out"))
+	{
+		Prize = Event.Source;
+		bPrizePatrol = Event.Id == TEXT("militia");
+	}
+	else if (Prize.IsValid() && Prize == Event.Source)
+	{
+		Prize.Reset();
+		UAusterityEvents::Send(World, TEXT("feat"), bPrizePatrol ? TEXT("patrol") : TEXT("takeover"), 1, Event.Location, Event.Source, Event.Target);
+	}
 }
 
 void FPatrols::OnStage(const FAusterityEvent& Event) { Stage = Event.Id; }
@@ -556,6 +589,7 @@ void FPatrols::OnSession(const FAusterityEvent& Event)
 	const FString Id = Event.Id.ToString();
 	bStory = Id == TEXT("story") || Id == TEXT("continue") || Id == TEXT("new");
 	if (!bStory) Stage = NAME_None;
+	bGridRules = bGridDue = Id == TEXT("garage") && FCString::Stricmp(World->URL.GetOption(TEXT("Mode="), TEXT("")), TEXT("Pursuit")) == 0;
 }
 
 // ---- Crimes ----
@@ -636,7 +670,13 @@ void FPatrols::Tick(double Dt, AActor* Player)
 	ReadUnits();
 	Force.rain = Shared->Rain;
 	// The story and the console set stars on the shared state.
-	if (Shared->Stars() != ShownStars) Force.setStars(Shared->Stars());
+	if (Shared->Stars() != ShownStars) Force.setStars(ShownStars = Shared->Stars());
+	if (bGridDue && Force.rules.stars == 5 && Force.suspect.driving && !Force.suspect.transfer)
+	{
+		bGridDue = false;
+		Streets.Traffic.clearRoad(Force.suspect.pose.at, 55);
+		Force.grid();
+	}
 
 	if (Force.rules.stars == 0 && !Force.units[Militia::FirstCruiser].out() && World->GetTimeSeconds() > NextWatch)
 	{
@@ -646,12 +686,16 @@ void FPatrols::Tick(double Dt, AActor* Player)
 		if (dist(Post.at, Force.suspect.pose.at) < 220 && dist(Post.at, Force.suspect.pose.at) > 8 && Streets.IsHidden(Post.at, 1.5)) Force.watch(Post);
 	}
 
+	const bool bWaiting = Force.waiting();
 	Behind = FMath::Min(Behind + Dt, 0.1);
 	while (Behind >= RulesStep)
 	{
 		Behind -= RulesStep;
 		Force.step(RulesStep);
 	}
+	if (bWaiting && !Force.waiting() && Force.rules.stars) UAusterityEvents::Send(World, TEXT("pursuit.launch"), NAME_None, 0, Player->GetActorLocation(), Player);
+	// Whoever answered an arrest may have set the stars for the next try.
+	if (Shared->Stars() != ShownStars) Force.setStars(Shared->Stars());
 	ShownStars = Force.rules.stars;
 	if (Shared->Stars() != ShownStars) Shared->SetHeat(ShownStars);
 	if (bShownSearching != Force.searching())

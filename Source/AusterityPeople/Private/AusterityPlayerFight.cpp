@@ -50,8 +50,11 @@ void AAusterityPlayer::Draw(EAusterityWeapon Next)
 	NextShot = Clock + 0.28f;
 	FAusterityPlay How;
 	How.Part = EAusterityPart::RightArm;
-	How.Rate = 2;
-	How.In = 0.1f;
+	// Only the dip to the pocket. The rest of the move would hold the arm down while he already aims.
+	How.Rate = 2.6f;
+	How.In = 0.08f;
+	How.Out = 0.14f;
+	How.End = 0.9f;
 	Figure->Play(TEXT("put_down"), How);
 	Send(Next == EAusterityWeapon::Spanner ? TEXT("ironDraw") : Next == EAusterityWeapon::Signal ? TEXT("flareDraw") : TEXT("switch"), 0.7f);
 	ShowHeld();
@@ -79,13 +82,13 @@ void AAusterityPlayer::ShowHeld()
 
 void AAusterityPlayer::Aim(bool bDown)
 {
-	if (bDown && !IsDevice(Held)) Draw(Pocket);
-	bAim = bDown && IsDevice(Held);
+	if (bDown && !IsDevice(Held) && !bHandsFull) Draw(Pocket);
+	bAim = bDown && (IsDevice(Held) || bHandsFull);
 }
 
 void AAusterityPlayer::Strike(bool bHeavy)
 {
-	if (!IsFree() || Stun > 0 || Load.IsValid() || GetCharacterMovement()->IsFalling()) return;
+	if (!IsFree() || Stun > 0 || Load.IsValid() || bHandsFull || GetCharacterMovement()->IsFalling()) return;
 	if (IsDevice(Held) && !bHeavy) return;
 	Errand.Reset();
 	bAim = false;
@@ -163,7 +166,11 @@ void AAusterityPlayer::Contact()
 		Send(Fight.bIron ? TEXT("ironHit") : Fight.IsPowerful() ? TEXT("heavy") : TEXT("punch"), Fight.IsPowerful() ? 1 : 0.75f, Where, Hit[I]);
 		Shake = FMath::Max(Shake, Fight.IsPowerful() ? 0.55f : 0.34f);
 	}
-	if (Hit.Num()) return;
+	if (Hit.Num())
+	{
+		if (Fight.Combo == 3 && !Fight.bHeavy) UAusterityEvents::Send(this, TEXT("feat"), TEXT("combo"));
+		return;
+	}
 
 	// Bodywork answers too.
 	FHitResult Wall;
@@ -181,7 +188,7 @@ void AAusterityPlayer::Contact()
 
 void AAusterityPlayer::Dodge()
 {
-	if (!IsFree() || Stun > 0 || GetCharacterMovement()->IsFalling() || !Fight.TryDodge(Clock)) return;
+	if (!IsFree() || Stun > 0 || bHandsFull || GetCharacterMovement()->IsFalling() || !Fight.TryDodge(Clock)) return;
 	const FVector Forward = GetActorForwardVector();
 	DodgeWay = Wish().IsNearlyZero() ? -Forward : Wish().GetSafeNormal();
 	const float Ahead = DodgeWay | Forward, Right = DodgeWay | GetActorRightVector();
@@ -278,8 +285,14 @@ void AAusterityPlayer::Fire()
 	Kick.In = 0.02f;
 	Figure->Play(TEXT("fire"), Kick);
 
+	bool bTold = false;
 	const auto Land = [&](const FHitResult& At, const FVector& Along, float Damage, float Force, float Dizzy) {
 		AActor* Struck = At.GetActor();
+		if (!bTold && Cast<IAusterityPerson>(Struck))
+		{
+			bTold = true;
+			UAusterityEvents::Send(this, TEXT("feat"), Held == EAusterityWeapon::Scatter ? TEXT("scatter") : Held == EAusterityWeapon::Arc ? TEXT("arc") : TEXT("pulse"));
+		}
 		if (AAusterityPerson* Somebody = Cast<AAusterityPerson>(Struck))
 		{
 			Somebody->Struck(Damage, Along.GetSafeNormal2D() * Force, Force > 5, this);
@@ -386,7 +399,7 @@ void AAusterityPlayer::Battle(float Dt)
 	const bool bAble = IsFree() && Stun <= 0 && !Load.IsValid() && !GetCharacterMovement()->IsFalling();
 	Fight.Hold(bGuardDown && bAble, bAble && Fight.Punch <= 0, Clock);
 	// Held down, one blow follows the other.
-	if (bTrigger && bAble && !bGuardDown && !IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0) Fight.Press(false, Held == EAusterityWeapon::Spanner, Clock);
+	if (bTrigger && bAble && !bGuardDown && !bHandsFull && !IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0) Fight.Press(false, Held == EAusterityWeapon::Spanner, Clock);
 	const uint8 Events = Fight.Step(Dt, bAble, Clock);
 	if (Events & FAusterityFight::Began) Begin();
 	if (Events & FAusterityFight::Contact) Contact();
@@ -416,7 +429,7 @@ void AAusterityPlayer::Battle(float Dt)
 	// Devices.
 	if (Reload > 0 && (Reload -= Dt) <= 0) Charge[int32(Held)] = AusterityDevice(Held).Cells;
 	const bool bReady = bAble && IsDevice(Held) && Fight.Punch <= 0 && Fight.Dodge <= 0;
-	const bool bWantsAim = bReady && (bAim || bTrigger);
+	const bool bWantsAim = bReady ? bAim || bTrigger : bAble && bHandsFull && bAim;
 	AimBlend = FMath::Clamp(AimBlend + Dt * (bWantsAim ? 7.5f : -5.f), 0.f, 1.f);
 	if (bReady && bTrigger && AimBlend > 0.62f && Clock > NextShot)
 	{
@@ -452,6 +465,7 @@ void AAusterityPlayer::Hurt(float Damage, const FVector& Direction, AActor* From
 			How.Rate = 1.2f;
 			Figure->Play(TEXT("parry"), How);
 			Send(Held == EAusterityWeapon::Spanner ? TEXT("ironGuard") : TEXT("parry"), 1, FVector::ZeroVector, From);
+			UAusterityEvents::Send(this, TEXT("feat"), TEXT("parry"));
 			Shake = FMath::Max(Shake, 0.4f);
 			if (Attacker)
 			{

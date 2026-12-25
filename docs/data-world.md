@@ -54,7 +54,7 @@ The fires in `scene.json` burn as `AAusterityStreet` flames, smoke and a flicker
 
 ## The level
 
-`Tools/build-world.sh` imports everything and saves `/Game/Maps/Romania`. `Content/` is not in Git, so run it once in a new checkout, or `Tools/warm.sh` to clone it from the main one. It skips files that have not changed.
+`Tools/build-world.sh` imports everything and saves `/Game/Maps/Romania`. `Content/` is not in Git, so run it once in a new checkout, or `Tools/warm.sh` to clone it from the main one. It skips files that have not changed. It needs only what is in Git: `SourceArt/World` holds the geometry as `.glb.gz`, which it unpacks beside the originals. After an export, `Tools/ref-export/world/pack.mjs` packs what changed.
 
     Tools/build-world.sh                              # everything
     Tools/build-world.sh meshes,level '_-1_0\.'      # one 512 m region

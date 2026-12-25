@@ -1,0 +1,59 @@
+# Handling
+
+How the cars drive, how that is measured, and what the numbers say. The tables and plots come from the handling course, see [Run it again](#run-it-again).
+
+## What moves a car
+
+A car is one rigid body in Chaos and up to six wheels that exist only as rays and numbers.
+
+1. Physics runs at a fixed 120 Hz on its own thread. The picture shows a car between two finished steps, so 30 fps and 120 fps drive the same.
+2. Up to seven rays per wheel feel the road around the front, bottom and back of the tyre. A kerb pushes the wheel back and up before it lets it over. Traffic uses three rays.
+3. `AusteritySim` (Blood) takes the pedals, the rack and what each wheel stands on. It returns a force per wheel from the engine, clutch, gears, differential, brakes, springs, dampers, anti-roll bars and tyres.
+4. `AusterityCarSim` puts those forces on the body at the contact points. That is the only thing that moves or turns a car. There is no lane help, no turning force and no speed limit.
+
+Every car has its own numbers in `Data/vehicles/fleet.json`. `facts` come from period data. `tuned` is for feel. Change a number and restart.
+
+### The parts a driver notices
+
+| What | How |
+| --- | --- |
+| Weight moves | Springs and dampers per axle, centre of mass from the load. The roof rack of the Scara B is a second mass that leans late and settles late |
+| Grip goes away slowly | The tyre peaks at 7 to 9.5 degrees of slip and keeps 80 % of its grip when it slides. The last third of the wheel's travel gives less and less, so the driver feels the end coming |
+| The tyre answers late | A new slip angle needs 0.45 m of road to build up. At walking pace the car is lazy, at speed it is sharp |
+| Lift off in a bend | The load goes to the front, the rear gets light and the nose tucks in |
+| The wrong gear uphill | The engine falls off its torque and the car slows down. Nothing rescues it but a lower gear |
+| Handbrake | Locks the rear wheels only. How far the car turns depends on speed, steering and the surface |
+| Surface | Asphalt, concrete, cobbles, gravel, dirt, grass, sand, mud, snow, ice, rails and potholes have their own grip, roughness and rolling drag. Rain lays a film on all of them. Puddles float a tyre at speed |
+
+## Controls
+
+- **Keyboard**: the rack moves towards full lock while a key is held, returns faster when it is released and faster still when the opposite key asks for countersteer. The three speeds are `steer_keys` in the fleet file. Lock gets smaller with speed because of the steering aid, and the aid can be turned off. A held key also opens the wheel a little when the car turns faster than its grip can carry. Without that the Dacia at 80 km/h swung between 43 and 4 degrees a second with the key held. With it the car stays between 20 and 29. The handbrake switches it off, because then a slide is what the driver wants.
+- **Pad**: the dead zone is the player's setting. A curve of 1.55 gives fine control around the centre. The throttle starts past the engine's own drag, so the first touch does something.
+- **Aids**: countersteer help, stability help, anti-lock, automatic or manual gearbox. An aid moves the driver's own controls. It never pushes the car.
+
+## The course
+
+`Data/vehicles/course.json` describes a yard with 15 sections: parking, turning circle, standing start, stops from 50 and 90 km/h, slalom, a stop on wet cobbles, kerb with potholes, rails and a loose shoulder, lift-off in a bend, handbrake turn, hill restart in first and in third, a run at the hill in fourth, hairpin descent, and high speed with two lane changes.
+
+A driver model drives each section once at 60 fps through the same inputs as a player, and its inputs are recorded. The same tapes are replayed at 30 and 120 fps. Any difference then comes from the frame rate and not from the driver.
+
+<!-- numbers -->
+
+## Why not Chaos Vehicles
+
+`AAusterityStockCar` is Unreal's own wheeled vehicle with the Dacia's mass, engine, gears, springs, brakes and tyre peak. Both cars do the same four tests in the same yard.
+
+<!-- stock -->
+
+## Run it again
+
+```sh
+Tools/ue test Austerity.Drive                  # limits for both cars, water, damage, boarding, T
+Tests/drive/course.sh Saved/Course             # 60 fps, then the same tapes at 30 and 120, then the keyboard
+Tests/drive/report.py Saved/Course docs/handling
+Tools/ue game "/Engine/Maps/Entry?game=/Script/Engine.GameModeBase" -nullrhi -NoSound -UseFixedTimeStep -FPS=60 -StockTrial=Saved/Stock
+Tests/drive/stock.py Saved/Stock docs/handling
+Tests/drive/fleet.sh                            # all 32 vehicles without Unreal, in seconds
+```
+
+`-CourseCars=0,7`, `-CourseWeather=dry,wet`, `-CourseOnly=slalom,kerb`, `-CourseKeys`, `-CourseReplay` and `-CourseShots=0.5` with `-CourseView=all` choose a part of the course. Every run writes one CSV with speed, gear, engine speed, steering, pedals, slip, yaw rate, wheel loads and suspension travel, and one line per result in `summary.csv`.

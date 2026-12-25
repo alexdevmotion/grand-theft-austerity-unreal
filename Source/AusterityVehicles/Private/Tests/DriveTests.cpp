@@ -2,7 +2,9 @@
 
 #include "AusterityCar.h"
 #include "AusterityCarSim.h"
+#include "AusterityCourse.h"
 #include "AusterityEvents.h"
+#include "AusterityInterfaces.h"
 #include "AusterityVehicleWorld.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -13,8 +15,12 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -81,6 +87,12 @@ namespace
 				if (Until && Until()) return;
 			}
 		}
+		/** The last notice on the screen. */
+		FString Told() const
+		{
+			const int32 Last = Heard.FindLastByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("toast"); });
+			return Last == INDEX_NONE ? FString() : Heard[Last].Text;
+		}
 		int32 Count(FName Name) const
 		{
 			return Heard.FilterByPredicate([Name](const FAusterityEvent& Event) { return Event.Name == Name; }).Num();
@@ -107,6 +119,15 @@ namespace
 			}
 			return -1;
 		}
+	};
+
+	/** No passers-by for as long as this lives. A player controller would fill the yard with them. */
+	struct FNoCrowd
+	{
+		IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"));
+		const int32 Before = Crowd ? Crowd->GetInt() : 0;
+		FNoCrowd() { if (Crowd) Crowd->Set(0, ECVF_SetByCode); }
+		~FNoCrowd() { if (Crowd) Crowd->Set(Before, ECVF_SetByCode); }
 	};
 }
 
@@ -155,7 +176,7 @@ bool FDriveBoardTest::RunTest(const FString&)
 	const float Took = Yard.Follow(Car, Ilie, 8, &Phases);
 	TestTrue(FString::Printf(TEXT("At the wheel after %.1f s"), Took), Took > 1 && Took < 6);
 	TestEqual(TEXT("Walked, then entered"), Phases, TArray<EAusterityBoarding>{EAusterityBoarding::Walking, EAusterityBoarding::Entering});
-	TestTrue(TEXT("Ilie is the driver"), Car->DriverActor() == Ilie);
+	TestTrue(FString::Printf(TEXT("Ilie is the driver. Told: \"%s\""), *Yard.Told()), Car->DriverActor() == Ilie);
 	TestEqual(TEXT("The door opened once"), Yard.Heard.FilterByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("vehicle.door") && Event.Value > 0; }).Num(), 1);
 	Yard.Tick(1);
 	TestTrue(TEXT("and shut"), Car->DoorOpen(-1) == 0 && Car->DoorOpen(1) == 0);
@@ -175,6 +196,63 @@ bool FDriveBoardTest::RunTest(const FString&)
 	Yard.Tick(0.1f);
 	TestFalse(TEXT("No way in between two walls"), Car->BeginBoarding(Ilie));
 	TestTrue(TEXT("and the player is told"), Yard.Count(TEXT("toast")) > 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveHandsTest, "Austerity.Drive.Hands", Flags)
+bool FDriveHandsTest::RunTest(const FString&)
+{
+	const FNoCrowd Empty;
+	FYard Yard;
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	ADefaultPawn* Ilie = Yard.Walker(FVector(50, -300, 0));
+	APlayerController* Player = Yard.World->SpawnActor<APlayerController>();
+	Player->Possess(Ilie);
+	TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
+	Yard.Follow(Car, Ilie, 8);
+	TestTrue(FString::Printf(TEXT("The player has the car. Told: \"%s\""), *Yard.Told()), Player->GetPawn() == Car);
+	TestEqual(TEXT("and it knows"), Car->VehicleStatus().Driver, EAusterityDriver::Player);
+	Yard.Tick(1);
+	TestTrue(TEXT("Leaving a car that stands still begins"), Car->BeginLeaving(Ilie));
+	Yard.Follow(Car, Ilie, 5);
+	TestTrue(TEXT("The player has legs again"), Player->GetPawn() == Ilie);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrivePasserTest, "Austerity.Drive.Passer", Flags)
+bool FDrivePasserTest::RunTest(const FString&)
+{
+	// The people live in another module, so ask for one by name.
+	UClass* Somebody = FindObject<UClass>(nullptr, TEXT("/Script/AusterityPeople.AusterityPerson"));
+	if (!TestNotNull(TEXT("There are people"), Somebody)) return false;
+	const FNoCrowd Empty;
+	FYard Yard;
+	// The crowd only works round a player.
+	Yard.World->SpawnActor<APlayerController>()->Possess(Yard.Walker(FVector(0, -2000, 0)));
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	Car->SetDriver(EAusterityDriver::Civilian, nullptr);
+	FAusterityDriveInput Go;
+	Go.Throttle = 0.7f;
+	Car->SetDriveInput(Go);
+	Yard.Tick(20, [&] { return Car->VehicleStatus().SpeedKmh > 45; });
+	const float Before = Car->VehicleStatus().SpeedKmh;
+	TestTrue(TEXT("The Dacia is moving"), Before > 45);
+	// Too close to jump clear.
+	AActor* Passer = Yard.World->SpawnActor(Somebody, nullptr, nullptr);
+	if (!TestNotNull(TEXT("One of them stands in the road"), Passer)) return false;
+	Passer->SetActorLocation(Car->GetActorLocation() + Car->GetActorForwardVector() * 290 + FVector(0, 0, 90));
+	float Slowest = Before;
+	for (float Gone = 0; Gone < 1; Gone += Frame)
+	{
+		Yard.Step();
+		Slowest = FMath::Min(Slowest, Car->VehicleStatus().SpeedKmh);
+	}
+	const IAusterityPerson* Person = Cast<IAusterityPerson>(Passer);
+	TestTrue(TEXT("The car bowls them over"), Person && Person->IsDown());
+	TestTrue(FString::Printf(TEXT("and rolls on, from %.1f to %.1f km/h at the slowest"), Before, Slowest), Slowest > Before * 0.9f);
+	TestEqual(TEXT("without a dent"), Car->Damage.Worst(), 0.f);
 	return true;
 }
 
@@ -259,6 +337,138 @@ bool FDriveSaveTest::RunTest(const FString&)
 	TestTrue(TEXT("Something was damaged"), Car->Damage.Front > 0.4f);
 	Next->LoadState(FJsonObject());
 	TestEqual(TEXT("An empty record is a sound car"), Next->Damage.Worst(), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveWaterTest, "Austerity.Drive.Water", Flags)
+bool FDriveWaterTest::RunTest(const FString&)
+{
+	FYard Yard;
+	UAusterityVehicleWorld* Cars = UAusterityVehicleWorld::Get(Yard.World);
+	// A reservoir two metres deep that starts 40 m ahead. Its floor is the street.
+	Cars->AddWater(FBox(FVector(4000, -20000, 0), FVector(40000, 20000, 200)));
+	AAusterityCar* Car = Yard.Car(0);
+	Car->SetDriver(EAusterityDriver::Player, Car);
+	Car->ApplyImpact(FVector(210, 0, 60), FVector(-1, 0, 0), 0.4f);
+	const float Dent = Car->Damage.Front;
+	FAusterityDriveInput Go;
+	Go.Throttle = 1;
+	Car->SetDriveInput(Go);
+	Yard.Tick(20, [&] { return Yard.Count(TEXT("vehicle.towed")) > 0; });
+	TestTrue(TEXT("the water says so"), Yard.Count(TEXT("vehicle.water")) >= 1);
+	TestTrue(TEXT("the engine drowns"), Yard.Heard.ContainsByPredicate([](const FAusterityEvent& Event) { return Event.Name == TEXT("vehicle.water") && Event.Id == TEXT("stall"); }));
+	TestEqual(TEXT("the tow lorry comes once"), Yard.Count(TEXT("vehicle.towed")), 1);
+	Car->SetDriveInput(FAusterityDriveInput());
+	Yard.Tick(1);
+	TestTrue(FString::Printf(TEXT("it stands on dry ground, x = %.0f cm"), Car->GetActorLocation().X), Car->GetActorLocation().X < 4000);
+	TestTrue(TEXT("the dents come back with it"), FMath::IsNearlyEqual(Car->Damage.Front, Dent, 0.05f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveDamageTest, "Austerity.Drive.Damage", Flags)
+bool FDriveDamageTest::RunTest(const FString&)
+{
+	FYard Yard;
+	// How far a car drifts from a straight line with the wheel let go, metres over about 100.
+	auto Drift = [&](AAusterityCar* Car)
+	{
+		const FVector From = Car->GetActorLocation();
+		Car->SetDriver(EAusterityDriver::Player, Car);
+		FAusterityDriveInput Go;
+		Go.Throttle = 0.6f;
+		Car->SetDriveInput(Go);
+		Yard.Tick(30, [&] { return Car->GetActorLocation().X - From.X > 10000; });
+		TestTrue(TEXT("it still drives"), Car->GetActorLocation().X - From.X > 10000);
+		return (Car->GetActorLocation().Y - From.Y) / 100;
+	};
+	AAusterityCar* Sound = Yard.Car(0);
+	Yard.Tick(1);
+	const double Straight = Drift(Sound);
+	TestTrue(FString::Printf(TEXT("a sound car runs straight, %.2f m"), Straight), FMath::Abs(Straight) < 0.6);
+	Sound->Destroy();
+
+	AAusterityCar* Car = Yard.Car(0);
+	Yard.Tick(1);
+	TestFalse(TEXT("a new car needs no repair"), Car->NeedsRepair());
+	const FVector Corner = Car->GetActorTransform().TransformPosition(FVector(150, 80, 40));
+	Car->ApplyImpact(Corner, FVector(0, -1, 0), 0.5f);
+	TestTrue(TEXT("a hit on the right only marks the right"), Car->Damage.Right > 0.4f && Car->Damage.Left == 0 && Car->Damage.Rear == 0);
+	TestTrue(TEXT("it bends the right front arm"), FMath::Abs(Car->Damage.Alignment[1]) > 0.01f && Car->Damage.Alignment[0] == 0);
+	TestEqual(TEXT("no wheel comes off in a common crash"), Car->Damage.LostWheels, 0);
+	const double Pulls = Drift(Car);
+	TestTrue(FString::Printf(TEXT("a bent car pulls to one side, %.2f m against %.2f m"), Pulls, Straight), FMath::Abs(Pulls - Straight) > 0.8);
+
+	Car->ApplyImpact(Car->GetActorTransform().TransformPosition(FVector(150, 80, 40)), -Car->GetActorRightVector(), 0.95f);
+	TestEqual(TEXT("an extreme hit takes the wheel"), Car->Damage.LostWheels, 2);
+	Car->ApplyImpact(Car->GetActorTransform().TransformPosition(FVector(150, -80, 40)), Car->GetActorRightVector(), 0.95f);
+	TestEqual(TEXT("only one wheel ever goes"), Car->Damage.LostWheels, 2);
+	TestTrue(TEXT("it wants the spanner"), Car->NeedsRepair());
+	for (float Gone = 0; Gone < 3 && Car->NeedsRepair(); Gone += Frame)
+	{
+		Car->Mend(Frame, 2.5f);
+		Yard.Step();
+	}
+	TestFalse(TEXT("2.5 seconds with the spanner put it right"), Car->NeedsRepair());
+	TestEqual(TEXT("with its wheel"), Car->Damage.LostWheels, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveCallTest, "Austerity.Drive.Call", Flags)
+bool FDriveCallTest::RunTest(const FString&)
+{
+	FYard Yard;
+	UAusterityVehicleWorld* Cars = UAusterityVehicleWorld::Get(Yard.World);
+	AAusterityCar* Car = Yard.Car(0, FVector(30000, 0, 0));
+	Yard.Tick(0.5f);
+	Car->SetDriver(EAusterityDriver::Player, Car);
+	Yard.Tick(0.2f);
+	Car->SetDriver(EAusterityDriver::Nobody, nullptr);
+	Yard.Tick(0.2f);
+	TestTrue(TEXT("the last car the player drove is theirs"), Cars->PlayerCar() == Car);
+	ADefaultPawn* Walker = Yard.Walker(FVector::ZeroVector);
+	Yard.Tick(0.2f);
+	Cars->CallCar(Walker);
+	Yard.Tick(1.5f);
+	const double Away = FVector::Dist2D(Car->GetActorLocation(), Walker->GetActorLocation()) / 100;
+	TestTrue(FString::Printf(TEXT("it stands within a short walk, %.1f m"), Away), Away < 40 && Away > 2);
+	TestTrue(TEXT("on its wheels"), Car->GetActorUpVector().Z > 0.99);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveHandlingTest, "Austerity.Drive.Handling", Flags)
+bool FDriveHandlingTest::RunTest(const FString&)
+{
+	FYard Yard;
+	AAusterityCourse* Course = Yard.World->SpawnActor<AAusterityCourse>(FVector(0, 0, 20000), FRotator::ZeroRotator);
+	Yard.Tick(0.1f);
+	const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Automation/Handling"));
+	Course->Run({0, 7}, {TEXT("dry")}, {TEXT("stop50"), TEXT("slalom"), TEXT("kerb"), TEXT("liftoff"), TEXT("hill1"), TEXT("hill3")}, Folder, false, false);
+	Yard.Tick(600, [&] { return !Course->IsRunning(); });
+	TestFalse(TEXT("the driver finishes the course"), Course->IsRunning());
+
+	TMap<FString, double> Got;
+	TArray<FString> Lines;
+	FFileHelper::LoadFileToStringArray(Lines, *(Folder / TEXT("summary.csv")));
+	for (const FString& Line : Lines)
+	{
+		TArray<FString> Cells;
+		if (Line.ParseIntoArray(Cells, TEXT(",")) == 7) Got.Add(Cells[1] + TEXT(" ") + Cells[3] + TEXT(" ") + Cells[5], FCString::Atod(*Cells[6]));
+	}
+	const auto Between = [&](const TCHAR* What, double Low, double High)
+	{
+		const double* Value = Got.Find(What);
+		TestTrue(FString::Printf(TEXT("%s is %.2f, wanted %.2f to %.2f"), What, Value ? *Value : NAN, Low, High), Value && *Value >= Low && *Value <= High);
+	};
+	for (const TCHAR* Car : {TEXT("0"), TEXT("7")})
+	{
+		Between(*FString::Printf(TEXT("%s stop50 after_mark_m"), Car), 9, 16);
+		Between(*FString::Printf(TEXT("%s slalom peak_drift_deg"), Car), 0, 25);
+		Between(*FString::Printf(TEXT("%s kerb damage"), Car), 0, 0.05);
+		Between(*FString::Printf(TEXT("%s liftoff peak_drift_deg"), Car), 0, 40);
+		// First gear pulls away on 18 %. Third does not.
+		Between(*FString::Printf(TEXT("%s hill1 end_kmh"), Car), 12, 60);
+		Between(*FString::Printf(TEXT("%s hill3 end_kmh"), Car), -20, 8);
+	}
 	return true;
 }
 

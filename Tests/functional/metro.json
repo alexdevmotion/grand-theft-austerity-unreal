@@ -1,0 +1,30 @@
+{
+ "about": "Down the stairs at Unirii, into the train by the door, two stations under the city and up at Romană. Teleport only brings him to the entrance.",
+ "limit": 240,
+ "steps": [
+  {"wait": 6},
+  {"money": 20},
+  {"teleport": {"x": -45, "z": 997.7}},
+  {"wait": 2},
+  {"shot": "entrance"},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "acoustics", "id": "hall"}}, "within": 6, "because": "E at the stairs goes down to the platform"},
+  {"wait": 1.5},
+  {"shot": "platform"},
+  {"walk": {"path": [{"x": -42.2, "z": 1000}]}},
+  {"wait": 1},
+  {"keys": ["E"]},
+  {"expect": {"heard": {"name": "metro.board", "id": "pipera"}}, "within": 50, "because": "he waits for the doors and boards"},
+  {"wait": 2},
+  {"shot": "aboard"},
+  {"expect": {"heard": {"name": "metro.arrive", "times": 1}}, "within": 50, "because": "the train reaches Universitate with him in it"},
+  {"shot": "universitate"},
+  {"wait": 20},
+  {"keys": ["X"]},
+  {"shot": "tunnel"},
+  {"expect": {"heard": {"name": "metro.arrive", "times": 2}}, "within": 40, "because": "and Romană"},
+  {"expect": {"heard": {"name": "metro.alight"}}, "within": 15, "because": "X asked for this stop"},
+  {"wait": 1},
+  {"shot": "romana"}
+ ]
+}
