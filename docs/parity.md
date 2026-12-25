@@ -25,8 +25,8 @@ A feature counts as done when it is verified or playable.
 | [Interface](parity/ui.md) | 0 | 31 | 0 | 1 | 0 |
 | [Sound](parity/audio.md) | 5 | 9 | 0 | 0 | 0 |
 | [Rules in Blood](parity/sim.md) | 35 | 0 | 0 | 2 | 0 |
-| [Packaging, performance and tests](parity/qa.md) | 0 | 2 | 0 | 4 | 1 |
-| **Total** | **74** | **121** | **25** | **39** | **4** |
+| [Packaging, performance and tests](parity/qa.md) | 0 | 3 | 0 | 3 | 1 |
+| **Total** | **74** | **122** | **25** | **38** | **4** |
 
 <!-- end of counts -->
 
