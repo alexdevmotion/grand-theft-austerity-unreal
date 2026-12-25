@@ -47,6 +47,8 @@ namespace
 			Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 			Ilie = World->SpawnActor<AAusterityPlayer>(FVector(0, 0, 95), FRotator::ZeroRotator, Always);
 			Hands = World->SpawnActor<APlayerController>();
+			// Nobody sits at this controller. Without this his feet wait for a player on another machine.
+			Hands->SetAsLocalPlayerController();
 			Hands->Possess(Ilie);
 			Hands->SetViewTarget(Ilie);
 			// There is no screen here, and shots start from the camera.
@@ -181,6 +183,7 @@ bool FPeopleBlowsTest::RunTest(const FString&)
 		Them = Yard.Officer(FVector(560, 0, 0));
 		Ilie.Draw(Each.Key);
 		Ilie.Aim(true);
+		Yard.Hands->SetControlRotation(FRotator(-2, 3, 0));
 		Yard.Tick(1);
 		const float Before = Them->Health();
 		Ilie.Trigger(true);
