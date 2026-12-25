@@ -57,7 +57,7 @@ def finish(mesh, part, wheel):
         nanite.set_editor_property('enabled', solid)
         mesh.set_editor_property('nanite_settings', nanite)
     meshes_lib.remove_collisions(mesh)
-    if part['group'] in ('door', 'wheel', 'load'):
+    if part['group'] in ('door', 'wheel', 'load', 'bumper'):
         shape = unreal.ScriptingCollisionShapeType
         meshes_lib.add_simple_collisions(mesh, shape.BOX if part['group'] != 'wheel' else shape.SPHERE)
 

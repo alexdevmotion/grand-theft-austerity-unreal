@@ -34,6 +34,10 @@ def mixed(a, b, t):
     return a + (b - a) * t
 
 
+# Ways to halve one, two or three edges of a triangle. 3 to 5 are the middles of the edges opposite corners 0 to 2.
+HALVES = ([(0, 1, 2)], [(0, 1, 3), (0, 3, 2)], [(0, 5, 4), (5, 1, 2), (5, 2, 4)], [(0, 5, 4), (5, 1, 3), (4, 3, 2), (3, 4, 5)])
+
+
 class Piece:
     """v: (n,3) points, f: (m,3) corners, uv: (m,3,2) per corner."""
 
@@ -91,13 +95,58 @@ class Piece:
         p.uv = p.uv[:, ::-1]
         return p
 
-    def split(self, field):
+    def dice(self, step):
+        """Halve every edge longer than step, so a flat panel can be bent. The surface stays where it is."""
+        p = self.copy()
+        for _ in range(8):
+            e = np.concatenate([p.f[:, [1, 2]], p.f[:, [2, 0]], p.f[:, [0, 1]]])
+            pairs, inv = np.unique(np.sort(e, 1), axis=0, return_inverse=True)
+            long = np.linalg.norm(p.v[pairs[:, 0]] - p.v[pairs[:, 1]], axis=1) > step
+            if not long.any():
+                break
+            n, m = len(p.v), len(p.f)
+            at = np.where(long, n + np.cumsum(long) - 1, -1)[inv.reshape(-1)].reshape(3, m).T
+            a, b = pairs[long].T
+            p.v = np.concatenate([p.v, (p.v[a] + p.v[b]) / 2])
+            p.shade = np.concatenate([p.shade, (p.shade[a] + p.shade[b]) / 2])
+            if p.normals is not None:
+                p.normals = np.concatenate([p.normals, unit(p.normals[a] + p.normals[b])])
+            F, U = [], []
+            count = (at >= 0).sum(1)
+            # Turn every triangle so that its cut edges come in the same place, then use one pattern per count.
+            for c in range(4):
+                k = np.where(count == c)[0]
+                if not len(k):
+                    continue
+                first = np.argmax(at[k] >= 0, 1) if c == 1 else np.argmax(at[k] < 0, 1) if c == 2 else np.zeros(len(k), int)
+                turn = (first[:, None] + np.arange(3)) % 3
+                f, h = np.take_along_axis(p.f[k], turn, 1), np.take_along_axis(at[k], turn, 1)
+                u = np.take_along_axis(p.uv[k], turn[..., None], 1)
+                half = (u[:, [1, 2, 0]] + u[:, [2, 0, 1]]) / 2
+                # Corners 0 to 2, then the middle of the edge opposite each.
+                f, u = np.concatenate([f, h], 1), np.concatenate([u, half], 1)
+                for corners in HALVES[c]:
+                    F.append(f[:, corners])
+                    U.append(u[:, corners])
+            p.f, p.uv = np.concatenate(F), np.concatenate(U)
+        return p
+
+    def split(self, field, smooth=True):
         """Cut along field(v) = 0. Returns the pieces where the field is positive and negative, either may be None."""
         d = np.asarray(field(self.v), float)
         d = np.where(np.abs(d) < 1e-6, 1e-6, d)
+        # The normals come from the whole press, or the highlight would break at the cut.
+        m = self.normals
+        if not smooth:
+            m = self.v
+        elif m is None:
+            face = np.cross(self.v[self.f[:, 1]] - self.v[self.f[:, 0]], self.v[self.f[:, 2]] - self.v[self.f[:, 0]])
+            m = np.zeros_like(self.v)
+            for k in range(3):
+                np.add.at(m, self.f[:, k], face)
         s = d[self.f] > 0
         count = s.sum(1)
-        V, S = [self.v], [self.shade]
+        V, S, M = [self.v], [self.shade], [m]
         size = len(self.v)
         out = {True: ([self.f[count == 3]], [self.uv[count == 3]]), False: ([self.f[count == 0]], [self.uv[count == 0]])}
         cut = np.where((count == 1) | (count == 2))[0]
@@ -112,6 +161,7 @@ class Piece:
             for j in (0, 1):
                 V.append(mixed(self.v[f[:, 0]], self.v[f[:, j + 1]], t[j][:, None]))
                 S.append(mixed(self.shade[f[:, 0]], self.shade[f[:, j + 1]], t[j]))
+                M.append(mixed(unit(m[f[:, 0]]), unit(m[f[:, j + 1]]), t[j][:, None]))
             a, b = size + np.arange(n), size + n + np.arange(n)
             ua, ub = (mixed(uv[:, 0], uv[:, j + 1], t[j][:, None]) for j in (0, 1))
             tip = s[cut, k]
@@ -122,7 +172,7 @@ class Piece:
                 m = ~m
                 out[side][0].extend([np.stack([a[m], f[m, 1], f[m, 2]], 1), np.stack([a[m], f[m, 2], b[m]], 1)])
                 out[side][1].extend([np.stack([ua[m], uv[m, 1], uv[m, 2]], 1), np.stack([ua[m], uv[m, 2], ub[m]], 1)])
-        V, S = np.concatenate(V), np.concatenate(S)
+        V, S, M = np.concatenate(V), np.concatenate(S), unit(np.concatenate(M))
         done = []
         for side in (True, False):
             f, uv = np.concatenate(out[side][0]), np.concatenate(out[side][1])
@@ -130,7 +180,7 @@ class Piece:
                 done.append(None)
                 continue
             used, f = np.unique(f, return_inverse=True)
-            done.append(Piece(V[used], f.reshape(-1, 3), uv, self.mat, self.tint.copy(), S[used], self.tag, None, self.sharp))
+            done.append(Piece(V[used], f.reshape(-1, 3), uv, self.mat, self.tint.copy(), S[used], self.tag, M[used] if smooth else None, self.sharp))
         return done
 
     def outward(self):
