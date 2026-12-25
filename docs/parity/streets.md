@@ -1,15 +1,20 @@
 # Streets
 
-Rules are plain C++ in `Source/AusterityStreets/Private/Core` and run without the engine: `Tests/streets/run.sh`, or `run.sh sweep` for 240 chases. The game is checked with `-StreetsYard` (a grey city made of the exported collision boxes), `-StreetsShots=` and `-StreetsChase=<style>,<stars>[,<give up after>]`. Traces and pictures go to `Saved/Streets`.
+Rules are plain C++ in `Source/AusterityStreets/Private/Core` and run without the engine: `Tests/streets/run.sh`, or `run.sh sweep` for 240 chases. The Miliția's numbers come from the Blood library (`aus_*`).
+
+In the game: `Tools/ue test Austerity.Streets`, the scripts `Tests/functional/patrol-car.json` and `arrest.json`, and these arguments for `Tools/ue game /Game/Maps/Romania -RenderOffscreen`:
+
+| Argument | What it does |
+| --- | --- |
+| `-StreetsChase=<style>,<stars>[,<give up after>]` | A scripted driver at AFI. Writes `chase-<style>-<stars>.csv` and a picture of the end |
+| `-StreetsSuite=7:5,15:5,9:5,21:5,7:5:12` | Several chases one after another |
+| `-StreetsTake=car,patrol,van` | Takes an occupied car, a patrol car and the Ministry's van |
+| `-StreetsShots=5,20 -StreetsCam=x,y,z,yaw,pitch` | Pictures at these seconds, from a fixed camera |
+| `-StreetsQuit=600` | Lets it run. A line every five seconds goes to `soak.csv` |
+| `-StreetsBlackout`, `-StreetsPeriod=1989`, `-StreetsYard` | Power cut, the cars of 1989, a grey city made of the collision boxes |
+
+Traces and pictures go to `Saved/Streets`.
 
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
-| Lanes, junctions, working lights, right of way | `src/streets/roads.ts`, `traffic.ts` | partial | `Tests/streets/soak.cpp`: 30 minutes, 150 vehicles, no red light passed. Runs in the game with 167 vehicles at 0.5 ms a frame |
-| Headways, overtaking, horns, annoyed drivers | `src/streets/traffic.ts` | partial | `Tests/streets/soak.cpp` |
-| Trams that run and stop | `src/streets/transit.ts` | partial | `Tests/streets/soak.cpp` |
-| Heat from witnessed acts, stars, search, blue stars | `docs/militia.md` | partial | `Tests/streets/pursuit.cpp` |
-| Formation of five, ramming, boxing in, arrest | `docs/militia.md` | partial | `Tests/streets/pursuit.cpp`: a driver who stops is caught in every car at every star count |
-| Roadblocks with a gap | `docs/militia.md` | partial | `Tests/streets/pursuit.cpp sweep`: set up in every four- and five-star chase, passed cleanly in some |
-| Shots with a warning | `src/combat/patrol-fire.ts` | partial | `Tests/streets/pursuit.cpp` |
-| Helicopter from four stars | `docs/militia.md` | partial | Compiled, not looked at yet |
-| Taking an occupied car | `docs/militia.md` | partial | Written against the vehicle contract, not proven with a real car |
+@@ROWS@@
