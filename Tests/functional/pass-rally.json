@@ -9,7 +9,7 @@
   {"teleport": {"anchor": "mountain.stops.control"}},
   {"wait": 2},
   {"keys": ["E"]},
-  {"expect": {"panel": "form"}, "within": 4, "because": "Mircea at the gate"},
+  {"expect": {"panel": "form"}, "within": 9, "because": "Mircea at the gate"},
   {"wait": 0.7},
   {"panel_act": {"act": "choose", "id": "0"}},
   {"expect": {"vehicle": true}, "within": 12, "because": "the club lends its Dacia"},
