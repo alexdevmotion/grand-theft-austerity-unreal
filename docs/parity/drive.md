@@ -8,7 +8,7 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 | Engine, gearbox, tyres and suspension at 120 Hz | `src/motor.ts` `Powertrain` | verified | `Austerity.Drive.Handling`, telemetry in [handling.md](../handling.md) |
 | Keyboard: rise, hold, release and countersteer. Pad: curve, dead zone and rumble. Automatic or manual gearbox, four aids | `src/controls.ts`, `src/controller` | playable | `Tests/sim/vehicles.c`, the course on keys in [handling.md](../handling.md). Rumble has not been felt on a real pad |
 | Handling course: 17 sections, two cars, dry and wet, 30, 60 and 120 fps | new | verified | `Tools/ue test Austerity.Measure -Measure=<folder>`, numbers in [course.csv](../handling/course.csv), plots in [handling.md](../handling.md) |
-| Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding`, `Tests/functional/garage-drives.json` |
+| Walk to a free door, round the bumper if needed, get in, get out | `src/motor.ts` `Transfer` | playable | `Austerity.Drive.Boarding`, `Tests/functional/garage-drives.json`, and `escape-wing.json` in the packaged app: from behind the barrier to the wheel in 2.9 s |
 | No headway for a second and a half: round the other bumper or to the other door | new | verified | `Austerity.Drive.Barrier`: a barrier at the nose, the passenger's door blocked, a body that cannot move |
 | The player's own empty car seats him within three seconds of the first press, whatever is in the way | new | verified | `Austerity.Drive.Barrier`: walled in, unable to move, and pressing again and again |
 | Hail a moving car and pull its driver out | `src/takeover.ts` | playable | `Austerity.Drive.Takeover` |
@@ -36,6 +36,13 @@ Status: `missing`, `partial`, `playable` or `verified`. A row counts only with p
 - The wheel that an extreme hit takes off falls and rolls, but nothing can pick it up again. The spanner puts a new one on.
 - Rumble and the pad curve were tested with recorded input and not with a pad in the hand.
 - The keyboard drives four of the 17 sections: slalom, kerb, hairpins and high speed. The rest is driven on the pad model only.
+
+## Not checked in the packaged app
+
+- The handling course on its own map. The package that was driven, with a Dacia and a Tico, had no such map and built the yard out at sea instead.
+- Mirrors at night. By day they show the road behind.
+- Dents since the last work on the cars' materials. The pictures of three dented cars come from an earlier package.
+- The three-second limit at the own car. It passed in the test world, the package that was played is older than the limit.
 
 ## How a body gets into a car
 
