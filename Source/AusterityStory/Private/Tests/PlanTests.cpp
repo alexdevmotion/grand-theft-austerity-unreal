@@ -123,6 +123,7 @@ bool FPlanJobsTest::RunTest(const FString&)
 		TestTrue(TEXT("A dent wears the tape"), FMath::IsNearlyEqual(Plan.Ride()->Tape, 100 - 20 * 1.14, 0.5));
 		Drive();
 		TestTrue(TEXT("Five stars and three copies"), City.State()->Stars() == 5 && Plan.Ride()->Index == 3);
+		City.Run(0.5f);
 		City.State()->SetHeat(0);
 		City.Tick();
 		TestTrue(TEXT("Annex 3"), Plan.Archive.Has(TEXT("video")) && !Plan.IsBusy() && City.State()->Money() == 320);
