@@ -6,7 +6,7 @@ How much each kind of proof is worth:
 
 - **Headless**: the test level with a floor, stand-in people, the real cars where they are built, the real rules, panels' models, saves and events. It proves the logic, not the staging.
 - **Stage actions**: the real city with the real player, cars, militia, people and interface, but a script calls the action and moves Ilie between the places (`-AusterityPlaythrough=`).
-- **Keys**: the real city, and only keys, walking and driving (`Tests/story/play_campaign.py`). Anything skipped is named.
+- **Keys**: the real city with nothing but a player’s inputs (`Tests/story/play_campaign.py`): the keyboard for walking, doors and panels, the gamepad’s stick and triggers for driving. Anything skipped is named.
 
 | Feature | Status | Proof |
 | --- | --- | --- |
@@ -44,30 +44,28 @@ How much each kind of proof is worth:
 
 ## The campaign by keys, stage by stage
 
-City ending in package 4 (2acb9e5) between 07:38 and 07:48 on 25 December, unless stated. "Whole" means from the checkpoint before it to the next stage with nothing but keys.
+City ending in package 5 (799e65c) between 08:29 and 08:48 on 25 December. It reached the end from the bill in eight runs, each going on from the last checkpoint. "Whole" means from the checkpoint before it to the next stage with nothing but a player’s inputs.
 
 | Stage | By keys | What was skipped |
 | --- | --- | --- |
 | The bill, the meter, loading it, getting into the yellow Dacia | whole | |
-| Escape | whole, all 455 m to Victoriei in one go | |
-| Alex and the register, the wrong serial first | whole | |
-| Nicu’s invoice | the last 45 m, parking, walking, the talk | the rest of the drive. A patrol stopped him behind a queue after 340 m and arrested him |
-| Losing the Milicia | not passed | he could not get back into the car: the traffic queue stood against its doors, and he was arrested twice beside it |
-| Pipes at Anica’s door | whole, in package 3 (1e2c8f0) | started in the street, with the stars cleared |
-| TV tower, the tuner | getting into the car, the last 45 m, the walk, all three feeds | the long drive. The save was given an undamaged Dacia parked at Luna Park |
-| Keeping the signal for 25 s | whole, arrested twice meanwhile | |
-| The gate, rammed | the last 45 m and the shutter at 27 km/h, 08:10 | the rest of the drive, with the stars cleared. Two lines before this one failed: too fast it slid past on the wet road, too slow the shutter held |
-| Lift, valves for the city, 38 °C, the news and the notice | whole, 08:10 | |
-| Drive home and the two windows | back out of the lobby, the last 45 m, both shouts, the end on disk, 08:11 | the rest of the drive |
+| Escape | whole, all 456 m to Victoriei | |
+| Alex and the register, the wrong serial first | whole, in one go from the bill | |
+| Nicu’s invoice | the last 45 m, parking, walking, the talk | the rest of the drive: 440 of 1030 m, then the driver stood beside a queue |
+| Losing the Milicia | getting in, the last 45 m | the pursuit. He was arrested on the way, then the stars were cleared |
+| Pipes at Anica’s door | whole | |
+| TV tower, the tuner | getting in, the last 45 m, the walk, all three feeds | the rest of the drive: 190 of 1360 m |
+| Keeping the signal for 25 s | whole | |
+| The gate, rammed | the last 45 m and the shutter at 31 km/h | the rest of the drive: an arrest, then 235 of 1091 m with the stars cleared |
+| Lift, valves for the city, 38 °C, the news and the notice | whole | |
+| Drive home and the two windows | getting in, the last 45 m, both shouts, the end on disk | backing out of the lobby and the rest of the drive: the car did not get through the gate it had come in by |
 
-The last three rows are one run that started from the checkpoint at the gate.
+The block ending was played in package 4 (2acb9e5) between 08:05 and 08:07 from the checkpoint at the gate to the last shout in one run, with the stars cleared. By keys: opening the gate by hand, lift, valves for Scara B, 60 °C, the notice, back into the car, the last 45 m home, both shouts, the end on disk. Skipped: the two long drives but for their last 45 m.
 
-The block ending ran the same way between 08:05 and 08:07: from the checkpoint at the gate to the last shout in one run, with the stars cleared. By keys: opening the gate by hand, lift, valves for Scara B, 60 °C, the notice, back into the car, the last 45 m home, both shouts, the end on disk. Skipped: the two long drives but for their last 45 m. The stages before the gate are the same as in the city ending and were not played again.
-
-Neither ending has been played by keys from the bill to the last shout in one piece.
+The long drives fail in the automatic driver, as far as the logs show: at 55 to 75 km/h the damaged Dacia leaves its lane in a bend, hits something, backs up and does not find its way again. No street was seen to be closed.
 
 ## Known gaps
 
-- On the way home the card at the top left changed to the milk queue next door, so the last shout was heard under “Alimentara”. Since then the ending keeps its own card within 150 m of Scara B until ten seconds after the second window. The scripted run checks it. It has not been seen in the packaged game yet.
+- On the way home the card at the top left changed to the milk queue next door, so the last shout was heard under “Alimentara”. Since then the ending keeps its own card within 150 m of Scara B until ten seconds after the second window. The scripted run checks it. It landed after package 5 was made and has not been seen in a package.
 - At the coast the paper at the top left keeps saying “Visit the B.T.T. counter for a summer pass” after the pass is bought. The original (`src/life/life.ts`, `atSea`) shows that line only without a pass and within 35 m of the camp, then “Bilet la mare · games, radio & hotel”, or Cătălin at the Obelisk when he has the hotel key. The port shows the start’s fixed line from `Data/story/life.json`. The place to change is the `Route` branch in `Source/AusterityStory/Private/LifeStatus.cpp`.
 - When a saved game is loaded with the car standing in a lane, new traffic can queue against its doors before Ilie reaches it.
