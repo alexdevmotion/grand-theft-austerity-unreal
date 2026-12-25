@@ -251,6 +251,7 @@ void FStoryRunner::Script()
 	const auto Site = [&Places](const TCHAR* Name) { return Places.Site(Name).At; };
 	const auto Stop = [this](const TCHAR* Stage) { return !Options.StopAt.IsNone() && Options.StopAt == Stage; };
 
+	if (Options.bThen) return AddRepair();
 	Add(TEXT("start"), nullptr, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 60);
 	AddArrive(TEXT("brief"), 0, 75);
 
@@ -482,6 +483,69 @@ void FStoryRunner::AddRiser()
 	Add(TEXT("riser: held"), [this] { Check(UAusterityLife::Get(World.Get())->Pocket.Book().Repair == 3 && !State()->HasPanel(), TEXT("and holds")); });
 }
 
+void FStoryRunner::AddRepair()
+{
+	const auto Life = [this]() -> UAusterityLife& { return *UAusterityLife::Get(World.Get()); };
+	const auto View = [this](const TCHAR* Name) { if (Options.OnView) Options.OnView(Name); };
+	const auto Go = [this](const TCHAR* Id, const FVector& Off, float Yaw) {
+		const FVector At = UAusterityLife::Station(Id).At + Off;
+		Add(FString(Id) + TEXT(": go"), [this, At, Yaw] { MoveOnFoot(At, Yaw); }, [this] { return Settled(1.5f); }, 40);
+		Add(FString(Id) + TEXT(": E"), [this, Name = FString(Id)] { PressUse(Name); }, [this] { return State()->HasPanel() && Spent > 1; }, 5);
+	};
+	const auto Pick = [this, Life](const TCHAR* Title) {
+		Add(Title, [this, Life, Title] { Check(Life().ChooseTitled(Title), FString::Printf(TEXT("„%s” is on the paper"), Title)); }, [this] { return Spent > 0.6f; });
+	};
+	const auto Shot = [this, View](const TCHAR* Name) { Add(Name, [View, Name] { View(Name); }, [this] { return Spent > 1.5f; }); };
+
+	Add(TEXT("1989: arrive"), [this, Life] {
+		if (!Life().IsThen()) Check(Life().BeginOuting(TEXT("line")), TEXT("the queue at Alimentara starts"));
+	}, [Life] { return Life().IsThen() && !Life().IsArriving(); }, 90);
+	Shot(TEXT("then-start"));
+	const FVector Step(-60, 0, 0);
+	Go(TEXT("riser"), Step, 0);
+	Shot(TEXT("then-cut"));
+	Pick(TEXT("Vedem noi"));
+	Pick(TEXT("Apucă-te de treabă"));
+	Add(TEXT("1989: no elbow yet"), [this, Life] {
+		Check(Life().Pocket.Book().Repair == 1 && Life().Reply().Contains(TEXT("elbow")), TEXT("nobody mends a riser without an elbow"));
+		Life().Close();
+	});
+	Go(TEXT("inspection"), Step, 0);
+	Pick(TEXT("Start shift"));
+	Add(TEXT("1989: the shift starts"), nullptr, [Life] { return Life().Shift.IsValid(); }, 8);
+	Shot(TEXT("then-shift"));
+	Add(TEXT("1989: eight pieces"), nullptr, [this, Life] {
+		if (!Life().Shift.IsValid()) return true;
+		const FLifeShift& Work = *Life().Shift;
+		if (Work.IsMoving()) return false;
+		const FLifeShift::FPart& Part = Work.Part();
+		Send(Part.Holes == 4 && Part.Diameter >= 62 && Part.Diameter <= 66 ? TEXT("{\"act\":\"pass\"}") : TEXT("{\"act\":\"return\"}"));
+		return false;
+	}, 90);
+	Add(TEXT("1989: paid"), [this, Life, View] {
+		Check(Life().Pocket.Book().Shifts > 0 && Life().Pocket.HasSpanner(), TEXT("a perfect shift brings the elbow and the spanner"));
+		View(TEXT("then-payslip"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("1989: leave the factory"), [Life] { Life().Close(); });
+	Go(TEXT("riser"), Step, 0);
+	Pick(TEXT("Apucă-te de treabă"));
+	Pick(TEXT("Pune cotul"));
+	Add(TEXT("1989: a cold bath"), [this, Life] { Check(!Life().Reply().IsEmpty(), TEXT("the wrong order gets him wet")); });
+	Pick(TEXT("Închide turul"));
+	Pick(TEXT("Pune cotul"));
+	Shot(TEXT("then-order"));
+	Pick(TEXT("Dă drumul pe retur"));
+	Pick(TEXT("Ilie, ap. 16"));
+	Shot(TEXT("then-mended"));
+	Add(TEXT("1989: signed"), [this] {
+		Check(UAusterityLife::Get(World.Get())->Pocket.Book().Repair == 3 && FStoryAfter::Signature(World.Get()) == TEXT("ilie"), TEXT("the profile keeps the name in pencil"));
+		Story()->Begin();
+	}, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 60);
+	AddArrive(TEXT("brief"), 0, 75);
+	AddRiser();
+	Add(TEXT("2039: his own name"), [this] { Check(UAusterityLife::Get(World.Get())->RiserHand() == TEXT("ilie"), TEXT("the campaign finds the name from 1989")); });
+}
+
 // ---- In the running game ----
 
 bool UAusterityPlaythrough::ShouldCreateSubsystem(UObject* Outer) const
@@ -504,8 +568,9 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 	// Never over the player's own campaign.
 	UAusteritySave* Save = UAusteritySave::Get(this);
 	Save->SetDirectory(Folder / TEXT("save"));
-	Save->Clear(EAusteritySlot::Campaign);
+	for (const EAusteritySlot Slot : { EAusteritySlot::Campaign, EAusteritySlot::Outing, EAusteritySlot::Profile }) Save->Clear(Slot);
 	FStoryRunner::FOptions Options;
+	Options.bThen = Ending == TEXT("1989");
 	Options.bBlock = Ending == TEXT("block");
 	Options.bReload = FParse::Param(FCommandLine::Get(), TEXT("AusterityReload"));
 	if (!StopAt.IsEmpty()) Options.StopAt = FName(StopAt);
