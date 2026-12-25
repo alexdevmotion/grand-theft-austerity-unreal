@@ -12,6 +12,10 @@ import { crossing, gauge, grip, lineAt, rope } from '/src/render/carpati/cabins/
 import { lakeDepth, seaDepth } from '/src/litoral.ts'
 import { hullDistance } from '/src/city/litoral/hulls.ts'
 import { shoreGuests, balls } from '/src/litoral/pitches.ts'
+import { rowingBoat } from '/src/render/litoral/rowboat.ts'
+import { waterline } from '/src/render/litoral/waterline.ts'
+import { court } from '/src/render/litoral/court.ts'
+import { resortScenes } from '/src/render/litoral/resort.ts'
 import { specials } from '/src/render/carpati/special.ts'
 import { arrowGeometry, makeBow, makeSpray } from '/src/models/hunting.ts'
 import { parcelGeometry } from '/src/models/munte/delivery.ts'
@@ -226,6 +230,35 @@ async function animals() {
   await log('bear', g.index!.count / 3, 'triangles', bones.map((x) => x.name).join(' '))
   await send('Data/away/bear.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'Rest pose of the bear, each joint relative to its parent.', bones: bones.map((x) => ({ name: x.name, parent: bones.indexOf(x.parent as T.Bone), at: x.position.toArray().map((v) => +v.toFixed(4)) })) }, null, 1) + '\n')
 }
+/** The rowing boat with its oars, the marks of the courses, the ball and the key in the sand. */
+async function coast() {
+  const material = new T.MeshLambertMaterial(), city = { material } as any, parts: [string, Model][] = []
+  const plain: Key = (f, mesh) => ((mesh.material as any).map || (mesh.material as any).side === T.BackSide ? null : f === 3 ? ['tube', 1] : ['body', f === 2 ? 0.7 : f >= 0 && f <= 1 ? f : 0.2])
+  const bare = (o: T.Object3D) => { o.removeFromParent(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); return o }
+  const dock = new T.Group()
+  rowingBoat(dock, material)
+  const boat = dock.children[0], oars = boat.children.filter((c) => c.name.startsWith('Ram'))
+  parts.push(['oar', take(new Map(), bare(oars[0]), plain)])
+  bare(oars[1])
+  parts.push(['boat', take(new Map(), bare(boat), plain)])
+  const sea = new T.Scene(), draw = waterline(sea, city)
+  // The third part of the scene needs a real game. The marks are there before it is asked.
+  try { draw({ life: { aquatics: { active: true, trial: 'swimTime', time: 0 } } } as any, { position: new T.Vector3() } as any) } catch { }
+  const marks = sea.getObjectByName('Probele nautice')!.children
+  parts.push(['buoy_left', take(new Map(), bare(marks[0]), plain)], ['buoy_right', take(new Map(), bare(marks.find((c) => c.name === 'Geamandură')!), plain)])
+  const shore = new T.Scene()
+  court(shore, city)
+  const ball = shore.getObjectByName('Contur / volei')!.parent!
+  parts.push(['volleyball', take(new Map(), bare(ball), plain)])
+  const place = new T.Scene()
+  try { resortScenes(place, city) } catch (e) { await log('resort', String(e)) }
+  const key = place.getObjectByName('Forum • 208')
+  if (key) parts.push(['key', take(new Map(), bare(key), plain)])
+  // Flat marks on the sand and the lamp over the next buoys. The game gives them their colour.
+  const glow: Key = () => ['tube', 1]
+  parts.push(['ring', take(new Map(), new T.Mesh(new T.RingGeometry(0.88, 1, 48).rotateX(-Math.PI / 2), material), glow)], ['lamp', take(new Map(), new T.Mesh(new T.OctahedronGeometry(0.245, 0), material), glow)])
+  await store('coast', parts)
+}
 const field = { x: -2520, z: -2620, step: 5, w: 400, d: 464 }
 async function data() {
   const round = (v: any): any => typeof v === 'number' ? +v.toFixed(4) : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v
@@ -252,7 +285,7 @@ async function data() {
 
 try {
   await document.fonts.load('900 40px "Barlow Condensed"')
-  for (const [name, run] of Object.entries({ train, metro, mountain, animals, data })) if (!only || only.split(',').includes(name)) await run()
+  for (const [name, run] of Object.entries({ train, metro, mountain, animals, coast, data })) if (!only || only.split(',').includes(name)) await run()
   await fetch('/__done')
 } catch (e) {
   await log(String((e as Error).stack))

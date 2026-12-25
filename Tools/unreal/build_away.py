@@ -133,6 +133,7 @@ def main():
     bring('train', HOME + '/Train', ('glass', 'pane', 'solid', 'gate'), ('train_solid', 'train_gate'))
     bring('metro', HOME + '/Metro')
     bring('mountain', HOME + '/Mountain', ('glass',), ('cabin_body', 'rally_start', 'rally_finish'))
+    bring('coast', HOME + '/Coast')
     bear = HOME + '/Bear'
     if stale(bear + '/bear', ART + 'bear.glb', THIS):
         made = import_glb(ART + 'bear.glb', bear, skeletal=True, nanite=False)

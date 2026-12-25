@@ -1,6 +1,7 @@
 #include "AwayWorld.h"
 
 #include "AwayBoard.h"
+#include "AwayCoast.h"
 #include "AwayMetro.h"
 #include "AwayMountain.h"
 #include "Engine/World.h"
@@ -17,6 +18,7 @@ void UAusterityAwayWorld::OnWorldBeginPlay(UWorld& World)
 	if (!World.GetMapName().Contains(TEXT("Romania"))) return;
 	Metro = World.SpawnActor<AAusterityMetro>();
 	Mountain = World.SpawnActor<AAusterityMountain>();
+	Coast = World.SpawnActor<AAusterityCoast>();
 }
 
 void UAusterityAwayWorld::Deinitialize()

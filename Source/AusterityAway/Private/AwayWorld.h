@@ -17,4 +17,5 @@ public:
 
 	UPROPERTY() TObjectPtr<class AAusterityMetro> Metro;
 	UPROPERTY() TObjectPtr<class AAusterityMountain> Mountain;
+	UPROPERTY() TObjectPtr<class AAusterityCoast> Coast;
 };
