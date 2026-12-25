@@ -5,6 +5,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
+#include "AusteritySettings.h"
 #include "AusterityState.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -487,6 +488,13 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 	{
 		if (S.TryGetStringField(TEXT("note"), Word)) Note(Word);
 		if (S.TryGetStringField(TEXT("console"), Word) && Player) { Note(TEXT("console ") + Word); Player->ConsoleCommand(Word, true); }
+		// The preset on the Picture page: 0 Performance, 1 Mac 60, 2 Cinema.
+		if (UAusteritySettings* Settings = UAusteritySettings::Get(State); Settings && S.TryGetNumberField(TEXT("quality"), Value))
+		{
+			FAusterityPreferences Next = Settings->Current();
+			Next.Quality = int32(Value);
+			Settings->Set(Next);
+		}
 		if (S.TryGetNumberField(TEXT("stars"), Value)) State->SetHeat(int32(Value));
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
 		if (S.TryGetObjectField(TEXT("profile"), Inner))
