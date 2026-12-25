@@ -4,19 +4,31 @@
 #include "AusterityEvents.h"
 #include "AusterityPerson.h"
 #include "AusterityPlayer.h"
+#include "AssetCompilingManager.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
+#include "ImageUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "RenderingThread.h"
+#include "TextureResource.h"
 
 namespace
 {
@@ -73,11 +85,12 @@ namespace
 			Made->SetActorScale3D(Size / 100);
 			Mesh->SetCollisionProfileName(TEXT("BlockAll"));
 		}
-		AAusterityPerson* Officer(const FVector& Feet)
+		AAusterityPerson* Officer(const FVector& Feet) { return Somebody(TEXT("militia"), Feet); }
+		AAusterityPerson* Somebody(FName Id, const FVector& Feet)
 		{
 			const FTransform Place(FRotator(0, 180, 0), Feet);
 			AAusterityPerson* Made = World->SpawnActorDeferred<AAusterityPerson>(AAusterityPerson::StaticClass(), Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-			Made->Person = TEXT("militia");
+			Made->Person = Id;
 			Made->FinishSpawning(Place);
 			return Made;
 		}
@@ -260,6 +273,99 @@ bool FPeopleOutfitTest::RunTest(const FString&)
 	Yard.Ilie->SetFirstPerson(false);
 	Yard.Tick(0.2f);
 	TestEqual(TEXT("An unknown outfit changes nothing for the worse"), Put(TEXT("frac")), FString(TEXT("SK_ilie")));
+	return true;
+}
+
+/** Takes pictures for people to look at. `Tools/ue test Austerity.People.Portraits -Portraits=all`, or some ids of people and `clothes`. Without the argument it does nothing. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeoplePortraitsTest, "Austerity.People.Portraits", YardFlags)
+bool FPeoplePortraitsTest::RunTest(const FString&)
+{
+	FString Who;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Portraits="), Who, false)) return true;
+	FYard Yard;
+	UWorld* World = Yard.World;
+	Yard.Ilie->PlaceOnFoot(FVector(-3000, 0, 0), 0);
+	const auto Lit = [World](AActor* Holder, USceneComponent* Light, const FRotator& Turn) {
+		Light->SetMobility(EComponentMobility::Movable);
+		Holder->SetRootComponent(Light);
+		Light->RegisterComponentWithWorld(World);
+		Light->SetWorldRotation(Turn);
+	};
+	AActor* Day = World->SpawnActor<AActor>();
+	UDirectionalLightComponent* Sun = NewObject<UDirectionalLightComponent>(Day);
+	Lit(Day, Sun, FRotator(-34, 148, 0));
+	Sun->SetIntensity(6);
+	Sun->SetLightColor(FLinearColor(1, 0.93f, 0.84f));
+	AActor* Air = World->SpawnActor<AActor>();
+	Lit(Air, NewObject<USkyAtmosphereComponent>(Air), FRotator::ZeroRotator);
+	AActor* Above = World->SpawnActor<AActor>();
+	USkyLightComponent* Sky = NewObject<USkyLightComponent>(Above);
+	Sky->SetRealTimeCaptureEnabled(true);
+	Lit(Above, Sky, FRotator::ZeroRotator);
+	Sky->SetIntensity(1.3f);
+
+	UTextureRenderTarget2D* Plate = NewObject<UTextureRenderTarget2D>();
+	Plate->AddToRoot();
+	Plate->InitCustomFormat(1000, 1000, PF_B8G8R8A8, false);
+	AActor* Stand = World->SpawnActor<AActor>();
+	USceneCaptureComponent2D* Lens = NewObject<USceneCaptureComponent2D>(Stand);
+	Lit(Stand, Lens, FRotator::ZeroRotator);
+	Lens->TextureTarget = Plate;
+	Lens->CaptureSource = SCS_FinalColorLDR;
+	Lens->bCaptureEveryFrame = Lens->bCaptureOnMovement = false;
+	Lens->bAlwaysPersistRenderingState = true;
+	Lens->ShowFlags.SetTemporalAA(true);
+	FPostProcessSettings& Look = Lens->PostProcessSettings;
+	Look.bOverride_DynamicGlobalIlluminationMethod = Look.bOverride_ReflectionMethod = true;
+	Look.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::Lumen;
+	Look.ReflectionMethod = EReflectionMethod::Lumen;
+
+	int32 Taken = 0;
+	const auto Picture = [&](const FString& Name, const FVector& From, const FVector& To, float Field, float Before) {
+		Yard.Tick(Before);
+		Lens->SetWorldLocationAndRotation(From, (To - From).Rotation());
+		Lens->FOVAngle = Field;
+		FAssetCompilingManager::Get().FinishAllCompilation();
+		for (int32 I = 0; I < 40; ++I)
+		{
+			Yard.Tick(YardFrame);
+			World->SendAllEndOfFrameUpdates();
+			Lens->CaptureScene();
+			FlushRenderingCommands();
+			if (I == 4) FAssetCompilingManager::Get().FinishAllCompilation();
+		}
+		TArray<FColor> Pixels;
+		Plate->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);
+		for (FColor& Pixel : Pixels) Pixel.A = 255;
+		Taken += FImageUtils::SaveImageByExtension(*(FPaths::ProjectSavedDir() / TEXT("People/portrait-") + Name + TEXT(".png")), FImageView(Pixels.GetData(), Plate->SizeX, Plate->SizeY));
+	};
+	const auto Sharp = [](UAusterityBody* Body) { Body->SetForcedLOD(1); Body->SetTextureForceResidentFlag(true); };
+	int32 Asked = 0;
+	for (const FAusterityCastMember& M : FAusterityCastMember::All())
+	{
+		if (Who != TEXT("all") && !Who.Contains(M.Id.ToString())) continue;
+		AAusterityPerson* Sitter = Yard.Somebody(M.Id, FVector::ZeroVector);
+		Sitter->LookAt(Stand);
+		Sharp(Sitter->Body());
+		const float Eye = 168 * Sitter->Body()->Scale();
+		Lens->SetWorldLocation(FVector(-92, -16, Eye - 1));
+		Picture(M.Id.ToString(), FVector(-92, -16, Eye - 1), FVector(-8, 0, Eye - 3), 27, 1.2f);
+		Picture(M.Id.ToString() + TEXT("-whole"), FVector(-330, -90, 128), FVector(0, 0, 90), 36, 0);
+		Asked += 2;
+		Sitter->Destroy();
+	}
+	if (Who == TEXT("all") || Who.Contains(TEXT("clothes")))
+		for (const TCHAR* Id : {TEXT("cojoc"), TEXT("munte"), TEXT("palton"), TEXT("salopeta"), TEXT("trening"), TEXT("tribuna"), TEXT("vacanta")})
+		{
+			if (!FPackageName::DoesPackageExist(FString(TEXT("/Game/People/Meshes/SK_ilie_")) + Id)) continue;
+			Yard.Ilie->PlaceOnFoot(FVector::ZeroVector, 180);
+			UAusterityEvents::Send(World, TEXT("player.outfit"), Id, 1);
+			Sharp(Yard.Ilie->Body());
+			Picture(FString(TEXT("outfit-")) + Id, FVector(-330, -90, 128), FVector(0, 0, 90), 36, 0.6f);
+			++Asked;
+		}
+	Plate->RemoveFromRoot();
+	TestEqual(TEXT("Pictures written"), Taken, Asked);
 	return true;
 }
 
