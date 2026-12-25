@@ -65,6 +65,7 @@ FLifeForm UAusterityLife::Write(FName For)
 	FLifeForm Out;
 
 	if (For == TEXT("bus")) return WriteBus();
+	if (For == TEXT("panel1989")) return WriteRiser();
 	if (For == TEXT("metro")) return WriteMetro();
 	if (For == TEXT("returns") || For == TEXT("bottles")) return WriteBottles(For == TEXT("returns"));
 	if (For == TEXT("peco") || For == TEXT("coupon") || For == TEXT("waybill")) return WritePeco(For);

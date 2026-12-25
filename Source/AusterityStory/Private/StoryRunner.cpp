@@ -3,6 +3,7 @@
 #include "AusterityInterfaces.h"
 #include "AusterityLog.h"
 #include "AusteritySave.h"
+#include "AusterityLife.h"
 #include "AusterityStory.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
@@ -11,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "StoryActors.h"
+#include "StoryAfter.h"
 #include "StoryJson.h"
 #include "StoryPlaces.h"
 #include "StoryScript.h"
@@ -139,14 +141,34 @@ bool FStoryRunner::Tick(float Seconds)
 void FStoryRunner::MoveOnFoot(const FVector& Ground, float Yaw)
 {
 	Shortcuts.Add(TEXT("walks between places by teleport"));
-	StoryWorld::PutOnFoot(World.Get(), Ground, Yaw);
+	Hold = [this, Ground, Yaw] { StoryWorld::PutOnFoot(World.Get(), Ground, Yaw); };
+	Sent = Ground;
+	Held = 0;
+	Hold();
 }
 
 void FStoryRunner::MoveCar(const FVector& Ground, float Yaw)
 {
 	Shortcuts.Add(TEXT("drives between places by teleport"));
-	if (AActor* Vehicle = State()->PlayerVehicle.Get())
-		Vehicle->SetActorLocationAndRotation(Ground + FVector(0, 0, 10), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	Hold = [this, Ground, Yaw] {
+		if (AActor* Vehicle = State()->PlayerVehicle.Get())
+			Vehicle->SetActorLocationAndRotation(Ground + FVector(0, 0, 10), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	};
+	Sent = Ground;
+	Held = 0;
+	Hold();
+}
+
+/** The street under a teleport loads a moment later. Until it does, nobody falls through it. */
+bool FStoryRunner::Settled(float Seconds)
+{
+	if (Hold && !StoryActors::Ground(World.Get(), Sent, { Player(), State()->PlayerVehicle.Get() }))
+	{
+		Hold();
+		Held = Spent;
+		return false;
+	}
+	return Spent - Held > Seconds;
 }
 
 void FStoryRunner::Send(const TCHAR* ActionJson)
@@ -188,34 +210,37 @@ void FStoryRunner::AddReload(FName Stage)
 	});
 }
 
+void FStoryRunner::PressUse(const FString& Name)
+{
+	// Through the same interface the player's E goes through.
+	AActor* Best = nullptr;
+	int32 Highest = -1;
+	TArray<AActor*> Usable;
+	UGameplayStatics::GetAllActorsWithInterface(World.Get(), UAusterityInteractable::StaticClass(), Usable);
+	for (AActor* Actor : Usable)
+	{
+		const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Actor);
+		if (!Thing || Thing->InteractionPrompt(Player()).IsEmpty()) continue;
+		if (FVector::Dist(Thing->InteractionPoint(), Player()->GetActorLocation()) > Thing->InteractionRadius()) continue;
+		if (Thing->InteractionPriority() > Highest)
+		{
+			Highest = Thing->InteractionPriority();
+			Best = Actor;
+		}
+	}
+	Check(Best != nullptr, Name + TEXT(": something here answers E"));
+	if (!Best) return;
+	IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Best);
+	Record(TEXT("E: ") + Thing->InteractionPrompt(Player()).ToString());
+	Thing->Interact(Player());
+}
+
 void FStoryRunner::AddUse(const FString& Name, FName Panel)
 {
 	Add(Name + TEXT(": go"), [this] {
 		if (const TOptional<FVector> At = Story()->Target()) MoveOnFoot(*At + FVector(-60, -60, 0));
-	}, [this] { return Spent > 0.4f; });
-	Add(Name + TEXT(": use"), [this, Name] {
-		// Through the same interface the player's E goes through.
-		AActor* Best = nullptr;
-		int32 Highest = -1;
-		TArray<AActor*> Usable;
-		UGameplayStatics::GetAllActorsWithInterface(World.Get(), UAusterityInteractable::StaticClass(), Usable);
-		for (AActor* Actor : Usable)
-		{
-			const IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Actor);
-			if (!Thing || Thing->InteractionPrompt(Player()).IsEmpty()) continue;
-			if (FVector::Dist(Thing->InteractionPoint(), Player()->GetActorLocation()) > Thing->InteractionRadius()) continue;
-			if (Thing->InteractionPriority() > Highest)
-			{
-				Highest = Thing->InteractionPriority();
-				Best = Actor;
-			}
-		}
-		Check(Best != nullptr, Name + TEXT(": something here answers E"));
-		if (!Best) return;
-		IAusterityInteractable* Thing = Cast<IAusterityInteractable>(Best);
-		Record(TEXT("E: ") + Thing->InteractionPrompt(Player()).ToString());
-		Thing->Interact(Player());
-	});
+	}, [this] { return Settled(0.4f); }, 40);
+	Add(Name + TEXT(": use"), [this, Name] { PressUse(Name); });
 	if (!Panel.IsNone())
 		Add(Name + TEXT(": paper"), nullptr, [this, Panel] { return State()->Panel() == Panel; }, 5);
 }
@@ -242,13 +267,13 @@ void FStoryRunner::Script()
 
 	Add(TEXT("load: drive off"), [this] { Story()->Use(); }, [this] { return State()->PlayerVehicle.IsValid(); }, 20);
 	AddArrive(TEXT("escape"), 1, 75);
-	Add(TEXT("escape: 170 m"), [this, Site] { MoveCar(Site(TEXT("brief")) + FVector(17000, 0, 0), 0); }, [this] { return Spent > 0.5f; });
+	Add(TEXT("escape: 170 m"), [this, Site] { MoveCar(Site(TEXT("brief")) + FVector(17000, 0, 0), 0); }, [this] { return Settled(0.5f); }, 40);
 	Add(TEXT("escape: not yet"), [this] { Check(Story()->Stage() == TEXT("escape"), TEXT("170 m does not clear the cordon")); });
 	Add(TEXT("escape: 181 m"), [this, Site] { MoveCar(Site(TEXT("brief")) + FVector(18100, 0, 0), 0); });
 	AddArrive(TEXT("alex"), 1, 120);
 	if (Stop(TEXT("alex"))) return;
 
-	Add(TEXT("alex: park"), [this, Site] { MoveCar(Site(TEXT("alex")) + FVector(-600, 300, 0), 90); }, [this] { return Spent > 0.5f; });
+	Add(TEXT("alex: park"), [this, Site] { MoveCar(Site(TEXT("alex")) + FVector(-600, 300, 0), 90); }, [this] { return Settled(0.5f); }, 40);
 	AddUse(TEXT("register"), TEXT("meter_register"));
 	Add(TEXT("register: kitchen"), [this] { Send(TEXT("{\"act\":\"choose\",\"id\":\"kitchen\"}")); });
 	Add(TEXT("register: refused"), [this] {
@@ -305,7 +330,7 @@ void FStoryRunner::Script()
 	Add(TEXT("hold: walk away"), [this, Site] {
 		Note = Story()->Campaign().State.signal;
 		MoveOnFoot(Site(TEXT("tower")) + FVector(7000, 0, 0));
-	}, [this] { return Spent > 2; });
+	}, [this] { return Settled(2); }, 40);
 	Add(TEXT("hold: signal falls"), [this, Site] {
 		const double Now = Story()->Campaign().State.signal;
 		Check(Now < Note - 0.9 && Now > Note - 2, FString::Printf(TEXT("the signal decays outside 55 m (%.2f to %.2f)"), Note, Now));
@@ -352,9 +377,10 @@ void FStoryRunner::Script()
 	{
 		const TArray<FStoryPose> Kiosks = Places.List(TEXT("kiosks"));
 		Add(TEXT("free: down"), [this] { Story()->RideLift(); }, [this] { return Story()->Campaign().State.upstairs == 0; });
+		for (const TCHAR* Place : { TEXT("tap"), TEXT("laundry"), TEXT("argument"), TEXT("bank") }) AddVisit(Place);
 		for (int32 I = 0; I < 3; I++)
 		{
-			Add(FString::Printf(TEXT("relay %d: go"), I), [this, At = Kiosks[I].At] { MoveOnFoot(At + FVector(-120, 0, 0)); }, [this] { return Spent > 0.4f; });
+			Add(FString::Printf(TEXT("relay %d: go"), I), [this, At = Kiosks[I].At] { MoveOnFoot(At + FVector(-120, 0, 0)); }, [this] { return Settled(0.4f); }, 40);
 			Add(FString::Printf(TEXT("relay %d"), I), [this, I] { Story()->TakeRelay(I); });
 		}
 		Add(TEXT("share"), [this] {
@@ -369,6 +395,9 @@ void FStoryRunner::Script()
 		Check(Heard.Contains(TEXT("player.warm:None")), TEXT("the hot water warms him"));
 	});
 	AddHomecoming();
+	AddRiser();
+	for (const TCHAR* Place : { TEXT("bath"), TEXT("laundry"), TEXT("argument"), TEXT("bank") }) AddVisit(Place);
+	AddVisit(TEXT("tap"), false);
 	if (Options.bReload) AddReload(TEXT("free"));
 }
 
@@ -385,7 +414,7 @@ void FStoryRunner::AddHomecoming()
 		StoryWorld::PutInCar(World.Get(), Story()->Dacia());
 		MoveCar(Kerb.At, Kerb.Yaw);
 		if (IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Story()->Dacia())) Wheel->SetEngine(true);
-	}, [this] { return Spent > 3; });
+	}, [this] { return Settled(3); }, 40);
 	Add(TEXT("home: engine off"), [this] {
 		Check(!Lines.Contains(TEXT("codaWater")), TEXT("nobody shouts while the engine runs"));
 		Cast<IAusterityVehicle>(Story()->Dacia())->SetEngine(false);
@@ -410,6 +439,47 @@ void FStoryRunner::AddHomecoming()
 		Check(Lines.Contains(TEXT("codaShut")) && Walked > 1, FString::Printf(TEXT("another one answers before the stairwell (%.1f m from the door)"), Walked));
 		Check(Lines.Find(TEXT("codaWater")) < Lines.Find(TEXT("codaShut")), TEXT("in that order"));
 	});
+}
+
+void FStoryRunner::AddVisit(FName Id, bool bExpected)
+{
+	const FStoryAfterPlace* Place = FStoryAfter::Get().Places.FindByPredicate([Id](const FStoryAfterPlace& Each) { return Each.Id == Id; });
+	if (!Place)
+	{
+		Failures.Add(TEXT("No place called ") + Id.ToString());
+		return;
+	}
+	const FString Name = TEXT("after: ") + Id.ToString();
+	Add(Name + TEXT(": go"), [this, Place] { MoveOnFoot(Place->View.At, Place->View.Yaw); }, [this] { return Settled(3); }, 40);
+	if (!bExpected)
+		return Add(Name + TEXT(": gone"), [this, Id, Name] {
+			const int32 Said = Story()->Aftermath()->Heard(Id);
+			Story()->Aftermath()->Talk(Id);
+			Check(Story()->Aftermath()->Heard(Id) == Said, Name + TEXT(": nobody is left here"));
+		});
+	Add(Name + TEXT(": talk"), [this, Id, Name] {
+		Note = Story()->Aftermath()->Heard(Id);
+		PressUse(Name);
+		Check(Story()->Aftermath()->Heard(Id) == Note + 1, Name + TEXT(": somebody has something to say"));
+		if (Options.OnView) Options.OnView(FName(*(TEXT("after-") + Story()->Aftermath()->Now().ToString() + TEXT("-") + Id.ToString())));
+	}, [this] { return Spent > 1.5f; });
+}
+
+/** The repair of 1989, found on the way home. */
+void FStoryRunner::AddRiser()
+{
+	const FStoryPose Hatch = UAusterityLife::Station(TEXT("riser"));
+	Add(TEXT("riser: go"), [this, Hatch] { MoveOnFoot(Hatch.At + FVector(-60, 0, 0), 0); }, [this] { return Settled(1); }, 40);
+	Add(TEXT("riser: open"), [this] { PressUse(TEXT("riser")); }, [this] { return State()->Panel() == TEXT("form") && Spent > 1; }, 5);
+	Add(TEXT("riser: read"), [this] {
+		Check(UAusterityLife::Get(World.Get())->Page() == TEXT("panel1989"), TEXT("a name in pencil and a postcard behind the cover"));
+		if (Options.OnView) Options.OnView(TEXT("riser-paper"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("riser: quarter turn"), [this] {
+		Check(UAusterityLife::Get(World.Get())->ChooseTitled(TEXT("Un sfert de tură")), TEXT("the elbow takes a quarter turn"));
+		if (Options.OnView) Options.OnView(TEXT("riser"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("riser: held"), [this] { Check(UAusterityLife::Get(World.Get())->Pocket.Book().Repair == 3 && !State()->HasPanel(), TEXT("and holds")); });
 }
 
 // ---- In the running game ----
@@ -442,6 +512,10 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 	Options.OnStage = [this](FName Stage) {
 		ShotName = Stage.ToString();
 		ShotDue = 1.2f;
+	};
+	Options.OnView = [this](FName View) {
+		ShotName = View.ToString();
+		ShotDue = 0.8f;
 	};
 	Runner = MakeShared<FStoryRunner>(&InWorld, Options);
 }
