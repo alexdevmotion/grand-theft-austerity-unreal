@@ -15,7 +15,7 @@ In the order it matters. [What works](parity.md) has the full tables with the pr
 - **The whole campaign with keys alone.** The opening and both endings have been played that way, the middle only in parts. Losing the Miliția after the invoice is where the scripts still fail.
 - **Mist on the windscreen.** At night in the rain, with a cold engine, it is thick and blocky. A better glass is built and not in the game yet.
 - **Motorcade, outer circuit, the rally with your own ghost, video copies.** Built and tested by their rules. No run has reached the prize in the packaged game.
-- **Lost property in the metro, the rally on the pass, volleyball.** The last runs stopped before the end.
+- **The rally on the pass and volleyball.** The last runs stopped before the end.
 - **The paper at the coast** keeps asking for the summer pass after it is bought.
 - **Traffic for ten minutes.** Red lights, collisions and jams were counted without the engine. In the game it ran for a few minutes at a time.
 - The areas' own lists: [story](parity/story.md), [night and jobs](parity/jobs.md), [away](parity/away.md), [interface](parity/ui.md), [people](parity/people.md).
