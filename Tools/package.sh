@@ -4,6 +4,7 @@
 #   Tools/package.sh                 build, cook, stage, sign to run locally, verify, launch
 #     --clean                        regenerate all content and cook from nothing (default: only what changed)
 #     --partial                      package even when an area's content fails, and still end with an error
+#     --no-editor                    cook with the editor modules that are already built
 #     --no-content                   cook the content that is already in Content/
 #     --alone                        cook with the whole machine to itself instead of one slot
 # COOK_WORKERS=6 sets how many shader compilers run. Each takes up to 1 GB.
@@ -16,12 +17,13 @@ cd "$(dirname "$0")/.."
 root=$PWD
 UE_ROOT=${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}
 
-clean=0; partial=0; content=1; alone=; broken=; config=Development; out=$root/Packages; launch=1; verify=
+clean=0; partial=0; content=1; editor=1; alone=; broken=; config=Development; out=$root/Packages; launch=1; verify=
 while [ $# -gt 0 ]; do
   case $1 in
     --clean) clean=1 ;;
     --partial) partial=1 ;;
     --no-content) content=0 ;;
+    --no-editor) editor=0 ;;
     --alone) alone=--heavy ;;
     --shipping) config=Shipping ;;
     --out) out=$2; shift ;;
@@ -39,9 +41,11 @@ step() { echo "[package] $(date +%H:%M:%S) $*"; }
 
 if [ -z "$verify" ]; then
   if [ -x Tools/build-sim.sh ]; then step "Blood library"; Tools/build-sim.sh > "$logs/sim.log" 2>&1 || { tail -30 "$logs/sim.log"; fail "Tools/build-sim.sh"; }; fi
-  # The editor cooks, so its modules must match the source.
-  step "editor modules"
-  Tools/ue build AusterityEditor Development > "$logs/editor.log" 2>&1 || { errors "$logs/editor.log" 'error:|Error:|will cause problems|will not be staged'; fail "editor build, see $logs/editor.log"; }
+  if [ $editor = 1 ]; then
+    # The editor cooks, so its modules must match the source.
+    step "editor modules"
+    Tools/ue build AusterityEditor Development > "$logs/editor.log" 2>&1 || { errors "$logs/editor.log" 'error:|Error:|will cause problems|will not be staged'; fail "editor build, see $logs/editor.log"; }
+  fi
   if [ $content = 1 ]; then
     step "content"
     only=(--changed); [ $clean = 1 ] && only=()
