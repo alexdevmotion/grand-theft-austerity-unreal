@@ -1,4 +1,6 @@
 #include "AusterityData.h"
+#include "AusterityEvents.h"
+#include "AusteritySave.h"
 #include "AusterityState.h"
 #include "Dom/JsonObject.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -210,6 +212,7 @@ namespace
 				Heading = TEXT("BUCUREȘTI");
 				Year = TEXT("’89");
 				Over = TEXT("ROMÂNIA  /  1989");
+				bResume = true;
 				for (const UiJson::FObject& Each : UiMenu::List(TEXT("outings")))
 				{
 					const FString Id = Words(Each, TEXT("id"));
@@ -241,11 +244,25 @@ namespace
 		virtual bool IsOpaque() const override { return true; }
 		virtual bool Pauses() const override { return true; }
 		virtual void Back() override { Stage->Close(this); }
+		virtual void Open() override
+		{
+			// The last day of 1989 waits where it was left.
+			const UAusteritySave* Save = Stage->Save();
+			const FString Left = bResume && Save ? UiJson::Str(Save->Section(EAusteritySlot::Outing, TEXT("life")), TEXT("route")) : FString();
+			const FPlace* Was = Places.FindByPredicate([&](const FPlace& Each) { return Each.Id == Left; });
+			if (!Was || Left.IsEmpty()) return;
+			FPlace Again = *Was;
+			Again.Id = TEXT("resume");
+			Again.Side = TEXT("Continue");
+			Again.Help = TEXT("Your lei, your bag and your place in line are as you left them. Any other start begins a new day.");
+			Places.Insert(Again, 0);
+		}
 		virtual void Activate(FName Id) override
 		{
 			if (Age < 0.25f || Stage->IsTravelling()) return;
 			Stage->Cue(TEXT("stamp"));
-			Stage->Travel(FString::Printf(TEXT("Start=outing?Outing=%s"), *Id.ToString()));
+			if (Id == TEXT("resume")) Stage->Travel(TEXT("Start=outing"));
+			else Stage->Travel(FString::Printf(TEXT("Start=%s:%s"), Kind == TEXT("lifeMenu") ? TEXT("outing") : Kind == TEXT("nightMenu") ? TEXT("night") : TEXT("job"), *Id.ToString()));
 		}
 		virtual void Tick(float Seconds) override
 		{
@@ -290,7 +307,7 @@ namespace
 			UiMenu::Masthead(Ui, Left, 74, Over);
 			const float Used = Ui.Text(Left - 4, 206, Heading, Head(118, UiInk::Cream).Haloed(0.4f));
 			if (!Year.IsEmpty()) Ui.Text(Left + Used + 18, 206, Year, Head(118, UiInk::Gold).Haloed(0.4f));
-			const float Step = 74;
+			const float Step = Places.Num() > 6 ? 63 : 74, Mid = Step / 2;
 			float Y = 250;
 			for (int32 At = 0; At < Places.Num(); ++At, Y += Step)
 			{
@@ -298,9 +315,9 @@ namespace
 				if (bOn) Ui.Box(Left - 18, Y, Wide + 18, Step - 2, UiInk::Gold);
 				else Ui.Box(Left, Y + Step - 2, Wide, 1.4f, Ink(0xf7f1e2, 0.28f));
 				const FLinearColor Front = bOn ? UiInk::Night : UiInk::Cream;
-				Ui.Text(Left + 4, Y + 44, FString::Printf(TEXT("%02d"), At + 1), FUiText(EUiFace::Heavy, 20, bOn ? Front : UiInk::Gold));
-				Ui.Text(Left + 52, Y + 50, Upper(Places[At].Title), FUiText(EUiFace::Big, 40, Front, 0.01f).Haloed(bOn ? 0 : 0.4f));
-				Ui.Text(Left + Wide - 18, Y + 43, Upper(Places[At].Side), FUiText(EUiFace::Heavy, 15, Front, 0.09f).Right());
+				Ui.Text(Left + 4, Y + Mid + 7, FString::Printf(TEXT("%02d"), At + 1), FUiText(EUiFace::Heavy, 20, bOn ? Front : UiInk::Gold));
+				Ui.Text(Left + 52, Y + Mid + 13, Upper(Places[At].Title), FUiText(EUiFace::Big, 40, Front, 0.01f).Haloed(bOn ? 0 : 0.4f));
+				Ui.Text(Left + Wide - 18, Y + Mid + 6, Upper(Places[At].Side), FUiText(EUiFace::Heavy, 15, Front, 0.09f).Right());
 			}
 			Y += 34;
 			Ui.Text(Left, Y + 14, Upper(Now.Area), FUiText(EUiFace::Heavy, 18, UiInk::Gold, 0.11f));
@@ -322,7 +339,7 @@ namespace
 		};
 		FName Kind;
 		FString Heading, Year, Over;
-		bool bUpright = false;
+		bool bUpright = false, bResume = false;
 		TArray<FPlace> Places;
 		int32 Shown = 0;
 		FName Before;
@@ -531,8 +548,17 @@ namespace
 			const TSharedRef<FUiScreen> Keep = AsShared();
 			if (Id == TEXT("resume")) Stage->Close(this);
 			else if (Id == TEXT("map")) Stage->Show(UiPages::Map());
-			else if (Id == TEXT("bag")) Stage->Show(UiPages::Bag());
+			else if (Id == TEXT("bag"))
+			{
+				// Story opens it, as with the key.
+				FAusterityEvent Event;
+				Event.Name = TEXT("life.open");
+				Event.Id = TEXT("bag");
+				Stage->Close(this);
+				UAusterityEvents::Send(Stage, Event);
+			}
 			else if (Id == TEXT("photo")) { Stage->Close(this); Stage->Show(UiPages::Photo()); }
+			else if (Id == TEXT("album")) Stage->Show(UiPages::Album());
 			else if (Id == TEXT("checkpoint"))
 				Stage->Show(UiMenu::Ask(TEXT("Back to the checkpoint?"), FString::Printf(TEXT("You go back to “%s”, with the car, the lei and the stars you had there."), *UiMenu::StageTitle(Saved)),
 					TEXT("Go back"), [Stage = Stage] { Stage->Travel(TEXT("Start=continue")); }));
@@ -540,7 +566,7 @@ namespace
 			else if (Id == TEXT("controls")) Stage->Show(UiPages::Settings(TEXT("controls")));
 			else if (Id == TEXT("settings")) Stage->Show(UiPages::Settings());
 			else if (Id == TEXT("title"))
-				Stage->Show(UiMenu::Ask(TEXT("Leave for the title?"), IsStory() ? TEXT("Your story is saved up to the last checkpoint.") : TEXT("This outing ends here. Your story is not touched."),
+				Stage->Show(UiMenu::Ask(TEXT("Leave for the title?"), IsStory() ? TEXT("Your story is saved up to the last checkpoint.") : Stage->Session.ToString().StartsWith(TEXT("outing")) ? TEXT("Your day in 1989 waits where you left it. Your story is not touched.") : TEXT("This one ends here. Your story is not touched."),
 					TEXT("Leave"), [Stage = Stage] { Stage->Travel(TEXT("Start=title")); }));
 		}
 
@@ -556,9 +582,11 @@ namespace
 			TArray<FEntry> List = {
 				{TEXT("resume"), TEXT("Resume"), TEXT("icon_start"), FString()},
 				{TEXT("map"), TEXT("Map"), TEXT("icon_map"), FString()},
-				{TEXT("bag"), TEXT("Bag and wallet"), TEXT("icon_bag"), FString()},
 				{TEXT("photo"), TEXT("Photo mode"), TEXT("icon_camera"), FString()},
+				{TEXT("album"), TEXT("Fotoclub album"), TEXT("icon_camera"), FString()},
 			};
+			// Night events and street jobs are played without the household.
+			if (IsStory() || Stage->Session.ToString().StartsWith(TEXT("outing"))) List.Insert({TEXT("bag"), TEXT("Bag and wallet"), TEXT("icon_bag"), FString()}, 2);
 			if (IsStory() && !Saved.IsEmpty()) List.Add({TEXT("checkpoint"), TEXT("Last checkpoint"), TEXT("icon_new"), UiMenu::StageTitle(Saved)});
 			List.Add({TEXT("title"), IsStory() ? TEXT("Leave to title") : TEXT("End outing"), TEXT("icon_enddrive"), FString()});
 			Rows.Paint(Ui, Left, 266, 610, 72, List);

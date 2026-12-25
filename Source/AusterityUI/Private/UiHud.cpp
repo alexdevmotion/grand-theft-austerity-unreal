@@ -119,7 +119,7 @@ void FUiHud::OnEvent(const FAusterityEvent& Event, FName Name)
 		Stage->Cue(TEXT("paper"));
 	}
 	else if (Name == TEXT("story.news")) Stage->Show(UiMenu::News(Event.Id, Event.Value > 0 ? Event.Value : 3.4f));
-	else if (Name == TEXT("map.pin")) UiRoute::SetPin(UiAtlas::FromWorld(Event.Location));
+	else if (Name == TEXT("map.pin")) UiRoute::SetPin(Event.Value > 0 ? UiAtlas::FromWorld(Event.Location) : TOptional<FVector2f>());
 	else if (const FString* Words = Captions().Find(Name); Words && Event.Value > 0)
 	{
 		// Your own horn needs no caption.

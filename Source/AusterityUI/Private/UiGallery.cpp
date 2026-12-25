@@ -68,6 +68,8 @@ namespace
 		float Pose = 0;
 		/** When to press the shutter, for pages that play on their own. */
 		float Second = 3;
+		/** What Story would keep in PanelDial. */
+		float Dial = -1;
 	};
 
 	TSharedRef<FUiHud> Posed(const UiJson::FObject& Samples, int32 Which)
@@ -159,6 +161,7 @@ bool UiGallery::Run(UUiStage& Stage)
 	{
 		const UiJson::FObject Model = Each.Value->AsObject();
 		Proofs.Add({FString(Each.Key), UiPages::Panel(FName(UiJson::Str(Model, TEXT("panel"))), UiJson::Write(Model.ToSharedRef())), Back});
+		Proofs.Last().Dial = UiJson::Num(Model, TEXT("dial"), -1);
 		if (const UiJson::FObject Then = UiJson::Obj(Model, TEXT("then")))
 		{
 			Proofs.Last().Then = UiJson::Write(Then.ToSharedRef());
@@ -183,7 +186,6 @@ bool UiGallery::Run(UUiStage& Stage)
 		{TEXT("settings_controls"), UiPages::Settings(TEXT("controls")), Back},
 		{TEXT("map"), UiPages::Map(), Back},
 		{TEXT("buses"), UiPages::Buses(), Back},
-		{TEXT("bag"), UiPages::Bag(), Back},
 		{TEXT("photo"), UiPages::Photo(), Back},
 		{TEXT("album"), UiPages::Album(), Back},
 	});
@@ -204,6 +206,7 @@ bool UiGallery::Run(UUiStage& Stage)
 		if (Wanted.Num() && !Wanted.ContainsByPredicate([&](const FString& Each) { return Proof.Name.StartsWith(Each); })) continue;
 		const TSharedRef<FUiScreen> Screen = Proof.Screen;
 		Screen->Stage = &Stage;
+		if (UAusterityState* State = Stage.State()) State->PanelDial = Proof.Dial >= 0 ? Proof.Dial : UiJson::Num(Samples, TEXT("dial"));
 		// Somewhere to go, for the route.
 		if (Proof.Name == TEXT("map")) UiRoute::SetPin(FVector2f(602, -4));
 		Screen->Open();

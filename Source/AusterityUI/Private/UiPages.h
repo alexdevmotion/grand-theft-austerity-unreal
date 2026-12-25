@@ -17,7 +17,6 @@ namespace UiPages
 	TSharedRef<FUiScreen> Settings(FName Tab = NAME_None);
 	TSharedRef<FUiScreen> Map();
 	TSharedRef<FUiScreen> Buses();
-	TSharedRef<FUiScreen> Bag();
 	TSharedRef<FUiScreen> Photo();
 	TSharedRef<FUiScreen> Album();
 }

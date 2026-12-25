@@ -1351,6 +1351,595 @@
     "messageTone": "bad"
    },
    "pose": 0.3
+  },
+  "rhythm": {
+   "panel": "rhythm",
+   "rev": 2,
+   "issuer": "Sala Palatului · Cîntarea României",
+   "title": "Hora tramvaielor",
+   "titleEnglish": "The tram drivers’ hora",
+   "speaker": "Dirijorul · I.T.B.",
+   "text": "Două bătăi înainte și intri. Dacă greșești, zâmbești.",
+   "english": "Two beats and you come in. If you miss, smile.",
+   "print": {
+    "kind": "concert",
+    "length": 44,
+    "window": 0.22,
+    "perfect": 0.098,
+    "lanes": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "S"
+     },
+     {
+      "label": "D"
+     },
+     {
+      "label": "Space"
+     }
+    ],
+    "notes": [
+     {
+      "at": 10.2,
+      "lane": 1,
+      "grade": 2
+     },
+     {
+      "at": 10.7,
+      "lane": 3,
+      "grade": 2
+     },
+     {
+      "at": 10.95,
+      "lane": 0,
+      "grade": 2
+     },
+     {
+      "at": 11.45,
+      "lane": 2,
+      "grade": 1
+     },
+     {
+      "at": 11.7,
+      "lane": 1,
+      "grade": 2
+     },
+     {
+      "at": 12.07,
+      "lane": 2,
+      "grade": 1
+     },
+     {
+      "at": 12.32,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 12.57,
+      "lane": 0,
+      "grade": 0
+     },
+     {
+      "at": 13.07,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 13.45,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 13.7,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.07,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.32,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.82,
+      "lane": 3,
+      "grade": 0
+     },
+     {
+      "at": 15.32,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 15.57,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 15.95,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 16.2,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 16.45,
+      "lane": 2,
+      "grade": 0
+     }
+    ],
+    "score": 71,
+    "hits": 24,
+    "total": 80,
+    "streak": 9,
+    "last": {
+     "lane": 2,
+     "text": "Perfect!",
+     "tone": "good",
+     "seq": 3
+    }
+   },
+   "cancel": true,
+   "dial": 12.05
+  },
+  "dance": {
+   "panel": "rhythm",
+   "rev": 2,
+   "issuer": "Costinești · Ringul",
+   "title": "Dans",
+   "titleEnglish": "Summer dance",
+   "speaker": "Radio Vacanța",
+   "text": "Ultima piesă înainte de stingere.",
+   "english": "Last song before lights out.",
+   "print": {
+    "kind": "dance",
+    "length": 38,
+    "window": 0.22,
+    "perfect": 0.098,
+    "lanes": [
+     {
+      "label": "←"
+     },
+     {
+      "label": "↑"
+     },
+     {
+      "label": "↓"
+     },
+     {
+      "label": "→"
+     }
+    ],
+    "notes": [
+     {
+      "at": 10.2,
+      "lane": 1,
+      "grade": 2
+     },
+     {
+      "at": 10.7,
+      "lane": 3,
+      "grade": 2
+     },
+     {
+      "at": 10.95,
+      "lane": 0,
+      "grade": 2
+     },
+     {
+      "at": 11.45,
+      "lane": 2,
+      "grade": 1
+     },
+     {
+      "at": 11.7,
+      "lane": 1,
+      "grade": 2
+     },
+     {
+      "at": 12.07,
+      "lane": 2,
+      "grade": 1
+     },
+     {
+      "at": 12.32,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 12.57,
+      "lane": 0,
+      "grade": 0
+     },
+     {
+      "at": 13.07,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 13.45,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 13.7,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.07,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.32,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 14.82,
+      "lane": 3,
+      "grade": 0
+     },
+     {
+      "at": 15.32,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 15.57,
+      "lane": 1,
+      "grade": 0
+     },
+     {
+      "at": 15.95,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 16.2,
+      "lane": 2,
+      "grade": 0
+     },
+     {
+      "at": 16.45,
+      "lane": 2,
+      "grade": 0
+     }
+    ],
+    "score": 44,
+    "hits": 11,
+    "total": 72,
+    "streak": 2,
+    "last": {
+     "lane": 1,
+     "text": "Late",
+     "tone": "bad",
+     "seq": 3
+    }
+   },
+   "cancel": true,
+   "dial": 12.05
+  },
+  "typewriter": {
+   "panel": "typewriter",
+   "rev": 2,
+   "issuer": "Tipografia · Cotroceni",
+   "title": "Ediție specială",
+   "titleEnglish": "Special edition",
+   "speaker": "Mara",
+   "text": "Trei cuvinte lipsesc. Le știm cu toții.",
+   "english": "Three words are missing. We all know them.",
+   "print": {
+    "row": 1,
+    "letters": 2,
+    "strikes": 1,
+    "word": "CURENT",
+    "masthead": "SCÂNTEIUȚA",
+    "motto": "ORGAN NEAUTORIZAT AL SCĂRII B",
+    "headlines": [
+     {
+      "lie": "EXCEDENT AGRICOL",
+      "text": "La patru dimineața, la coadă după",
+      "word": "PÂINE",
+      "typed": 5,
+      "done": true
+     },
+     {
+      "lie": "ECONOMIE DE ENERGIE",
+      "text": "Etajul zece. Un lift. Două ore fără",
+      "word": "CURENT",
+      "typed": 2,
+      "done": false
+     },
+     {
+      "lie": "ELEMENTE DUȘMĂNOASE",
+      "text": "În stradă, vecinii cer un singur lucru",
+      "word": "LIBERTATE",
+      "typed": 0,
+      "done": false
+     }
+    ],
+    "last": {
+     "key": "U",
+     "ok": true,
+     "seq": 3
+    }
+   },
+   "cancel": true,
+   "dial": 0.62
+  },
+  "switchboard": {
+   "panel": "switchboard",
+   "rev": 2,
+   "issuer": "Electrica · Blocul 32",
+   "title": "Cutia de joncțiune",
+   "titleEnglish": "The junction box",
+   "speaker": "Electricianul",
+   "text": "Rotește până arde becul. Nu tu, becul.",
+   "english": "Turn it until the bulb burns. The bulb, not you.",
+   "print": {
+    "columns": 4,
+    "rows": 3,
+    "selected": 6,
+    "moves": 9,
+    "cells": [
+     {
+      "mask": 6,
+      "live": false
+     },
+     {
+      "mask": 10,
+      "live": false
+     },
+     {
+      "mask": 12,
+      "live": false
+     },
+     {
+      "mask": 2,
+      "live": false
+     },
+     {
+      "mask": 11,
+      "live": true
+     },
+     {
+      "mask": 14,
+      "live": true
+     },
+     {
+      "mask": 11,
+      "live": true
+     },
+     {
+      "mask": 10,
+      "live": true
+     },
+     {
+      "mask": 2,
+      "live": false
+     },
+     {
+      "mask": 3,
+      "live": true
+     },
+     {
+      "mask": 9,
+      "live": false
+     },
+     {
+      "mask": 8,
+      "live": false
+     }
+    ],
+    "bulbs": [
+     {
+      "label": "Lift",
+      "lit": false
+     },
+     {
+      "label": "Bucătărie",
+      "lit": true
+     },
+     {
+      "label": "TV",
+      "lit": false
+     }
+    ]
+   },
+   "cancel": true
+  },
+  "chess": {
+   "panel": "chess",
+   "rev": 2,
+   "issuer": "Costinești · Grădina de șah",
+   "title": "Ultima linie",
+   "titleEnglish": "Last rank",
+   "speaker": "Nea Fane",
+   "text": "Trei pioni îl țin pe rege în casă. Ca pe noi.",
+   "english": "Three pawns keep the king indoors. Like us.",
+   "print": {
+    "study": 0,
+    "studies": 3,
+    "movesLeft": 1,
+    "cursor": 0,
+    "selected": 0,
+    "pieces": [
+     {
+      "id": 0,
+      "kind": "k",
+      "white": true,
+      "at": 4
+     },
+     {
+      "id": 1,
+      "kind": "r",
+      "white": true,
+      "at": 0
+     },
+     {
+      "id": 2,
+      "kind": "q",
+      "white": true,
+      "at": 19
+     },
+     {
+      "id": 3,
+      "kind": "b",
+      "white": true,
+      "at": 26
+     },
+     {
+      "id": 4,
+      "kind": "n",
+      "white": true,
+      "at": 21
+     },
+     {
+      "id": 5,
+      "kind": "k",
+      "white": false,
+      "at": 62
+     },
+     {
+      "id": 6,
+      "kind": "p",
+      "white": false,
+      "at": 53
+     },
+     {
+      "id": 7,
+      "kind": "p",
+      "white": false,
+      "at": 54
+     },
+     {
+      "id": 8,
+      "kind": "p",
+      "white": false,
+      "at": 55
+     },
+     {
+      "id": 9,
+      "kind": "r",
+      "white": false,
+      "at": 57
+     },
+     {
+      "id": 10,
+      "kind": "n",
+      "white": false,
+      "at": 42
+     },
+     {
+      "id": 11,
+      "kind": "b",
+      "white": false,
+      "at": 52
+     },
+     {
+      "id": 12,
+      "kind": "q",
+      "white": false,
+      "at": 59
+     }
+    ],
+    "targets": [
+     8,
+     16,
+     24,
+     32,
+     40,
+     48,
+     56
+    ],
+    "previous": {
+     "from": 60,
+     "to": 62
+    },
+    "hint": {
+     "from": -1,
+     "to": -1
+    },
+    "won": false
+   },
+   "cancel": true
+  },
+  "cinema": {
+   "panel": "cinema",
+   "rev": 2,
+   "issuer": "",
+   "title": "",
+   "titleEnglish": "",
+   "speaker": "",
+   "text": "",
+   "english": "",
+   "print": {
+    "place": "crate",
+    "number": 1,
+    "label": "LOTO 6/49",
+    "voice": "Tanti Geta",
+    "transcript": "În fiecare joi puneam aceleași șase numere. Etajul, scara, apartamentul și cele trei zile în care venea apa caldă. Anul ăsta joc doar trei.",
+    "transcriptEnglish": "Every Thursday I played the same six numbers. The floor, the entrance, the flat and the three days we had hot water. This year I’m only playing three.",
+    "tuning": false,
+    "offset": 0
+   },
+   "cancel": true,
+   "dial": 17.4
+  },
+  "cinema_tuning": {
+   "panel": "cinema",
+   "rev": 2,
+   "issuer": "",
+   "title": "",
+   "titleEnglish": "",
+   "speaker": "",
+   "text": "",
+   "english": "",
+   "print": {
+    "place": "crate",
+    "number": 5,
+    "label": "REVELION",
+    "voice": "Tanti Geta",
+    "transcript": "În fiecare joi puneam aceleași șase numere. Etajul, scara, apartamentul și cele trei zile în care venea apa caldă. Anul ăsta joc doar trei.",
+    "transcriptEnglish": "Every Thursday I played the same six numbers. The floor, the entrance, the flat and the three days we had hot water. This year I’m only playing three.",
+    "tuning": true,
+    "offset": 2
+   },
+   "cancel": true,
+   "dial": 17.4
+  },
+  "cinema_wall": {
+   "panel": "cinema",
+   "rev": 2,
+   "issuer": "",
+   "title": "",
+   "titleEnglish": "",
+   "speaker": "",
+   "text": "",
+   "english": "",
+   "print": {
+    "place": "wall",
+    "number": 8,
+    "label": "CASETA 8",
+    "voice": "Tanti Geta",
+    "transcript": "În fiecare joi puneam aceleași șase numere. Etajul, scara, apartamentul și cele trei zile în care venea apa caldă. Anul ăsta joc doar trei.",
+    "transcriptEnglish": "Every Thursday I played the same six numbers. The floor, the entrance, the flat and the three days we had hot water. This year I’m only playing three.",
+    "tuning": false,
+    "offset": 0
+   },
+   "cancel": true,
+   "dial": 17.4
   }
  },
  "receipt": {

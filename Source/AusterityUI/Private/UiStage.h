@@ -44,6 +44,9 @@ public:
 	virtual void Wheel(float Notches) { Scroll -= Notches * 90; }
 	/** Mouse dragged with the left button, in design units. */
 	virtual void Drag(FVector2f By) {}
+	/** Takes the mouse away from the pointer: movement goes to Look, as in the game itself. */
+	virtual bool TakesMouse() const { return false; }
+	virtual void Look(FVector2f Delta) {}
 	/** Sticks, once a frame. X is right and Y is up. */
 	virtual void Sticks(FVector2f Left, FVector2f Right, float Seconds) {}
 
@@ -122,7 +125,8 @@ public:
 	bool KeyDown(const FKey& Key, bool bRepeat);
 	void KeyUp(const FKey& Key);
 	bool Analog(const FKey& Key, float Value);
-	void PointerMoved(FVector2f At);
+	/** True when nobody else should see the movement. */
+	bool PointerMoved(FVector2f At, FVector2f Delta);
 	bool PointerDown(FVector2f At, const FKey& Button);
 	bool PointerUp(const FKey& Button);
 	bool Wheel(float Notches);
@@ -145,6 +149,7 @@ private:
 	FVector2f Left = FVector2f::ZeroVector, Right = FVector2f::ZeroVector;
 	float StickWait = 0;
 	bool bModal = false;
+	bool bLooking = false;
 	bool bLocked = false;
 	bool bPaused = false;
 	/** View is a shift while it is held, and the map when it is only tapped. */

@@ -1,9 +1,11 @@
 #include "AusterityControls.h"
 #include "AusterityData.h"
+#include "AusterityEvents.h"
 #include "AusterityState.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "UiAtlas.h"
+#include "UiMenu.h"
 #include "UiPages.h"
 #include "UiPrint.h"
 #include "UiRoute.h"
@@ -144,7 +146,7 @@ namespace
 	public:
 		explicit FMap(bool bInTransit) : bTransit(bInTransit) {}
 
-		virtual FName Name() const override { return bTransit ? TEXT("buses") : TEXT("map"); }
+		virtual FName Name() const override { return TEXT("map"); }
 		virtual bool IsOpaque() const override { return true; }
 		virtual bool Pauses() const override { return true; }
 		virtual bool AutoFocus() const override { return false; }
@@ -189,7 +191,7 @@ namespace
 				if (const UiAtlas::FStop* Stop = UiAtlas::Stops().FindByPredicate([&](const UiAtlas::FStop& Each) { return Each.Id == Place; }))
 				{
 					FlyTo(Stop->At, FMath::Min(View.Span, 900.f));
-					Drop(Stop->At);
+					Drop(Stop->At, Stop->Id);
 				}
 			}
 		}
@@ -224,7 +226,7 @@ namespace
 			if (Key == EKeys::Gamepad_FaceButton_Top || Key == EKeys::H) { FlyTo(Here, 620); return true; }
 			// The key that opened it closes it.
 			if (const UAusterityControls* Keys = Stage->Controls(); Keys && !bPad)
-				if (const FAusterityBinding* Binding = Keys->Find(bTransit ? TEXT("bus") : TEXT("map")); Binding && (Binding->Key == Key || Binding->Spare == Key)) { Back(); return true; }
+				if (const FAusterityBinding* Binding = Keys->Find(TEXT("map")); Binding && (Binding->Key == Key || Binding->Spare == Key)) { Back(); return true; }
 			return false;
 		}
 		virtual void Released(const FKey& Key) override
@@ -304,7 +306,7 @@ namespace
 			Ui.Pop();
 			const bool bPad = Ui.Controls && Ui.Controls->IsPad();
 			Hints(Ui, X + 6, Ui.H - 44, {
-				{bMouse && !bPad ? TEXT("=Click|A") : TEXT("=E|A"), TEXT("Put a pin")},
+				{bMouse && !bPad ? TEXT("=Click|A") : TEXT("=E|A"), bTransit && HasLife() ? TEXT("Take the bus") : TEXT("Put a pin")},
 				{TEXT("=R|X"), TEXT("Take it out")},
 				{bMouse && !bPad ? TEXT("=Wheel|RT") : TEXT("=+|RT"), TEXT("Zoom")},
 				{TEXT("=H|Y"), TEXT("Where am I?")},
@@ -381,9 +383,25 @@ namespace
 			const TOptional<FVector2f> Pin = UiRoute::Pin();
 			Way = Pin || Goal.bHasMarker ? UiRoute::Find(Here, Pin ? *Pin : UiAtlas::FromWorld(Goal.Marker)) : TArray<FVector2f>();
 		}
-		void Drop(TOptional<FVector2f> At)
+		/** The household in 1989 keeps an errand of its own, which its hints follow. */
+		bool HasLife() const { const FString Now = Stage->Session.ToString(); return Now == TEXT("story") || Now == TEXT("continue") || Now.StartsWith(TEXT("outing")); }
+		void Tell(const TCHAR* Name, FName Id)
+		{
+			FAusterityEvent Event;
+			Event.Name = Name;
+			Event.Id = Id;
+			UAusterityEvents::Send(Stage, Event);
+		}
+		void Drop(TOptional<FVector2f> At, FName Errand = NAME_None)
 		{
 			if (!At && !UiRoute::Pin()) return;
+			if (HasLife())
+			{
+				FString Id = Errand.ToString();
+				Id.RemoveFromStart(TEXT("desk-"));
+				Tell(TEXT("life.track"), Errand.IsNone() || Id.StartsWith(TEXT("metro-")) ? NAME_None : FName(Id));
+			}
+			// Afterwards, because the errand may have cleared it.
 			UiRoute::SetPin(At);
 			PinAge = 0;
 			Stage->Cue(At ? TEXT("pin") : TEXT("tick"));
@@ -393,15 +411,30 @@ namespace
 		{
 			// Taking hold of the pin itself pulls it out.
 			if (UiRoute::Pin() && FVector2f::Distance(Spot(*UiRoute::Pin()), At) < 20) { Drop({}); return; }
+			if (bTransit && HasLife())
+				for (const FLineOnMap& Line : Transit())
+					for (int32 Stop = 0; Stop < Line.At.Num(); ++Stop)
+						if (Line.Number != TEXT("M2") && FVector2f::Distance(Spot(Line.At[Stop]), At) < 22) { Ride(Line.Number, Line.Stops[Stop]); return; }
 			FVector2f Point = Ground(At);
+			FName Errand;
 			float Least = 24;
 			for (const UiAtlas::FStop& Stop : UiAtlas::Stops())
 				if (const float Away = FVector2f::Distance(Spot(Stop.At), At); Shown(Stop) && Away < Least)
 				{
 					Least = Away;
 					Point = Stop.At;
+					Errand = Stop.Id;
 				}
-			Drop(Point);
+			Drop(Point, Errand);
+		}
+		void Ride(const FString& Line, FName Stop)
+		{
+			const TSharedRef<FMap> Self = StaticCastSharedRef<FMap>(AsShared());
+			Stage->Show(UiMenu::Ask(FString::Printf(TEXT("Take the %s to %s?"), *Line, *StopName(Stop)), TEXT("The fare is one leu. Without a coin the driver looks the other way."), TEXT("Get on"), [Self, Stop]
+			{
+				Self->Tell(TEXT("life.travel"), Stop);
+				Self->Back();
+			}));
 		}
 		bool Shown(const UiAtlas::FStop& Stop) const
 		{

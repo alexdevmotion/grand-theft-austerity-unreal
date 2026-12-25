@@ -93,6 +93,16 @@ void FUiPanel::Send(const FString& Act, const FString& Id, int32 Side)
 	Stage->State()->SendPanelAction(UiJson::Write(Out));
 }
 
+void FUiPanel::Send(const FString& Act, std::initializer_list<TPair<FString, TSharedPtr<FJsonValue>>> Fields)
+{
+	if (bLeaving) return;
+	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("act"), Act);
+	for (const auto& Each : Fields) Out->SetField(Each.Key, Each.Value);
+	const TSharedRef<FUiScreen> Keep = AsShared();
+	Stage->State()->SendPanelAction(UiJson::Write(Out));
+}
+
 void FUiPanel::Activate(FName Id)
 {
 	const FChoice* Choice = Choices.FindByPredicate([Id](const FChoice& Each) { return Each.Item == Id; });

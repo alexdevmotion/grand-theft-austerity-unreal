@@ -93,7 +93,7 @@ void UUiStage::Attach(APlayerController* Player)
 	if (const AGameModeBase* Mode = Player ? Player->GetWorld()->GetAuthGameMode() : nullptr)
 		Session = FName(UGameplayStatics::ParseOption(Mode->OptionsString, TEXT("Start")));
 	Screens.Reset();
-	bModal = bLocked = bPaused = false;
+	bModal = bLooking = bLocked = bPaused = false;
 	Hud = UiPages::Hud();
 	Hud->Stage = this;
 	Hud->Open();
@@ -178,11 +178,13 @@ void UUiStage::Settle()
 		bPaused = bPause;
 		UGameplayStatics::SetGamePaused(Player, bPause);
 	}
-	if ((Front != nullptr) == bModal) return;
+	const bool bLook = Front && Front->TakesMouse();
+	if ((Front != nullptr) == bModal && bLook == bLooking) return;
 	bModal = Front != nullptr;
-	if (bModal)
+	bLooking = bLook;
+	if (bModal) Player->FlushPressedKeys();
+	if (bModal && !bLooking)
 	{
-		Player->FlushPressedKeys();
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -270,7 +272,7 @@ void UUiStage::Tick(float Seconds)
 		}
 	}
 	if (APlayerController* Player = Owner.Get(); Player && bModal)
-		Player->SetShowMouseCursor(Front && Front->Name() != TEXT("photo") && !(Controls() && Controls()->IsPad()));
+		Player->SetShowMouseCursor(Front && !bLooking && !(Controls() && Controls()->IsPad()));
 }
 
 void UUiStage::Paint(FUi& Ui)
@@ -343,29 +345,35 @@ const FUiItem* UUiStage::Under(const FUiScreen& Screen, FVector2f At) const
 	return nullptr;
 }
 
-void UUiStage::PointerMoved(FVector2f Desktop)
+bool UUiStage::PointerMoved(FVector2f Desktop, FVector2f Delta)
 {
+	if (bLooking)
+	{
+		if (FUiScreen* Front = Top()) Front->Look(Delta);
+		return true;
+	}
 	const FVector2f At = ToDesign(Desktop);
 	const FVector2f By = bPointing ? At - Pointer : FVector2f::ZeroVector;
 	Pointer = At;
-	if (!bModal) return;
+	if (!bModal) return false;
 	bPointing = true;
 	FUiScreen* Front = Top();
-	if (!Front) return;
+	if (!Front) return false;
 	if (!Dragging.IsNone())
 	{
 		if (const FUiItem* Item = Front->Items.FindByPredicate([&](const FUiItem& Each) { return Each.Id == Dragging; }))
 			Front->Slide(Dragging, FMath::Clamp((At.X - Item->Box.Min.X) / Item->Box.GetSize().X, 0.f, 1.f));
-		return;
+		return false;
 	}
-	if (bDown) { Front->Drag(By); return; }
-	if (By.SizeSquared() < 0.2f) return;
+	if (bDown) { Front->Drag(By); return false; }
+	if (By.SizeSquared() < 0.2f) return false;
 	if (const FUiItem* Item = Under(*Front, At))
 		if (Front->Focus != Item->Id)
 		{
 			Front->Focus = Item->Id;
 			Cue(TEXT("tick"), 0.35f);
 		}
+	return false;
 }
 
 bool UUiStage::PointerDown(FVector2f Desktop, const FKey& Button)
@@ -540,8 +548,6 @@ bool UUiStage::Hotkey(const FKey& Key)
 	if (State() && State()->bPlayerLocked) return false;
 	if (Is(TEXT("map"))) { Show(UiPages::Map()); return true; }
 	if (Is(TEXT("photo"))) { Show(UiPages::Photo()); return true; }
-	if (State() && State()->PlayerVehicle.IsValid()) return false;
-	if (Is(TEXT("bag"))) { Show(UiPages::Bag()); return true; }
-	if (Is(TEXT("bus"))) { Show(UiPages::Buses()); return true; }
+	// The bag and the bus ticket are Story's papers. It listens for those keys itself.
 	return false;
 }
