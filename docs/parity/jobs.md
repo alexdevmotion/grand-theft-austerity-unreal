@@ -10,9 +10,9 @@ To run one in the packaged game: `Tools/play.sh <script>`. In the editor's game:
 
 | Item | Original | Status | Proof |
 | --- | --- | --- | --- |
-| The night shift: Doru, Vera and Anton in the ring, 125 lei | `src/night/ring.ts`, `club.ts` | partial | headless. `night-fight` won the first round in the packaged game of 05:31, then the Miliția counted the bout as assault. Fixed, to be played again |
+| The night shift: Doru, Vera and Anton in the ring, eighteen people on the stands, 125 lei | `src/night/ring.ts`, `club.ts`, `src/render/ringside.ts` | playable | `night-fight`, 25 December, packaged game. Pictures `2-doru`, `4-later`, `5-won` |
 | Motorcade: the Ministry van, four stars, 650 m, 180 lei | `club.ts` | partial | headless. `night-heist` has not been played to the end yet |
-| Sound check: 15 speakers in three banks, 72 lei | `src/night/gallery.ts` | partial | headless. `night-gallery` has not been played to the end yet |
+| Sound check: 15 speakers in three banks in front of the beating bars, 72 lei | `src/night/gallery.ts`, `src/render/sound-wall.ts` | playable | `night-gallery`, 25 December, packaged game. Pictures `1-quay`, `3-singing`, `4-done` |
 | Outer circuit: 32 gates, best lap, 210 lei | `club.ts`, `venues.ts` | partial | headless. `night-circuit` has not been played to the end yet |
 | Retry with E within eight seconds, X gives up | `club.ts`, `activity.ts` | partial | `night-again`, `night-on-foot`, `job-on-foot` |
 | Ediție specială at the typewriter, 55 lei | `src/plan/workbench.ts` | playable | `job-press`, 25 December |
