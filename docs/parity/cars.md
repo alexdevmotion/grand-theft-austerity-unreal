@@ -11,6 +11,11 @@ Two sets of pictures from packaged games are the proof below:
 - *seat*, commit 2acb9e5: the Scara B Dacia at dusk, by day and at night, standing, moving and turning, from the driver's eyes
   (a script for `-AusterityPlay` that starts `garage?Style=0?Mode=Sunset` and `?Mode=Night` and presses C).
 
+Nine cars also stood side by side on the boulevard in the package of commit 2acb9e5, placed there for the picture.
+
+Not checked again in the last package: the cockpits of the other 31 vehicles, and the signs on the turntable, which were
+blurred in 1e2c8f0 and whose textures the turntable has asked for in advance since then.
+
 | Feature | Source | Status | Proof |
 | --- | --- | --- | --- |
 | Scara B Dacia 1300: body with shut lines, separate doors, bonnet, boot, glass, lamps, wheels, controls | `src/models/vehicles/saloon.ts`, `bodyPanels.ts`, `coachwork.ts`, `cockpit.ts` | verified | turntable and seat |
