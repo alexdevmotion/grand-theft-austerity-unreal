@@ -97,6 +97,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `story.garage` | `pull` `noticed` `felt` `suspect` `deal`, a step (`nuts` `lift` `swap` `bleed` `torque`), `wrong` `fixed` `knock` `pump` `spare` `careful` `recognised` | Depends on the id | The brakes of the yellow Dacia and what nea Fănică does about them. |
 | `map.pin` | What it is: `home`, `relay`, a counter or a stop | 1, 0 takes it away | Put the player's own pin at `Location`. |
 | `pursuit.calm` | `None`, `detained` | Seconds | The chase starts over quietly and nobody can be detained for this long. |
+| `pursuit.launch` | | | The five cars on the garage's starting grid set off, because the player did. |
 | `player.detained` | | | Streets sends it when the Miliția have caught Ilie. Story answers with the fine, the stars the stage keeps and a place to stand. |
 | `player.warm` | | Seconds of faster running | Hot water at home or at a fountain. |
 | `player.heal` | | Health to add | Food, supper and the village table. |

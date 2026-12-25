@@ -562,6 +562,8 @@ void FPatrols::OnCalm(const FAusterityEvent& Event)
 	{
 		Force.detained();
 		bGridDue = bGridRules;
+		// The garage asks for the next five stars in the same breath, so the old ones have to be out by now.
+		if (UAusterityState* Shared = State(); Shared && bGridRules) Shared->SetHeat(ShownStars = Force.rules.stars);
 	}
 	Force.calm(Event.Value);
 }
@@ -668,14 +670,13 @@ void FPatrols::Tick(double Dt, AActor* Player)
 	ReadUnits();
 	Force.rain = Shared->Rain;
 	// The story and the console set stars on the shared state.
-	if (Shared->Stars() != ShownStars) Force.setStars(Shared->Stars());
+	if (Shared->Stars() != ShownStars) Force.setStars(ShownStars = Shared->Stars());
 	if (bGridDue && Force.rules.stars == 5 && Force.suspect.driving && !Force.suspect.transfer)
 	{
 		bGridDue = false;
 		Streets.Traffic.clearRoad(Force.suspect.pose.at, 55);
 		Force.grid();
 	}
-	const int32 Told = Shared->Stars();
 
 	if (Force.rules.stars == 0 && !Force.units[Militia::FirstCruiser].out() && World->GetTimeSeconds() > NextWatch)
 	{
@@ -685,14 +686,16 @@ void FPatrols::Tick(double Dt, AActor* Player)
 		if (dist(Post.at, Force.suspect.pose.at) < 220 && dist(Post.at, Force.suspect.pose.at) > 8 && Streets.IsHidden(Post.at, 1.5)) Force.watch(Post);
 	}
 
+	const bool bWaiting = Force.waiting();
 	Behind = FMath::Min(Behind + Dt, 0.1);
 	while (Behind >= RulesStep)
 	{
 		Behind -= RulesStep;
 		Force.step(RulesStep);
 	}
+	if (bWaiting && !Force.waiting() && Force.rules.stars) UAusterityEvents::Send(World, TEXT("pursuit.launch"), NAME_None, 0, Player->GetActorLocation(), Player);
 	// Whoever answered an arrest may have set the stars for the next try.
-	if (Shared->Stars() != Told) Force.setStars(Shared->Stars());
+	if (Shared->Stars() != ShownStars) Force.setStars(Shared->Stars());
 	ShownStars = Force.rules.stars;
 	if (Shared->Stars() != ShownStars) Shared->SetHeat(ShownStars);
 	if (bShownSearching != Force.searching())
