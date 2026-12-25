@@ -14,7 +14,9 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -184,6 +186,33 @@ bool FDriveBoardTest::RunTest(const FString&)
 	Yard.Tick(0.1f);
 	TestFalse(TEXT("No way in between two walls"), Car->BeginBoarding(Ilie));
 	TestTrue(TEXT("and the player is told"), Yard.Count(TEXT("toast")) > 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveHandsTest, "Austerity.Drive.Hands", Flags)
+bool FDriveHandsTest::RunTest(const FString&)
+{
+	// A player at a desk would fill the yard with passers-by.
+	IConsoleVariable* Crowd = IConsoleManager::Get().FindConsoleVariable(TEXT("austerity.Crowd"));
+	const int32 Before = Crowd ? Crowd->GetInt() : 0;
+	if (Crowd) Crowd->Set(0, ECVF_SetByCode);
+	{
+		FYard Yard;
+		AAusterityCar* Car = Yard.Car(0);
+		Yard.Tick(1);
+		ADefaultPawn* Ilie = Yard.Walker(FVector(50, -300, 0));
+		APlayerController* Player = Yard.World->SpawnActor<APlayerController>();
+		Player->Possess(Ilie);
+		TestTrue(TEXT("Boarding begins"), Car->BeginBoarding(Ilie));
+		Yard.Follow(Car, Ilie, 8);
+		TestTrue(FString::Printf(TEXT("The player has the car. Told: \"%s\""), *Yard.Told()), Player->GetPawn() == Car);
+		TestEqual(TEXT("and it knows"), Car->VehicleStatus().Driver, EAusterityDriver::Player);
+		Yard.Tick(1);
+		TestTrue(TEXT("Leaving a car that stands still begins"), Car->BeginLeaving(Ilie));
+		Yard.Follow(Car, Ilie, 5);
+		TestTrue(TEXT("The player has legs again"), Player->GetPawn() == Ilie);
+	}
+	if (Crowd) Crowd->Set(Before, ECVF_SetByCode);
 	return true;
 }
 
