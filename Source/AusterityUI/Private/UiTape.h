@@ -10,7 +10,7 @@ class UUiStage;
 class FUiTape
 {
 public:
-	/** The camcorder comes with the tapes job. False when it is still at home. */
+	/** The camcorder comes with 198.9 km/h, which Story keeps as `viteza`. False when it is still at home. */
 	bool Toggle(UUiStage& Stage);
 	void Hit() { Scuff = 0.46f; }
 	void Tick(UUiStage& Stage, float Seconds);

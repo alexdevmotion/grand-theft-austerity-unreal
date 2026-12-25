@@ -19,6 +19,8 @@
 #include "UiPrint.h"
 #include "UiRoute.h"
 #include "UiStage.h"
+#include "UiStrip.h"
+#include "UiTape.h"
 #include "Widgets/SVirtualWindow.h"
 
 #if WITH_AUTOMATION_TESTS
@@ -133,6 +135,51 @@ bool FAusterityUiSettingsTest::RunTest(const FString&)
 	TestEqual(TEXT("the other one swaps"), Controls->Find(Other)->Key, Interact);
 	Controls->ResetBindings();
 	TestEqual(TEXT("back to E"), Controls->Find(TEXT("interact"))->Key, Interact);
+	return true;
+}
+
+/** Keys in somebody else's sentence, and the plate at the top. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiStripTest, "Austerity.UI.Strip", Quick)
+bool FAusterityUiStripTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("letters become controls"), UiPrint::Keyed(TEXT("Urși!   /   7  Bow   ·   8  Bear spray"), false), FString(TEXT("Urși!   /   {weapon_7} Bow   ·   {weapon_8} Bear spray")));
+	TestEqual(TEXT("at the wheel the same letter is another control"), UiPrint::Keyed(TEXT("Radio   /   R   Tune"), true), FString(TEXT("Radio   /   {radio} Tune")));
+	TestEqual(TEXT("a sentence stays a sentence"), UiPrint::Keyed(TEXT("A checkpoint was saved. The Ministry was not told."), false), FString(TEXT("A checkpoint was saved. The Ministry was not told.")));
+	const TPair<const TCHAR*, const TCHAR*> Hints[] = {
+		{TEXT("Get out with F and hand over the invoice."), TEXT("Get out with {vehicle} and hand over the invoice.")},
+		{TEXT("Meet Mara. Press E to read the bill."), TEXT("Meet Mara. Press {interact} to read the bill.")},
+		{TEXT("Hold J for a three-hit combo."), TEXT("Hold {strike} for a three-hit combo.")},
+		{TEXT("Wait here or press E to leave a bag."), TEXT("Wait here or press {interact} to leave a bag.")},
+		{TEXT("Follow the green gates. X to give up."), TEXT("Follow the green gates. {cancel} to give up.")},
+		{TEXT("T calls your rental until you change cars."), TEXT("{call} calls your rental until you change cars.")},
+		{TEXT("Turn round, or T for the road"), TEXT("Turn round, or {call} for the road")},
+		{TEXT("Copy the lights with 1 to 4"), TEXT("Copy the lights with 1 to 4")},
+		{TEXT("Open the map and press V for tape locations."), TEXT("Open the map and press V for tape locations.")},
+		{TEXT("Anica lives at No. 17. A full tank buys a detour."), TEXT("Anica lives at No. 17. A full tank buys a detour.")},
+	};
+	for (const auto& Each : Hints) TestEqual(Each.Key, UiPrint::Keyed(Each.Key, false), FString(Each.Value));
+	const TArray<UiPrint::FHint> Row = UiPrint::Spoken(TEXT("Turn round   ·   T  Back on the road, +5 s"), true);
+	TestTrue(TEXT("a hint in two parts"), Row.Num() == 2 && Row[0] == UiPrint::FHint{TEXT("="), TEXT("Turn round")} && Row[1] == UiPrint::FHint{TEXT("call"), TEXT("Back on the road, +5 s")});
+	const FUiStrip::FBoard Board = FUiStrip::Read(TEXT(R"({"title": "1:42.36", "stops": ["A", "B"], "at": 0.5, "bend": "hairpin", "left": true, "metres": 84})"));
+	TestTrue(TEXT("the plate"), Board.Title == TEXT("1:42.36") && Board.Stops.Num() == 2 && Board.At == 0.5f && Board.Progress < 0 && Board.Count < 0);
+	TestTrue(TEXT("the bend"), Board.Bend == TEXT("hairpin") && Board.bLeft && Board.Metres == 84);
+	return true;
+}
+
+/** The camcorder is the prize for 198.9 km/h, and Story writes that down with the jobs. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAusterityUiCamcorderTest, "Austerity.UI.Camcorder", Quick)
+bool FAusterityUiCamcorderTest::RunTest(const FString&)
+{
+	const FScratch Scratch;
+	UUiStage& Stage = *Scratch.Get<UUiStage>();
+	UAusteritySave* Save = Scratch.Get<UAusteritySave>();
+	const auto Done = [&](const TCHAR* Json) { Save->SetSection(EAusteritySlot::Profile, TEXT("plan"), UiJson::Parse(Json).ToSharedRef()); };
+	FUiTape Tape;
+	Done(TEXT(R"({"archive": {"done": ["press", "video"], "best": {}}})"));
+	TestFalse(TEXT("nothing to film with"), Tape.Toggle(Stage));
+	Done(TEXT(R"({"archive": {"done": ["press", "viteza"], "best": {}}})"));
+	TestTrue(TEXT("on after 198.9 km/h"), Tape.Toggle(Stage) && Tape.IsOn());
+	TestTrue(TEXT("and off again"), Tape.Toggle(Stage) && !Tape.IsOn());
 	return true;
 }
 

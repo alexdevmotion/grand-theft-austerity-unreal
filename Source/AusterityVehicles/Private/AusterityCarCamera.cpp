@@ -169,7 +169,13 @@ void UAusterityCarCamera::Inside(const AAusterityCar& Car, float Dt, FMinimalVie
 	const double Lean = FMath::Sin(FMath::DegreesToRadians(FMath::Clamp(FMath::Abs(Turned) - 70, 0.0, 90.0))) * 13;
 	const FVector Local = Eye + Head.Value + FVector(0, Lean, 0);
 	Out.Location = Pose.TransformPositionNoScale(Local) + Shake.Value * (bBonnet ? 0.3 : 0.12);
-	const double Base = bBonnet ? -2.5 : -4.0;
+	double Base = bBonnet ? -2.5 : -4.0;
+	if (bBonnet && Car.Body()->BonnetEdge() > 0)
+	{
+		// Half the height of a 16:9 picture. The front edge of the bonnet stays just inside it.
+		const double Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(FieldOfView / 2)) * 9 / 16));
+		Base = FMath::Clamp(Half * 0.86 - Car.Body()->BonnetEdge(), -9.0, -2.5);
+	}
 	Out.Rotation = FRotator(SeenPitch * FMath::Cos(FMath::DegreesToRadians(Turned)) + Base + Offset.Y + Nod.Value.X,
 		Rot.Yaw + Lead * (FMath::Abs(Turned) < 40 ? 1 : 0) + Turned, SeenRoll * FMath::Cos(FMath::DegreesToRadians(Turned)) + Nod.Value.Z);
 	Out.FOV = FieldOfView;

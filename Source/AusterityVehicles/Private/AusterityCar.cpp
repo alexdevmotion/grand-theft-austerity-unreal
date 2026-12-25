@@ -77,6 +77,7 @@ void AAusterityCar::BeginPlay()
 
 void AAusterityCar::EndPlay(const EEndPlayReason::Type Reason)
 {
+	LendEyes(false);
 	if (UAusterityVehicleWorld* World = UAusterityVehicleWorld::Get(this)) World->Remove(this);
 	Super::EndPlay(Reason);
 }
@@ -289,10 +290,19 @@ void AAusterityCar::Tick(float Dt)
 		Mending = 0;
 		UAusterityEvents::Send(this, TEXT("vehicle.repair"), TEXT("stop"), 0, GetActorLocation(), this);
 	}
+	LendEyes(CurrentView == EAusterityView::Cockpit && Cast<APlayerController>(Controller) && DriverRef.IsValid());
 	Signal();
 	Rumble(Dt);
 	Dress->Animate(*this, Dt);
 	Mirrors->Animate(*this, Dt);
+}
+
+/** The cockpit camera sits where the driver's eyes are, so the driver's own head has to go. The hands stay. */
+void AAusterityCar::LendEyes(bool bOn)
+{
+	if (bEyes == bOn) return;
+	bEyes = bOn;
+	UAusterityEvents::Send(this, TEXT("player.view"), NAME_None, bOn, GetActorLocation(), this);
 }
 
 /** Sounds other areas play: the horn, the siren, the relay and wheels crossing an edge. */
@@ -529,6 +539,6 @@ void AAusterityCar::Wear(float Dt)
 	// Two people breathing in a cold car. The heater and an open window clear it.
 	const UAusterityState* State = UAusterityState::Get(this);
 	const float Wet = State ? State->Rain : 0;
-	const float Fog = Driver != EAusterityDriver::Nobody ? FMath::Clamp(0.25f + 0.6f * Wet - Damage.Temperature * 1.1f - Speed * 0.006f, 0.f, 0.75f) : Mist;
+	const float Fog = Driver != EAusterityDriver::Nobody ? FMath::Clamp(0.14f + 0.36f * Wet - Damage.Temperature * 0.9f - Speed * 0.006f, 0.f, 0.36f) : Mist;
 	Mist = FMath::FInterpConstantTo(Mist, Fog, Dt, 0.03f);
 }

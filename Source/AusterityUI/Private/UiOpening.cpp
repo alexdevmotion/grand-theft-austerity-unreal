@@ -98,6 +98,8 @@ namespace
 		virtual bool IsOpaque() const override { return Age < Off; }
 		virtual bool AutoFocus() const override { return false; }
 		virtual bool ShowsSubtitles() const override { return true; }
+		/** Off the station's name while it fills the glass, down again as the wall comes into view. */
+		virtual float SubtitleLift() const override { return 0.115f * (1 - UiMath::EaseInOut((Age - Claim) / 1.5f)); }
 		virtual void Open() override { Stage->Cue(TEXT("tvOn")); }
 		virtual bool Key(const FKey& Key, bool bRepeat) override
 		{

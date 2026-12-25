@@ -64,6 +64,8 @@ void UAusterityMerits::Deinitialize()
 
 void UAusterityMerits::Open(bool bCity)
 {
+	// A medal won in the last moment of the session before.
+	if (bOpen && bDirty) Save();
 	Marks.Reset();
 	Sets.Reset();
 	Pending.Reset();

@@ -487,6 +487,9 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		if (S.TryGetStringField(TEXT("console"), Word) && Player) { Note(TEXT("console ") + Word); Player->ConsoleCommand(Word, true); }
 		if (S.TryGetNumberField(TEXT("stars"), Value)) State->SetHeat(int32(Value));
 		if (S.TryGetNumberField(TEXT("money"), Value)) State->SetMoney(int32(Value));
+		if (S.TryGetObjectField(TEXT("profile"), Inner))
+			for (const auto& Each : (*Inner)->Values)
+				Player->GetGameInstance()->GetSubsystem<UAusteritySave>()->SetSection(EAusteritySlot::Profile, FString(Each.Key), Each.Value->AsObject().ToSharedRef());
 		if (S.TryGetObjectField(TEXT("event"), Inner))
 			UAusterityEvents::Send(Player, FName(Text(**Inner, TEXT("name"))), FName(Text(**Inner, TEXT("id"))), Number(**Inner, TEXT("value"), 0));
 		if (S.TryGetNumberField(TEXT("impact"), Value))

@@ -8,6 +8,7 @@
 #include "AusterityShots.h"
 #include "AusterityState.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -443,11 +444,44 @@ void AAusterityPlayer::Battle(float Dt)
 	}
 }
 
+void AAusterityPlayer::TakeCover()
+{
+	const bool bStill = Threat.IsValid() && Clock < ThreatUntil && IsFree() && Stun <= 0 && !bAim && !bTrigger && !bGuardDown && !bHandsFull && AimBlend < 0.1f && Fight.Punch <= 0 && Fight.Dodge <= 0
+		&& !Load.IsValid() && !Errand && Wish().IsNearlyZero() && GetVelocity().Size2D() < 80 && !GetCharacterMovement()->IsFalling();
+	if (!bStill)
+	{
+		bDucked = false;
+		return;
+	}
+	if (Clock < NextCover) return;
+	NextCover = Clock + 0.2f;
+	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const FVector Way = (Threat->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AusterityCover), false, this);
+	Query.AddIgnoredActor(Threat.Get());
+	const auto Blocked = [&](float Height) {
+		const FVector From = Feet + FVector(0, 0, Height);
+		return GetWorld()->LineTraceTestByChannel(From, From + Way * 130, ECC_Visibility, Query);
+	};
+	// A bonnet, a crate or a low wall. Behind anything taller he can stay on his feet.
+	bDucked = Blocked(62) && !Blocked(145);
+}
+
+bool AAusterityPlayer::IsCoveredFrom(const AActor* From) const
+{
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(AusterityCover), false, this);
+	Query.AddIgnoredActor(From);
+	const float Height = bDucked ? 62 : 115;
+	const FVector Body = GetActorLocation() + FVector(0, 0, Height - GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	return GetWorld()->LineTraceTestByChannel(From->GetActorLocation() + FVector(0, 0, 52), Body, ECC_Visibility, Query);
+}
+
 void AAusterityPlayer::Hurt(float Damage, const FVector& Direction, AActor* From)
 {
 	const UAusterityState* State = UAusterityState::Get(this);
 	if (IsDown() || Damage <= 0 || (State && State->bPlayerLocked) || Vaulting != EVault::None) return;
 	const bool bClose = From && Cast<IAusterityPerson>(From) && FVector::Dist2D(From->GetActorLocation(), GetActorLocation()) < 240;
+	if (!bClose && Cast<IAusterityPerson>(From) && Ride.Step == FAusterityRide::EStep::None && IsCoveredFrom(From)) return;
 	if (bClose && Ride.Step == FAusterityRide::EStep::None)
 	{
 		const FVector To = (From->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();

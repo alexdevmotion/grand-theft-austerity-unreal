@@ -92,7 +92,25 @@ void AAusterityPlayer::BeginPlay()
 		Events->On(TEXT("player.heal")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { if (!IsDown()) Life = FMath::Clamp(Life + float(Event.Value), 1.f, 100.f); });
 		// Trying something on looks the same as wearing it. The shop sends the old clothes back when he leaves without paying.
 		Events->On(TEXT("player.outfit")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { Wear(Event.Id); });
-		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) { bHandsFull = Event.Value > 0; bAim = false; if (bHandsFull) Draw(EAusterityWeapon::Fists); });
+		Events->On(TEXT("action")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
+			if (Event.Id != TEXT("patrolAim") && Event.Id != TEXT("patrolFire")) return;
+			Threat = Event.Source.Get();
+			ThreatUntil = Clock + 3.5f;
+		});
+		Events->On(TEXT("player.hands")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
+			bHandsFull = Event.Value > 0;
+			bAim = false;
+			if (bHandsFull) Draw(EAusterityWeapon::Fists);
+			static const FName Names[2] = {TEXT("GripLeft"), TEXT("GripRight")};
+			for (int32 S = 0; S < 2; ++S)
+			{
+				if (Grips[S].IsValid()) Figure->Hold(S, FTransform::Identity, 0);
+				Grips[S] = nullptr;
+				if (const AActor* Owner = bHandsFull ? Event.Source.Get() : nullptr)
+					for (UActorComponent* Part : Owner->GetComponents())
+						if (Part && Part->GetFName() == Names[S]) Grips[S] = Cast<USceneComponent>(Part);
+			}
+		});
 		Events->On(TEXT("player.view")).AddWeakLambda(this, [this](const FAusterityEvent& Event) {
 			if (Event.Value > 0 && !ViewBefore) ViewBefore = bFirstPerson;
 			else if (Event.Value > 0 || !ViewBefore) return;
@@ -107,7 +125,7 @@ void AAusterityPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UAusterityEvents* Events = UAusterityEvents::Get(this))
 	{
-		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.outfit"), TEXT("player.equip"), TEXT("player.hands"), TEXT("player.view")}) Events->On(Name).RemoveAll(this);
+		for (const TCHAR* Name : {TEXT("player.warm"), TEXT("player.heal"), TEXT("player.outfit"), TEXT("player.equip"), TEXT("player.hands"), TEXT("player.view"), TEXT("action")}) Events->On(Name).RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
 }
@@ -676,7 +694,7 @@ void AAusterityPlayer::Eye(float Dt, FMinimalViewInfo& Out)
 	// The head's own sway, softened, so walking has weight without making anybody ill.
 	FVector Head = GetActorTransform().InverseTransformPosition(Figure->Joint(TEXT("Head")));
 	const FVector Rest(4, 0, 74 * Figure->Scale());
-	Head = FMath::Lerp(Rest, Head, Choice.bReducedMotion ? 0.0 : 0.45);
+	Head = FMath::Lerp(Rest, Head, bDucked ? 1.0 : Choice.bReducedMotion ? 0.0 : 0.45);
 	Head.X = FMath::Clamp(Head.X, -4.0, 14.0) + 10;
 	Head.Z += 7;
 	if (!bArmReady) EyeLocal = Head;
@@ -769,16 +787,20 @@ void AAusterityPlayer::Tick(float Dt)
 		Player->PlayerCameraManager->ViewPitchMax = 68;
 	}
 	Battle(Dt);
+	TakeCover();
 	Walk(Dt);
 	Vault(Dt);
 	Riding(Dt);
 	Seek(Dt);
 	Steps(Dt);
 	Attention(Dt);
+	for (int32 S = 0; S < 2; ++S)
+		if (const USceneComponent* Grip = Grips[S].Get()) Figure->Hold(S, Grip->GetComponentTransform(), Grip->IsVisible() ? 1 : 0, false);
 
 	FAusterityMotion& Motion = Figure->Motion;
 	Motion.Velocity = Ride.Step == FAusterityRide::EStep::Seated ? FVector::ZeroVector : GetVelocity();
 	Motion.bAirborne = GetCharacterMovement()->IsFalling() && Coyote < 0;
+	Motion.bCrouch = bDucked;
 	Motion.bCarry = Load.IsValid();
 	Motion.bIron = Held == EAusterityWeapon::Spanner;
 	Motion.Fight = FMath::FInterpTo(Motion.Fight, Fight.InStance(Clock) && AimBlend < 0.2f ? 1.f : 0.f, Dt, 9);

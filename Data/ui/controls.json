@@ -60,7 +60,7 @@
     { "id": "portable_radio", "group": "Anywhere", "label": "Portable radio", "key": "U", "pad": "Gamepad_FaceButton_Top", "shift": true },
     { "id": "map", "group": "Anywhere", "label": "Map and jobs", "key": "M", "pad": "Gamepad_Special_Left" },
     { "id": "photo", "group": "Anywhere", "label": "Camera", "key": "P", "pad": "Gamepad_FaceButton_Left", "shift": true },
-    { "id": "camcorder", "group": "Anywhere", "label": "Camcorder, after the tapes job", "key": "Y" },
+    { "id": "camcorder", "group": "Anywhere", "label": "Camcorder, after 198.9 km/h", "key": "Y" },
     { "id": "hud", "group": "Anywhere", "label": "Hide the HUD", "key": "N", "pad": "Gamepad_DPad_Left", "shift": true },
     { "id": "pause", "group": "Anywhere", "label": "Pause", "key": "Escape", "pad": "Gamepad_Special_Right" }
   ]

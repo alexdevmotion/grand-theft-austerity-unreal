@@ -67,7 +67,7 @@ private:
 	bool bFinished = false;
 	float Spent = 0;
 	double Clock = 0;
-	double Note = 0, Aside = 0, Placed = -1;
+	double Note = 0, Aside = 0, Placed = -1, Kmh = 0;
 	bool bBraking = false;
 	int32 Tapped = 0;
 	float Paced = 0;
@@ -97,6 +97,7 @@ private:
 	/** The neighbour at Scara B who wants to go to the TV tower. */
 	void AddNeighbour();
 	void AddGarage();
+	void Traffic(bool bOn);
 	/** Up to 50 km/h on the boulevard and a hard stop with the wheel held straight. Leaves the turn in degrees in Note, below 0 is left. */
 	void AddBraking(const FString& Name, TFunction<void(double)> Judge);
 	/** Read one gauge, by the id of its manhole. */

@@ -1,6 +1,6 @@
 {
  "about": "Down the stairs at Unirii, into the train by the door, two stations under the city and up at Romană. Teleport only brings him to the entrance.",
- "limit": 240,
+ "limit": 260,
  "steps": [
   {"wait": 6},
   {"money": 20},
@@ -25,6 +25,10 @@
   {"expect": {"heard": {"name": "metro.arrive", "times": 2}}, "within": 40, "because": "and Romană"},
   {"expect": {"heard": {"name": "metro.alight"}}, "within": 15, "because": "X asked for this stop"},
   {"wait": 1},
-  {"shot": "romana"}
+  {"shot": "romana"},
+  {"keys": ["X"]},
+  {"wait": 3},
+  {"shot": "street"},
+  {"expect": {"height_min": -2}, "within": 2, "because": "X on the platform brings him up again"}
  ]
 }

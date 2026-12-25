@@ -36,6 +36,7 @@ Positions are in the original's metres, as in `Data/world`. `anchor` names a pla
 | `{"camera": {"via": [[0, 0]], "speed": 50, "height": 2}, "seconds": 20}` | Flies a camera along the same kinds of path |
 | `{"impact": 30}` | Hits the front of the player's car, for that much damage |
 | `{"stars": 5}`, `{"money": 75}`, `{"console": "stat fps"}`, `{"event": {"name": "cue", "id": "seal"}}` | Changes the state |
+| `{"profile": {"plan": {"archive": {"done": ["viteza"]}}}}` | Replaces sections of the Profile slot, for what an earlier evening unlocks |
 | `{"panel_act": {"act": "choose", "id": "take"}}` | Answers the open panel as the UI would ([panels.md](panels.md)) |
 | `{"panel_result": "{...}"}` | Closes the open panel with that result |
 | `{"shot": "gate"}` | Saves a picture |
@@ -47,4 +48,4 @@ Add `"segment": "name"` and `"warmup": 3` to a timed step to record its frames f
 
 Expectations: `objective`, `stars`, `stars_min`, `stars_max`, `money_min`, `money_max`, `panel`, `vehicle`, `style`, `engine`, `speed_min`, `speed_max`, `condition_min`, `condition_max`, `rain_min`, `height_min`, `moved_min` (metres since the step began), `near` (`anchor`, `radius`), `heard` (`name`, `id`, `times`), `saved` (`slot`, `section`, `field` such as `rules.stage`, `equals`) and `actors` (`class`, `min`, `max`, `radius`).
 
-`take`, `teleport`, `impact` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.
+`take`, `teleport`, `impact`, `profile` and `panel_result` are shortcuts. A script that uses them does not prove the part it skips.

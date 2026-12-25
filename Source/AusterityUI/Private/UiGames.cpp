@@ -698,7 +698,8 @@ namespace
 			Ui.PushFade(Entered(0.35f));
 			if (bWall)
 			{
-				Ui.Cover(TEXT("plaster"), Sx - 200, 0, Sw + 400, Sh + 170, Ink(0x3a3d3f));
+				Ui.Cover(TEXT("plaster"), 0, 0, Ui.W, Ui.H, Ink(0x2b2e30));
+				Ui.Image(TEXT("vignette"), 0, 0, Ui.W, Ui.H, Ink(0x000000, 0.75f));
 				Ui.Glow(Ui.W / 2, Sy + Sh / 2, Sw * 0.85f, Ink(0xbfd3e6, 0.25f));
 			}
 			else

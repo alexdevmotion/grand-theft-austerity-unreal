@@ -369,7 +369,7 @@ TSharedRef<FJsonObject> AAusterityCity::Save() const
 {
 	// On his way to the car or in it he counts as waiting: the drive starts again where he stands.
 	const TCHAR* Ride = Passenger == ERide::Home ? TEXT("home") : Passenger == ERide::Gone ? TEXT("gone") : TEXT("waiting");
-	return StoryJson::Make({ { TEXT("ride"), Ride }, { TEXT("crossed"), Crossed }, { TEXT("lent"), bLent }, { TEXT("dark"), CutIn > 0 ? Value(TEXT("cut"), TEXT("seconds")) : Dark } });
+	return StoryJson::Make({ { TEXT("ride"), Ride }, { TEXT("crossed"), Crossed }, { TEXT("lent"), bLent && (Passenger == ERide::Home || Passenger == ERide::Gone) }, { TEXT("dark"), CutIn > 0 ? Value(TEXT("cut"), TEXT("seconds")) : Dark } });
 }
 
 void AAusterityCity::Load(const FJsonObject& Saved)

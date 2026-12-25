@@ -345,7 +345,7 @@ void UUiStage::Paint(FUi& Ui)
 		if (&Each == Front && Each.AutoFocus() && !Each.Items.ContainsByPredicate([&](const FUiItem& Item) { return Item.Id == Each.Focus; }))
 			Each.Focus = FirstOf(Each);
 	}
-	if (Hud && !bHud && Front && Front->ShowsSubtitles()) Hud->PaintSubtitle(Ui);
+	if (Hud && !bHud && Front && Front->ShowsSubtitles()) Hud->PaintSubtitle(Ui, Front->SubtitleLift());
 	if (CardFade > 0) PaintCard(Ui, CardFade);
 	if (Settings() && Settings()->Current().bFrameRate && Frame > 0)
 		Ui.Text(Ui.W - 24, 24, FString::Printf(TEXT("%.0f fps   %.1f ms"), 1 / Frame, Frame * 1000), FUiText(EUiFace::Typed, 17, UiInk::Cream).Right().Haloed());
@@ -586,6 +586,11 @@ bool UUiStage::Hotkey(const FKey& Key)
 	if (Is(TEXT("camcorder")) && Tape.Toggle(*this))
 	{
 		UAusterityEvents::Send(this, TEXT("cue"), TEXT("shutter"));
+		FAusterityEvent Notice;
+		Notice.Name = TEXT("toast");
+		Notice.Text = Tape.IsOn() ? TEXT("REC   /   VHS-C") : TEXT("Live feed");
+		Notice.Value = 1.25;
+		UAusterityEvents::Send(this, Notice);
 		return true;
 	}
 	if (Is(TEXT("pause"))) { Show(UiPages::Pause()); return true; }

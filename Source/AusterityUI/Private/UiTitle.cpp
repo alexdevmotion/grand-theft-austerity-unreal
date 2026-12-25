@@ -239,7 +239,10 @@ namespace
 				Over = TEXT("PLANUL CINCINAL  /  2036 – 2040");
 				bUpright = true;
 				for (const UiJson::FObject& Each : UiMenu::List(TEXT("jobs")))
-					Places.Add({Words(Each, TEXT("id")), Words(Each, TEXT("name")), FString(), TEXT("Planul cincinal"), Words(Each, TEXT("name")), Words(Each, TEXT("brief")), Words(Each, TEXT("start")), FName(TEXT("job_") + Words(Each, TEXT("id"))), Words(Each, TEXT("scrap"))});
+				{
+					FPlace& Place = Places.Add_GetRef({Words(Each, TEXT("id")), Words(Each, TEXT("name")), Words(Each, TEXT("type")), TEXT("Planul cincinal"), Words(Each, TEXT("name")), Words(Each, TEXT("brief")), Words(Each, TEXT("start")), FName(TEXT("job_") + Words(Each, TEXT("id"))), Words(Each, TEXT("scrap"))});
+					Place.Style = UiJson::Num(Each, TEXT("style"), -1);
+				}
 			}
 		}
 		virtual FName Name() const override { return TEXT("chooser"); }
@@ -250,6 +253,7 @@ namespace
 		{
 			// The last day of 1989 waits where it was left.
 			const UAusteritySave* Save = Stage->Save();
+			if (Save) Tally(*Save);
 			const FString Left = bResume && Save ? UiJson::Str(Save->Section(EAusteritySlot::Outing, TEXT("life")), TEXT("route")) : FString();
 			const FPlace* Was = Places.FindByPredicate([&](const FPlace& Each) { return Each.Id == Left; });
 			if (!Was || Left.IsEmpty()) return;
@@ -258,6 +262,13 @@ namespace
 			Again.Side = TEXT("Continue");
 			Again.Help = TEXT("Your lei, your bag and your place in line are as you left them. Any other start begins a new day.");
 			Places.Insert(Again, 0);
+		}
+		virtual bool Key(const FKey& Key, bool bRepeat) override
+		{
+			if (bRepeat || (Key != EKeys::G && Key != EKeys::Gamepad_FaceButton_Left) || Places[Shown].Style < 0) return false;
+			Stage->Cue(TEXT("key"));
+			Stage->Show(UiPages::CarFor(FName(Places[Shown].Id), Places[Shown].Title, Places[Shown].Style));
+			return true;
 		}
 		virtual void Activate(FName Id) override
 		{
@@ -300,6 +311,12 @@ namespace
 				Ui.Image(Now.Picture, -Wide / 2, -High / 2, Wide, High);
 				Ui.Sprite(TEXT("tape"), -Wide / 2 + 20, -High / 2, 150, 48, -38);
 				Ui.Sprite(TEXT("tape"), Wide / 2 - 20, -High / 2, 150, 48, 40);
+				if (Now.bDone)
+				{
+					const FString Seal = bHero && Now.Id == TEXT("rally") ? TEXT("Erou al volanului") : TEXT("Recuperat");
+					Ui.Round(-190, High / 2 - 142, 380, 92, 4, Ink(0xf1e8d0, 0.94f));
+					Stamp(Ui, 0, High / 2 - 96, Seal, bHero && Now.Id == TEXT("rally") ? 38 : 50, -3, Since);
+				}
 				Ui.Pop();
 				Ui.PopFade();
 			}
@@ -309,6 +326,13 @@ namespace
 			UiMenu::Masthead(Ui, Left, 74, Over);
 			const float Used = Ui.Text(Left - 4, 206, Heading, Head(118, UiInk::Cream).Haloed(0.4f));
 			if (!Year.IsEmpty()) Ui.Text(Left + Used + 18, 206, Year, Head(118, UiInk::Gold).Haloed(0.4f));
+			int32 Have = 0;
+			for (const FPlace& Each : Places) Have += Each.bDone;
+			if (Have)
+			{
+				Ui.Text(Left + Wide, 176, FString::Printf(TEXT("%02d / %02d"), Have, Places.Num()), Head(54, UiInk::Gold).Right().Haloed(0.4f));
+				Ui.Text(Left + Wide, 203, Have == Places.Num() ? TEXT("FLEET UNLOCKED") : TEXT("ANNEXES RECOVERED"), Caps(14, UiInk::Cream).Right());
+			}
 			const float Step = Places.Num() > 6 ? 63 : 74, Mid = Step / 2;
 			float Y = 250;
 			for (int32 At = 0; At < Places.Num(); ++At, Y += Step)
@@ -323,13 +347,17 @@ namespace
 			}
 			Y += 34;
 			Ui.Text(Left, Y + 14, Upper(Now.Area), FUiText(EUiFace::Heavy, 18, UiInk::Gold, 0.11f));
+			if (!Now.Best.IsEmpty()) Ui.Text(Left + Wide - 18, Y + 14, TEXT("Best  ") + Now.Best, FUiText(EUiFace::Typed, 24, UiInk::Gold).Right().Haloed(0.4f));
 			Ui.Text(Left, Y + 56, Upper(Now.Label), Head(38, UiInk::Cream));
 			Y += 74;
 			Y += Ui.Block(Left, Y, Wide - 20, Now.Guide, FUiText(EUiFace::Body, 22).Spaced(1.32f).Haloed(0.4f)) + 10;
 			if (!Now.Help.IsEmpty()) Y += Ui.Block(Left, Y, Wide - 20, Now.Help, FUiText(EUiFace::Body, 19, Ink(0xf7f1e2, 0.78f)).Spaced(1.32f).Haloed(0.4f)) + 10;
 			if (!Now.Scrap.IsEmpty() && Y < Ui.H - 220) Ui.Block(Left, Y + 8, Wide - 20, Now.Scrap, FUiText(EUiFace::Typed, 18, Ink(0xffe0a0, 0.9f)).Spaced(1.3f));
 			Ui.PopFade();
-			Hints(Ui, Left, Ui.H - 50, {Arrows(TEXT("Choose")), {TEXT("=Enter|A"), TEXT("Go")}, BackOut(TEXT("Back"))}, FUiText(EUiFace::Body, 19).Haloed(0.5f));
+			TArray<FHint> Keys = {Arrows(TEXT("Choose")), {TEXT("=Enter|A"), TEXT("Go")}};
+			if (Now.Style >= 0) Keys.Add({TEXT("=G|X"), TEXT("Change car")});
+			Keys.Add(BackOut(TEXT("Back")));
+			Hints(Ui, Left, Ui.H - 50, Keys, FUiText(EUiFace::Body, 19).Haloed(0.5f));
 		}
 
 	private:
@@ -337,11 +365,37 @@ namespace
 		{
 			FString Id, Title, Side, Area, Label, Guide, Help;
 			FName Picture;
-			FString Scrap;
+			FString Scrap, Best;
+			bool bDone = false;
+			/** The car the job lends, below zero when the work is done on foot. */
+			int32 Style = -1;
 		};
+
+		/** Best times, and which annexes of the plan have been recovered. */
+		void Tally(const UAusteritySave& Save)
+		{
+			const bool bNight = Kind == TEXT("nightMenu");
+			if (!bNight && Kind != TEXT("streetJobs")) return;
+			const UiJson::FObject Archive = bNight ? nullptr : UiJson::Obj(Save.Section(EAusteritySlot::Profile, TEXT("plan")), TEXT("archive"));
+			const UiJson::FObject Bests = bNight ? UiJson::FObject(Save.Section(EAusteritySlot::Profile, TEXT("night"))) : UiJson::Obj(Archive, TEXT("best"));
+			const TArray<FString> Done = UiJson::Strings(Archive, TEXT("done"));
+			for (FPlace& Place : Places)
+			{
+				Place.bDone = Done.Contains(Place.Id);
+				if (Place.bDone) Place.Side = TEXT("Recovered");
+				const double Best = UiJson::Num(Bests, *Place.Id);
+				if (Best <= 0) continue;
+				const int32 Ticks = FMath::RoundToInt32(Best * 100);
+				Place.Best = bNight ? FString::Printf(TEXT("%d:%02d.%02d"), Ticks / 6000, Ticks / 100 % 60, Ticks % 100)
+					: Place.Id == TEXT("power") ? FString::Printf(TEXT("%.0f turns"), Best)
+					: Place.Id == TEXT("taxi") ? FString::Printf(TEXT("%.0f lei"), Best) : FString::Printf(TEXT("%.2f s"), Best);
+				bHero |= Place.Id == TEXT("rally") && Best < 57;
+			}
+		}
+
 		FName Kind;
 		FString Heading, Year, Over;
-		bool bUpright = false, bResume = false;
+		bool bUpright = false, bResume = false, bHero = false;
 		TArray<FPlace> Places;
 		int32 Shown = 0;
 		FName Before;
@@ -352,6 +406,9 @@ namespace
 	class FGarage : public FUiScreen
 	{
 	public:
+		FGarage() = default;
+		/** With somewhere to be, there is only a car to choose. */
+		FGarage(FName InJob, const FString& InErrand, int32 InSuggested) : Job(InJob), Errand(InErrand), Suggested(InSuggested) {}
 		virtual FName Name() const override { return TEXT("garage"); }
 		virtual bool IsOpaque() const override { return true; }
 		/** The room behind the list is really there, once a car stands in it. */
@@ -383,8 +440,12 @@ namespace
 					}
 				}
 			}
-			Modes = UiJson::Strings(UiMenu::Words(), TEXT("drives"));
-			if (Cars.Num()) Focus = Cars[0].Item;
+			if (Job.IsNone()) Modes = UiJson::Strings(UiMenu::Words(), TEXT("drives"));
+			if (Cars.Num())
+			{
+				Shown = FMath::Max(0, Cars.IndexOfByPredicate([&](const FCar& Each) { return Each.Style == Suggested; }));
+				Focus = Cars[Shown].Item;
+			}
 			Workshop = FUiWorkshop::Open(Stage->Player());
 			Present();
 		}
@@ -404,12 +465,14 @@ namespace
 		{
 			if (Age < 0.25f || Stage->IsTravelling() || !Cars.IsValidIndex(Shown)) return;
 			Stage->Cue(TEXT("stamp"));
-			Stage->Travel(FString::Printf(TEXT("Start=garage?Style=%d?Mode=%s"), Cars[Shown].Style, Modes.IsValidIndex(Mode) ? *Modes[Mode] : TEXT("Sunset")));
+			if (!Job.IsNone()) Stage->Travel(FString::Printf(TEXT("Start=job?Outing=%s?Style=%d"), *Job.ToString(), Cars[Shown].Style));
+			else Stage->Travel(FString::Printf(TEXT("Start=garage?Style=%d?Mode=%s"), Cars[Shown].Style, Modes.IsValidIndex(Mode) ? *Modes[Mode] : TEXT("Sunset")));
 		}
 		virtual void Adjust(FName Id, int32 Step) override { Page(Step); }
 		virtual void Page(int32 Step) override
 		{
-			if (Modes.Num()) Mode = (Mode + Step + Modes.Num()) % Modes.Num();
+			if (!Modes.Num()) return;
+			Mode = (Mode + Step + Modes.Num()) % Modes.Num();
 			Stage->Cue(TEXT("tick"));
 		}
 		virtual void Tick(float Seconds) override
@@ -474,7 +537,9 @@ namespace
 				if (Workshop) PaintNote(Ui, Centre, Ui.H - 128, Cars[Shown]);
 			}
 			Ui.PopFade();
-			TArray<FHint> Keys = {Arrows(TEXT("Choose")), {TEXT("=← →|LB RB"), TEXT("Drive")}, {TEXT("=Enter|A"), TEXT("Take the keys")}};
+			TArray<FHint> Keys = {Arrows(TEXT("Choose"))};
+			if (Modes.Num()) Keys.Add({TEXT("=← →|LB RB"), TEXT("Drive")});
+			Keys.Add({TEXT("=Enter|A"), TEXT("Take the keys")});
 			if (Workshop)
 			{
 				Keys.Add({TEXT("=Mouse|RS"), TEXT("Walk round it")});
@@ -497,6 +562,9 @@ namespace
 			FName Item;
 			UiJson::FObject Sheet;
 		};
+		FName Job;
+		FString Errand;
+		int32 Suggested = 0;
 		TArray<FCar> Cars;
 		TUniquePtr<FUiWorkshop> Workshop;
 		bool bStale = false;
@@ -615,6 +683,11 @@ namespace
 				Ui.Frame(Mx, My + 6, Each - 14, 52, 2, UiInk::Print);
 				if (At == Mode) Ui.Box(Mx, My + 6, Each - 14, 52, UiInk::Print);
 				Ui.Text(Mx + (Each - 14) / 2, My + 42, Modes[At], FUiText(EUiFace::Big, 27, At == Mode ? UiInk::Cream : UiInk::Print).Centre());
+			}
+			if (!Job.IsNone())
+			{
+				Ui.Box(Pad, My + 6, Inner - 14, 52, UiInk::Print);
+				Ui.Fit(Pad + (Inner - 14) / 2, My + 42, Inner - 60, Errand, FUiText(EUiFace::Big, 27, UiInk::Cream).Centre());
 			}
 			Ui.Pop();
 			Ui.Pop();
@@ -736,3 +809,4 @@ TSharedRef<FUiScreen> UiPages::Chooser(FName Kind)
 	if (Kind == TEXT("garage")) return MakeShared<FGarage>();
 	return MakeShared<FChooser>(Kind);
 }
+TSharedRef<FUiScreen> UiPages::CarFor(FName Job, const FString& Title, int32 Suggested) { return MakeShared<FGarage>(Job, Title, Suggested); }
