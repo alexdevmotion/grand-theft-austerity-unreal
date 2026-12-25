@@ -537,6 +537,19 @@ TArray<FString> FUi::Wrap(const FString& String, float Width, const FUiText& Sty
 	return Lines;
 }
 
+float FUi::Span(const FString& String, const FUiText& Style)
+{
+	const float Space = Measure(TEXT("n n"), Style) - Measure(TEXT("nn"), Style);
+	float Longest = 0, Used = 0;
+	for (const FPiece& Piece : Cut(String))
+	{
+		Used += Piece.Control.IsNone() ? Measure(Piece.Word, Style) : Key(0, 0, Piece.Control, Style.Size * 1.28f, false);
+		Longest = FMath::Max(Longest, Used);
+		Used = Piece.bBreak ? 0 : Used + (Piece.bSpace ? Space : 0);
+	}
+	return Longest;
+}
+
 float FUi::Block(float X, float Y, float Width, const FString& String, const FUiText& Style, bool bDraw)
 {
 	TArray<FPiece> Pieces = Cut(String);
