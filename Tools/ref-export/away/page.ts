@@ -11,6 +11,8 @@ import { lift } from '/src/render/carpati/cabins/cars.ts'
 import { specials } from '/src/render/carpati/special.ts'
 import { arrowGeometry, makeBow, makeSpray } from '/src/models/hunting.ts'
 import { parcelGeometry } from '/src/models/munte/delivery.ts'
+import { dens } from '/src/carpati/bears.ts'
+import { elevation, passDepth, terraces, tunnel, arch } from '/src/carpati/terrain.ts'
 import { glb, section, type Model } from '../world/glb.ts'
 
 const send = (path: string, body: BodyInit) => fetch('/__write?path=' + encodeURIComponent(path), { method: 'POST', body })
@@ -220,9 +222,19 @@ async function animals() {
   await log('bear', g.index!.count / 3, 'triangles', bones.map((x) => x.name).join(' '))
   await send('Data/away/bear.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'Rest pose of the bear, each joint relative to its parent.', bones: bones.map((x) => ({ name: x.name, parent: bones.indexOf(x.parent as T.Bone), at: x.position.toArray().map((v) => +v.toFixed(4)) })) }, null, 1) + '\n')
 }
+const field = { x: -2520, z: -2620, step: 5, w: 400, d: 464 }
 async function data() {
   const round = (v: any): any => typeof v === 'number' ? +v.toFixed(4) : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v
   await send('Data/away/train.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'One train, its nose towards -Z and the floor at 0. Turn it round for the other track.', halfBody: trainHalfBody, halfWidth: trainHalfWidth, door: trainDoorWidth, pitch: trainPitch, rail: trainRail, cars: round(trainCars) }) + '\n')
+  await send('Data/away/mountain.json', JSON.stringify({ space: 'ref-m-yup-negz', about: 'Where the bears sleep and the ground they can walk on. heights: int16 pairs, decimetres of ground and of water over it, rows along x from the first corner.', heights: { file: 'away/mountain-heights.bin', x: field.x, z: field.z, step: field.step, w: field.w, d: field.d }, tunnel, dam: { start: arch.start, end: arch.end }, terraces: round(terraces), dens: dens().map((d) => [+d.x.toFixed(2), +d.z.toFixed(2), d.id]) }) + '\n')
+  const ground = new Int16Array(field.w * field.d * 2), clip = (v: number) => Math.round(10 * Math.max(-3000, Math.min(3000, v)))
+  for (let j = 0; j < field.d; j++)
+    for (let i = 0; i < field.w; i++) {
+      const x = field.x + i * field.step, z = field.z + j * field.step
+      ground.set([clip(elevation(x, z)), clip(passDepth(x, z))], (j * field.w + i) * 2)
+    }
+  await send('Data/away/mountain-heights.bin', ground)
+  await log('dens', dens().length)
 }
 
 try {
