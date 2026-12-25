@@ -105,9 +105,10 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `family` | `photograph` | 1 begins, 0 ends | Dad at the gate of Satul Nou. The scene is timed for `winterPortrait`, so it carries the voice. |
 | `photo.print` | The sight: `press` `arch` `committee` `concert` `hotel` `theatre` `unirea` `village`, `semnal` `epava` `forum` `radio` `fulger` `cabana` `cascada` `streza`, or `familie` | 1 for the first print, 0 for a retake | UI sends it for its own prints. Fotoclub pays 10 lei a view and 45 more for a full roll. |
 | `sky.hour` | | Hour, 0 to 24 | An outing or the television moves the clock. |
-| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway` | | Something worth a medal was done. |
+| `feat` | `provisions` `norm` `supper` `metro` `wardrobe` `press` `album` `basket` `concert` `spared` `pomana` `libret`. For medals from other areas: `combo` (the finisher of three quick blows lands), `parry`, `pulse` `scatter` `arc` (that emitter hit somebody), `takeover` (a civilian's car), `patrol` (a patrol car), `contender`, `circuit`, `getaway`. From the coast, the pass, the metro and the water: the medal’s own id, `subway` `property` `forumKey` `doubles` `checkmate` `ringDance` `swimTime` `lakeTime` `seaTime` `tripleGold` `cable` `circuitBoard` `saved` `mountainBook` `cheese` `stageDriver` `passDriver` `raceGold` | For those, how much of it is done so far, or nothing for all of it | Something worth a medal was done. |
 | `medal` | The medal's `id` in `Data/story/life.json` | Medals so far | One of the 48 was earned. Progress is in the Profile slot, section `medals`: a number by id. |
 | `toast` | | Seconds | Short English notice in `Text`. |
+| `verdict` | `won`, `lost` | Seconds, or 0 for 5 | A result stamped across the case file, instead of the toast. `Text` is JSON: `case` the small line, `title`, `detail`. Night events use it. The interface stamps its own for `player.detained` and for a chase that ends without one. |
 | `receipt` | | Seconds | A slip in Ilie's hand. `Text` is JSON, see [panels.md](panels.md). |
 
 ## Sent by audio
@@ -132,4 +133,4 @@ Audio reads the road from the physical material's name: `asphalt` `concrete` `co
 | `photo.print` | The Fotoclub subject in `Data/ui/photo.json`: `press` `arch` … `streza` | 1 the first print, 0 a new one | The landmark was in the frame and the print is in the album. Nobody pays for it but Story. |
 | `life.track`, `life.travel`, `life.open` | See Story | | Sent by the map and the pause menu during a story or an outing. |
 
-The title opens sessions through the level options: `?Start=story`, `continue`, `outing`, `outing:<id>`, `night:<id>` (`fight` `heist` `gallery` `circuit`), `job:<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.
+The title opens sessions through the level options: `?Start=story`, `continue`, `outing?Outing=<id>`, `night?Outing=<id>` (`fight` `heist` `gallery` `circuit`), `job?Outing=<id>` (`press` `power` `video` `taxi` `rally`) and `garage?Style=<n>?Mode=<Sunset, Night or Pursuit>`.

@@ -1,6 +1,6 @@
 """The campaign's props: one painted material, an instance per paint, and the meshes of SourceArt/Story/props.glb.
 
-    Tools/ue run -ExecutePythonScript="Tools/unreal/build_story.py" -unattended -RenderOffscreen
+    Tools/build-content.sh story
 
 The meshes come from `blender -b -P Tools/blender/story/props.py -- SourceArt/Story`.
 """
@@ -71,11 +71,11 @@ def meshes():
         return
     made = import_glb(ART, HOME, save=False)
     assign(made, lambda slot: f'{HOME}/MI_Story_{slot}')
-    shapes = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    shapes = unreal.EditorStaticMeshLibrary
     for name in SOLID:
         mesh = made.get('SM_' + name)
         if mesh and not shapes.get_simple_collision_count(mesh):
-            shapes.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+            shapes.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
     library.save_directory(HOME, only_if_is_dirty=False, recursive=True)
     stamp(HOME + '/SM_WaterMeter', ART, SELF)
     say(len(made), 'props of the campaign')

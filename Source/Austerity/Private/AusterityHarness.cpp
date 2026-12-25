@@ -441,7 +441,7 @@ bool UAusterityHarness::Tick(float)
 			Step = Steps[Index]->AsObject();
 			StepStart = Now;
 			StepBegun = true;
-			Along = 0; StuckFor = 0; Path.Reset();
+			Along = 0; StuckFor = 0; Backing = 0; Path.Reset();
 			if (const AActor* Player = PlayerActor()) StepOrigin = Player->GetActorLocation();
 		}
 		if (!Run(Now - StepStart, Dt)) return true;
@@ -565,11 +565,16 @@ bool UAusterityHarness::Run(double Elapsed, double Dt)
 		double Total = 0;
 		PathAt(0, Total);
 		const bool bArrived = Along >= Total - 500, bOver = Seconds > 0 && Elapsed >= Seconds;
-		if (bArrived || bOver || StuckFor > 12)
+		const TSharedPtr<FJsonObject>* Until = nullptr;
+		FString Why;
+		const bool bDone = S.TryGetObjectField(TEXT("until"), Until) && Meets(**Until, Why);
+		if (bArrived || bOver || bDone || StuckFor > 20)
 		{
 			if (IAusterityVehicle* Car = Cast<IAusterityVehicle>(Vehicle())) { FAusterityDriveInput Idle; Idle.Brake = 1; Steer(*Car, Idle, Dt); }
 			Note(FString::Printf(TEXT("drove %.0f of %.0f m in %.1f s"), Along / 100, Total / 100, Elapsed));
-			if (StuckFor > 12) Fail(TEXT("the automatic driver is stuck"));
+			if (bDone) Note(TEXT("ok: ") + Text(S, TEXT("because")));
+			else if (StuckFor > 20) Fail(TEXT("the automatic driver is stuck"));
+			else if (Until) Fail(Text(S, TEXT("because")) + TEXT(" (") + Why + TEXT(")"));
 			else if (!bArrived && Seconds <= 0) Fail(TEXT("never arrived"));
 			return true;
 		}
@@ -991,8 +996,16 @@ void UAusterityHarness::DriveAlong(double Dt, double Kmh)
 	Input.Steer = FMath::Clamp(Turn / 0.6, -1.0, 1.0);
 	Input.Throttle = FMath::Clamp((Target - Speed) * 0.45, 0.0, 1.0);
 	Input.Brake = FMath::Clamp((Speed - Target - 0.8) * 0.3, 0.0, 1.0);
+	// Against a wall or another car: back out for two seconds with the wheel the other way, then try again.
+	StuckFor = Backing > 0 || (FMath::Abs(Speed) < 0.6 && Target > 2) ? StuckFor + Dt : FMath::Max(0.0, StuckFor - Dt);
+	if (Backing <= 0 && StuckFor > 2 && FMath::Abs(Speed) < 0.6) Backing = 2.2;
+	if ((Backing -= Dt) > 0)
+	{
+		Input.Steer = -FMath::Sign(Input.Steer) * 0.8;
+		Input.Throttle = 0;
+		Input.Brake = 1;
+	}
 	Steer(*Car, Input, Dt);
-	StuckFor = FMath::Abs(Speed) < 0.6 && Target > 2 ? StuckFor + Dt : 0;
 }
 
 void UAusterityHarness::FlyAlong(double Dt, const FJsonObject& How)

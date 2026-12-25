@@ -114,7 +114,8 @@ namespace
 		virtual void Paint(FUi& Ui) override
 		{
 			const FName Key = TEXT("key_apometru");
-			const FVector2f Focus0(0.62f, 0.28f);
+			// A very wide window crops the road, never Ilie's eyes. A tall one crops the neighbours before the meter meets the name.
+			const FVector2f Focus0(FMath::Lerp(0.25f, 0.62f, UiMath::Ramp(Ui.W / Ui.H, 1.55f, 1.77f)), FMath::Lerp(0.28f, 0.02f, UiMath::Ramp(Ui.W / Ui.H, 1.8f, 2.2f)));
 			// It breathes, slowly. The beacon on the Miliția's roof does not.
 			const float Zoom = Ui.bReducedMotion ? 1.f : 1.018f + 0.018f * FMath::Sin(Ui.Time * 0.12);
 			Ui.Cover(Key, 0, 0, Ui.W, Ui.H, UiInk::White, Focus0, Zoom);

@@ -20,6 +20,7 @@ class ACameraActor;
  *   -StreetsPeriod=1989             the other year
  *   -StreetsBlackout                the power is out from the start
  *   -StreetsQuit=25                 leave after this long, or 4 s after the chase is decided
+ * Taking comes first, then the chases, then the city is left to itself until it is time to go.
  */
 class FStreetsCheck
 {
@@ -54,6 +55,7 @@ private:
 
 	void RunChase(FStreets& Streets, double Dt);
 	void Begin(FStreets& Streets);
+	void Fresh(FStreets& Streets);
 	void Finish(FStreets& Streets, const TCHAR* Outcome);
 	void Picture(const TCHAR* Name) const;
 };
