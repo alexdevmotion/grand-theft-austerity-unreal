@@ -57,6 +57,7 @@ Trams, trains, helicopters and buses that are only drawn are not vehicles. An ac
 | `cue` | The original's cue names. Story: `start` `mission` `win` `fail` `delivered` `ping` `medal` `seal` `arrest` `waterOn` `spotted` `escaped`. Pipes: `pipeLeft` `pipeRight` `pipeReply` `pipeVote`. Paper: `stamp` `key` `newline` `paper` `shutter`. Shop: `till` `queue` `bite` `tin`. Home: `dial` `tvOn` `tvOff` `knock`. Factory: `shift` `partPass` `partMiss` `whistle`. Elsewhere: `ticket` `well` `ignat` `applause` `tune` `door` | | Bind the UI and the rules to these. |
 | `job` | `press` `power` `video` `taxi` `rally` | Seconds, turns or lei | A Planul cincinal job was finished. |
 | `tape` | `vhs1` to `vhs9`, `hit` | 1 play, 0 stop. For `hit` the damage | `hit` is a bump that wears the cassette during the video job. |
+| `plan.open` | `plan`, `night`, `tapes`, `city`, `protocol` | | The map and the pause menu open the book of jobs, night events, tapes, rumours and Ministry cars. Story answers with a `form` panel. |
 | `plan.track` | A job, `vhs-1` to `vhs-8`, `cinema`, `file`, `circuit`, `None` clears it | | The map puts an errand of Planul cincinal on the GPS. |
 | `plan.cancel`, `night.cancel` | | | Give up the running job or night event. X does the same. |
 | `night.track` | `fight` `heist` `gallery` `circuit`, `None` clears it | | The map puts a night event on the GPS. |
