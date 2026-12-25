@@ -14,6 +14,9 @@
 #include "Misc/Paths.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
+#include "StoryCity.h"
+#include "StoryGarage.h"
+#include "StoryNetwork.h"
 #include "StoryJson.h"
 #include "StoryPlaces.h"
 #include "StoryScript.h"
@@ -256,6 +259,8 @@ void FStoryRunner::Script()
 	if (Options.bPortrait) return AddPortrait();
 	Add(TEXT("start"), nullptr, [this] { return Story()->IsRunning() && !Story()->IsArriving(); }, 60);
 	AddArrive(TEXT("brief"), 0, 75);
+	if (Options.bHeat) return AddTrail();
+	if (Options.bGarage) return AddGarage();
 
 	AddUse(TEXT("bill"), TEXT("bill"));
 	Add(TEXT("bill: put it back"), [this] { Send(TEXT("{\"act\":\"cancel\"}")); });
@@ -319,6 +324,9 @@ void FStoryRunner::Script()
 		return Story()->Stage() == TEXT("tower");
 	});
 	AddArrive(TEXT("tower"), 0, 210);
+	// One ending has a friend by the tower. The other pays the administrator.
+	if (!Options.bBlock) AddNeighbour();
+	const int32 Fee = Options.bBlock ? 20 : 0;
 
 	AddUse(TEXT("tuner"), TEXT("tuner"));
 	Add(TEXT("tuner: lock"), nullptr, [this] {
@@ -329,6 +337,16 @@ void FStoryRunner::Script()
 		return false;
 	}, 40);
 	AddArrive(TEXT("hold"), 4, 210);
+	Add(TEXT("stair: go"), [this] { MoveOnFoot(Story()->City()->Stair()[0].At + FVector(40, 0, 0), 180); }, [this] { return Settled(1); }, 40);
+	Add(TEXT("stair: through"), [this, Fee] {
+		const int32 Purse = State()->Money();
+		if (Options.OnView) Options.OnView(TEXT("city-stair"));
+		PressUse(TEXT("stair"));
+		Hold = nullptr;
+		Check(Story()->City()->Crossings() == 1 && FVector::Dist2D(StoryWorld::Where(World.Get()), Story()->City()->Stair()[1].At) < 500, TEXT("the staircase comes out in the yard"));
+		Check(State()->Money() == Purse - Fee, FString::Printf(TEXT("the staircase costs %d lei"), Fee));
+		Check(Heard.Contains(TEXT("pursuit.calm:None")), TEXT("the Miliția lose him"));
+	}, [this] { return Spent > 1.2f; });
 	Add(TEXT("hold: ten seconds"), nullptr, [this] { return Story()->Campaign().State.signal >= 10; }, 20);
 	Add(TEXT("hold: walk away"), [this, Site] {
 		Note = Story()->Campaign().State.signal;
@@ -339,7 +357,12 @@ void FStoryRunner::Script()
 		Check(Now < Note - 0.9 && Now > Note - 2, FString::Printf(TEXT("the signal decays outside 55 m (%.2f to %.2f)"), Note, Now));
 		MoveOnFoot(Site(TEXT("tower")) + FVector(500, 0, 0));
 	});
-	AddArrive(TEXT("gate"), 5, 210);
+	AddArrive(TEXT("gate"), 5, 210 - Fee);
+	Add(TEXT("cut: wait"), [this] { MoveOnFoot(AusterityAxes::FromRef(-151, 0, -152), 180); }, [this] { return Story()->City()->IsDark() && Spent > 6; }, 20);
+	Add(TEXT("cut: candles"), [this] {
+		Check(Heard.Contains(TEXT("life.blackout:None")), TEXT("the broadcast is answered with a power cut"));
+		if (Options.OnView) Options.OnView(TEXT("city-candles"));
+	}, [this] { return Spent > 1.5f; });
 	Add(TEXT("hold: on air"), [this] {
 		Check(Lines.Contains(TEXT("storyAir0")) && Lines.Contains(TEXT("storyAir1")) && Lines.Contains(TEXT("storyAir2")), TEXT("all three cuts were heard on air"));
 	});
@@ -358,9 +381,19 @@ void FStoryRunner::Script()
 			Story()->Ram(7.0, FVector(0, 700, 0));
 		});
 	}
-	AddArrive(TEXT("lift"), 0, 210);
+	AddArrive(TEXT("lift"), 0, 210 - Fee);
+	if (Options.bBlock)
+	{
+		Add(TEXT("fuse: go"), [this] { MoveOnFoot(Story()->City()->Fuse() * FVector(1, 1, 0) + FVector(0, 90, 0), -90); }, [this] { return Settled(1); }, 40);
+		Add(TEXT("fuse: back in"), [this] {
+			if (Options.OnView) Options.OnView(TEXT("city-fuse"));
+			PressUse(TEXT("fuse"));
+			Check(!Story()->City()->IsDark() && State()->Stars() > 0, TEXT("the fuse brings the light back, and a star"));
+		}, [this] { return Spent > 1.5f; });
+	}
+	else Add(TEXT("lift: dead"), [this] { Check(Story()->City()->IsDark(), TEXT("the lift has no power, so he takes the stairs")); });
 	AddUse(TEXT("lift"), NAME_None);
-	AddArrive(TEXT("desk"), 0, 210);
+	AddArrive(TEXT("desk"), Options.bBlock ? -1 : 0, 210 - Fee);
 	Add(TEXT("desk: upstairs"), [this] {
 		Check(Player()->GetActorLocation().Z > Upstairs - 20, TEXT("the lift went up"));
 	});
@@ -368,7 +401,8 @@ void FStoryRunner::Script()
 	Add(TEXT("valves: choose"), [this] {
 		Send(Options.bBlock ? TEXT("{\"act\":\"choose\",\"id\":\"block\"}") : TEXT("{\"act\":\"choose\",\"id\":\"city\"}"));
 	});
-	AddArrive(TEXT("free"), 0, 450);
+	AddArrive(TEXT("free"), 0, 450 - Fee);
+	Add(TEXT("cut: over"), [this] { Check(!Story()->City()->IsDark(), TEXT("the power is back by the end")); });
 	Add(TEXT("ending: notice"), nullptr, [this] { return State()->Panel() == TEXT("accounting"); }, 25);
 	Add(TEXT("ending: checks"), [this] {
 		Check(Heard.Contains(Options.bBlock ? TEXT("story.ending:block") : TEXT("story.ending:city")), TEXT("the ending was announced"));
@@ -401,6 +435,7 @@ void FStoryRunner::Script()
 	AddRiser();
 	for (const TCHAR* Place : { TEXT("bath"), TEXT("laundry"), TEXT("argument"), TEXT("bank") }) AddVisit(Place);
 	AddVisit(TEXT("tap"), false);
+	for (const TCHAR* Node : { TEXT("scara-b"), TEXT("pool") }) AddGauge(Node);
 	if (Options.bReload) AddReload(TEXT("free"));
 }
 
@@ -548,6 +583,211 @@ void FStoryRunner::AddRepair()
 	Add(TEXT("2039: his own name"), [this] { Check(UAusterityLife::Get(World.Get())->RiserHand() == TEXT("ilie"), TEXT("the campaign finds the name from 1989")); });
 }
 
+void FStoryRunner::AddNeighbour()
+{
+	const auto City = [this] { return Story()->City(); };
+	Add(TEXT("neighbour: go"), [this, City] { MoveOnFoot(City()->Kerb() + FVector(20, -170, 0), 90); }, [this] { return Settled(4); }, 40);
+	Add(TEXT("neighbour: ask"), [this, City] {
+		PressUse(TEXT("neighbour"));
+		Check(City()->Ride() == AAusterityCity::ERide::Asked, TEXT("Nea Costel wants to go to the TV tower"));
+		if (Options.OnView) Options.OnView(TEXT("city-costel"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("neighbour: a car"), [this, City] {
+		Shortcuts.Add(TEXT("the car is brought to the neighbour"));
+		StoryWorld::PutInCar(World.Get(), Story()->Dacia());
+		MoveCar(City()->Kerb() + FVector(-350, 330, 0), 180);
+	}, [City] { return City()->Ride() == AAusterityCity::ERide::Seated; }, 45);
+	Add(TEXT("neighbour: drive"), [this, City] {
+		Check(City()->Ride() == AAusterityCity::ERide::Seated, TEXT("he gets in"));
+		MoveCar(FStoryPlaces::Get().Site(TEXT("tower")).At + FVector(0, -900, 0), 0);
+	}, [this, City] { return City()->Ride() == AAusterityCity::ERide::Home && Settled(1.5f); }, 60);
+	Add(TEXT("neighbour: home"), [this] { Check(Heard.Contains(TEXT("story.city:home")), TEXT("he is home, and owes Ilie a staircase")); });
+}
+
+void FStoryRunner::AddGauge(FName Id)
+{
+	const FStoryNetwork& Network = FStoryNetwork::Get();
+	const int32 Node = Network.Find(Id);
+	if (Node == INDEX_NONE)
+	{
+		Failures.Add(TEXT("No manhole called ") + Id.ToString());
+		return;
+	}
+	const FString Name = TEXT("heat: ") + Id.ToString();
+	Add(Name + TEXT(": go"), [this, Where = Network.Nodes[Node].At] { MoveOnFoot(Where + FVector(-170, -20, 0), 14); }, [this] { return Settled(4); }, 40);
+	Add(Name + TEXT(": gauge"), [this, Id, Name] {
+		PressUse(Name);
+		Check(Story()->Network()->HasRead(Id), Name + TEXT(": the gauge was read"));
+		if (Options.OnView) Options.OnView(FName(*(TEXT("heat-") + Id.ToString() + FString::Printf(TEXT("-%d"), FMath::RoundToInt32(Story()->Network()->Celsius(Id))))));
+	}, [this] { return Spent > 2; });
+}
+
+void FStoryRunner::AddTrail()
+{
+	for (const TCHAR* Node : { TEXT("scara-b"), TEXT("obor"), TEXT("magheru"), TEXT("dorobanti"), TEXT("pool") }) AddGauge(Node);
+	const FStoryNetwork& Network = FStoryNetwork::Get();
+	const TSharedPtr<FJsonObject> Spot = StoryJson::Child(*Network.Book, TEXT("at"));
+	const FVector Shelf = Network.Nodes[Network.Find(TEXT("pool"))].At + AusterityAxes::FromRef(StoryJson::Number(*Spot, TEXT("dx")), 0, StoryJson::Number(*Spot, TEXT("dz")));
+	Add(TEXT("heat: to the book"), [this, Shelf] { MoveOnFoot(Shelf + FVector(-95, 60, 0), -20); }, [this] { return Settled(1.5f); }, 40);
+	Add(TEXT("heat: the book"), [this] {
+		Story()->Network()->EaseValve();
+		Check(!Story()->Network()->IsEased(), TEXT("nobody knows which valve it is yet"));
+		PressUse(TEXT("book"));
+		Check(UAusterityLife::Get(World.Get())->Page() == TEXT("valvebook"), TEXT("the valve book opens"));
+		if (Options.OnView) Options.OnView(TEXT("heat-book"));
+	}, [this] { return Spent > 2; });
+	Add(TEXT("heat: copy"), [this] { Check(UAusterityLife::Get(World.Get())->ChooseTitled(TEXT("Copiază pagina")) && Story()->Network()->HasCopied(), TEXT("the page is copied")); }, [this] { return Spent > 1; });
+	Add(TEXT("heat: to the valve"), [this, Where = Network.Nodes[Network.Find(TEXT("victoriei"))].At] { MoveOnFoot(Where + FVector(-170, -20, 0), 0); }, [this] { return Settled(4); }, 40);
+	Add(TEXT("heat: a quarter turn"), [this] {
+		Note = Story()->Network()->Celsius(TEXT("scara-b"));
+		PressUse(TEXT("valve 3"));
+		Check(Story()->Network()->IsEased() && Story()->Network()->Celsius(TEXT("scara-b")) > Note + 8, TEXT("Scara B goes from cold to lukewarm"));
+		if (Options.OnView) Options.OnView(TEXT("heat-valve"));
+	}, [this] { return Spent > 2; });
+	AddGauge(TEXT("scara-b"));
+	Add(TEXT("heat: dispatch knows"), [this] { Check(Story()->Network()->News().Log.Num() == 2 && Story()->Network()->News().Block > 20, TEXT("the dispatch log has noticed")); });
+	if (Options.bReload) AddReload(TEXT("brief"));
+}
+
+void FStoryRunner::AddBraking(const FString& Name, TFunction<void(double)> Judge)
+{
+	const auto Yard = [this] { return Story()->Garage(); };
+	Add(Name + TEXT(": to the boulevard"), [this, Yard] {
+		Shortcuts.Add(TEXT("a stand-in driver holds the wheel straight, so that only the brakes can turn the car"));
+		MoveOnFoot(Yard()->Bench() + FVector(300, 500, 0), 90);
+		AActor* Car = Story()->Dacia();
+		const FVector Start = AusterityAxes::FromRef(627.4, 0, 52);
+		Car->SetActorLocationAndRotation(FVector(Start.X, Start.Y, StoryActors::Ground(World.Get(), Start, { Car }).Get(Start.Z) + 8), FRotator::ZeroRotator, false, nullptr, ETeleportType::ResetPhysics);
+	}, [this] { return Settled(2.5f); }, 40);
+	Add(Name + TEXT(": brake"), [this] {
+		bBraking = false;
+		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Story()->Dacia());
+		Wheel->SetDriver(EAusterityDriver::Civilian, nullptr);
+		Wheel->SetEngine(true);
+	}, [this] {
+		AActor* Car = Story()->Dacia();
+		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Car);
+		const float Kmh = Wheel->VehicleStatus().SpeedKmh;
+		FAusterityDriveInput Feet;
+		if (!bBraking && (Kmh > 50 || Spent > 14))
+		{
+			bBraking = true;
+			Note = Car->GetActorRotation().Yaw;
+			Aside = Car->GetActorLocation().Y;
+			Record(FString::Printf(TEXT("brakes at %.0f km/h"), Kmh));
+		}
+		(bBraking ? Feet.Brake : Feet.Throttle) = bBraking ? 0.75f : 1;
+		Wheel->SetDriveInput(Feet);
+		if (!bBraking || FMath::Abs(Kmh) > 1.5f) return false;
+		Note = FRotator::NormalizeAxis(Car->GetActorRotation().Yaw - Note);
+		Aside = Car->GetActorLocation().Y - Aside;
+		return true;
+	}, 30);
+	Add(Name + TEXT(": how straight"), [this, Judge, Name] {
+		IAusterityVehicle* Wheel = Cast<IAusterityVehicle>(Story()->Dacia());
+		FAusterityDriveInput Feet;
+		Feet.Brake = 1;
+		Wheel->SetDriveInput(Feet);
+		Wheel->SetDriver(EAusterityDriver::Nobody, nullptr);
+		Record(FString::Printf(TEXT("%s: turned %.2f degrees, %.0f cm aside, front brakes %.0f and %.0f degrees"), *Name, Note, Aside, Story()->Garage()->Warmth(0), Story()->Garage()->Warmth(1)));
+		Judge(Note);
+	});
+}
+
+void FStoryRunner::AddGarage()
+{
+	const auto Yard = [this] { return Story()->Garage(); };
+	const auto Life = [this] { return UAusterityLife::Get(World.Get()); };
+	const auto View = [this](const TCHAR* Name) { if (Options.OnView) Options.OnView(Name); };
+	const auto Pick = [this, Life](const TCHAR* Name, const TCHAR* Title) {
+		Add(FString(TEXT("garage: ")) + Name, [this, Life, Title] { Check(Life()->ChooseTitled(Title), FString(TEXT("there is a row ")) + Title); }, [this] { return Spent > 0.6f; });
+	};
+	const auto Ask = [this, Yard](const TCHAR* Name) {
+		Add(FString(TEXT("garage: to ")) + Name, [this, Yard] {
+			const FVector Bay = Yard()->Yard();
+			AActor* Car = Story()->Dacia();
+			Car->SetActorLocationAndRotation(FVector(Bay.X - 200, Bay.Y, StoryActors::Ground(World.Get(), Bay, { Car }).Get(Bay.Z) + 8), FRotator::ZeroRotator, false, nullptr, ETeleportType::ResetPhysics);
+			MoveOnFoot(Yard()->Bench() + FVector(60, 150, 0), -100);
+		}, [this] { return Settled(3); }, 40);
+		Add(FString(TEXT("garage: ")) + Name, [this] { PressUse(TEXT("nea Fănică")); }, [this] { return Spent > 1; });
+	};
+	Add(TEXT("garage: nothing wrong yet"), [this, Yard] {
+		Check(Yard()->Fault() == AAusterityGarage::EFault::Sound, TEXT("the Dacia starts sound"));
+	});
+	AddBraking(TEXT("garage: sound"), [this](double Turn) { Check(FMath::Abs(Turn) < 1, TEXT("a sound Dacia brakes straight")); });
+	Add(TEXT("garage: the caliper"), [this, Yard] {
+		Shortcuts.Add(TEXT("the caliper seizes at once, the story does it after the patrols are lost"));
+		Yard()->Break();
+	});
+	AddBraking(TEXT("garage: pulls"), [this, Yard](double Turn) {
+		Check(Turn < -1.5, TEXT("the car turns left under braking"));
+		Check(Yard()->Warmth(0) > Yard()->Warmth(1) + 12, TEXT("the left brake did all the work"));
+	});
+	AddBraking(TEXT("garage: pulls again"), [this](double Turn) { Check(Turn < -1.5, TEXT("it does it every time")); });
+	Add(TEXT("garage: to the wheels"), [this] {
+		const AActor* Car = Story()->Dacia();
+		MoveOnFoot(Car->GetActorLocation() + Car->GetActorForwardVector() * 300, Car->GetActorRotation().Yaw + 180);
+	}, [this] { return Settled(1.5f); }, 30);
+	Add(TEXT("garage: feel them"), [this, View] {
+		PressUse(TEXT("wheels"));
+		Check(Heard.Contains(TEXT("story.garage:felt")), TEXT("warm hand, cold hand"));
+		View(TEXT("garage-1-wheels"));
+	}, [this] { return Spent > 1.5f; });
+	Ask(TEXT("the diagnosis"));
+	Add(TEXT("garage: the question"), [this, Life, View] {
+		Check(Life()->Page() == TEXT("garage"), TEXT("nea Fănică asks which wheel"));
+		View(TEXT("garage-2-diagnosis"));
+	}, [this] { return Spent > 1; });
+	// Wrong first. It costs money and leaves the pull.
+	Pick(TEXT("guess the tracking"), TEXT("Direcția nu e dreaptă"));
+	Pick(TEXT("a note"), TEXT("Bani"));
+	Pick(TEXT("too little"), TEXT("Bate palma"));
+	Add(TEXT("garage: he refuses"), [this] { Check(!Heard.Contains(TEXT("story.garage:deal")), TEXT("20 lei do not buy it")); });
+	Pick(TEXT("petrol"), TEXT("Cinci litri de benzină"));
+	Pick(TEXT("shake"), TEXT("Bate palma"));
+	Add(TEXT("garage: a deal"), [this] { Check(Heard.Contains(TEXT("story.garage:deal")) && State()->Money() == 55, TEXT("20 lei and five litres do")); });
+	for (const TCHAR* Step : { TEXT("Slăbește piulițele"), TEXT("Urcă pe rampe"), TEXT("Schimbă piesa"), TEXT("Scoate aerul din frâne"), TEXT("Strânge în cruce și coboară") }) Pick(Step, Step);
+	Add(TEXT("garage: no better"), [this, Yard, Life] {
+		Check(Yard()->Fault() == AAusterityGarage::EFault::Pulling && Yard()->Strength() < 0 && Life()->Page().IsNone(), TEXT("the wrong part changes nothing"));
+	});
+	Ask(TEXT("the second opinion"));
+	Pick(TEXT("guess the right one"), TEXT("Etrierul din dreapta nu mai strânge"));
+	Pick(TEXT("a note again"), TEXT("Bani"));
+	Pick(TEXT("two notes"), TEXT("Bani"));
+	Pick(TEXT("the spare"), TEXT("Roata de rezervă"));
+	Add(TEXT("garage: the table"), [View] { View(TEXT("garage-3-barter")); }, [this] { return Spent > 1; });
+	Pick(TEXT("shake again"), TEXT("Bate palma"));
+	Pick(TEXT("lift too early"), TEXT("Urcă pe rampe"));
+	Add(TEXT("garage: he explains"), [this, Yard] { Check(!Yard()->IsOnRamps(), TEXT("nobody lifts a wheel with tight nuts")); });
+	Pick(TEXT("nuts"), TEXT("Slăbește piulițele"));
+	Pick(TEXT("lift"), TEXT("Urcă pe rampe"));
+	Add(TEXT("garage: on the ramps"), [this, Yard, Life] {
+		Life()->Close();
+		Check(Yard()->IsOnRamps(), TEXT("the Dacia is on the ramps"));
+	}, [this] { return Spent > 2.5f; });
+	Add(TEXT("garage: it stays up"), [this, View] {
+		const FRotator Lean = Story()->Dacia()->GetActorRotation();
+		Record(FString::Printf(TEXT("on the ramps: nose up %.1f degrees, roll %.1f"), Lean.Pitch, Lean.Roll));
+		Check(Lean.Pitch > 2 && FMath::Abs(Lean.Roll) < 3, TEXT("nose up and level"));
+		View(TEXT("garage-4-ramps"));
+	}, [this] { return Spent > 1; });
+	Add(TEXT("garage: back to him"), [this] { PressUse(TEXT("nea Fănică")); }, [this] { return Spent > 1; });
+	for (const TCHAR* Step : { TEXT("Schimbă piesa"), TEXT("Scoate aerul din frâne"), TEXT("Strânge în cruce și coboară") }) Pick(Step, Step);
+	Add(TEXT("garage: two tyres"), [View] { View(TEXT("garage-5-tyres")); }, [this] { return Spent > 1; });
+	Pick(TEXT("the patched one"), TEXT("Cea peticită"));
+	Add(TEXT("garage: fixed"), [this, Yard] {
+		Check(Yard()->Fault() == AAusterityGarage::EFault::Fixed && Yard()->Tyre() == TEXT("soft") && State()->Money() == 15, TEXT("a used caliper, a patched tyre, 40 lei and no spare"));
+	}, [this] { return Spent > 1.5f; });
+	Add(TEXT("garage: the red hubcap"), [this] {
+		const AActor* Car = Story()->Dacia();
+		Check(Car->GetComponentsByTag(UActorComponent::StaticClass(), TEXT("RedCap")).Num() == 1, TEXT("one red hubcap"));
+		MoveOnFoot(Car->GetActorLocation() + Car->GetActorForwardVector() * 260 + Car->GetActorRightVector() * 330, Car->GetActorRotation().Yaw - 125);
+	}, [this] { return Settled(1.5f); }, 30);
+	Add(TEXT("garage: look at it"), [View] { View(TEXT("garage-6-redcap")); }, [this] { return Spent > 1.2f; });
+	AddBraking(TEXT("garage: repaired"), [this](double Turn) { Check(FMath::Abs(Turn) < 1, TEXT("it brakes straight again")); });
+	if (Options.bReload) AddReload(TEXT("brief"));
+}
+
 void FStoryRunner::AddPortrait()
 {
 	const auto Life = [this]() -> UAusterityLife& { return *UAusterityLife::Get(World.Get()); };
@@ -610,6 +850,8 @@ void UAusterityPlaythrough::OnWorldBeginPlay(UWorld& InWorld)
 	FStoryRunner::FOptions Options;
 	Options.bThen = Ending == TEXT("1989");
 	Options.bPortrait = Ending == TEXT("portrait");
+	Options.bHeat = Ending == TEXT("heat");
+	Options.bGarage = Ending == TEXT("garage");
 	Options.bBlock = Ending == TEXT("block");
 	Options.bReload = FParse::Param(FCommandLine::Get(), TEXT("AusterityReload"));
 	if (!StopAt.IsEmpty()) Options.StopAt = FName(StopAt);

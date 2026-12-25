@@ -96,6 +96,7 @@ UStaticMeshComponent* AAusterityStoryProp::Model(const TCHAR* Name, const FVecto
 	Mesh->SetupAttachment(RootComponent);
 	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *Path));
 	if (!Mesh->GetStaticMesh()) UE_LOG(LogAusterity, Error, TEXT("%s is missing. Run Tools/build-content.sh story."), *Path);
+	Mesh->ComponentTags.Add(Name);
 	Mesh->SetRelativeLocationAndRotation(At, Turn);
 	Mesh->SetCollisionProfileName(bSolid ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
 	Mesh->RegisterComponent();

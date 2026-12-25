@@ -12,7 +12,7 @@
 
 Results go to `Saved/Harness/<name>/`: `result.json`, `log.txt`, `frames.csv` and the pictures.
 
-`limit` is the time a script may take, in seconds. It counts from the first frame the map draws, and stands still while another session loads. Loading has its own `load_limit`, 1800 seconds unless the script says otherwise, because a cold shader cache can hold back the first frame for minutes.
+`limit` is the time a script may take, in seconds. It counts from the first frame the map draws, and stands still while another session loads. Loading has its own `load_limit`, 1800 seconds unless the script says otherwise, because a cold shader cache can hold back the first frame for minutes. `"strict": true` ends the run at its first failure, for long scripts where every step needs the one before it.
 
 Positions are in the original's metres, as in `Data/world`. `anchor` names a place in `Data/world/anchors.json`, such as `sites.brief`, `story.dacia` or `contacts.mara`.
 

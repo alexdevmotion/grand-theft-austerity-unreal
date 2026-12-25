@@ -18,7 +18,7 @@ HOME = '/Game/Story'
 SELF, TABLE, ART = 'Tools/unreal/build_story.py', 'Tools/blender/story/paints.py', 'SourceArt/Story/props.glb'
 FORCE = '--force' in sys.argv
 # People, cars and debris meet these. The rest is too small to stop anybody.
-SOLID = ('MeterRack', 'ShutterFrame', 'ShutterSlat', 'Trestle', 'BarrierPlank', 'SealPlate', 'ZincTub', 'RiserFrame', 'RiserCover', 'RiserCoverThen', 'Standpipe', 'Pail')
+SOLID = ('MeterRack', 'ShutterFrame', 'ShutterSlat', 'Trestle', 'BarrierPlank', 'SealPlate', 'ZincTub', 'RiserFrame', 'RiserCover', 'RiserCoverThen', 'Standpipe', 'Pail', 'GaugePost', 'StreetValve', 'ValveBook', 'StairDoor')
 
 PAINT = r'''
 struct Noise {

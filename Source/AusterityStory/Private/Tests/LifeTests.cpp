@@ -9,7 +9,12 @@
 #include "Misc/FileHelper.h"
 #include "StoryActors.h"
 #include "StoryAfter.h"
+#include "StoryCity.h"
+#include "StoryGarage.h"
+#include "StoryNetwork.h"
 #include "StoryJson.h"
+#include "StoryPlaces.h"
+#include "StoryWorld.h"
 #include "StoryTestCity.h"
 
 using namespace StoryTests;
@@ -777,9 +782,9 @@ bool FStoryAfterTest::RunTest(const FString&)
 		Day.Until([&] { return Day.Story()->IsRunning(); });
 		Day.Run(1);
 	};
-	const auto Stands = [](const FDay& Day, const TCHAR* Text) {
+	const auto Stands = [](const FDay& Day, const TCHAR* Model) {
 		for (TActorIterator<AAusterityStoryProp> It(Day.World); It; ++It)
-			if (TInlineComponentArray<UTextRenderComponent*> Signs(*It); Signs.ContainsByPredicate([Text](const UTextRenderComponent* Sign) { return Sign->Text.ToString().Contains(Text); })) return true;
+			if (It->GetComponentsByTag(UStaticMeshComponent::StaticClass(), Model).Num()) return true;
 		return false;
 	};
 	const auto Visit = [&](FDay& Day, const TCHAR* Id) {
@@ -794,9 +799,9 @@ bool FStoryAfterTest::RunTest(const FString&)
 		AAusterityAftermath* After = Day.Story()->Aftermath();
 		TestEqual(TEXT("The city has water"), After->Now(), FName(TEXT("city")));
 		Visit(Day, TEXT("laundry"));
-		TestTrue(TEXT("The laundry has opened"), Stands(Day, TEXT("DESCHIS")) && After->Heard(TEXT("laundry")) == 1);
+		TestTrue(TEXT("The laundry has opened"), Stands(Day, TEXT("NoticeOpen")) && After->Heard(TEXT("laundry")) == 1);
 		Visit(Day, TEXT("tap"));
-		TestTrue(TEXT("Nobody queues at Scara B"), !Stands(Day, TEXT("GĂLEȚI")) && After->Heard(TEXT("tap")) == 0);
+		TestTrue(TEXT("Nobody queues at Scara B"), !Stands(Day, TEXT("NoticeTap")) && After->Heard(TEXT("tap")) == 0);
 		Visit(Day, TEXT("bath"));
 		const float Before = After->Bath();
 		Day.Run(3);
@@ -813,12 +818,187 @@ bool FStoryAfterTest::RunTest(const FString&)
 	Load(Day, TEXT("block"), 7);
 	AAusterityAftermath* After = Day.Story()->Aftermath();
 	Visit(Day, TEXT("tap"));
-	TestTrue(TEXT("The only warm tap"), Stands(Day, TEXT("GĂLEȚI")) && After->Heard(TEXT("tap")) == 1);
+	TestTrue(TEXT("The only warm tap"), Stands(Day, TEXT("NoticeTap")) && After->Heard(TEXT("tap")) == 1);
 	Visit(Day, TEXT("laundry"));
-	TestTrue(TEXT("The laundry is shut"), Stands(Day, TEXT("ÎNCHIS")));
+	TestTrue(TEXT("The laundry is shut"), Stands(Day, TEXT("NoticeShut")));
 	Day.Story()->Share();
 	Day.Run(1.5f);
-	TestTrue(TEXT("Sharing opens it"), After->Now() == TEXT("city") && Stands(Day, TEXT("DESCHIS")) && !Stands(Day, TEXT("ÎNCHIS")));
+	TestTrue(TEXT("Sharing opens it"), After->Now() == TEXT("city") && Stands(Day, TEXT("NoticeOpen")) && !Stands(Day, TEXT("NoticeShut")));
+	return true;
+}
+
+/** The pipes: the theft can be read off the gauges, and the numbers are the ones the story has always quoted. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryNetworkTest, "Austerity.Story.Network", Flags)
+bool FStoryNetworkTest::RunTest(const FString&)
+{
+	const FStoryNetwork& Network = FStoryNetwork::Get();
+	const int32 Home = Network.Find(TEXT("scara-b")), Pool = Network.Find(TEXT("pool")), Plant = Network.Find(TEXT("plant"));
+	TestEqual(TEXT("Eight manholes"), Network.Nodes.Num(), 8);
+	if (Home < 0 || Pool < 0 || Plant != 0) return false;
+	const auto Degrees = [&](FName Supply, double Eased = 0) { return FMath::RoundToInt32(Network.Solve(Supply, Eased)[Home].Celsius); };
+	TestEqual(TEXT("Scara B before"), Degrees(NAME_None), 11);
+	TestEqual(TEXT("Scara B with the city"), Degrees(TEXT("city")), 38);
+	TestEqual(TEXT("Scara B alone"), Degrees(TEXT("block")), 60);
+	TestTrue(TEXT("A quarter turn is lukewarm"), FMath::IsWithin(Degrees(NAME_None, 0.25), 20, 30));
+	const TArray<FStoryNetwork::FFlow> Before = Network.Solve(NAME_None, 0);
+	TestEqual(TEXT("The boiler is hot"), Before[Plant].Celsius, 92.0);
+	int32 At = Plant;
+	TArray<FName> Way;
+	for (; At != INDEX_NONE; At = Network.Next(At, Before)) Way.Add(Network.Nodes[At].Id);
+	TestTrue(TEXT("The loud pipe ends at the pool"), Way.Last() == TEXT("pool") && Way.Num() == 5);
+	for (int32 I = 1; I < Network.Nodes.Num(); I++)
+	{
+		const FStoryNetwork::FNode& Node = Network.Nodes[I];
+		TestTrue(Node.Label + TEXT(" is cooler than where it comes from"), Before[I].Celsius < Before[Node.From].Celsius && Node.From < I);
+		TestEqual(Node.Label + TEXT(" has something said over it, always"), Node.Note.Num(), 3);
+	}
+	TestTrue(TEXT("Cold gauges point back"), Network.Reading(Home, Before).Contains(TEXT("from Obor, west")));
+	TestTrue(TEXT("Hot ones point on"), Network.Reading(Network.Find(TEXT("magheru")), Before).Contains(TEXT("north-east to Dorobanți")));
+
+	const FString Folder = Scratch(TEXT("network"));
+	{
+		FDay Day(*this, Folder);
+		Day.Story()->Begin();
+		Day.Until([&] { return Day.Story()->IsRunning() && !Day.Story()->IsArriving(); });
+		AAusterityNetwork* Pipes = Day.Story()->Network();
+		if (!TestNotNull(TEXT("There are pipes"), Pipes)) return false;
+		Pipes->EaseValve();
+		TestFalse(TEXT("Nobody knows which valve yet"), Pipes->IsEased());
+		Pipes->ReadGauge(Home);
+		Pipes->OpenBook();
+		TestTrue(TEXT("Since when"), Day.Life.Page() == TEXT("valvebook") && Day.Life.Paper().Text.Contains(TEXT("Se desface luni")));
+		TestTrue(TEXT("The page is copied"), Day.Life.ChooseTitled(TEXT("Copiază pagina")) && Pipes->HasCopied() && !Day.State()->HasPanel());
+		Pipes->EaseValve();
+		TestTrue(TEXT("Lukewarm"), Pipes->IsEased() && Pipes->Celsius(TEXT("scara-b")) > 20 && Pipes->News().Log.Num() == 2 && Pipes->News().Block > 20);
+		Day.Story()->Checkpoint();
+	}
+	FDay Day(*this, Folder);
+	Day.Story()->Continue();
+	Day.Until([&] { return Day.Story()->IsRunning(); });
+	const AAusterityNetwork* Pipes = Day.Story()->Network();
+	TestTrue(TEXT("Remembered with the checkpoint"), Pipes->IsEased() && Pipes->HasRead(TEXT("scara-b")) && Pipes->HasRead(TEXT("book")));
+	return true;
+}
+
+/** A paid staircase, a dead lift, a climb and a fuse. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryCityTest, "Austerity.Story.City", Flags)
+bool FStoryCityTest::RunTest(const FString&)
+{
+	const FString Folder = Scratch(TEXT("city"));
+	const auto Load = [&](FDay& Day, const TCHAR* Stage, float Dark, const TCHAR* Ride) {
+		UAusteritySave::Get(Day.World)->SetSection(EAusteritySlot::Campaign, TEXT("campaign"), StoryJson::Make({
+			{ TEXT("rules"), StoryJson::Make({ { TEXT("stage"), Stage } }) }, { TEXT("lei"), 30 }, { TEXT("city"), StoryJson::Make({ { TEXT("dark"), Dark }, { TEXT("ride"), Ride } }) } }));
+		TestTrue(TEXT("Loads"), Day.Story()->Continue());
+		Day.Until([&] { return Day.Story()->IsRunning() && !Day.Story()->IsArriving(); });
+		Day.Run(0.5f);
+		return Day.Story()->City();
+	};
+	{
+		FDay Day(*this, Folder);
+		AAusterityCity* City = Load(Day, TEXT("hold"), 0, TEXT("gone"));
+		if (!TestNotNull(TEXT("There is a city"), City)) return false;
+		Day.Stand(City->Stair()[0].At);
+		City->CutThrough(0);
+		TestTrue(TEXT("Twenty lei to the yard"), City->Crossings() == 1 && Day.State()->Money() == 10 && FVector::Dist2D(StoryWorld::Where(Day.World), City->Stair()[1].At) < 300);
+		City->CutThrough(1);
+		TestEqual(TEXT("Not straight back"), City->Crossings(), 1);
+		Day.Run(26);
+		City->CutThrough(1);
+		TestTrue(TEXT("Not on ten lei either"), City->Crossings() == 1 && Day.State()->Money() == 10);
+	}
+	{
+		FDay Day(*this, Folder);
+		AAusterityCity* City = Load(Day, TEXT("hold"), 0, TEXT("home"));
+		Day.Stand(City->Stair()[1].At);
+		City->CutThrough(1);
+		TestTrue(TEXT("A friend goes free"), City->Crossings() == 1 && Day.State()->Money() == 30);
+	}
+	{
+		FDay Day(*this, Folder);
+		AAusterityCity* City = Load(Day, TEXT("lift"), 200, TEXT("gone"));
+		TestTrue(TEXT("The cut is remembered"), City->IsDark() && City->PocketMoney() == 5);
+		Day.Stand(FStoryPlaces::Get().Site(TEXT("lift")).At);
+		Day.Story()->Use();
+		TestTrue(TEXT("The stairs take a while"), Day.Story()->Stage() == TEXT("lift"));
+		TestTrue(TEXT("The stairs lead up too"), Day.Until([&] { return Day.Story()->Stage() == TEXT("desk"); }, 8));
+		TestFalse(TEXT("The power is back at the console"), City->IsDark());
+	}
+	FDay Day(*this, Folder);
+	AAusterityCity* City = Load(Day, TEXT("lift"), 200, TEXT("gone"));
+	const int32 Stars = Day.State()->Stars();
+	City->PutFuseBack();
+	TestTrue(TEXT("Light, and a star"), !City->IsDark() && Day.State()->Stars() == Stars + 1);
+	Day.Stand(FStoryPlaces::Get().Site(TEXT("lift")).At);
+	Day.Story()->Use();
+	TestTrue(TEXT("The lift works at once"), Day.Story()->Stage() == TEXT("desk"));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryGarageTest, "Austerity.Story.Garage", Flags)
+bool FStoryGarageTest::RunTest(const FString&)
+{
+	const FString Folder = Scratch(TEXT("garage"));
+	using EFault = AAusterityGarage::EFault;
+	const auto Load = [&](FDay& Day, const TCHAR* Stage, const StoryJson::FObject& Kept) {
+		UAusteritySave::Get(Day.World)->SetSection(EAusteritySlot::Campaign, TEXT("campaign"), StoryJson::Make({
+			{ TEXT("rules"), StoryJson::Make({ { TEXT("stage"), Stage } }) }, { TEXT("lei"), 100 }, { TEXT("coda"), true }, { TEXT("garage"), Kept } }));
+		TestTrue(TEXT("Loads"), Day.Story()->Continue());
+		Day.Until([&] { return Day.Story()->IsRunning() && !Day.Story()->IsArriving(); });
+		Day.Run(0.5f);
+		return Day.Story()->Garage();
+	};
+	{
+		FDay Day(*this, Folder);
+		TestTrue(TEXT("Sound before the escape"), Load(Day, TEXT("alex"), StoryJson::Make({}))->Fault() == EFault::Sound);
+	}
+	{
+		FDay Day(*this, Folder);
+		AAusterityGarage* Yard = Load(Day, TEXT("petition"), StoryJson::Make({}));
+		TestTrue(TEXT("The patrols did it"), Yard->Fault() == EFault::Pulling && Yard->Strength() < 0);
+		Yard->Shake();
+		TestEqual(TEXT("No part for no diagnosis"), Day.State()->Money(), 100);
+		Yard->Suspect(TEXT("tracking"));
+		Yard->Offer(TEXT("cash"));
+		Yard->Shake();
+		TestEqual(TEXT("Twenty is not forty"), Day.State()->Money(), 100);
+		Yard->Offer(TEXT("cash"));
+		Yard->Shake();
+		TestEqual(TEXT("Forty is"), Day.State()->Money(), 60);
+		for (const TCHAR* Step : { TEXT("nuts"), TEXT("lift"), TEXT("swap"), TEXT("bleed"), TEXT("torque") }) Yard->Turn(Step);
+		TestTrue(TEXT("The tracking was fine"), Yard->Fault() == EFault::Pulling && Day.State()->Money() == 60);
+		Yard->Suspect(TEXT("right"));
+		Yard->Offer(TEXT("spare"));
+		Yard->Offer(TEXT("petrol"));
+		Yard->Offer(TEXT("cash"));
+		Yard->Shake();
+		TestEqual(TEXT("A wheel, petrol and twenty lei"), Day.State()->Money(), 40);
+		Yard->Turn(TEXT("lift"));
+		Yard->Fit(TEXT("hard"));
+		TestTrue(TEXT("Not before it is done"), Yard->Fault() == EFault::Pulling && !Yard->IsOnRamps());
+		for (const TCHAR* Step : { TEXT("nuts"), TEXT("lift"), TEXT("swap"), TEXT("bleed"), TEXT("torque") }) Yard->Turn(Step);
+		TestTrue(TEXT("One thing left"), Yard->Fault() == EFault::Pulling);
+		Yard->Fit(TEXT("hard"));
+		TestTrue(TEXT("Straight, nearly"), Yard->Fault() == EFault::Fixed && Yard->Strength() < 0 && Yard->Strength() > -0.02);
+		Day.Story()->Checkpoint();
+	}
+	{
+		FDay Day(*this, Folder);
+		TestTrue(TEXT("Loads again"), Day.Story()->Continue());
+		Day.Until([&] { return Day.Story()->IsRunning() && !Day.Story()->IsArriving(); });
+		const AAusterityGarage* Yard = Day.Story()->Garage();
+		TestTrue(TEXT("The hard one is still on"), Yard->Fault() == EFault::Fixed && Yard->Tyre() == TEXT("hard"));
+	}
+	FDay Day(*this, Folder);
+	AAusterityGarage* Yard = Load(Day, TEXT("free"), StoryJson::Make({ { TEXT("state"), TEXT("fixed") }, { TEXT("tyre"), TEXT("soft") }, { TEXT("clean"), 3.4 }, { TEXT("air"), 0.3 } }));
+	TestTrue(TEXT("A patched tyre pulls nowhere"), Yard->Strength() == 0 && Yard->CleanKm() > 3);
+	Yard->CheckUp();
+	TestTrue(TEXT("Careful drivers do not pay"), Day.State()->Money() == 100 && Yard->Save()->GetNumberField(TEXT("air")) == 0);
+	Yard->Break();
+	Yard->Offer(TEXT("cash"));
+	Yard->Page();
+	Yard->Shake();
+	for (const TCHAR* Step : { TEXT("nuts"), TEXT("lift"), TEXT("swap"), TEXT("bleed"), TEXT("torque") }) Yard->Turn(Step);
+	TestTrue(TEXT("A second time for twenty lei, on the same tyre"), Yard->Fault() == EFault::Fixed && Yard->Tyre() == TEXT("soft") && Day.State()->Money() == 80);
 	return true;
 }
 

@@ -1,5 +1,5 @@
 """The things the campaign is about, built from scratch: the meter and its rack, the sealed shutter, the valve wheels of
-the dispatch room, the riser hatch of Scara B, a radio relay, a zinc tub, a bucket, the staircase's tap and the signs.
+the dispatch room, the riser hatch of Scara B, a radio relay, a zinc tub, a bucket, the staircase's tap, the signs, the manholes and the candles of a power cut.
 
     blender -b -P Tools/blender/story/props.py -- SourceArt/Story [preview folder]
 
@@ -8,6 +8,7 @@ The vertex colour's alpha is how sheltered a corner is: the material puts dirt t
 """
 import math
 import os
+import random
 import sys
 
 import bmesh
@@ -98,6 +99,19 @@ class Prop:
     def nut(self, a, b, radius, paint):
         return self.turned(a, b, [(0, radius * .9), (.12, radius), (.88, radius), (1, radius * .9)], paint, 6)
 
+    def cutout(self, half, at, depth, paint):
+        """A flat figure in the xy plane, mirrored about x = 0. `half` is [(x, y), ...] from the bottom to the top."""
+        bm = bmesh.new()
+        outline = [(x, y) for x, y in half] + [(-x, y) for x, y in reversed(half)]
+        face = bm.faces.new([bm.verts.new(ref((at[0] + x, at[1] + y, at[2]))) for x, y in outline])
+        out = bmesh.ops.extrude_face_region(bm, geom=[face])
+        bmesh.ops.translate(bm, vec=ref((0, 0, depth)), verts=[v for v in out['geom'] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        mesh = bpy.data.meshes.new('cutout')
+        bm.to_mesh(mesh)
+        bm.free()
+        return self._add(mesh, paint)
+
     def ring(self, at, radius, thick, paint, axis='x', part=1.0, start=0.0, sides=12, steps=48):
         """A torus, or part of one, about an axis of the original."""
         bm = bmesh.new()
@@ -135,7 +149,7 @@ class Prop:
         mesh = bpy.data.meshes.new_from_object(body.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         bpy.data.objects.remove(body)
         spin = {'-x': Matrix.Rotation(-math.pi / 2, 4, 'Z'), '+x': Matrix.Rotation(math.pi / 2, 4, 'Z'), '+z': Matrix.Identity(4), '-z': Matrix.Rotation(math.pi, 4, 'Z')}
-        flat = {'up': Matrix.Rotation(math.pi, 4, 'Z')}
+        flat = {'up': Matrix.Rotation(math.pi, 4, 'Z'), 'floor': Matrix.Identity(4)}
         turn = flat[face] if face in flat else spin[face] @ Matrix.Rotation(math.pi / 2, 4, 'X')
         mesh.transform(Matrix.Translation(ref(at)) @ turn)
         return self._add(mesh, paint, 20)
@@ -566,9 +580,193 @@ def standpipe():
     return p.bake()
 
 
+def patch(name, paint, seed, blobs):
+    """Stains on the pavement: flat blobs with ragged edges, [(x, z, reach), ...]."""
+    rng = random.Random(seed)
+    p = Prop(name)
+    for index, (x, z, reach) in enumerate(blobs):
+        waves = [(n, rng.uniform(.03, .11) / n ** .4, rng.uniform(0, math.tau)) for n in (2, 3, 5, 7, 11, 17)]
+        bm, steps, rings, up = bmesh.new(), 72 if reach > .5 else 28, [], .003 + index * .0002
+        for share, rise in ((1, 0), (.86, .002), (.45, .003)):
+            ring = []
+            for i in range(steps):
+                t = i * math.tau / steps
+                r = reach * share * (1 + sum(a * math.sin(n * t + q) for n, a, q in waves))
+                ring.append(bm.verts.new(ref((x + math.cos(t) * r * 1.15, up + rise, z + math.sin(t) * r))))
+            rings.append(ring)
+        for low, high in zip(rings, rings[1:]):
+            for i in range(steps):
+                bm.faces.new((low[(i + 1) % steps], low[i], high[i], high[(i + 1) % steps]))
+        bm.faces.new(list(reversed(rings[-1])))
+        # Closed underneath, so that joining finds which way is up.
+        bm.faces.new(rings[0])
+        mesh = bpy.data.meshes.new('patch')
+        bm.to_mesh(mesh)
+        bm.free()
+        p._add(mesh, paint)
+    return p.bake()
+
+
+def scatter(seed, count, low, high, near, far):
+    rng = random.Random(seed)
+    out = []
+    for _ in range(count):
+        t, r = rng.uniform(0, math.tau), near + (far - near) * rng.random() ** .7
+        out.append((math.cos(t) * r, math.sin(t) * r, rng.uniform(low, high)))
+    return out
+
+
+def heating():
+    """The heating network's street end: a manhole, what it does to the pavement, a gauge, a valve and a book.
+    Origins on the ground, but the needle's is its axle. The dial looks towards +z."""
+    p = Prop('SM_Manhole')
+    p.turned((0, -.02, 0), (0, .022, 0), [(0, .47), (.8, .47), (1, .455)], 'Iron', 48)
+    p.ring((0, .02, 0), .395, .012, 'Iron', 'y', steps=48, sides=8)
+    p.turned((0, .0, 0), (0, .03, 0), [(0, .37), (.85, .37), (1, .36)], 'Iron', 48)
+    for ring, count in ((.3, 20), (.24, 16)):
+        for i in range(count):
+            t = (i + .5) * math.tau / count
+            p.box((math.cos(t) * ring, .031, math.sin(t) * ring), (.052, .008, .02), 'Steel', .002, (0, math.degrees(-t) + 90, 0))
+    p.text('TERMOFICARE', (0, .03, -.035), .062, 'Steel', 'floor', .003)
+    p.text('BUCUREȘTI', (0, .03, .06), .045, 'Steel', 'floor', .003)
+    for side in (-1, 1):
+        p.turned((side * .33, .024, 0), (side * .33, .0335, 0), [(0, .022), (1, .022)], 'Black', 14)
+    p.bake()
+
+    patch('SM_WetPatch', 'Wet', 5, [(0, 0, 1.2)] + scatter(3, 9, .06, .2, 1.3, 1.9))
+    patch('SM_FrostPatch', 'Frost', 9, scatter(9, 60, .025, .13, .5, 1.25))
+
+    p = Prop('SM_GaugePost')
+    p.turned((0, -.02, 0), (0, .05, 0), [(0, .1), (.6, .1), (1, .055)], 'Iron', 24)
+    p.rod((0, 0, 0), (0, .86, 0), .03, 'Red', 20)
+    for y in (.18, .3):
+        p.ring((0, y, 0), .031, .005, 'White', 'y', steps=24, sides=8)
+    p.nut((0, .82, 0), (0, .87, 0), .045, 'Brass')
+    p.rod((0, .98, -.03), (0, .98, .05), .125, 'Brass', 48, .008)
+    p.ring((0, .98, .05), .118, .011, 'Brass', 'z', steps=48, sides=10)
+    p.turned((0, .98, .048), (0, .98, .055), [(0, .11), (1, .11)], 'Dial', 48)
+    # 0 to 120 degrees over three quarters of the dial, clockwise.
+    for i in range(13):
+        t = math.radians(-135 + 270 * i / 12)
+        long = i % 3 == 0
+        r = .092
+        p.box((math.sin(t) * r, .98 + math.cos(t) * r, .0565), (.004 if long else .0022, .02 if long else .012, .002), 'Rubber' if i >= 9 else 'Black', 0, (0, 0, -math.degrees(t)))
+        if long:
+            p.text(str(i * 10), (math.sin(t) * .066, .98 + math.cos(t) * .066, .0565), .02, 'Black', '+z', .0008)
+    p.text('°C', (0, .94, .0565), .018, 'Black', '+z', .0008)
+    p.box((0, .7, .034), (.1, .06, .006), 'White', .002)
+    p.text('I.D.G.B.', (0, .7, .038), .026, 'Navy', '+z', .001)
+    p.bake()
+
+    p = Prop('SM_GaugeNeedle')
+    p.box((0, .034, 0), (.006, .088, .003), 'Red', .001)
+    p.turned((0, 0, -.004), (0, 0, .006), [(0, .011), (1, .009)], 'Black', 16)
+    p.bake()
+
+    p = Prop('SM_StreetValve')
+    p.turned((0, -.02, 0), (0, .62, 0), [(0, .17), (.06, .17), (.09, .11), (.55, .085), (.8, .085), (.82, .12), (.95, .12), (1, .07)], 'Green', 28)
+    p.rod((0, .6, 0), (0, .84, 0), .022, 'Brass', 16)
+    p.ring((0, .8, 0), .24, .02, 'Red', 'y', steps=56, sides=12)
+    for i in range(3):
+        t = i * math.pi / 3
+        p.rod((-math.cos(t) * .235, .8, -math.sin(t) * .235), (math.cos(t) * .235, .8, math.sin(t) * .235), .013, 'Red', 12)
+    p.turned((0, .78, 0), (0, .835, 0), [(0, .05), (.8, .05), (1, .04)], 'Red', 24)
+    p.rod((.24, .81, 0), (.24, .89, 0), .014, 'Black', 12)
+    p.turned((0, .84, 0), (0, .848, 0), [(0, .042), (1, .042)], 'White', 24)
+    p.text('3', (0, .848, 0), .05, 'Red', 'floor', .001)
+    p.bake()
+
+    p = Prop('SM_ValveBook')
+    for side in (-1, 1):
+        p.rod((side * .22, 0, 0), (side * .22, 1.0, 0), .022, 'Iron', 14)
+    # A tin desk with a lid that nobody has shut since 1989.
+    p.box((0, 1.02, 0), (.62, .04, .46), 'Green', .006, (12, 0, 0))
+    p.box((0, 1.06, .215), (.62, .06, .02), 'Green', .004, (12, 0, 0))
+    for side in (-1, 1):
+        p.box((side * .305, 1.1, -.01), (.014, .18, .44), 'Green', .004, (12, 0, 0))
+    p.box((0, 1.3, -.215), (.64, .44, .014), 'Green', .004, (-8, 0, 0))
+    p.text('REGISTRU', (0, 1.38, -.196), .07, 'White', '+z', .001)
+    p.text('RACORD 3 · PROVIZORIU', (0, 1.29, -.206), .04, 'White', '+z', .001)
+    # The book, open in the middle, with a pencil on a string.
+    for side in (-1, 1):
+        p.box((side * .115, 1.068, 0), (.22, .026, .31), 'White', .004, (12, 0, side * 5))
+        for row in range(9):
+            p.box((side * .115, 1.084 - (-.11 + row * .028) * .213, -.11 + row * .028), (.17 - (row * 37 % 5) * .012, .0015, .003), 'Pencil', 0, (12, 0, side * 5))
+    p.box((0, 1.05, 0), (.48, .012, .33), 'Rubber', .003, (12, 0, 0))
+    p.rod((.255, 1.075, -.08), (.255, 1.045, .07), .0045, 'Red', 8)
+    # The lamp over it.
+    p.rod((.29, 1.1, -.2), (.29, 1.78, -.2), .011, 'Iron', 10)
+    p.rod((.29, 1.77, -.2), (.05, 1.77, -.02), .011, 'Iron', 10)
+    p.turned((.05, 1.8, -.02), (.05, 1.68, -.02), [(0, .03), (.3, .04), (1, .12)], 'Green', 24, False)
+    p.turned((.05, 1.74, -.02), (.05, 1.69, -.02), [(0, .02), (.5, .034), (1, .02)], 'Bulb', 16)
+    return p.bake()
+
+
+def candles():
+    """The power cut: two windows with somebody behind a candle, the green door of Costel's staircase and the Ministry's fuses.
+    Windows and the box have their origin in the middle of the back, the door on the ground. All look towards +z."""
+    for name, lean, tall in (('SM_CandleWindowA', -.17, 0), ('SM_CandleWindowB', .2, -.12)):
+        p = Prop(name)
+        p.box((0, 0, .02), (1.3, 1.45, .03), 'Candle', 0)
+        for x, w in ((-.66, .07), (.66, .07), (.02, .045)):
+            p.box((x, 0, .058), (w, 1.4, .052), 'White', .004)
+        for y in (-.73, .73, .34):
+            p.box((0, y, .06), (1.38, .07 if abs(y) > .5 else .04, .06), 'White', .006)
+        p.box((0, -.79, .1), (1.5, .04, .2), 'Zinc', .006)
+        # Head, neck and shoulders against the light.
+        head = [(.105 * math.sin(t), .26 - .135 * math.cos(t)) for t in (math.pi * (.16 + .84 * i / 14) for i in range(14))]
+        p.cutout([(.3, -.72 - tall), (.31, -.3), (.285, -.08), (.22, .03), (.09, .08), (.055, .12)] + head, (lean, tall, .036), .012, 'Black')
+        # The curtain is pulled aside.
+        for i in range(5):
+            p.rod((.6 * (1 if lean < 0 else -1) - i * .055 * (1 if lean < 0 else -1), .7, .045), (.6 * (1 if lean < 0 else -1) - i * .045 * (1 if lean < 0 else -1), -.7, .045), .03, 'Cream', 8)
+        x = lean + (.33 if lean < 0 else -.33)
+        p.rod((x, -.72, .1), (x, -.46, .1), .022, 'White', 12)
+        p.turned((x, -.46, .1), (x, -.33, .1), [(0, .008), (.3, .021), (.6, .014), (1, .002)], 'Bulb', 12)
+        p.bake()
+
+    p = Prop('SM_StairDoor')
+    for side in (-1, 1):
+        p.box((side * .72, 1.15, .07), (.12, 2.3, .16), 'Iron', .01)
+        p.box((side * .335, 1.1, .05), (.64, 2.16, .05), 'Green', .008)
+        p.box((side * .335, 1.55, .077), (.42, .86, .01), 'Glass', .004)
+        p.box((side * .335, .5, .08), (.44, .62, .014), 'Teal', .006)
+        for i in range(4):
+            p.rod((side * .335 - .15 + i * .1, 1.13, .092), (side * .335 - .15 + i * .1, 1.97, .092), .007, 'Iron', 8)
+        p.rod((side * .06, .98, .1), (side * .06, 1.2, .1), .012, 'Brass', 10)
+    p.box((0, 2.33, .08), (1.56, .12, .2), 'Iron', .01)
+    p.box((0, 2.62, .3), (1.9, .06, .62), 'Zinc', .01, (-8, 0, 0))
+    p.box((0, 2.47, .1), (.5, .16, .02), 'White', .004)
+    p.text('SCARA C', (0, 2.47, .112), .1, 'Navy', '+z', .002)
+    p.turned((.62, 2.56, .32), (.62, 2.45, .32), [(0, .05), (.4, .075), (1, .05)], 'Bulb', 18)
+    p.box((0, .03, .32), (1.7, .06, .5), 'Zinc', .01)
+    p.box((.95, 1.35, .03), (.2, .3, .04), 'Steel', .006)
+    for i in range(8):
+        p.turned((.91 + (i % 2) * .08, 1.45 - (i // 2) * .065, .05), (.91 + (i % 2) * .08, 1.45 - (i // 2) * .065, .062), [(0, .014), (1, .012)], 'Black', 10)
+    p.bake()
+
+    p = Prop('SM_FuseBox')
+    p.box((0, 0, .08), (.52, .7, .16), 'Green', .012)
+    p.box((0, -.01, .163), (.42, .54, .01), 'Black', .004)
+    for i in range(3):
+        x = -.13 + i * .13
+        out = i == 1
+        p.turned((x, .1, .16), (x, .1, .165 if out else .225), [(0, .04), (.6, .04), (1, .03)], 'White', 18)
+        if out:
+            p.turned((x, .1, .162), (x, .1, .168), [(0, .026), (1, .026)], 'Copper', 14)
+        p.box((x, .0, .17), (.07, .03, .004), 'White', .001)
+    # The third fuse hangs by its wire.
+    p.turned((.0, -.13, .19), (.03, -.2, .19), [(0, .03), (.6, .04), (1, .04)], 'White', 18)
+    p.ring((.0, -.02, .18), .075, .003, 'Rubber', 'z', part=.5, start=-math.pi / 2, sides=6, steps=24)
+    p.turned((.17, .24, .165), (.17, .24, .19), [(0, .018), (1, .015)], 'Lamp', 14)
+    p.text('ÎNALTĂ TENSIUNE', (-.05, .235, .17), .042, 'White', '+z', .001)
+    p.text('LIFT', (0, -.27, .17), .06, 'White', '+z', .001)
+    p.rod((-.18, .35, .06), (-.18, 2.2, .06), .02, 'Steel', 12)
+    return p.bake()
+
+
 for item in list(bpy.data.objects):
     bpy.data.objects.remove(item)
-rack(), meter(), shutter(), wheels(), hatch(), signs(), relay(), bath(), pail(), standpipe()
+rack(), meter(), shutter(), wheels(), hatch(), signs(), relay(), bath(), pail(), standpipe(), heating(), candles()
 made = [o for o in bpy.data.objects if o.name.startswith('SM_')]
 os.makedirs(OUT, exist_ok=True)
 for o in bpy.data.objects:
@@ -596,7 +794,7 @@ if PREVIEW:
     scene.collection.objects.link(eye)
     scene.camera = eye
     eye.data.lens = 50
-    front = lambda name: (-.35, .25, 1) if name.startswith(('SM_Riser', 'SM_Post')) else (1, .3, .5) if name.startswith(('SM_Laundry', 'SM_Notice')) else (-.35, .85, -1) if name == 'SM_WaterMeter' else (-1, .45, -.55)
+    front = lambda name: (-.35, .25, 1) if name.startswith(('SM_Riser', 'SM_Post')) else (1, .3, .5) if name.startswith(('SM_Laundry', 'SM_Notice')) else (-.35, .85, -1) if name == 'SM_WaterMeter' else (.2, .9, .6) if name.startswith(('SM_Man', 'SM_Wet', 'SM_Frost', 'SM_Street')) else (-.3, .35, 1) if name.startswith(('SM_Gauge', 'SM_Valve', 'SM_Candle', 'SM_Stair', 'SM_Fuse')) else (-1, .45, -.55)
     for o in made:
         for other in made:
             other.hide_render = other is not o
