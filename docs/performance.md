@@ -10,6 +10,7 @@ Unlock the Mac, plug it in, close other apps and run:
 
     Tools/perf/verify-on-display.sh           about 5 minutes
     Tools/perf/verify-on-display.sh --long    the 20-minute warmed-up run
+    Tools/perf/verify-on-display.sh --long    20 minutes, with a warmed-up Mac
 
 It opens the packaged game in full screen at 3024x1964, plays `Tests/perf/benchmark.json`, and says PASS or lists the segments that miss.
 
