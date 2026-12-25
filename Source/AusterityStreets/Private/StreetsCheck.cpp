@@ -170,7 +170,10 @@ void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
 		}
 		UE_LOG(LogAusterity, Display, TEXT("StreetsCheck: %.0f s, %d stars%s, %.0f m/s:%s"), Time - Started, Force.rules.stars, Force.searching() ? TEXT(" searching") : TEXT(""), V, *Note);
 	}
-	if (Decided < 0 && !bLitShot && Force.air.up && Force.air.lit) bLitShot = true, Picture(TEXT("helicopter"));
+	if (Decided < 0 && LitAt < 0 && Force.air.up && Force.air.lit) LitAt = Time;
+	// Two seconds for the camera to look up from the far side of the car.
+	const bool bLookUp = LitAt > 0 && !bLitShot && Force.air.up;
+	if (bLookUp && Time > LitAt + 2) bLitShot = true, Picture(TEXT("helicopter"));
 	if (Decided < 0 && !bBlockShot && Force.block.up && Streets::dist(Force.block.at.at, Now.at) < 60) bBlockShot = true, Picture(TEXT("roadblock"));
 	if (Decided >= 0 && Time > Decided + 4)
 	{
@@ -189,9 +192,10 @@ void FStreetsCheck::RunChase(FStreets& Streets, double Dt)
 	}
 	// A camera of our own, so the test does not depend on anybody else's.
 	const FVector Body = Car.Actor->GetActorLocation(), Nose = Car.Actor->GetActorForwardVector().GetSafeNormal2D();
-	const FVector Goal = Body - Nose * 780 + FVector(0, 0, 300);
+	const FVector Air = StreetUnits::To(Force.air.pose.at), Under = (Air - Body).GetSafeNormal2D();
+	const FVector Goal = bLookUp ? Body - Under * 900 + FVector(0, 0, 40) : Body - Nose * 780 + FVector(0, 0, 300);
 	CameraAt = CameraAt.IsZero() ? Goal : FMath::VInterpTo(CameraAt, Goal, Dt, 6);
-	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(CameraAt, (Body + FVector(0, 0, 110) - CameraAt).Rotation());
+	if (Camera.IsValid()) Camera->SetActorLocationAndRotation(CameraAt, bLookUp ? ((Body - CameraAt).GetSafeNormal() + (Air - CameraAt).GetSafeNormal()).Rotation() : (Body + FVector(0, 0, 110) - CameraAt).Rotation());
 }
 
 void FStreetsCheck::Fresh(FStreets& Streets)
