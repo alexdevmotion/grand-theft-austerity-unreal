@@ -32,11 +32,13 @@ COACH = {
 
 
 def lamp():
+    """A lit lens, as bright on the picture at noon as at midnight: Glow 1 is paper white. Real nits would drown in daylight or bloom at night."""
     path = HOME + '/M_StreetLamp'
     if not FORCE and not stale(path, 'Tools/unreal/build_streets.py'):
         return
     g = Graph(path, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True)
-    out = g.hlsl('return Tint.rgb * Glow;', {'Tint': g.vector('Color', (1, .8, .5, 1), 'Lamp'), 'Glow': g.scalar('Glow', 10, 'Lamp')}, {'light': 3}, 'lamp')
+    out = g.hlsl('return Tint.rgb * Glow / max(Exposure, 1e-5);', {'Tint': g.vector('Color', (1, .8, .5, 1), 'Lamp'), 'Glow': g.scalar('Glow', 4, 'Lamp'),
+                                                                 'Exposure': g.node(unreal.MaterialExpressionEyeAdaptation)}, {'light': 3}, 'lamp')
     g.out(P.MP_EMISSIVE_COLOR, out['light'])
     g.done()
     stamp(path, 'Tools/unreal/build_streets.py')
@@ -51,10 +53,11 @@ def beam():
     inputs = {
         'Tint': g.vector('Color', (.72, .82, 1, 1), 'Beam'), 'Glow': g.scalar('Glow', .16, 'Beam'),
         'Local': g.node(unreal.MaterialExpressionLocalPosition), 'N': g.node(unreal.MaterialExpressionVertexNormalWS),
-        'V': g.node(unreal.MaterialExpressionCameraVectorWS), 'Fade': g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=300.0),
+        'V': g.node(unreal.MaterialExpressionCameraVectorWS), 'Exposure': g.node(unreal.MaterialExpressionEyeAdaptation),
+        'Night': g.shared(asset(WORLD), 'Night') if asset(WORLD) else g.scalar('Night', 1, 'Beam'), 'Fade': g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=300.0),
     }
     out = g.hlsl('float along = saturate(.5 - Local.z * .01);\nfloat rim = pow(saturate(abs(dot(normalize(N), V))), 2.2);\n'
-                 'return Tint.rgb * Glow * rim * Fade * lerp(1.0, .12, along);', inputs, {'light': 3}, 'beam')
+                 'return Tint.rgb * Glow * rim * Fade * lerp(1.0, .12, along) * lerp(.12, 1, Night) / max(Exposure, 1e-5);', inputs, {'light': 3}, 'beam')
     g.out(P.MP_EMISSIVE_COLOR, out['light'])
     g.done()
     stamp(path, 'Tools/unreal/build_streets.py')

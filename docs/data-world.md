@@ -46,9 +46,11 @@ Bus stops with their boarding point and bay, metro landings, the platform layout
 
 `scene.json` has overhangs that only a camera has to avoid, and the braziers and wreck fires.
 
-## placements.json, scatter.json, lights.json
+## placements.json, scatter.json, lights.json, clutter.json
 
-`placements.json` says where each prop mesh stands, `[prop id, x, y, z, yaw]` per mesh of `SourceArt/World/props.glb`, and lists the city's trees as `[prop id, x, y, z, height, spread]`. `scatter.json` has the spruces, rocks and grass of the mountains as `[x, y, z, yaw, width, height, depth]`. `lights.json` has every lamp under a roof and along the bridges. `AAusterityStreet` reads all three with `lamps.json` when the level starts.
+`placements.json` says where each prop mesh stands, `[prop id, x, y, z, yaw]` per mesh of `SourceArt/World/props.glb`, and lists the city's trees as `[prop id, x, y, z, height, spread]`. `scatter.json` has the spruces, rocks and grass of the mountains as `[x, y, z, yaw, width, height, depth]`. `lights.json` has every lamp under a roof and along the bridges. `clutter.json` has the scanned things in the streets, flats and yards (manholes, barrels, crates, covered cars, boulders) as `[x, y, z, yaw, scale, pitch in degrees]` per mesh of `/Game/World/Clutter`. `AAusterityStreet` reads all four with `lamps.json` and `scene.json` when the level starts.
+
+The fires in `scene.json` burn as `AAusterityStreet` flames, smoke and a flickering lamp. `Quench(Id)` puts one out, and breaking its brazier does so too.
 
 ## The level
 
@@ -60,7 +62,7 @@ Bus stops with their boarding point and bay, metro landings, the platform layout
 
 | In the level | What |
 | --- | --- |
-| `solid_*`, `ground_*` | Buildings and ground. Collision is the picture itself, with a physical material per surface |
+| `solid_*`, `block_*`, `ground_*` | Buildings (32 m pieces in the middle of the city, 128 m beyond) and ground. Collision is the picture itself, with a physical material per surface |
 | `soft_*`, `paint_*`, `water_*` | Cables, cloth, glass, road paint and water. No collision |
 | `AusterityWeather` | Sun, moon, sky, fog, rain, exposure. `AAusterityWeather::Get(this)->SetPreset("night_rain", 20)`. Presets: `dry_day`, `wet_dusk`, `night_rain`, `blackout`, `mountain_after_rain`, `snow`. It writes `UAusterityState::Rain` and `Clock` |
 | `AusterityStreet` | Props, trees and lamps as instances. `Break(Id, Velocity)`, `IsBroken(Id)`. Vehicles that implement `IAusterityVehicle` break props on their own |

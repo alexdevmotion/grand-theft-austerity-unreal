@@ -70,6 +70,21 @@ public:
 	TArray<FName> Medals;
 	float MedalAge = 0;
 
+	/** How a chase or a night event ended, stamped on the case file. */
+	struct FVerdict
+	{
+		bool bWon = false;
+		FString Case, Outcome, Detail;
+		float Age = 0, For = 4.1f;
+	};
+	TOptional<FVerdict> Verdict;
+	/** Seconds the Miliția have been after us. */
+	float Chase = 0;
+
+	/** What the car radio was turned to. */
+	FString Station;
+	float StationAge = 100;
+
 	bool bDriving = false;
 	/** The cockpit has its own dials. */
 	bool bInCockpit = false;
@@ -110,4 +125,7 @@ private:
 	void PaintToast(FUi& Ui);
 	void PaintMedal(FUi& Ui);
 	void PaintReceipt(FUi& Ui);
+	void PaintWound(FUi& Ui);
+	void PaintVerdict(FUi& Ui);
+	void PaintStation(FUi& Ui);
 };

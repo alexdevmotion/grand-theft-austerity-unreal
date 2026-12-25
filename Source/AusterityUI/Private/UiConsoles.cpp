@@ -579,17 +579,33 @@ namespace
 			for (float At = 0; At < Bh; At += 44) Ui.Box(Bx, By + At, Bw, 1, Ink(0x7fd8c0, 0.09f));
 
 			const TArray<UiJson::FObject> Nodes = UiJson::List(Print, TEXT("nodes"));
-			const auto Place = [&](const UiJson::FObject& Node)
+			const FUiText Name(EUiFace::Narrow, 20, UiInk::Cream);
+			TArray<FVector2f> Spots;
+			TArray<float> Widths;
+			for (const UiJson::FObject& Node : Nodes)
 			{
-				return FVector2f(Bx + 130 + UiJson::Num(Node, TEXT("x")) * (Bw - 260), By + 70 + UiJson::Num(Node, TEXT("y")) * (Bh - 160));
-			};
+				Spots.Add({Bx + 130 + float(UiJson::Num(Node, TEXT("x"))) * (Bw - 260), By + 70 + float(UiJson::Num(Node, TEXT("y"))) * (Bh - 160)});
+				Widths.Add(FMath::Clamp(Ui.Measure(UiJson::Str(Node, TEXT("label")), Name) + 40, 178.f, 262.f));
+			}
+			// Long names make wide boxes. Move the ones that touch apart, so that the pipe between them shows.
+			for (int32 Pass = 0; Pass < 12; ++Pass)
+				for (int32 One = 0; One < Spots.Num(); ++One)
+					for (int32 Two = One + 1; Two < Spots.Num(); ++Two)
+					{
+						const FVector2f Gap = Spots[Two] - Spots[One];
+						const float Over = 92 + 44 - FMath::Abs(Gap.Y);
+						if (Over <= 0 || FMath::Abs(Gap.X) >= (Widths[One] + Widths[Two]) / 2 + 24) continue;
+						const float Way = Gap.Y < 0 ? -1 : 1;
+						Spots[One].Y = FMath::Clamp(Spots[One].Y - Way * Over / 2, By + 62, By + Bh - 62);
+						Spots[Two].Y = FMath::Clamp(Spots[Two].Y + Way * Over / 2, By + 62, By + Bh - 62);
+					}
 			const auto Heat = [](float Warm) { return Warm < 0.5f ? FMath::Lerp(Ink(0x4f8fc4), Ink(0xe8b04a), Warm * 2) : FMath::Lerp(Ink(0xe8b04a), Ink(0xff5a36), Warm * 2 - 1); };
 			for (const UiJson::FObject& Pipe : UiJson::List(Print, TEXT("pipes")))
 			{
-				const UiJson::FObject* From = Nodes.FindByPredicate([&](const UiJson::FObject& Each) { return UiJson::Str(Each, TEXT("id")) == UiJson::Str(Pipe, TEXT("from")); });
-				const UiJson::FObject* To = Nodes.FindByPredicate([&](const UiJson::FObject& Each) { return UiJson::Str(Each, TEXT("id")) == UiJson::Str(Pipe, TEXT("to")); });
-				if (!From || !To) continue;
-				const FVector2f A = Place(*From), B = Place(*To);
+				const int32 From = Nodes.IndexOfByPredicate([&](const UiJson::FObject& Each) { return UiJson::Str(Each, TEXT("id")) == UiJson::Str(Pipe, TEXT("from")); });
+				const int32 To = Nodes.IndexOfByPredicate([&](const UiJson::FObject& Each) { return UiJson::Str(Each, TEXT("id")) == UiJson::Str(Pipe, TEXT("to")); });
+				if (From == INDEX_NONE || To == INDEX_NONE) continue;
+				const FVector2f A = Spots[From], B = Spots[To];
 				const float Bend = (A.X + B.X) / 2;
 				const FVector2f Path[] = {A, {Bend, A.Y}, {Bend, B.Y}, B};
 				const bool bOpen = UiJson::Flag(Pipe, TEXT("open"));
@@ -606,15 +622,15 @@ namespace
 					Ui.Box(V.X - 10, V.Y - 2.5f, 20, 5, UiInk::Cream);
 				}
 			}
-			for (const UiJson::FObject& Node : Nodes)
+			for (int32 At = 0; At < Nodes.Num(); ++At)
 			{
-				const FVector2f P = Place(Node);
+				const UiJson::FObject& Node = Nodes[At];
+				const FVector2f P = Spots[At];
 				const float Celsius = UiJson::Num(Node, TEXT("celsius"));
 				const FLinearColor Tint = Heat(UiMath::Ramp(Celsius, 8, 70));
 				const bool bOurs = UiJson::Str(Node, TEXT("id")).Contains(TEXT("scara-b"));
 				const FString Remark = UiJson::Str(Node, TEXT("note")), Label = UiJson::Str(Node, TEXT("label"));
-				const FUiText Name(EUiFace::Narrow, 20, UiInk::Cream);
-				const float Width = FMath::Clamp(Ui.Measure(Label, Name) + 40, 178.f, 262.f);
+				const float Width = Widths[At];
 				Ui.Shadow(P.X - Width / 2, P.Y - 46, Width, 92, 16, 0.6f);
 				Ui.Round(P.X - Width / 2, P.Y - 46, Width, 92, 6, Ink(0x0a1516));
 				Ui.RoundFrame(P.X - Width / 2, P.Y - 46, Width, 92, 6, bOurs ? 3.5f : 2, bOurs ? UiInk::Gold : Fade(Tint, 0.9f));

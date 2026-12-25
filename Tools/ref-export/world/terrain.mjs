@@ -146,7 +146,7 @@ function curb(p, q) {
     const row = [p, q].map((c, i) => {
       const x = c[0] + g[i][0] * d, z = c[1] + g[i][1] * d
       const k = paved ? [0, 0, 0] : cover(x, z)
-      return s.vertex([x, y, z], [-g[i][0] * out, up, -g[i][1] * out], x * t[0] + z * t[1], paved ? d - y : -d, d, 0, [Math.round(k[0] * 255), Math.round(Math.max(k[1], paved ? 0 : 0.6) * 255), 0, open(x, z)])
+      return s.vertex([x, y, z], [-g[i][0] * out, up, -g[i][1] * out], x * t[0] + z * t[1], paved ? d - y : -d, d, 0, paved ? [128, 126, 121, open(x, z)] : [Math.round(k[0] * 255), Math.round(Math.max(k[1], 0.6) * 255), 0, open(x, z)])
     })
     if (previous) { s.tri(previous[0], previous[1], row[1]); s.tri(previous[0], row[1], row[0]) }
     previous = row
@@ -337,7 +337,7 @@ for (let x = -400; x < 400; x += 2) {
   for (const side of [-1, 1]) {
     const s = place('ground', x, 350, 'quay')
     const z0 = river.riverZ(x) + side * river.halfChannel, z1 = river.riverZ(x + 2) + side * river.halfChannel
-    const ids = [[x, 0.01, z0], [x + 2, 0.01, z1], [x + 2, -3, z1 - side * 0.5], [x, -3, z0 - side * 0.5]].map((p) => s.vertex(p, [0, 0.16, -side], p[0], -p[1], 0, 0, [255, 255, 255, 255]))
+    const ids = [[x, 0.01, z0], [x + 2, 0.01, z1], [x + 2, -3, z1 - side * 0.5], [x, -3, z0 - side * 0.5]].map((p) => s.vertex(p, [0, 0.16, -side], p[0], -p[1], 0, 0, [134, 131, 124, 255]))
     if (side < 0) { s.tri(ids[0], ids[2], ids[1]); s.tri(ids[0], ids[3], ids[2]) } else { s.tri(ids[0], ids[1], ids[2]); s.tri(ids[0], ids[2], ids[3]) }
   }
   const b = place('ground', x, 350, 'land')
@@ -353,7 +353,7 @@ for (const x of [-400, -300, -200, -100, 0, 100, 200, 300, 400]) for (const side
   if (Math.abs(X) > 400) continue
   const s = place('ground', X, 350, 'quay')
   const z = river.riverZ(X)
-  const ids = [[X, 0.01, z - 17], [X, 0.01, z + 17], [X, -3, z + 17], [X, -3, z - 17]].map((p) => s.vertex(p, [side, 0, 0], p[2], -p[1], 0, 0, [255, 255, 255, 255]))
+  const ids = [[X, 0.01, z - 17], [X, 0.01, z + 17], [X, -3, z + 17], [X, -3, z - 17]].map((p) => s.vertex(p, [side, 0, 0], p[2], -p[1], 0, 0, [134, 131, 124, 255]))
   if (side > 0) { s.tri(ids[0], ids[1], ids[2]); s.tri(ids[0], ids[2], ids[3]) } else { s.tri(ids[0], ids[2], ids[1]); s.tri(ids[0], ids[3], ids[2]) }
 }
 for (let x = -limit; x < limit + 900; x += 16) for (let z = -limit; z < limit + 900; z += 16) {

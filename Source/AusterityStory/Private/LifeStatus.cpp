@@ -48,7 +48,9 @@ TOptional<FAusterityObjective> UAusterityLife::Status(bool bMission) const
 		if (Approach->Line == TEXT("concert")) return Card(TEXT("Sala Palatului"), TEXT("Hora tramvaielor"), TEXT("Joining the orchestra. X to cancel."));
 		return Card(TEXT("Uzina 23 August"), Approach->Line == TEXT("press") ? TEXT("Presa mecanică") : TEXT("Control tehnic"), TEXT("Taking your place at the line. X to cancel."));
 	}
+	if (Family.IsActive()) return Family.Status();
 	if (const TOptional<FAusterityObjective> Errand = Sunday.Status()) return Errand;
+	if (const TOptional<FAusterityObjective> Portrait = Family.Status()) return Portrait;
 	const FLifeQueue* Here = Waiting();
 	const FLifeQueue* Held = Holding();
 	if (const FLifeQueue* Queue = Here ? Here : Held)
