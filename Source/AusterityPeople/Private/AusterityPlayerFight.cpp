@@ -163,7 +163,11 @@ void AAusterityPlayer::Contact()
 		Send(Fight.bIron ? TEXT("ironHit") : Fight.IsPowerful() ? TEXT("heavy") : TEXT("punch"), Fight.IsPowerful() ? 1 : 0.75f, Where, Hit[I]);
 		Shake = FMath::Max(Shake, Fight.IsPowerful() ? 0.55f : 0.34f);
 	}
-	if (Hit.Num()) return;
+	if (Hit.Num())
+	{
+		if (Fight.Combo == 3 && !Fight.bHeavy) UAusterityEvents::Send(this, TEXT("feat"), TEXT("combo"));
+		return;
+	}
 
 	// Bodywork answers too.
 	FHitResult Wall;
@@ -278,8 +282,14 @@ void AAusterityPlayer::Fire()
 	Kick.In = 0.02f;
 	Figure->Play(TEXT("fire"), Kick);
 
+	bool bTold = false;
 	const auto Land = [&](const FHitResult& At, const FVector& Along, float Damage, float Force, float Dizzy) {
 		AActor* Struck = At.GetActor();
+		if (!bTold && Cast<IAusterityPerson>(Struck))
+		{
+			bTold = true;
+			UAusterityEvents::Send(this, TEXT("feat"), Held == EAusterityWeapon::Scatter ? TEXT("scatter") : Held == EAusterityWeapon::Arc ? TEXT("arc") : TEXT("pulse"));
+		}
 		if (AAusterityPerson* Somebody = Cast<AAusterityPerson>(Struck))
 		{
 			Somebody->Struck(Damage, Along.GetSafeNormal2D() * Force, Force > 5, this);
@@ -452,6 +462,7 @@ void AAusterityPlayer::Hurt(float Damage, const FVector& Direction, AActor* From
 			How.Rate = 1.2f;
 			Figure->Play(TEXT("parry"), How);
 			Send(Held == EAusterityWeapon::Spanner ? TEXT("ironGuard") : TEXT("parry"), 1, FVector::ZeroVector, From);
+			UAusterityEvents::Send(this, TEXT("feat"), TEXT("parry"));
 			Shake = FMath::Max(Shake, 0.4f);
 			if (Attacker)
 			{

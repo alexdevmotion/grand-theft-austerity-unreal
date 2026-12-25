@@ -57,6 +57,7 @@ private:
 	void Wheels();
 	void Town();
 	void Nerves();
+	void Clothes();
 	void Talk();
 	void Stairwell();
 	AActor* Car(int32 Style, const FVector& At, float Yaw);

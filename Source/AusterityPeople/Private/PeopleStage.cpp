@@ -2,6 +2,7 @@
 
 #include "AusterityBody.h"
 #include "AusterityCrowd.h"
+#include "AusterityEvents.h"
 #include "AusterityLog.h"
 #include "AusterityPerson.h"
 #include "AusterityPlayer.h"
@@ -124,6 +125,7 @@ void UPeopleStage::OnWorldBeginPlay(UWorld& World)
 	if (bAll || Name.Contains(TEXT("moves"))) Moves();
 	if (bAll || Name.Contains(TEXT("player"))) OnFoot();
 	if (bAll || Name.Contains(TEXT("fight"))) Brawl();
+	if (bAll || Name.Contains(TEXT("clothes"))) Clothes();
 	if (bAll || Name.Contains(TEXT("talk"))) Talk();
 	if (bAll || Name.Contains(TEXT("nerves"))) Nerves();
 	if (bAll || Name.Contains(TEXT("stairwell"))) Stairwell();
@@ -226,6 +228,10 @@ void UPeopleStage::Brawl()
 {
 	const auto Us = [this] { return Player(); };
 	static TWeakObjectPtr<AAusterityPerson> Them;
+	static TSet<FName> Feats;
+	Then([this] {
+		if (UAusterityEvents* Events = UAusterityEvents::Get(this)) Events->On(TEXT("feat")).AddWeakLambda(this, [](const FAusterityEvent& Event) { Feats.Add(Event.Id); });
+	});
 	Then([this, Us] {
 		if (!Us()) return;
 		Us()->PlaceOnFoot(FVector(0, 1500, 0), 0);
@@ -279,6 +285,34 @@ void UPeopleStage::Brawl()
 	Then([this, Us] { if (Us()) { Us()->Hurt(200, FVector(-1, 0, 0), nullptr); Check(Us()->IsDown(), TEXT("goes down at nothing left")); } }, 1.2f, TEXT("fight-fallen"));
 	Then([] {}, 1.6f);
 	Then([this, Us] { if (Us()) Check(!Us()->IsDown() && Us()->Health() > 99, TEXT("gets up again")); Clear(); });
+	Then([this] {
+		for (const TCHAR* Each : {TEXT("combo"), TEXT("parry"), TEXT("pulse"), TEXT("scatter"), TEXT("arc")})
+			Check(Feats.Contains(Each), *FString::Printf(TEXT("the medals hear of %s"), Each));
+	});
+}
+
+void UPeopleStage::Clothes()
+{
+	const auto Us = [this] { return Player(); };
+	Then([this, Us] {
+		if (!Us()) return;
+		Us()->Draw(EAusterityWeapon::Fists);
+		Us()->PlaceOnFoot(FVector::ZeroVector, 180);
+		Look(FVector(-330, -70, 128), FVector(0, 0, 92), 38);
+	}, 0.8f);
+	for (const TCHAR* Each : {TEXT("cojoc"), TEXT("salopeta"), TEXT("trening"), TEXT("tribuna"), TEXT("palton"), TEXT("vacanta"), TEXT("munte")})
+	{
+		const FName Id = Each;
+		Then([this, Us, Id] {
+			UAusterityEvents::Send(this, TEXT("player.outfit"), Id, 1);
+			const USkeletalMesh* Mesh = Us() ? Us()->Body()->GetSkeletalMeshAsset() : nullptr;
+			Check(Mesh && Mesh->GetName() == TEXT("SK_ilie_") + Id.ToString(), *FString::Printf(TEXT("puts on %s"), *Id.ToString()));
+		}, 1.1f, FString::Printf(TEXT("clothes-%s"), Each));
+	}
+	Then([this, Us] {
+		UAusterityEvents::Send(this, TEXT("player.outfit"), TEXT("courier"), 1);
+		Check(Us() && Us()->Body()->GetSkeletalMeshAsset()->GetName() == TEXT("SK_ilie"), TEXT("and is a courier again"));
+	}, 1.1f, TEXT("clothes-courier"));
 }
 
 void UPeopleStage::Talk()
@@ -490,7 +524,23 @@ void UPeopleStage::Town()
 	Visit(EAusterityDuty::Shop, 0, TEXT("shop"));
 	Visit(EAusterityDuty::Sit, 0, TEXT("sit"));
 	Visit(EAusterityDuty::Sweep, 0, TEXT("sweep"));
+	// The centre has shops below and offices above. Flats with balconies stand further out.
+	for (int32 I = 0; I < 12; ++I)
+		Then([this, Us] {
+			Home = FVector(33600, -92500, 0);
+			if (Us()) Us()->PlaceOnFoot(Home, -90);
+			Play();
+		}, 1);
+	Then([] {}, 4, TEXT("town-flats"));
+	Then([this] {
+		int32 Above = 0;
+		if (const UAusterityCrowd* Crowd = GetWorld()->GetSubsystem<UAusterityCrowd>())
+			for (const TWeakObjectPtr<AAusterityPerson>& P : Crowd->Everybody()) Above += P.IsValid() && P->Duty == EAusterityDuty::Watch;
+		Check(Above > 0, TEXT("somebody leans out of a balcony"));
+		Look(Home + FVector(300, 600, 170), Home + FVector(0, -2900, 1500), 50);
+	}, 0.6f, TEXT("town-block"));
 	Visit(EAusterityDuty::Watch, 0, TEXT("balcony"));
+	Visit(EAusterityDuty::Watch, 3, TEXT("balcony-far"));
 	Then([Us] { if (Us()) Us()->Move(FVector2D(0, 1), false); }, 0.1f);
 	Then([this] { Play(); }, 2.0f, TEXT("town-walk"));
 	Then([Us] { if (Us()) Us()->Move(FVector2D::ZeroVector, false); });

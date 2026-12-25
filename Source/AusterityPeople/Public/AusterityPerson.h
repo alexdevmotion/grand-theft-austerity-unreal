@@ -130,5 +130,6 @@ private:
 	void Attention(float Dt);
 	void Fidget(float Dt);
 	void Fall(const FVector& Direction, float Seconds, bool bStay);
+	void Colours();
 	bool FindFloor(const FVector& At, float Above, float Below, double& Out) const;
 };

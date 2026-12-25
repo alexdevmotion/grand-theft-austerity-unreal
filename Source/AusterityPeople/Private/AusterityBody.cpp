@@ -94,6 +94,23 @@ bool UAusterityBody::Become(FName Id)
 	return true;
 }
 
+void UAusterityBody::Wear(FName Outfit)
+{
+	const FString Usual = PersonId.ToString(), Name = Outfit.IsNone() ? Usual : Usual + TEXT("_") + Outfit.ToString();
+	USkeletalMesh* Mesh = nullptr;
+	for (const FString& Each : {Name, Usual})
+		if (!Mesh) Mesh = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/People/Meshes/SK_%s.SK_%s"), *Each, *Each), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh || Mesh == GetSkeletalMeshAsset()) return;
+	const bool bEyes = bFirstPerson;
+	if (bEyes) SetFirstPerson(false);
+	Shades.Reset();
+	EmptyOverrideMaterials();
+	// Not a new animation instance: whatever he is doing goes on.
+	SetSkeletalMesh(Mesh, false);
+	LastWet = LastSnow = -1;
+	if (bEyes) SetFirstPerson(true);
+}
+
 bool UAusterityBody::Play(FName Name, const FAusterityPlay& How)
 {
 	const FAusterityMove* Move = Find(Name);
@@ -184,7 +201,9 @@ void UAusterityBody::SetFirstPerson(bool bOn)
 	static const TSet<FName> Hidden = {TEXT("Skin"), TEXT("Eyes"), TEXT("Fuzz"), TEXT("Teeth"), TEXT("Hair"), TEXT("Cornea"), TEXT("Headgear")};
 	const TArray<FSkeletalMaterial>& Materials = Mesh->GetMaterials();
 	for (int32 M = 0; M < Materials.Num(); ++M)
-		if (Hidden.Contains(Materials[M].ImportedMaterialSlotName)) ShowMaterialSection(M, M, !bOn, 0);
+		if (Hidden.Contains(Materials[M].ImportedMaterialSlotName))
+			// No section number: with one, the engine takes it through the detail level's own material order.
+			for (int32 Detail = 0; Detail < GetNumLODs(); ++Detail) ShowMaterialSection(M, INDEX_NONE, !bOn, Detail);
 }
 
 void UAusterityBody::Advance(FPlaying& P, float Dt)
