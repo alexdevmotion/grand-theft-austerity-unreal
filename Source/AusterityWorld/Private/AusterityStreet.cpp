@@ -461,7 +461,8 @@ void AAusterityStreet::HitProps()
 			const float After = Speed * FMath::Sqrt(FMath::Max(0, 1 - K.Energy / Kj));
 			const FVector Impulse = Way * (After - Speed) * Mass;
 			const FVector Contact = At.GetLocation() + FVector(0, 0, 60);
-			Cast<IAusterityVehicle>(Car)->ApplyImpact(Contact, Impulse, FMath::Clamp(K.Energy * .5f, 0, 24));
+			// The original counts damage in points of 100. The car wants a share of 1: a lamp post costs 0.13, not the whole nose and a wheel.
+			Cast<IAusterityVehicle>(Car)->ApplyImpact(Contact, Impulse, FMath::Clamp(K.Energy * .5f, 0, 24) / 100.f);
 			Break(Id, Velocity * FMath::Clamp(Mass / (Mass + K.Mass) * 1.05f, .3f, 1.f));
 		}
 	}
