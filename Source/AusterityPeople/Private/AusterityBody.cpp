@@ -198,7 +198,9 @@ void UAusterityBody::SetFirstPerson(bool bOn)
 	const USkeletalMesh* Mesh = GetSkeletalMeshAsset();
 	if (!Mesh) return;
 	// Hands keep their own slot, so only the head goes. The shadow keeps it.
-	static const TSet<FName> Hidden = {TEXT("Skin"), TEXT("Eyes"), TEXT("Fuzz"), TEXT("Teeth"), TEXT("Hair"), TEXT("Cornea"), TEXT("Headgear")};
+	static const TSet<FName> Hidden = {TEXT("Skin"), TEXT("Eyes"), TEXT("Fuzz"), TEXT("Teeth"), TEXT("Hair"), TEXT("Cornea"), TEXT("Headgear"),
+		// What he wears round his neck stands right in front of the eyes in a car. The scarf of his own jacket is part of the trim.
+		TEXT("NeckScarfSilk"), TEXT("Trim")};
 	const TArray<FSkeletalMaterial>& Materials = Mesh->GetMaterials();
 	for (int32 M = 0; M < Materials.Num(); ++M)
 	{
