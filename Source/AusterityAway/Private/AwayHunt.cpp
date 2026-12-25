@@ -217,7 +217,7 @@ void AAusterityMountain::Mist(float Dt)
 			if (FMath::Abs(Bear->GetActorLocation().Z - Cloud.Nozzle.Z) > 330) continue;
 			if (!Away::Spray::Catches(Ref(Cloud.Nozzle), AusterityAxes::YawToRef(Cloud.Yaw), Cloud.Age, Ref(Bear->GetActorLocation()))) continue;
 			Cloud.Blinded.Add(Bear);
-			Bear->Stun(float(Away::Pack::StunTime));
+			Bear->Stun(float(Away::Spray::StunTime));
 			AwayKit::Action(this, TEXT("bearHurt"), 0.8f, Bear->GetActorLocation(), Bear);
 		}
 	}
